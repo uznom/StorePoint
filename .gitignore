@@ -17,9 +17,6 @@
 .DS_Store
 Thumbs.db
 *.log
-_lint_verify.log
-dep_probe.log
-metadata.json
 
 # Sensitive environment variables & secrets
 .env

@@ -1,0 +1,6 @@
+{
+  "name": "StorePoint",
+  "description": "StorePoint is a polished, Material You Point of Sales system for small businesses with real-time inventory management, offline transaction parsing, session tracking, sales reports, and barcode scanning.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

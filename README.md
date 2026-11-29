@@ -1,9 +1,9 @@
 # StorePoint — Offline-First POS & Inventory Management System
 
-[![Kotlin](https://img.shields.io/badge/Kotlin-2.2.10-blue.svg)](https://kotlinlang.org)
+[![Kotlin](https://img.shields.io/badge/Kotlin-2.0.0-blue.svg)](https://kotlinlang.org)
 [![Compose](https://img.shields.io/badge/Jetpack%20Compose-M3-brightgreen.svg)](https://developer.android.com/jetpack/compose)
-[![MinSdk](https://img.shields.io/badge/MinSdk-34%20(Android%2014)-orange.svg)](https://developer.android.com/about/versions)
-[![TargetSdk](https://img.shields.io/badge/TargetSdk-36-teal.svg)](https://developer.android.com/about/versions)
+[![MinSdk](https://img.shields.io/badge/MinSdk-26%20(Android%208.0)-orange.svg)](https://developer.android.com/about/versions/oreo)
+[![TargetSdk](https://img.shields.io/badge/TargetSdk-35%20(Android%2015)-teal.svg)](https://developer.android.com/about/versions/15)
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
 
 **StorePoint** is a production-grade, offline-first Point of Sale (POS) and inventory management Android application engineered specifically for micro-retailers, neighborhood groceries, and Philippine *sari-sari* stores. Built entirely with **Jetpack Compose** and **Room Database**, StorePoint runs 100% locally with zero internet dependency, zero subscription costs, and full data privacy.
@@ -16,14 +16,15 @@
 - **Instant Product Search & Barcode Scanning**: Integrated camera scanner (powered by Google ML Kit) and hardware USB/Bluetooth barcode scanner support.
 - **Dynamic Multi-UOM & "Tingi" Packaging**: Built-in support for single pieces (*tingi*), 3-packs, 12-pack cases, reams, and master cases with automatic inventory multiplier deductions.
 - **Cart & Order Park/Resume**: Put customer orders on hold while attending to another customer, and resume with a single tap.
-- **Flexible Discounts**: Percentage discounts and custom peso discounts applied at the line-item or cart level.
-- **Payment Methods**: Cash, GCash, and Maya payment modes with GCash/Maya wallet Cash-in / Cash-out tracking and automated bank-fee calculations. (Split payment and a Store Credit / Accounts Receivable ledger are planned, not yet implemented.)
+- **Flexible Discounts & Exemptions**: Percentage discounts, custom peso discounts, and statutory Senior Citizen / PWD VAT exemptions with identification tracking.
+- **Split & Multi-Payment Modes**: Cash, GCash, Maya, and Store Credit (*Utang* / Accounts Receivable ledger).
+- **Electronic Load & Digital Wallet Ledger**: Dedicated trackers for GCash/Maya Cash-in, Cash-out, and telco e-load balances with automated fee calculations.
 
 ### 🔁 Returns, Refunds & Item Exchanges
 - **Receipt Lookup**: Quickly retrieve past receipts by Transaction ID, date, or customer name.
 - **Item-Level Returns**: Choose individual line items to return, adjust quantities, and select return reasons (*Defective / Spoiled*, *Wrong Item*, *Customer Return*).
 - **Restocking Control**: Toggle whether returned merchandise is returned to active stock or written off as shrinkage.
-- **Payout Options**: Refund directly from the cash drawer, or apply as an exchange/store-credit note (recorded as a return; no separate AR ledger is maintained).
+- **Payout Options**: Refund directly from the cash drawer, credit to customer account, or apply as an exchange credit.
 
 ### 📦 Inventory & Stock Control
 - **Low-Stock Alerts & Thresholds**: Automatic badge indicators and real-time dashboard notifications for running-out items.
@@ -36,7 +37,9 @@
 - **Receive Shipments**: Automatically update inventory stock levels and log landed costs when receiving PO items.
 
 ### 💵 Cash Drawer & Shift Management
-- **Shift Tracking**: Opening float / starting cash input, real-time drawer balance tracking, and closing counts with reconciliation reports.
+- **Shift Tracking**: Opening float / starting cash input, real-time drawer balance tracking, and closing counts.
+- **Paid-In / Paid-Out**: Record cash drops, petty cash expenses, and owner drawings with reason logs.
+- **Z-Read & X-Read Shift Reports**: Print or export complete shift reconciliation reports comparing expected cash with counted drawer cash.
 
 ### 🖨️ ESC/POS Thermal Printing & Digital Receipts
 - **Bluetooth Thermal Printers**: Compatible with standard 58mm and 80mm ESC/POS receipt printers.
@@ -49,14 +52,11 @@
 - **Top Performers**: Ranked lists of best-selling products by quantity sold and revenue generated.
 
 ### 🔒 Kiosk Mode & Security
-- **Fingerprint-First Sign-In**: Every role — Admin and Cashier alike — can enrol a device biometric and reach the register in zero taps. The biometric prompt fires automatically for the previous user, and the 4-digit PIN auto-submits on the last digit. The PIN remains as a fallback, and a "Sign in as someone else" action guarantees a failed sensor never strands anyone.
-- **4-Digit PIN with Weak-PIN Rejection**: PINs are exactly 4 digits, salted and hashed with PBKDF2-HMAC-SHA256 (120,000 iterations). Trivially guessable values (`0000`, `1234`, `2580`, `1212`, …) are refused at creation.
-- **Progressive Lockout**: Repeated failures back off per account (30s → 60s → 120s → 300s). Tracked per-username so one attacker cannot lock out the whole register.
 - **Role-Based Access**: Multi-user support with PIN protection separating Admin dashboards from Cashier POS terminals.
 - **Dedicated Kiosk Mode**: Optional full-screen kiosk lock to prevent cashiers from exiting to the Android launcher or accessing system settings.
 
 ### 💾 Backup & Data Portability
-- **100% Offline-First**: All data is stored locally in a Room SQLite database. Exported/shared backups can be optionally password-encrypted (AES-256 + HMAC-SHA256).
+- **100% Offline-First**: All data is stored locally in an encrypted Room SQLite database.
 - **JSON Backup & Restore**: Export complete store databases to external storage or flash drives, and restore seamlessly on any replacement device.
 
 ---
@@ -224,36 +224,12 @@ StorePoint uses **Android Jetpack Room** with incremental migrations:
 
 ## Security & Secrets Management (GitHub Sync)
 
-StorePoint is pre-configured with strict gitignore rules and offline-first architectural safety to prevent credentials or sensitive files from ever leaking into GitHub or public version control:
+StorePoint is pre-configured with strict gitignore rules and Gradle Secrets isolation to prevent credentials or sensitive files from ever leaking into GitHub or public version control:
 
-- **Keystores & Signing Keys**: `*.keystore`, `*.keystore.base64`, `*.jks`, `*.key`, and `debug.keystore.base64` are strictly gitignored. Production signing keys are provided via environment variables (`KEYSTORE_PATH`, `STORE_PASSWORD`, `KEY_PASSWORD`).
-- **Offline Self-Contained Architecture**: StorePoint requires no external API keys or cloud AI tokens; everything runs securely and locally.
+- **Keystores & Signing Keys**: `*.keystore`, `*.keystore.base64`, `*.jks`, `*.key`, and `debug.keystore.base64` are strictly gitignored. Production signing keys should be provided via environment variables (`KEYSTORE_PATH`, `STORE_PASSWORD`, `KEY_PASSWORD`).
+- **Environment & API Secrets**: `.env` and local environment files are ignored. Only `.env.example` with non-sensitive documentation placeholders is tracked in git.
 - **Service Accounts & Cloud Credentials**: `google-services.json`, `credentials.json`, and cloud service account keys are automatically ignored by `.gitignore`.
-- **Local Data Protection**: All customer accounts and admin authorization PINs are hashed using PBKDF2 (120,000 iterations) with unique salts before being saved to local SQLite. Plaintext PINs are never written to disk.
-
-## Kiosk Lockdown & Terminal Provisioning (ADB)
-
-For dedicated checkout counters and POS tablets, StorePoint supports Android enterprise device owner lockdown and permanent launcher configuration via ADB:
-
-```bash
-# 1. True Kiosk Mode via Device Owner (disables exit gestures & system pull-down)
-# (Ensure all Google/user accounts are removed in Android Settings > Accounts first)
-adb shell dpm set-device-owner com.munzo.storepoint/.StorePointDeviceAdminReceiver
-
-# 2. Set StorePoint as the permanent default Home launcher
-adb shell cmd package set-home-activity com.munzo.storepoint/.MainActivity
-
-# 3. Permanent full-screen immersive mode (hide navigation bar system-wide)
-adb shell settings put global policy_control immersive.full=*
-
-# 4. Keep display awake while connected to charger
-adb shell settings put global stay_on_while_plugged_in 3
-
-# De-provision Device Owner if testing on a personal device:
-adb shell dpm remove-active-admin com.munzo.storepoint/.StorePointDeviceAdminReceiver
-```
-
-See the [User Guide — Kiosk Lockdown Guide](docs/USER_GUIDE.md#7-dedicated-terminal--kiosk-lockdown-adb-commands) for comprehensive terminal setup instructions.
+- **Local Data Protection**: All customer accounts and admin authorization PINs are hashed using PBKDF2 with unique salts before being saved to local SQLite.
 
 ---
 

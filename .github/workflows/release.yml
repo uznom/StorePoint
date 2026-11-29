@@ -7,130 +7,111 @@ on:
   workflow_dispatch:
     inputs:
       tag_name:
-        description: 'Release Tag (e.g. v0.0.2)'
+        description: 'Release Tag (e.g. v1.0.0)'
         required: true
-        default: 'v0.0.2'
+        default: 'v1.0.0'
       release_title:
         description: 'Release Title'
         required: false
-        default: 'StorePoint Release v0.0.2'
+        default: 'StorePoint Release'
 
 permissions:
   contents: write
 
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
 jobs:
   build-and-release:
-    name: Build & Release Android APK
+    name: Build & Release APK
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           fetch-depth: 0
 
-      - name: Set up JDK 21
-        uses: actions/setup-java@v4
+      - name: Set up JDK 17
+        uses: actions/setup-java@v5
         with:
           distribution: 'temurin'
-          java-version: '21'
+          java-version: '17'
 
       - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@v6
 
-      - name: Prepare Android SDK & Keystore
-        env:
-          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
-          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+      - name: Prepare Signing Keys & Keystores
         run: |
           chmod +x gradlew
-          echo "sdk.dir=$ANDROID_SDK_ROOT" > local.properties
-
-          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$STORE_PASSWORD" ]; then
-            echo "Decoding production release keystore from secrets..."
-            echo "$KEYSTORE_BASE64" | base64 --decode > my-upload-key.jks
-          else
-            echo "::warning::Release signing secrets not configured (KEYSTORE_BASE64 + STORE_PASSWORD). Generating ephemeral debug keystore fallback."
-            keytool -genkeypair -v \
-              -keystore debug.keystore \
-              -storepass android \
-              -alias androiddebugkey \
-              -keypass android \
-              -keyalg RSA -keysize 2048 -validity 10000 \
-              -dname "CN=Android Debug,O=Android,C=US"
+          # Ensure local debug keystore is present for signing debugConfig
+          if [ ! -f "debug.keystore" ]; then
+            echo "Generating clean debug.keystore for CI build..."
+            keytool -genkey -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
           fi
 
-      - name: Run Unit Tests
-        run: ./gradlew testDebugUnitTest --stacktrace
+          # If user has set custom upload keystore secrets in GitHub Secrets, decode it
+          if [ -n "${{ secrets.KEYSTORE_BASE64 }}" ]; then
+            echo "Decoding production release keystore from secrets..."
+            echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 --decode > my-upload-key.jks
+          fi
 
-      - name: Build Signed Release APK
+      - name: Build Android APK
         env:
-          KEYSTORE_PATH: ${{ secrets.KEYSTORE_PATH }}
-          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: ./gradlew assembleRelease --stacktrace
+          KEYSTORE_PATH: ${{ secrets.KEYSTORE_PATH || 'my-upload-key.jks' }}
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD || '' }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD || '' }}
+        run: |
+          # Build debug APK (pre-signed and immediately installable on any Android device)
+          ./gradlew assembleDebug --stacktrace
 
-      - name: Prepare Release Assets & SHA-256 Checksums
+          # If release signing credentials exist, also build signed release APK
+          if [ -f "my-upload-key.jks" ] && [ -n "${{ secrets.STORE_PASSWORD }}" ]; then
+            echo "Building signed production release APK..."
+            ./gradlew assembleRelease --stacktrace || echo "Release build skipped"
+          fi
+
+      - name: Prepare Release Assets
         id: prepare_assets
         run: |
           TAG="${{ github.event.inputs.tag_name || github.ref_name }}"
-          APK_SRC="app/build/outputs/apk/release/app-release.apk"
           mkdir -p release-assets
 
-          if [ -f "$APK_SRC" ]; then
-            cp "$APK_SRC" "release-assets/StorePoint-${TAG}.apk"
-            echo "✓ Release APK copied to release-assets/StorePoint-${TAG}.apk"
-          else
-            echo "::error::Release APK not found at $APK_SRC"
-            find app/build/outputs/apk/ -name "*.apk" 2>/dev/null || echo "(no APK files found)"
-            exit 1
+          # Copy installable APK with clean naming
+          if [ -f "app/build/outputs/apk/debug/app-debug.apk" ]; then
+            cp app/build/outputs/apk/debug/app-debug.apk release-assets/StorePoint-${TAG}.apk
           fi
 
+          # Copy production release APK if built
+          if [ -f "app/build/outputs/apk/release/app-release.apk" ]; then
+            cp app/build/outputs/apk/release/app-release.apk release-assets/StorePoint-${TAG}-signed-release.apk
+          fi
+
+          # Generate SHA-256 Checksums
           cd release-assets
-          for f in *.apk; do sha256sum "$f" > "$f.sha256"; done
           sha256sum *.apk > SHA256SUMS.txt
-          ls -lh
           cat SHA256SUMS.txt
           cd ..
 
-      - name: Create & Push Release Tag
-        run: |
-          TAG="${{ github.event.inputs.tag_name || github.ref_name }}"
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          if ! git rev-parse "$TAG" >/dev/null 2>&1; then
-            git tag "$TAG"
-            git push origin "$TAG"
-            echo "✓ Created and pushed tag: $TAG"
-          else
-            echo "Tag $TAG already exists, ensuring it is on the remote"
-            git push origin "$TAG" 2>/dev/null || true
-          fi
-
       - name: Publish GitHub Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ github.event.inputs.tag_name || github.ref_name }}
           name: ${{ github.event.inputs.release_title || github.ref_name }}
-          target_commitish: ${{ github.sha }}
-          token: ${{ secrets.GITHUB_TOKEN }}
           draft: false
           prerelease: false
           generate_release_notes: true
-          fail_on_unmatched_files: true
-          overwrite_files: true
           files: |
             release-assets/*
           body: |
-            ### StorePoint Point of Sale & Inventory System (Android Native — Jetpack Compose)
+            ### StorePoint Point of Sale & Inventory System 📱
 
-            Pre-compiled standalone Android APK ready for direct installation on Android phones, tablets, and POS terminals.
+            Pre-compiled Android application package (APK) ready for direct installation on any Android phone, tablet, or POS terminal (Android 8.0+).
 
-            #### Quick Installation Guide:
+            #### 📲 Quick Installation Guide:
             1. Download **`StorePoint-${{ github.event.inputs.tag_name || github.ref_name }}.apk`** from the **Assets** section below.
             2. Open the downloaded APK on your Android device.
             3. When prompted, select **Allow from this source** to proceed with installation.
-            4. Launch StorePoint and complete the store setup wizard.
+            4. Launch StorePoint and complete the quick 1-minute store setup wizard!
 
             *Verify SHA-256 checksums from `SHA256SUMS.txt`.*

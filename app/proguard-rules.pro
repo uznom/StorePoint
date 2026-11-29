@@ -4,17 +4,29 @@
 -keepattributes SourceFile,LineNumberTable
 -keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod
 
-# 2. Room Database Rules
+# 2. Room Database & ViewModel Rules
 -keep class androidx.room.Room { *; }
--keep class * extends androidx.room.RoomDatabase
+-keep class * extends androidx.room.RoomDatabase {
+    public <init>();
+}
 -keep @androidx.room.Entity class * { *; }
 -keep @androidx.room.Dao interface * { *; }
 -keep class * extends androidx.room.migration.Migration { *; }
+-keep class * extends androidx.lifecycle.ViewModel {
+    public <init>(...);
+}
 -dontwarn androidx.room.paging.**
 
 # 3. Data Models & Entities (prevent stripping of SQLite reflection/columns)
 -keep class com.munzo.storepoint.data.** { *; }
 -keepclassmembers class com.munzo.storepoint.data.** { *; }
+
+# 4. Moshi & JSON Parsing
+-keepclassmembers class * {
+    @com.squareup.moshi.* <fields>;
+}
+-keep class com.squareup.moshi.** { *; }
+-keep class * extends com.squareup.moshi.JsonAdapter { *; }
 
 # 5. ML Kit Barcode Scanning & CameraX
 -keep class com.google.mlkit.vision.barcode.** { *; }
