@@ -3,11 +3,13 @@ package com.munzo.storepoint.ui.screens
 import android.app.Activity
 import android.content.ContextWrapper
 import android.widget.Toast
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,10 +19,13 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.QrCodeScanner
+import androidx.compose.material.icons.filled.Security
+import androidx.compose.material.icons.filled.Shield
+import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -30,6 +35,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -46,10 +52,11 @@ import com.munzo.storepoint.ui.components.HeroChipVariant
 import com.munzo.storepoint.ui.components.HeroColor
 import com.munzo.storepoint.ui.components.HeroSize
 import com.munzo.storepoint.ui.components.HeroTextButton
-import com.munzo.storepoint.ui.theme.HeroUITheme
+import com.munzo.storepoint.ui.theme.ExpressiveShapeKind
 import com.munzo.storepoint.ui.theme.PinPadEntry
 import com.munzo.storepoint.ui.theme.TactileHapticRole
 import com.munzo.storepoint.ui.theme.celebratePulse
+import com.munzo.storepoint.ui.theme.rememberExpressiveShape
 import com.munzo.storepoint.ui.theme.rememberTactileFeedback
 import com.munzo.storepoint.ui.theme.springStretchPress
 
@@ -61,6 +68,7 @@ internal fun LoginBrandEmblem(
 ) {
     val tactile = rememberTactileFeedback()
     val interactionSource = remember { MutableInteractionSource() }
+    val cookieShape = rememberExpressiveShape(ExpressiveShapeKind.COOKIE)
 
     Surface(
         modifier = Modifier
@@ -75,15 +83,15 @@ internal fun LoginBrandEmblem(
                     onLogoTap()
                 }
             ),
-        shape = HeroUITheme.radius.xl,
-        color = HeroUITheme.colors.accent,
-        shadowElevation = 8.dp
+        shape = cookieShape,
+        color = MaterialTheme.colorScheme.primary,
+        shadowElevation = 6.dp
     ) {
         Box(contentAlignment = Alignment.Center) {
             Text(
                 text = "SP",
-                color = HeroUITheme.colors.accentForeground,
-                style = MaterialTheme.typography.displaySmall.copy(
+                color = MaterialTheme.colorScheme.onPrimary,
+                style = MaterialTheme.typography.headlineMedium.copy(
                     fontWeight = FontWeight.ExtraBold,
                     letterSpacing = (-0.5).sp
                 )
@@ -95,16 +103,17 @@ internal fun LoginBrandEmblem(
 @Composable
 internal fun LoginExpandedBrandPanel(
     storeName: String,
+    currentStage: LoginStage,
     pulseTrigger: Int,
     onLogoTap: () -> Unit,
-    onScanBadgeClick: () -> Unit,
     onAboutNavigate: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     HeroCard(
         modifier = modifier.fillMaxHeight(),
-        backgroundColor = HeroUITheme.colors.surface,
-        borderColor = HeroUITheme.colors.border
+        shape = RoundedCornerShape(28.dp),
+        backgroundColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        borderColor = MaterialTheme.colorScheme.outlineVariant
     ) {
         Column(
             modifier = Modifier
@@ -122,28 +131,49 @@ internal fun LoginExpandedBrandPanel(
                 Spacer(modifier = Modifier.height(20.dp))
                 Text(
                     text = storeName,
-                    style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.ExtraBold),
-                    color = HeroUITheme.colors.foreground,
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = MaterialTheme.colorScheme.onSurface,
                     textAlign = TextAlign.Center
                 )
-                Spacer(modifier = Modifier.height(6.dp))
+                Spacer(modifier = Modifier.height(8.dp))
                 HeroChip(
                     text = "SECURE COMMERCIAL POS TERMINAL",
                     color = HeroColor.Primary,
-                    variant = HeroChipVariant.Flat
+                    variant = HeroChipVariant.Flat,
+                    icon = Icons.Default.Shield
                 )
             }
 
-            LoginBadgeScanCard(
-                expanded = true,
-                onScanBadgeClick = onScanBadgeClick
-            )
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                LoginFeatureHighlightRow(
+                    icon = Icons.Default.Security,
+                    title = if (currentStage == LoginStage.USERNAME) {
+                        "Stage 1 · Identify Staff Account"
+                    } else {
+                        "Stage 2 · Verify Staff Identity"
+                    },
+                    subtitle = if (currentStage == LoginStage.USERNAME) {
+                        "Enter your assigned username to continue to PIN, badge, or fingerprint verification."
+                    } else {
+                        "Enter your 4-digit PIN or select Try another way to scan your badge or fingerprint."
+                    }
+                )
+                LoginFeatureHighlightRow(
+                    icon = Icons.Default.Storage,
+                    title = "Offline-First Local Register",
+                    subtitle = "Salted PBKDF2 PIN storage and hardware-backed biometric checks stay strictly on this device."
+                )
+            }
 
             HeroButton(
                 onClick = onAboutNavigate,
                 color = HeroColor.Default,
                 variant = HeroButtonVariant.Light,
-                size = HeroSize.Sm,
+                size = HeroSize.Md,
                 icon = Icons.Default.Info,
                 text = "About StorePoint & Compliance",
                 modifier = Modifier.testTag("about_storepoint_button")
@@ -153,56 +183,49 @@ internal fun LoginExpandedBrandPanel(
 }
 
 @Composable
-internal fun LoginBadgeScanCard(
-    expanded: Boolean,
-    onScanBadgeClick: () -> Unit
+private fun LoginFeatureHighlightRow(
+    icon: ImageVector,
+    title: String,
+    subtitle: String
 ) {
-    HeroCard(
-        modifier = Modifier.fillMaxWidth(),
-        backgroundColor = if (expanded) HeroUITheme.colors.surfaceSecondary else HeroUITheme.colors.surface,
-        borderColor = HeroUITheme.colors.border
+    Surface(
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
+        modifier = Modifier.fillMaxWidth()
     ) {
-        Column(
-            modifier = Modifier.padding(if (expanded) 20.dp else 18.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(if (expanded) 12.dp else 10.dp)
+        Row(
+            modifier = Modifier.padding(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            if (expanded) {
-                Icon(
-                    imageVector = Icons.Default.QrCodeScanner,
-                    contentDescription = null,
-                    tint = HeroUITheme.colors.accent,
-                    modifier = Modifier.size(36.dp)
+            Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = MaterialTheme.colorScheme.primaryContainer,
+                modifier = Modifier.size(44.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            Text(
-                text = if (expanded) "Instant Cashier Badge Sign-In" else "Scan ID Badge for Instant Login",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = if (expanded) HeroUITheme.colors.foreground else HeroUITheme.colors.accent,
-                textAlign = TextAlign.Center
-            )
-            Text(
-                text = if (expanded) {
-                    "Hold your employee ID card to the barcode camera to unlock register access."
-                } else {
-                    "Tap below to scan employee barcode ID badge via camera scanner."
-                },
-                style = MaterialTheme.typography.bodySmall,
-                color = HeroUITheme.colors.muted,
-                textAlign = TextAlign.Center
-            )
-            HeroButton(
-                onClick = onScanBadgeClick,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("scan_badge_login_button"),
-                color = HeroColor.Primary,
-                variant = HeroButtonVariant.Solid,
-                size = if (expanded) HeroSize.Lg else HeroSize.Md,
-                icon = Icons.Default.QrCodeScanner,
-                text = if (expanded) "Scan Staff Badge" else "Tap to Scan Badge"
-            )
         }
     }
 }
@@ -221,16 +244,27 @@ internal fun KioskEmergencyUnlockDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Kiosk Emergency Unlock", fontWeight = FontWeight.Bold) },
+        shape = RoundedCornerShape(28.dp),
+        title = {
+            Text(
+                text = "Kiosk Emergency Unlock",
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold
+            )
+        },
         text = {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .imePadding()
                     .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Text("Enter the Admin 4-Digit PIN to immediately stop Lock Task Mode and return to normal operation.")
+                Text(
+                    text = "Enter the Admin 4-Digit PIN to immediately stop Lock Task Mode and return to normal operation.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
                 Spacer(Modifier.height(4.dp))
                 PinPadEntry(
                     pin = pinInput,

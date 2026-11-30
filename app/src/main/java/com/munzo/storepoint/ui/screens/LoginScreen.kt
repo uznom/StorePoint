@@ -1,25 +1,29 @@
 package com.munzo.storepoint.ui.screens
 
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Fingerprint
 import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.PersonOutline
+import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -39,9 +43,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.fragment.app.FragmentActivity
-import com.munzo.storepoint.data.User
 import com.munzo.storepoint.ui.BarcodeScannerDialog
 import com.munzo.storepoint.ui.StorePointViewModel
 import com.munzo.storepoint.ui.components.HeroButton
@@ -50,10 +52,11 @@ import com.munzo.storepoint.ui.components.HeroCard
 import com.munzo.storepoint.ui.components.HeroChip
 import com.munzo.storepoint.ui.components.HeroChipVariant
 import com.munzo.storepoint.ui.components.HeroColor
-import com.munzo.storepoint.ui.components.HeroDivider
 import com.munzo.storepoint.ui.components.HeroSize
 import com.munzo.storepoint.ui.layout.LocalAdaptiveMetrics
-import com.munzo.storepoint.ui.theme.HeroUITheme
+import com.munzo.storepoint.ui.theme.ExpressiveMotion
+import com.munzo.storepoint.ui.theme.ExpressiveSquiggleLinearProgress
+import com.munzo.storepoint.ui.theme.LocalReduceMotion
 import com.munzo.storepoint.ui.theme.TactileHapticRole
 import com.munzo.storepoint.ui.theme.rememberTactileFeedback
 import com.munzo.storepoint.ui.theme.shakeOnTrigger
@@ -71,12 +74,20 @@ fun LoginScreen(
     val context = LocalContext.current
     val tactile = rememberTactileFeedback()
     val metrics = LocalAdaptiveMetrics.current
+    val reduceMotion = LocalReduceMotion.current
     val storeConfig by viewModel.storeConfig.collectAsState()
 
+    var currentStage by remember { mutableStateOf(LoginStage.USERNAME) }
     var username by remember { mutableStateOf("") }
+    var resolvedUsername by remember { mutableStateOf("") }
+    var resolvedRole by remember { mutableStateOf("CASHIER") }
+    var resolvedBiometricEnrolled by remember { mutableStateOf(false) }
+
     var password by remember { mutableStateOf("") }
+    var isLookingUpAccount by remember { mutableStateOf(false) }
     var isAuthenticating by remember { mutableStateOf(false) }
     var showScanner by remember { mutableStateOf(false) }
+    var showTryAnotherWaySheet by remember { mutableStateOf(false) }
 
     // 5-tap emergency kiosk unlock trigger on SP emblem
     var logoTapCount by remember { mutableIntStateOf(0) }
@@ -84,29 +95,45 @@ fun LoginScreen(
     var logoUnlockInput by remember { mutableStateOf("") }
     var logoUnlockError by remember { mutableStateOf("") }
 
+    var usernameError by remember { mutableStateOf("") }
     var loginError by remember { mutableStateOf("") }
+    var showPinResetBanner by remember { mutableStateOf(false) }
     var shakeTrigger by remember { mutableIntStateOf(0) }
     var successPulseTrigger by remember { mutableIntStateOf(0) }
 
     val isExpanded = metrics.isExpandedWidth
     val isBiometricEnabled by viewModel.isBiometricEnabled.collectAsState()
-    val lastUser by viewModel.lastLoggedInUser.collectAsState()
     val pendingResetUsers by viewModel.usersPendingPinReset.collectAsState()
 
     val fragmentActivity = context as? FragmentActivity
     val biometricAvailability = remember(context) { BiometricAuthHelper.checkAvailability(context) }
     val isBiometricAvailable = biometricAvailability.isAvailable
 
-    val suppressedBiometric = remember { mutableStateOf(false) }
-    val effectiveLastUser = if (suppressedBiometric.value) null else lastUser
-    val biometricTargetUser = remember(effectiveLastUser, pendingResetUsers) {
-        effectiveLastUser?.takeIf { it !in pendingResetUsers.map(User::username) }
-    }
-    val canOfferBiometric = isBiometricEnabled && isBiometricAvailable &&
-        fragmentActivity != null && biometricTargetUser != null
+    val canUseFingerprint = isBiometricEnabled && isBiometricAvailable &&
+        fragmentActivity != null && resolvedBiometricEnrolled
 
-    val showPinResetBanner = pendingResetUsers.any {
+    val fingerprintStatusSubtitle = when {
+        !isBiometricEnabled -> "Fingerprint sign-in is disabled in Admin Security Settings."
+        !isBiometricAvailable -> biometricAvailability.reason.ifBlank {
+            "Fingerprint hardware is unavailable or has no enrolled finger on this device."
+        }
+        !resolvedBiometricEnrolled -> "Sign in once with your 4-digit PIN to automatically enroll fingerprint for $resolvedUsername."
+        else -> "Use Android secure biometric sensor to unlock as $resolvedUsername."
+    }
+
+    val livePinResetMatch = showPinResetBanner || pendingResetUsers.any {
         it.username.equals(username.trim(), ignoreCase = true)
+    }
+
+    fun returnToUsernameStage() {
+        currentStage = LoginStage.USERNAME
+        password = ""
+        loginError = ""
+        showTryAnotherWaySheet = false
+    }
+
+    BackHandler(enabled = currentStage == LoginStage.PIN && !isAuthenticating) {
+        returnToUsernameStage()
     }
 
     fun handleLogoTap() {
@@ -117,17 +144,59 @@ fun LoginScreen(
         }
     }
 
-    fun attemptLogin(pin: String) {
-        if (username.isBlank()) {
-            loginError = "Enter your username first."
+    fun submitStageOneUsername() {
+        val candidate = username.trim()
+        if (candidate.isEmpty()) {
+            usernameError = "Enter your staff username to continue."
             tactile.perform(TactileHapticRole.WarningReject)
             shakeTrigger++
+            return
+        }
+        isLookingUpAccount = true
+        usernameError = ""
+        showPinResetBanner = false
+        viewModel.lookupLoginAccount(candidate) { result ->
+            isLookingUpAccount = false
+            when (result) {
+                is LoginAccountLookupResult.BlankUsername -> {
+                    usernameError = "Enter your staff username to continue."
+                    tactile.perform(TactileHapticRole.WarningReject)
+                    shakeTrigger++
+                }
+                is LoginAccountLookupResult.NotFound -> {
+                    usernameError = "No staff account found for \"${result.enteredUsername}\"."
+                    tactile.perform(TactileHapticRole.WarningReject)
+                    shakeTrigger++
+                }
+                is LoginAccountLookupResult.PinResetRequired -> {
+                    showPinResetBanner = true
+                    usernameError = "This account requires a new 4-digit PIN before signing in."
+                    tactile.perform(TactileHapticRole.WarningReject)
+                    shakeTrigger++
+                }
+                is LoginAccountLookupResult.Ready -> {
+                    resolvedUsername = result.username
+                    resolvedRole = result.role
+                    resolvedBiometricEnrolled = result.biometricEnrolled
+                    password = ""
+                    loginError = ""
+                    tactile.perform(TactileHapticRole.Tap)
+                    currentStage = LoginStage.PIN
+                }
+            }
+        }
+    }
+
+    fun attemptPinLogin(pin: String) {
+        val account = resolvedUsername.ifBlank { username.trim() }
+        if (account.isBlank()) {
+            returnToUsernameStage()
             return
         }
         isAuthenticating = true
         loginError = ""
         viewModel.login(
-            username = username.trim(),
+            username = account,
             pass = pin,
             onSuccess = { user ->
                 isAuthenticating = false
@@ -145,7 +214,14 @@ fun LoginScreen(
         )
     }
 
-    fun launchBiometric(target: String) {
+    fun launchBiometricForResolvedUser() {
+        val target = resolvedUsername.ifBlank { username.trim() }
+        if (!canUseFingerprint) {
+            loginError = fingerprintStatusSubtitle
+            tactile.perform(TactileHapticRole.WarningReject)
+            shakeTrigger++
+            return
+        }
         val host = fragmentActivity ?: return
         BiometricAuthHelper.authenticate(
             activity = host,
@@ -155,12 +231,15 @@ fun LoginScreen(
                 when (outcome) {
                     BiometricAuthHelper.BiometricOutcome.SUCCESS -> Unit
                     BiometricAuthHelper.BiometricOutcome.FALLBACK -> Unit
-                    BiometricAuthHelper.BiometricOutcome.UNAVAILABLE -> loginError = message
-                    else -> loginError = message
+                    else -> {
+                        loginError = message
+                        tactile.perform(TactileHapticRole.WarningReject)
+                    }
                 }
             },
             onSuccess = {
                 isAuthenticating = true
+                loginError = ""
                 viewModel.loginWithBiometric(
                     targetUsername = target,
                     onSuccess = { user ->
@@ -177,6 +256,23 @@ fun LoginScreen(
                     }
                 )
             }
+        )
+    }
+
+    if (showTryAnotherWaySheet) {
+        LoginTryAnotherWaySheet(
+            username = resolvedUsername.ifBlank { username.trim() },
+            canUseFingerprint = canUseFingerprint,
+            fingerprintStatusSubtitle = fingerprintStatusSubtitle,
+            onScanBadgeClick = {
+                showTryAnotherWaySheet = false
+                showScanner = true
+            },
+            onScanFingerprintClick = {
+                showTryAnotherWaySheet = false
+                launchBiometricForResolvedUser()
+            },
+            onDismiss = { showTryAnotherWaySheet = false }
         )
     }
 
@@ -197,6 +293,7 @@ fun LoginScreen(
                     },
                     onFailure = { errorMsg ->
                         isAuthenticating = false
+                        loginError = errorMsg
                         tactile.perform(TactileHapticRole.WarningReject)
                         shakeTrigger++
                         Toast.makeText(context, errorMsg, Toast.LENGTH_LONG).show()
@@ -222,12 +319,6 @@ fun LoginScreen(
         )
     }
 
-    LaunchedEffect(canOfferBiometric, biometricTargetUser) {
-        if (canOfferBiometric && !isAuthenticating) {
-            biometricTargetUser?.let { launchBiometric(it) }
-        }
-    }
-
     LaunchedEffect(logoTapCount) {
         if (logoTapCount > 0) {
             delay(3000L)
@@ -236,19 +327,16 @@ fun LoginScreen(
     }
 
     val storeName = storeConfig?.storeName ?: "StorePoint POS"
-    val handleSwitchUser = {
-        suppressedBiometric.value = true
-        username = ""
-        password = ""
-        loginError = ""
-    }
 
-    Scaffold(modifier = Modifier.imePadding()) { innerPadding ->
+    Scaffold(
+        contentWindowInsets = WindowInsets.safeDrawing,
+        modifier = Modifier.imePadding()
+    ) { innerPadding ->
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .background(HeroUITheme.colors.background),
+                .background(MaterialTheme.colorScheme.background),
             contentAlignment = Alignment.Center
         ) {
             if (isExpanded) {
@@ -261,9 +349,9 @@ fun LoginScreen(
                 ) {
                     LoginExpandedBrandPanel(
                         storeName = storeName,
+                        currentStage = currentStage,
                         pulseTrigger = successPulseTrigger,
                         onLogoTap = ::handleLogoTap,
-                        onScanBadgeClick = { showScanner = true },
                         onAboutNavigate = onAboutNavigate,
                         modifier = Modifier.weight(1f)
                     )
@@ -273,29 +361,60 @@ fun LoginScreen(
                             .weight(1.1f)
                             .fillMaxHeight()
                             .shakeOnTrigger(trigger = shakeTrigger),
-                        backgroundColor = HeroUITheme.colors.surface,
-                        borderColor = HeroUITheme.colors.border
+                        shape = RoundedCornerShape(28.dp),
+                        backgroundColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                        borderColor = MaterialTheme.colorScheme.outlineVariant
                     ) {
-                        LoginCredentialsCardContent(
-                            username = username,
-                            password = password,
-                            loginError = loginError,
-                            isAuthenticating = isAuthenticating,
-                            showPinResetBanner = showPinResetBanner,
-                            showExpandedHeader = true,
-                            canOfferBiometric = canOfferBiometric,
-                            showSwitchUserInCard = isBiometricAvailable && lastUser != null,
-                            onUsernameChange = { username = it },
-                            onPasswordChange = { password = it },
-                            onSubmit = ::attemptLogin,
-                            onPinResetNavigate = onPinResetNavigate,
-                            onBiometricClick = { biometricTargetUser?.let(::launchBiometric) },
-                            onSwitchUserClick = handleSwitchUser,
+                        Column(
                             modifier = Modifier
                                 .fillMaxSize()
                                 .padding(28.dp)
-                                .verticalScroll(rememberScrollState())
-                        )
+                                .verticalScroll(rememberScrollState()),
+                            verticalArrangement = Arrangement.spacedBy(18.dp)
+                        ) {
+                            LoginStageProgressHeader(currentStage = currentStage)
+
+                            AnimatedContent(
+                                targetState = currentStage,
+                                transitionSpec = {
+                                    ExpressiveMotion.stageTransition(
+                                        forward = targetState == LoginStage.PIN,
+                                        reduceMotion = reduceMotion
+                                    )
+                                },
+                                label = "loginStageExpanded"
+                            ) { stage ->
+                                when (stage) {
+                                    LoginStage.USERNAME -> LoginStageOneUsernamePanel(
+                                        username = username,
+                                        usernameError = usernameError,
+                                        isLookingUp = isLookingUpAccount,
+                                        showPinResetBanner = livePinResetMatch,
+                                        onUsernameChange = {
+                                            username = it
+                                            usernameError = ""
+                                            showPinResetBanner = false
+                                        },
+                                        onContinue = ::submitStageOneUsername,
+                                        onPinResetNavigate = onPinResetNavigate
+                                    )
+                                    LoginStage.PIN -> LoginStageTwoPinPanel(
+                                        username = resolvedUsername,
+                                        role = resolvedRole,
+                                        pin = password,
+                                        loginError = loginError,
+                                        isAuthenticating = isAuthenticating,
+                                        onPinChange = {
+                                            password = it
+                                            if (loginError.isNotEmpty()) loginError = ""
+                                        },
+                                        onSubmitPin = ::attemptPinLogin,
+                                        onChangeUser = ::returnToUsernameStage,
+                                        onTryAnotherWay = { showTryAnotherWaySheet = true }
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             } else {
@@ -306,10 +425,10 @@ fun LoginScreen(
                         .padding(horizontal = metrics.screenPadding, vertical = metrics.sectionSpacing)
                         .verticalScroll(rememberScrollState()),
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(if (metrics.isCompactHeight) 12.dp else 18.dp)
+                    verticalArrangement = Arrangement.spacedBy(if (metrics.isCompactHeight) 14.dp else 20.dp)
                 ) {
                     LoginBrandEmblem(
-                        size = if (metrics.isCompactHeight) 64.dp else 80.dp,
+                        size = if (metrics.isCompactHeight) 64.dp else 78.dp,
                         pulseTrigger = successPulseTrigger,
                         onLogoTap = ::handleLogoTap
                     )
@@ -317,112 +436,125 @@ fun LoginScreen(
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(
                             text = storeName,
-                            style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.ExtraBold),
-                            color = HeroUITheme.colors.foreground,
+                            style = MaterialTheme.typography.headlineMedium,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = MaterialTheme.colorScheme.onSurface,
                             textAlign = TextAlign.Center
                         )
-                        Spacer(modifier = Modifier.height(4.dp))
+                        Spacer(modifier = Modifier.height(6.dp))
                         HeroChip(
                             text = "SECURE TERMINAL ACCESS",
                             color = HeroColor.Primary,
-                            variant = HeroChipVariant.Flat
+                            variant = HeroChipVariant.Flat,
+                            icon = Icons.Default.Shield
                         )
-                    }
-
-                    LoginBadgeScanCard(
-                        expanded = false,
-                        onScanBadgeClick = { showScanner = true }
-                    )
-
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 2.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        HeroDivider(modifier = Modifier.weight(1f), color = HeroUITheme.colors.border)
-                        Text(
-                            text = "OR ENTER PIN",
-                            modifier = Modifier.padding(horizontal = 12.dp),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = HeroUITheme.colors.muted,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 1.2.sp
-                        )
-                        HeroDivider(modifier = Modifier.weight(1f), color = HeroUITheme.colors.border)
                     }
 
                     HeroCard(
                         modifier = Modifier
                             .fillMaxWidth()
                             .shakeOnTrigger(trigger = shakeTrigger),
-                        backgroundColor = HeroUITheme.colors.surface,
-                        borderColor = HeroUITheme.colors.border
+                        shape = RoundedCornerShape(28.dp),
+                        backgroundColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                        borderColor = MaterialTheme.colorScheme.outlineVariant
                     ) {
-                        LoginCredentialsCardContent(
-                            username = username,
-                            password = password,
-                            loginError = loginError,
-                            isAuthenticating = isAuthenticating,
-                            showPinResetBanner = showPinResetBanner,
-                            showExpandedHeader = false,
-                            canOfferBiometric = false,
-                            showSwitchUserInCard = false,
-                            onUsernameChange = { username = it },
-                            onPasswordChange = { password = it },
-                            onSubmit = ::attemptLogin,
-                            onPinResetNavigate = onPinResetNavigate,
-                            onBiometricClick = {},
-                            onSwitchUserClick = {},
-                            modifier = Modifier.padding(metrics.cardPadding)
-                        )
-                    }
-
-                    if (canOfferBiometric) {
-                        HeroButton(
-                            onClick = { biometricTargetUser?.let(::launchBiometric) },
+                        Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .testTag("biometric_login_button"),
-                            color = HeroColor.Success,
-                            variant = HeroButtonVariant.Flat,
-                            size = HeroSize.Md,
-                            icon = Icons.Default.Fingerprint,
-                            text = "Sign in with fingerprint"
-                        )
+                                .padding(metrics.cardPadding),
+                            verticalArrangement = Arrangement.spacedBy(16.dp)
+                        ) {
+                            LoginStageProgressHeader(currentStage = currentStage)
+
+                            AnimatedContent(
+                                targetState = currentStage,
+                                transitionSpec = {
+                                    ExpressiveMotion.stageTransition(
+                                        forward = targetState == LoginStage.PIN,
+                                        reduceMotion = reduceMotion
+                                    )
+                                },
+                                label = "loginStageCompact"
+                            ) { stage ->
+                                when (stage) {
+                                    LoginStage.USERNAME -> LoginStageOneUsernamePanel(
+                                        username = username,
+                                        usernameError = usernameError,
+                                        isLookingUp = isLookingUpAccount,
+                                        showPinResetBanner = livePinResetMatch,
+                                        onUsernameChange = {
+                                            username = it
+                                            usernameError = ""
+                                            showPinResetBanner = false
+                                        },
+                                        onContinue = ::submitStageOneUsername,
+                                        onPinResetNavigate = onPinResetNavigate
+                                    )
+                                    LoginStage.PIN -> LoginStageTwoPinPanel(
+                                        username = resolvedUsername,
+                                        role = resolvedRole,
+                                        pin = password,
+                                        loginError = loginError,
+                                        isAuthenticating = isAuthenticating,
+                                        onPinChange = {
+                                            password = it
+                                            if (loginError.isNotEmpty()) loginError = ""
+                                        },
+                                        onSubmitPin = ::attemptPinLogin,
+                                        onChangeUser = ::returnToUsernameStage,
+                                        onTryAnotherWay = { showTryAnotherWaySheet = true }
+                                    )
+                                }
+                            }
+                        }
                     }
 
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        if (isBiometricAvailable && lastUser != null) {
-                            HeroButton(
-                                onClick = handleSwitchUser,
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .testTag("switch_user_button"),
-                                color = HeroColor.Default,
-                                variant = HeroButtonVariant.Bordered,
-                                size = HeroSize.Sm,
-                                icon = Icons.Default.PersonOutline,
-                                text = "Switch User"
-                            )
-                        }
-                        HeroButton(
-                            onClick = onAboutNavigate,
-                            modifier = Modifier
-                                .weight(1f)
-                                .testTag("about_storepoint_button"),
-                            color = HeroColor.Default,
-                            variant = HeroButtonVariant.Bordered,
-                            size = HeroSize.Sm,
-                            icon = Icons.Default.Info,
-                            text = "About"
-                        )
-                    }
+                    HeroButton(
+                        onClick = onAboutNavigate,
+                        modifier = Modifier.testTag("about_storepoint_button"),
+                        color = HeroColor.Default,
+                        variant = HeroButtonVariant.Light,
+                        size = HeroSize.Md,
+                        icon = Icons.Default.Info,
+                        text = "About StorePoint"
+                    )
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun LoginStageProgressHeader(currentStage: LoginStage) {
+    val stepIndex = if (currentStage == LoginStage.USERNAME) 1 else 2
+    val progress = if (currentStage == LoginStage.USERNAME) 0.5f else 1f
+    val label = if (currentStage == LoginStage.USERNAME) "Account" else "Verification"
+
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            HeroChip(
+                text = "STEP $stepIndex OF 2",
+                color = HeroColor.Primary,
+                variant = HeroChipVariant.Flat
+            )
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        ExpressiveSquiggleLinearProgress(
+            progress = progress,
+            color = MaterialTheme.colorScheme.primary,
+            trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
+        )
     }
 }

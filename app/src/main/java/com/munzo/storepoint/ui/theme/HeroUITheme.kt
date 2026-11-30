@@ -2,22 +2,18 @@ package com.munzo.storepoint.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /**
- * HeroUI v3 Design Tokens & Color Palettes for StorePoint POS.
- * Directly translated from official HeroUI v3 design system variables:
- * - Accent: Electric Royal Blue (oklch 62% ~ #006FEE)
- * - Success: Vivid Emerald Green (oklch 73% ~ #17C964)
- * - Warning: Warm Golden Amber (oklch 82% ~ #F5A524)
- * - Danger: Vivid Rose Crimson (oklch 59% ~ #F31260)
- * - Layered Surface Tiers: Background, Surface, SurfaceSecondary, SurfaceTertiary
+ * Semantic design tokens bridged directly to StorePoint's WCAG-AA Material 3 Expressive 1.5.0
+ * ColorScheme and ExpressiveColorRoles. Eliminates color drift between HeroUI wrappers and
+ * native M3E components across all screens.
  */
 data class HeroUIColors(
     val background: Color,
@@ -46,63 +42,95 @@ data class HeroUIColors(
 )
 
 val HeroUILightColors = HeroUIColors(
-    background = Color(0xFFF9FAFB),
-    foreground = Color(0xFF111827),
-    surface = Color(0xFFFFFFFF),
-    surfaceForeground = Color(0xFF111827),
-    surfaceSecondary = Color(0xFFF3F4F6),
-    surfaceTertiary = Color(0xFFE5E7EB),
-    overlay = Color(0xFFFFFFFF),
-    border = Color(0xFFE5E7EB),
-    separator = Color(0xFFE5E7EB),
-    fieldBackground = Color(0xFFF3F4F6),
-    fieldBorder = Color(0xFFD1D5DB),
-    muted = Color(0xFF6B7280),
-    accent = Color(0xFF006FEE),
-    accentForeground = Color(0xFFFFFFFF),
-    success = Color(0xFF17C964),
-    successForeground = Color(0xFF03220E),
-    warning = Color(0xFFF5A524),
-    warningForeground = Color(0xFF2E1901),
-    danger = Color(0xFFF31260),
-    dangerForeground = Color(0xFFFFFFFF),
-    defaultBtn = Color(0xFFE4E4E7),
-    defaultForeground = Color(0xFF18181B),
+    background = BackgroundLight,
+    foreground = Color(0xFF1A1C1E),
+    surface = SurfaceContainerLowestLight,
+    surfaceForeground = Color(0xFF1A1C1E),
+    surfaceSecondary = SurfaceContainerLight,
+    surfaceTertiary = SurfaceContainerHighestLight,
+    overlay = SurfaceContainerLowLight,
+    border = OutlineVariantLight,
+    separator = OutlineVariantLight,
+    fieldBackground = SurfaceContainerLowLight,
+    fieldBorder = OutlineLight,
+    muted = Color(0xFF43474E),
+    accent = BluePrimary,
+    accentForeground = Color.White,
+    success = SuccessLight,
+    successForeground = OnSuccessLight,
+    warning = WarningLight,
+    warningForeground = OnWarningLight,
+    danger = ErrorLight,
+    dangerForeground = OnErrorLight,
+    defaultBtn = SurfaceContainerHighLight,
+    defaultForeground = OnPrimaryContainerLight,
     isDark = false
 )
 
 val HeroUIDarkColors = HeroUIColors(
-    background = Color(0xFF0C0C0E),
-    foreground = Color(0xFFF4F4F5),
-    surface = Color(0xFF18181B),
-    surfaceForeground = Color(0xFFF4F4F5),
-    surfaceSecondary = Color(0xFF27272A),
-    surfaceTertiary = Color(0xFF3F3F46),
-    overlay = Color(0xFF1E1E22),
-    border = Color(0xFF2E2E33),
-    separator = Color(0xFF27272A),
-    fieldBackground = Color(0xFF202024),
-    fieldBorder = Color(0xFF3F3F46),
-    muted = Color(0xFFA1A1AA),
-    accent = Color(0xFF006FEE),
-    accentForeground = Color(0xFFFFFFFF),
-    success = Color(0xFF17C964),
-    successForeground = Color(0xFF03220E),
-    warning = Color(0xFFF5A524),
-    warningForeground = Color(0xFF2E1901),
-    danger = Color(0xFFF31260),
-    dangerForeground = Color(0xFFFFFFFF),
-    defaultBtn = Color(0xFF27272A),
-    defaultForeground = Color(0xFFF4F4F5),
+    background = BackgroundDark,
+    foreground = Color(0xFFE3E2E6),
+    surface = SurfaceDark,
+    surfaceForeground = Color(0xFFE3E2E6),
+    surfaceSecondary = SurfaceContainerDark,
+    surfaceTertiary = SurfaceContainerHighDark,
+    overlay = SurfaceContainerDark,
+    border = OutlineDark,
+    separator = OutlineVariantDark,
+    fieldBackground = SurfaceContainerDark,
+    fieldBorder = OutlineDark,
+    muted = Color(0xFFC4C6CF),
+    accent = BluePrimaryDark,
+    accentForeground = Color(0xFF0A1633),
+    success = SuccessDark,
+    successForeground = OnSuccessDark,
+    warning = WarningDark,
+    warningForeground = OnWarningDark,
+    danger = ErrorDark,
+    dangerForeground = OnErrorDark,
+    defaultBtn = SurfaceContainerHighDark,
+    defaultForeground = OnPrimaryContainerDark,
     isDark = true
 )
 
+/** Derives [HeroUIColors] directly from the active M3E [ColorScheme] and [ExpressiveColorRoles]. */
+fun heroUIColorsFrom(
+    colorScheme: ColorScheme,
+    roles: ExpressiveColorRoles,
+    isDark: Boolean
+): HeroUIColors = HeroUIColors(
+    background = colorScheme.background,
+    foreground = colorScheme.onSurface,
+    surface = colorScheme.surfaceContainerLowest,
+    surfaceForeground = colorScheme.onSurface,
+    surfaceSecondary = colorScheme.surfaceContainer,
+    surfaceTertiary = colorScheme.surfaceContainerHighest,
+    overlay = colorScheme.surfaceContainerHigh,
+    border = colorScheme.outlineVariant,
+    separator = colorScheme.outlineVariant,
+    fieldBackground = colorScheme.surfaceContainerLow,
+    fieldBorder = colorScheme.outline,
+    muted = colorScheme.onSurfaceVariant,
+    accent = colorScheme.primary,
+    accentForeground = colorScheme.onPrimary,
+    success = roles.success,
+    successForeground = roles.onSuccess,
+    warning = roles.warning,
+    warningForeground = roles.onWarning,
+    danger = colorScheme.error,
+    dangerForeground = colorScheme.onError,
+    defaultBtn = colorScheme.surfaceContainerHigh,
+    defaultForeground = colorScheme.onSurface,
+    isDark = isDark
+)
+
+/** Corner radius tokens aligned with Material 3 Expressive 1.5.0 shape scale. */
 object HeroUIRadius {
     val sm = RoundedCornerShape(8.dp)
     val md = RoundedCornerShape(12.dp)
     val lg = RoundedCornerShape(16.dp)
     val xl = RoundedCornerShape(20.dp)
-    val xxl = RoundedCornerShape(24.dp)
+    val xxl = RoundedCornerShape(28.dp)
     val full = RoundedCornerShape(9999.dp)
 }
 
@@ -120,11 +148,16 @@ object HeroUITheme {
 @Composable
 fun HeroUIThemeProvider(
     darkTheme: Boolean = isSystemInDarkTheme(),
+    colorScheme: ColorScheme? = null,
+    roles: ExpressiveColorRoles? = null,
     content: @Composable () -> Unit
 ) {
-    val colors = if (darkTheme) HeroUIDarkColors else HeroUILightColors
-    CompositionLocalProvider(LocalHeroUIColors provides colors) {
+    val resolvedColors = if (colorScheme != null && roles != null) {
+        heroUIColorsFrom(colorScheme, roles, darkTheme)
+    } else {
+        if (darkTheme) HeroUIDarkColors else HeroUILightColors
+    }
+    CompositionLocalProvider(LocalHeroUIColors provides resolvedColors) {
         content()
     }
 }
-

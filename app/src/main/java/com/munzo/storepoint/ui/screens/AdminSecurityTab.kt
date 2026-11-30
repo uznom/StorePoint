@@ -102,10 +102,16 @@ fun SecurityTab(viewModel: StorePointViewModel) {
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         Text(
-            text = "Device Security Management",
+            text = "Settings & Device Security",
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.Bold
         )
+
+        // 0. Post-Setup Store Profile, Currency, VAT & Digital Modules
+        AdminStoreConfigSection(viewModel = viewModel)
+
+        // 1. Theme Mode & Configurable Inventory Alert Thresholds
+        AdminAppearanceSettingsSection(viewModel = viewModel)
 
         // 1. Database Health, Backup & Maintenance
         AdminDatabaseMaintenanceSection(viewModel = viewModel)

@@ -8,6 +8,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -47,6 +48,7 @@ import com.munzo.storepoint.ui.screens.OnboardingScreen
 import com.munzo.storepoint.ui.screens.PinResetScreen
 import com.munzo.storepoint.ui.screens.SetupScreen
 import com.munzo.storepoint.ui.screens.StartupSafeModeScreen
+import com.munzo.storepoint.ui.theme.AppThemeMode
 import com.munzo.storepoint.ui.theme.ExpressiveMorphingLoader
 import com.munzo.storepoint.ui.theme.MyApplicationTheme
 import com.munzo.storepoint.util.CrashDiagnosticsManager
@@ -168,7 +170,18 @@ class MainActivity : FragmentActivity() {
                 }
 
                 is StartupStage.Preflight -> {
-                    MyApplicationTheme {
+                    val bootThemeMode = remember {
+                        val raw = applicationContext
+                            .getSharedPreferences("storepoint_sys_prefs", MODE_PRIVATE)
+                            .getString("app_theme_mode", AppThemeMode.SYSTEM.name)
+                        AppThemeMode.fromPreference(raw)
+                    }
+                    val preflightDarkTheme = when (bootThemeMode) {
+                        AppThemeMode.SYSTEM -> isSystemInDarkTheme()
+                        AppThemeMode.LIGHT -> false
+                        AppThemeMode.DARK -> true
+                    }
+                    MyApplicationTheme(darkTheme = preflightDarkTheme) {
                         Surface(
                             modifier = Modifier.fillMaxSize(),
                             color = MaterialTheme.colorScheme.background
@@ -201,7 +214,13 @@ class MainActivity : FragmentActivity() {
 
                 is StartupStage.Ready -> {
                     var activeRecoveryPrompt by remember(stage) { mutableStateOf(stage.recoveryPrompt) }
-                    MyApplicationTheme {
+                    val themeMode by stage.viewModel.appThemeMode.collectAsState()
+                    val resolvedDarkTheme = when (themeMode) {
+                        AppThemeMode.SYSTEM -> isSystemInDarkTheme()
+                        AppThemeMode.LIGHT -> false
+                        AppThemeMode.DARK -> true
+                    }
+                    MyApplicationTheme(darkTheme = resolvedDarkTheme) {
                         Surface(
                             modifier = Modifier.fillMaxSize(),
                             color = MaterialTheme.colorScheme.background

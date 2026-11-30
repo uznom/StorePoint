@@ -54,7 +54,8 @@ fun CashierPaymentDialog(
     onDismiss: () -> Unit,
     onCheckoutSuccess: (Transaction, List<TransactionItem>, List<PendingDigitalService>) -> Unit
 ) {
-    var selectedPaymentMethod by remember { mutableStateOf("CASH") } // "CASH", "GCASH", "MAYA", "SPLIT", "SUKI_CREDIT"
+    var selectedPaymentMethod by remember { mutableStateOf("CASH") } // "CASH", "GCASH", "MAYA", "CARD", "SPLIT", "SUKI_CREDIT"
+    var selectedCardSubtype by remember { mutableStateOf("CARD") } // "CARD", "QRPH", "BANK_TRANSFER"
     var selectedSplitWallet by remember { mutableStateOf("GCash") }
     var amountPaidInput by remember { mutableStateOf("") }
     var splitCashPaidInput by remember { mutableStateOf("") }
@@ -65,17 +66,32 @@ fun CashierPaymentDialog(
     var showQuickAddSukiDialog by remember { mutableStateOf(false) }
     val activeSukiCustomers by viewModel.allActiveCustomers.collectAsState()
     var isSubmitting by remember { mutableStateOf(false) }
+    var orderDiscountDraft by remember { mutableStateOf(OrderDiscountDraft()) }
+    val storeConfig by viewModel.storeConfig.collectAsState()
+    val vatRate = storeConfig?.taxPercentage ?: 12.0
+    val discountEval = remember(totalAmount, orderDiscountDraft, vatRate, curr) {
+        OrderDiscountEvaluator.evaluate(
+            grossCartTotal = totalAmount,
+            draft = orderDiscountDraft,
+            vatRate = vatRate,
+            currencySymbol = curr
+        )
+    }
+    val effectiveTotal = if (totalAmount < 0.0) totalAmount else discountEval.totals.netTotal
+    val effectiveSubtotal = if (totalAmount < 0.0) subtotal else discountEval.effectiveSubtotalForTransaction
+    val effectiveTax = if (totalAmount < 0.0) taxAmount else discountEval.totals.vatAmount
+
     val reduceMotion = LocalReduceMotion.current
     val metrics = LocalAdaptiveMetrics.current
     val tactile = rememberTactileFeedback()
     var shakeTrigger by remember { mutableIntStateOf(0) }
 
     val parsedPayAmount = amountPaidInput.replace(',', '.').toDoubleOrNull() ?: 0.0
-    val calculatedChange = if (totalAmount < 0.0) -totalAmount else (parsedPayAmount - totalAmount).coerceAtLeast(0.0)
+    val calculatedChange = if (effectiveTotal < 0.0) -effectiveTotal else (parsedPayAmount - effectiveTotal).coerceAtLeast(0.0)
 
     val parsedSplitCash = splitCashPaidInput.replace(',', '.').toDoubleOrNull() ?: 0.0
-    val splitWalletBalance = (totalAmount - parsedSplitCash).coerceAtLeast(0.0)
-    val splitCashChange = (parsedSplitCash - totalAmount).coerceAtLeast(0.0)
+    val splitWalletBalance = (effectiveTotal - parsedSplitCash).coerceAtLeast(0.0)
+    val splitCashChange = (parsedSplitCash - effectiveTotal).coerceAtLeast(0.0)
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -136,6 +152,13 @@ fun CashierPaymentDialog(
                         modifier = Modifier.testTag("pay_maya_method")
                     )
                     HeroFilterChip(
+                        selected = selectedPaymentMethod == "CARD",
+                        onClick = { selectedPaymentMethod = "CARD" },
+                        label = { Text("Card / QRPh", fontWeight = FontWeight.Bold) },
+                        leadingIcon = { Icon(Icons.Default.CreditCard, null, tint = MaterialTheme.colorScheme.tertiary, modifier = Modifier.size(16.dp)) },
+                        modifier = Modifier.testTag("pay_card_method")
+                    )
+                    HeroFilterChip(
                         selected = selectedPaymentMethod == "SPLIT",
                         onClick = { selectedPaymentMethod = "SPLIT" },
                         label = { Text("Split Tender", fontWeight = FontWeight.Bold) },
@@ -151,6 +174,17 @@ fun CashierPaymentDialog(
                     )
                 }
 
+                // Order-Level & Senior Citizen / PWD VAT-Exempt Discount Selector
+                if (totalAmount > 0.0) {
+                    CheckoutDiscountPanel(
+                        draft = orderDiscountDraft,
+                        evaluation = discountEval,
+                        currencySymbol = curr,
+                        vatRate = vatRate,
+                        onDraftChange = { orderDiscountDraft = it }
+                    )
+                }
+
                 // Total Due Banner
                 Surface(
                     shape = RoundedCornerShape(12.dp),
@@ -162,12 +196,22 @@ fun CashierPaymentDialog(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("Total Amount Due:", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                        Column {
+                            Text("Total Amount Due:", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                            if (discountEval.totals.discountAmount > 0.0 || discountEval.totals.vatExemptSales > 0.0) {
+                                Text(
+                                    text = "Original: $curr${String.format(Locale.getDefault(), "%.2f", totalAmount)}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
                         Text(
-                            "$curr${String.format(Locale.getDefault(), "%.2f", totalAmount)}",
+                            "$curr${String.format(Locale.getDefault(), "%.2f", effectiveTotal)}",
                             style = MaterialTheme.typography.headlineSmall,
                             fontWeight = FontWeight.ExtraBold,
-                            color = MaterialTheme.colorScheme.primary
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.testTag("payment_effective_total_value")
                         )
                     }
                 }
@@ -201,7 +245,7 @@ fun CashierPaymentDialog(
                                         text = "Exact",
                                         variant = HeroChipVariant.Flat,
                                         onClick = {
-                                            amountPaidInput = String.format(Locale.US, "%.2f", if (totalAmount < 0.0) 0.0 else totalAmount)
+                                            amountPaidInput = String.format(Locale.US, "%.2f", if (effectiveTotal < 0.0) 0.0 else effectiveTotal)
                                         },
                                         modifier = Modifier.testTag("denom_exact_btn")
                                     )
@@ -226,7 +270,7 @@ fun CashierPaymentDialog(
                                     value = amountPaidInput,
                                     onValueChange = { amountPaidInput = it },
                                     label = { Text("Tendered Cash Paid Amount ($curr)") },
-                                    placeholder = { Text(String.format(Locale.getDefault(), "%.2f", if (totalAmount < 0.0) 0.0 else totalAmount)) },
+                                    placeholder = { Text(String.format(Locale.getDefault(), "%.2f", if (effectiveTotal < 0.0) 0.0 else effectiveTotal)) },
                                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -243,7 +287,7 @@ fun CashierPaymentDialog(
 
                                 // Instant Change Calculation
                                 AnimatedVisibility(
-                                    visible = totalAmount < 0.0 || (amountPaidInput.isNotBlank() && parsedPayAmount >= totalAmount),
+                                    visible = effectiveTotal < 0.0 || (amountPaidInput.isNotBlank() && parsedPayAmount >= effectiveTotal),
                                     enter = fadeIn() + expandVertically(),
                                     exit = fadeOut() + shrinkVertically()
                                 ) {
@@ -257,7 +301,7 @@ fun CashierPaymentDialog(
                                             horizontalArrangement = Arrangement.SpaceBetween,
                                             verticalAlignment = Alignment.CenterVertically
                                         ) {
-                                            val changeLabel = if (totalAmount < 0.0) "CASH TO PAY OUT:" else "CHANGE TO RETURN:"
+                                            val changeLabel = if (effectiveTotal < 0.0) "CASH TO PAY OUT:" else "CHANGE TO RETURN:"
                                             Text(changeLabel, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onPrimaryContainer)
                                             Text(
                                                 text = "$curr${String.format(Locale.getDefault(), "%.2f", calculatedChange)}",
@@ -270,12 +314,12 @@ fun CashierPaymentDialog(
                                     }
                                 }
                                 AnimatedVisibility(
-                                    visible = amountPaidInput.isNotBlank() && parsedPayAmount < totalAmount,
+                                    visible = amountPaidInput.isNotBlank() && parsedPayAmount < effectiveTotal,
                                     enter = fadeIn() + expandVertically(),
                                     exit = fadeOut() + shrinkVertically()
                                 ) {
                                     Text(
-                                        "Insufficient tender cash paid (Short by $curr${String.format(Locale.getDefault(), "%.2f", totalAmount - parsedPayAmount)}).",
+                                        "Insufficient tender cash paid (Short by $curr${String.format(Locale.getDefault(), "%.2f", effectiveTotal - parsedPayAmount)}).",
                                         color = MaterialTheme.colorScheme.error,
                                         style = MaterialTheme.typography.bodySmall
                                     )
@@ -295,7 +339,7 @@ fun CashierPaymentDialog(
                                     Text("GCash Digital Payment Settlement", fontWeight = FontWeight.Bold, color = GCashColor)
                                 }
                                 Text(
-                                    "Collect exact amount $curr${String.format(Locale.getDefault(), "%.2f", totalAmount)} via customer GCash transfer or QR code.",
+                                    "Collect exact amount $curr${String.format(Locale.getDefault(), "%.2f", effectiveTotal)} via customer GCash transfer or QR code.",
                                     style = MaterialTheme.typography.bodySmall
                                 )
                             }
@@ -323,7 +367,7 @@ fun CashierPaymentDialog(
                                     Text("Maya Digital Payment Settlement", fontWeight = FontWeight.Bold, color = MayaColor)
                                 }
                                 Text(
-                                    "Collect exact amount $curr${String.format(Locale.getDefault(), "%.2f", totalAmount)} via customer Maya transfer or QR code.",
+                                    "Collect exact amount $curr${String.format(Locale.getDefault(), "%.2f", effectiveTotal)} via customer Maya transfer or QR code.",
                                     style = MaterialTheme.typography.bodySmall
                                 )
                             }
@@ -338,6 +382,61 @@ fun CashierPaymentDialog(
                             modifier = Modifier.fillMaxWidth().testTag("ewallet_ref_input")
                         )
                     }
+                    "CARD" -> {
+                        val subtypeLabel = when (selectedCardSubtype) {
+                            "QRPH" -> "QRPh National QR"
+                            "BANK_TRANSFER" -> "Bank Transfer"
+                            else -> "Debit / Credit Card"
+                        }
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                            HeroCard(
+                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.35f)),
+                                border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.tertiary.copy(alpha = 0.55f)),
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Icon(Icons.Default.CreditCard, null, tint = MaterialTheme.colorScheme.tertiary)
+                                        Text("$subtypeLabel Settlement", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.tertiary)
+                                    }
+                                    Text(
+                                        "Charge exact amount $curr${String.format(Locale.getDefault(), "%.2f", effectiveTotal)} on your card terminal, QRPh standee, or bank transfer.",
+                                        style = MaterialTheme.typography.bodySmall
+                                    )
+                                }
+                            }
+
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                listOf(
+                                    "CARD" to "Card",
+                                    "QRPH" to "QRPh",
+                                    "BANK_TRANSFER" to "Bank Transfer"
+                                ).forEach { (code, label) ->
+                                    HeroFilterChip(
+                                        selected = selectedCardSubtype == code,
+                                        onClick = { selectedCardSubtype = code },
+                                        label = { Text(label, fontWeight = FontWeight.SemiBold) },
+                                        modifier = Modifier.testTag("card_subtype_${code.lowercase()}")
+                                    )
+                                }
+                            }
+
+                            HeroInput(
+                                value = ewalletRefNumber,
+                                onValueChange = { ewalletRefNumber = it },
+                                label = { Text("Approval / Trace / Ref # (Optional)") },
+                                placeholder = { Text("e.g. APPR-482910 or last 4 digits") },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth().testTag("card_ref_input")
+                            )
+                        }
+                    }
                     "SPLIT" -> {
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
                             Text("Split Bill: Part Cash + Part E-Wallet", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
@@ -348,7 +447,7 @@ fun CashierPaymentDialog(
                                 horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
                                 for (denom in listOf(20, 50, 100, 200, 500)) {
-                                    if (denom < totalAmount) {
+                                    if (denom < effectiveTotal) {
                                         HeroChip(
                                             text = "Cash $curr$denom",
                                             variant = HeroChipVariant.Flat,
@@ -368,20 +467,30 @@ fun CashierPaymentDialog(
                             )
 
                             Row(
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .horizontalScroll(rememberScrollState()),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text("Remaining E-Wallet:", style = MaterialTheme.typography.bodySmall)
+                                Text("Remaining:", style = MaterialTheme.typography.bodySmall)
                                 HeroFilterChip(
                                     selected = selectedSplitWallet == "GCash",
                                     onClick = { selectedSplitWallet = "GCash" },
-                                    label = { Text("GCash") }
+                                    label = { Text("GCash") },
+                                    modifier = Modifier.testTag("split_wallet_gcash")
                                 )
                                 HeroFilterChip(
                                     selected = selectedSplitWallet == "Maya",
                                     onClick = { selectedSplitWallet = "Maya" },
-                                    label = { Text("Maya") }
+                                    label = { Text("Maya") },
+                                    modifier = Modifier.testTag("split_wallet_maya")
+                                )
+                                HeroFilterChip(
+                                    selected = selectedSplitWallet == "Card",
+                                    onClick = { selectedSplitWallet = "Card" },
+                                    label = { Text("Card") },
+                                    modifier = Modifier.testTag("split_wallet_card")
                                 )
                             }
 
@@ -428,7 +537,7 @@ fun CashierPaymentDialog(
                         val currentPicked = selectedSukiCustomer?.let { sel ->
                             activeSukiCustomers.find { it.id == sel.id } ?: sel
                         }
-                        val projectedBalance = (currentPicked?.currentBalance ?: 0.0) + totalAmount
+                        val projectedBalance = (currentPicked?.currentBalance ?: 0.0) + effectiveTotal
                         val limitExceeded = currentPicked != null && projectedBalance > currentPicked.creditLimit + 0.009
 
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
@@ -560,10 +669,10 @@ fun CashierPaymentDialog(
                     activeSukiCustomers.find { it.id == sel.id } ?: sel
                 }
                 val isSubmitEnabled = when (selectedPaymentMethod) {
-                    "CASH" -> totalAmount <= 0.0 || (amountPaidInput.isNotBlank() && parsedPayAmount >= totalAmount)
-                    "SPLIT" -> splitCashPaidInput.isNotBlank() && parsedSplitCash > 0.0 && parsedSplitCash < totalAmount
-                    "SUKI_CREDIT" -> resolvedSuki != null && totalAmount > 0.0 &&
-                        (resolvedSuki.currentBalance + totalAmount) <= (resolvedSuki.creditLimit + 0.009)
+                    "CASH" -> effectiveTotal <= 0.0 || (amountPaidInput.isNotBlank() && parsedPayAmount >= effectiveTotal)
+                    "SPLIT" -> splitCashPaidInput.isNotBlank() && parsedSplitCash > 0.0 && parsedSplitCash < effectiveTotal
+                    "SUKI_CREDIT" -> resolvedSuki != null && effectiveTotal > 0.0 &&
+                        (resolvedSuki.currentBalance + effectiveTotal) <= (resolvedSuki.creditLimit + 0.009)
                     else -> true // GCASH or MAYA exact digital payment
                 }
 
@@ -578,15 +687,16 @@ fun CashierPaymentDialog(
                         isSubmitting = true
                         val finalMethod = when (selectedPaymentMethod) {
                             "SPLIT" -> "SPLIT ($selectedSplitWallet)"
+                            "CARD" -> selectedCardSubtype
                             else -> selectedPaymentMethod
                         }
                         val finalCash = when (selectedPaymentMethod) {
                             "CASH" -> parsedPayAmount
                             "SPLIT" -> parsedSplitCash
                             "SUKI_CREDIT" -> 0.0
-                            else -> totalAmount
+                            else -> effectiveTotal
                         }
-                        val finalCustomer = when {
+                        val baseFinalCustomer = when {
                             selectedPaymentMethod == "SUKI_CREDIT" -> resolvedSuki?.name ?: customerNameInput
                             selectedPaymentMethod == "SPLIT" -> {
                                 val base = customerNameInput.ifBlank { "Walk-in" }
@@ -599,14 +709,19 @@ fun CashierPaymentDialog(
                             }
                             else -> customerNameInput
                         }
+                        val finalCustomer = if (discountEval.receiptAnnotation.isNotBlank()) {
+                            "${baseFinalCustomer.ifBlank { "Walk-in" }} ${discountEval.receiptAnnotation}".trim()
+                        } else {
+                            baseFinalCustomer
+                        }
 
                         executePaymentSubmission(
                             viewModel = viewModel,
                             paymentMethod = finalMethod,
                             cashPaid = finalCash,
-                            subtotal = subtotal,
-                            taxAmount = taxAmount,
-                            totalAmount = totalAmount,
+                            subtotal = effectiveSubtotal,
+                            taxAmount = effectiveTax,
+                            totalAmount = effectiveTotal,
                             cartLineItems = activeCartItems,
                             customerName = finalCustomer,
                             customerId = if (selectedPaymentMethod == "SUKI_CREDIT") resolvedSuki?.id else null,
@@ -701,7 +816,7 @@ private fun executePaymentSubmission(
 
     viewModel.executeCheckout(
         paymentMethod = paymentMethod,
-        cashPaid = if (paymentMethod == "CARD" || paymentMethod == "GCASH" || paymentMethod == "MAYA") totalAmount else cashPaid,
+        cashPaid = if (paymentMethod == "CARD" || paymentMethod == "QRPH" || paymentMethod == "BANK_TRANSFER" || paymentMethod == "GCASH" || paymentMethod == "MAYA") totalAmount else cashPaid,
         subtotal = subtotal,
         taxAmount = taxAmount,
         totalAmount = totalAmount,

@@ -180,12 +180,12 @@ fun CategoriesTab(
 
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            horizontalArrangement = Arrangement.spacedBy(2.dp)
                         ) {
                             IconButton(
                                 onClick = { onEditClick(item) },
                                 modifier = Modifier
-                                    .size(36.dp)
+                                    .minimumInteractiveComponentSize()
                                     .testTag("edit_category_${item.id}")
                             ) {
                                 Icon(
@@ -203,7 +203,7 @@ fun CategoriesTab(
                                     contentColor = MaterialTheme.colorScheme.error
                                 ),
                                 modifier = Modifier
-                                    .size(36.dp)
+                                    .minimumInteractiveComponentSize()
                                     .testTag("delete_category_${item.id}")
                             ) {
                                 Icon(

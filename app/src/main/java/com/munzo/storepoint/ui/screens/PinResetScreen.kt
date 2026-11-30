@@ -23,7 +23,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.LockReset
 import androidx.compose.material.icons.filled.Login
@@ -502,7 +502,7 @@ private fun ChooseStep(
                 onClick = onBack,
                 modifier = Modifier.weight(1f).testTag("pin_reset_back"),
                 label = "Back",
-                icon = Icons.Default.ArrowBack,
+                icon = Icons.AutoMirrored.Filled.ArrowBack,
                 variant = ExpressiveButtonVariant.TEXT,
                 size = ExpressiveButtonSize.M
             )
@@ -571,7 +571,7 @@ private fun ConfirmStep(
                 onClick = onBack,
                 modifier = Modifier.weight(1f).testTag("pin_reset_confirm_back"),
                 label = "Back",
-                icon = Icons.Default.ArrowBack,
+                icon = Icons.AutoMirrored.Filled.ArrowBack,
                 variant = ExpressiveButtonVariant.TEXT,
                 size = ExpressiveButtonSize.M
             )

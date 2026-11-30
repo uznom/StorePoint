@@ -1,85 +1,104 @@
 package com.munzo.storepoint.ui.screens
 
-import androidx.compose.foundation.Image
+import android.widget.Toast
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.text.style.TextOverflow
-import android.app.admin.DevicePolicyManager
-import android.content.Intent
-import android.widget.Toast
-import androidx.compose.ui.platform.LocalContext
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.example.R
 import com.munzo.storepoint.StorePointDeviceAdminReceiver
+import com.munzo.storepoint.ui.StorePointViewModel
+import com.munzo.storepoint.ui.components.HeroButton
+import com.munzo.storepoint.ui.components.HeroButtonVariant
+import com.munzo.storepoint.ui.components.HeroCard
+import com.munzo.storepoint.ui.components.HeroChip
+import com.munzo.storepoint.ui.components.HeroChipVariant
+import com.munzo.storepoint.ui.components.HeroColor
+import com.munzo.storepoint.ui.components.HeroSize
+import com.munzo.storepoint.ui.layout.LocalAdaptiveMetrics
+import com.munzo.storepoint.ui.theme.ExpressiveMotion
+import com.munzo.storepoint.ui.theme.ExpressiveShapeKind
+import com.munzo.storepoint.ui.theme.ExpressiveSquiggleLinearProgress
+import com.munzo.storepoint.ui.theme.HeroUITheme
+import com.munzo.storepoint.ui.theme.LocalReduceMotion
+import com.munzo.storepoint.ui.theme.TactileHapticRole
+import com.munzo.storepoint.ui.theme.rememberExpressiveShape
+import com.munzo.storepoint.ui.theme.rememberTactileFeedback
+import com.munzo.storepoint.ui.theme.tabular
 import com.munzo.storepoint.util.DatabaseBackupManager
-import com.munzo.storepoint.ui.theme.ExpressiveOtpPinInput
-import com.munzo.storepoint.util.SecurityHelper
-import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import com.munzo.storepoint.ui.StorePointViewModel
-import com.munzo.storepoint.ui.layout.LocalAdaptiveMetrics
-import com.munzo.storepoint.ui.theme.ExpressiveButtonShape
-import com.munzo.storepoint.ui.theme.ExpressiveSectionHeader
-import com.munzo.storepoint.ui.theme.TactileHapticRole
-import com.munzo.storepoint.ui.theme.tactileBounce
-import com.munzo.storepoint.ui.theme.glassPanel
-import com.munzo.storepoint.ui.theme.rememberTactileFeedback
+import java.io.File
 
-import com.munzo.storepoint.ui.components.*
-import com.munzo.storepoint.ui.theme.HeroUITheme
-
-@OptIn(ExperimentalMaterial3Api::class)
+/**
+ * 5-Stage Material 3 Expressive 1.5.0 Initial Setup Wizard:
+ * Stage 1: Store -> Stage 2: Tax -> Stage 3: Services -> Stage 4: Admin -> Stage 5: Security.
+ */
 @Composable
 fun SetupScreen(viewModel: StorePointViewModel) {
-    var storeName by remember { mutableStateOf("") }
-    var currencySymbol by remember { mutableStateOf("₱") }
-    val currencies = listOf("₱", "$", "€", "£", "¥")
-    var currencyExpanded by remember { mutableStateOf(false) }
-
-    var taxPercentageStr by remember { mutableStateOf("12.0") }
-    var hasGCash by remember { mutableStateOf(true) }
-    var hasMaya by remember { mutableStateOf(true) }
-    var hasLoad by remember { mutableStateOf(true) }
-    var smartLoadBalStr by remember { mutableStateOf("0.00") }
-    var globeLoadBalStr by remember { mutableStateOf("0.00") }
-    var loadFeeStr by remember { mutableStateOf("2.00") }
-    var gcashFeeStr by remember { mutableStateOf("10.00") }
-    var mayaFeeStr by remember { mutableStateOf("10.00") }
-    var mayaBankFeeStr by remember { mutableStateOf("15.00") }
-
-    var adminName by remember { mutableStateOf("") }
-    var adminPhoneNumber by remember { mutableStateOf("") }
-    var adminUsername by remember { mutableStateOf("") }
-    var adminPassword by remember { mutableStateOf("") }
-
-    var activeStep by remember { mutableStateOf(1) } // Step 1: Profile & Money, Step 2: Security
+    var formData by remember { mutableStateOf(SetupFormData()) }
+    var currentStage by remember { mutableStateOf(SetupStage.STORE) }
+    var isMovingForward by remember { mutableStateOf(true) }
 
     val metrics = LocalAdaptiveMetrics.current
     val tactile = rememberTactileFeedback()
-    val mockExpanded = !metrics.isCompactWidth
-
+    val reduceMotion = LocalReduceMotion.current
+    val isExpanded = !metrics.isCompactWidth
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
 
@@ -99,7 +118,6 @@ fun SetupScreen(viewModel: StorePointViewModel) {
 
     var existingBackupFile by remember { mutableStateOf<File?>(null) }
     var existingBackupMeta by remember { mutableStateOf<DatabaseBackupManager.BackupMetadata?>(null) }
-    var isRestoringBackup by remember { mutableStateOf(false) }
     var showRestoreDismissed by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
@@ -117,21 +135,104 @@ fun SetupScreen(viewModel: StorePointViewModel) {
         }
     }
 
-    val isExpanded = !metrics.isCompactWidth
+    fun navigateTo(target: SetupStage) {
+        isMovingForward = target.ordinal >= currentStage.ordinal
+        currentStage = target
+    }
+
+    BackHandler(enabled = currentStage.ordinal > 0) {
+        currentStage.previous()?.let { prev ->
+            tactile.perform(TactileHapticRole.Tap)
+            navigateTo(prev)
+        }
+    }
+
+    val isCurrentStageValid = SetupStageValidator.isStageValid(
+        stage = currentStage,
+        data = formData,
+        isDeviceAdminActive = isDeviceAdminActive
+    )
 
     Scaffold(
+        contentWindowInsets = WindowInsets.safeDrawing,
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            CenterAlignedTopAppBar(
-                title = {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("StorePoint Initial Sign-Up", fontWeight = FontWeight.Bold, color = HeroUITheme.colors.foreground)
-                        HeroChip(text = "ONBOARDING", color = HeroColor.Primary, variant = HeroChipVariant.Flat)
+            SetupWizardTopBar(
+                currentStage = currentStage,
+                formData = formData,
+                isDeviceAdminActive = isDeviceAdminActive,
+                onSelectStage = { target ->
+                    if (SetupStageValidator.canJumpToStage(target, currentStage, formData, isDeviceAdminActive)) {
+                        tactile.perform(TactileHapticRole.Tap)
+                        navigateTo(target)
+                    } else {
+                        tactile.perform(TactileHapticRole.WarningReject)
+                    }
+                }
+            )
+        },
+        bottomBar = {
+            SetupWizardBottomBar(
+                currentStage = currentStage,
+                isCurrentStageValid = isCurrentStageValid,
+                onBack = {
+                    currentStage.previous()?.let { prev ->
+                        tactile.perform(TactileHapticRole.Tap)
+                        navigateTo(prev)
                     }
                 },
-                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
-                    containerColor = HeroUITheme.colors.surface,
-                    titleContentColor = HeroUITheme.colors.foreground
-                )
+                onPrimaryAction = {
+                    val nextStage = currentStage.next()
+                    if (nextStage != null) {
+                        if (isCurrentStageValid) {
+                            tactile.perform(TactileHapticRole.Tap)
+                            navigateTo(nextStage)
+                        } else {
+                            tactile.perform(TactileHapticRole.WarningReject)
+                            SetupStageValidator.stageValidationError(
+                                stage = currentStage,
+                                data = formData,
+                                isDeviceAdminActive = isDeviceAdminActive
+                            )?.let { msg ->
+                                Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                            }
+                        }
+                    } else {
+                        if (!isDeviceAdminActive) {
+                            tactile.perform(TactileHapticRole.WarningReject)
+                            Toast.makeText(
+                                context,
+                                "Please activate Device Administrator first to secure this POS terminal.",
+                                Toast.LENGTH_LONG
+                            ).show()
+                            launchDeviceAdminActivation(context)
+                            return@SetupWizardBottomBar
+                        }
+                        if (isCurrentStageValid) {
+                            tactile.perform(TactileHapticRole.ConfirmSuccess)
+                            viewModel.completeInitialSetup(
+                                storeName = formData.storeName.trim(),
+                                currency = formData.currencySymbol,
+                                taxPercent = SetupStageValidator.parseNonNegativeDouble(formData.taxPercentageStr) ?: 0.0,
+                                adminUser = formData.adminUsername.trim(),
+                                adminPass = formData.adminPassword,
+                                adminName = formData.adminName.trim(),
+                                adminPhone = formData.adminPhoneNumber.trim(),
+                                hasGCash = formData.hasGCash,
+                                hasMaya = formData.hasMaya,
+                                hasLoad = formData.hasLoad,
+                                smartLoadBalance = SetupStageValidator.parseNonNegativeDouble(formData.smartLoadBalStr) ?: 0.0,
+                                globeLoadBalance = SetupStageValidator.parseNonNegativeDouble(formData.globeLoadBalStr) ?: 0.0,
+                                loadServiceFee = SetupStageValidator.parseNonNegativeDouble(formData.loadFeeStr) ?: 2.0,
+                                gcashServiceFee = SetupStageValidator.parseNonNegativeDouble(formData.gcashFeeStr) ?: 10.0,
+                                mayaServiceFee = SetupStageValidator.parseNonNegativeDouble(formData.mayaFeeStr) ?: 10.0,
+                                mayaBankFee = SetupStageValidator.parseNonNegativeDouble(formData.mayaBankFeeStr) ?: 15.0
+                            )
+                        } else {
+                            tactile.perform(TactileHapticRole.WarningReject)
+                        }
+                    }
+                }
             )
         }
     ) { innerPadding ->
@@ -140,585 +241,329 @@ fun SetupScreen(viewModel: StorePointViewModel) {
                 .fillMaxSize()
                 .padding(innerPadding)
                 .imePadding()
-                .background(HeroUITheme.colors.background),
+                .background(MaterialTheme.colorScheme.background),
             contentAlignment = Alignment.TopCenter
         ) {
             Column(
                 modifier = Modifier
                     .widthIn(max = metrics.maxFormWidth)
                     .fillMaxWidth()
-                    .padding(horizontal = metrics.screenPadding, vertical = metrics.sectionSpacing)
-                    .verticalScroll(rememberScrollState()),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Top
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = metrics.screenPadding, vertical = 16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                // HeroUI Brand Logo
-                Surface(
-                    modifier = Modifier
-                        .size(80.dp)
-                        .tactileBounce(),
-                    shape = HeroUITheme.radius.xl,
-                    color = HeroUITheme.colors.accent,
-                    shadowElevation = 6.dp
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Text(
-                            text = "SP",
-                            color = HeroUITheme.colors.accentForeground,
-                            style = MaterialTheme.typography.displaySmall.copy(
-                                fontWeight = FontWeight.ExtraBold,
-                                letterSpacing = (-0.5).sp
-                            )
+                AnimatedContent(
+                    targetState = currentStage,
+                    transitionSpec = {
+                        ExpressiveMotion.stageTransition(
+                            forward = isMovingForward,
+                            reduceMotion = reduceMotion
                         )
-                    }
-                }
-                Spacer(modifier = Modifier.height(16.dp))
-
-                Text(
-                    text = "Welcome to StorePoint POS",
-                    style = MaterialTheme.typography.headlineLarge,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = HeroUITheme.colors.foreground,
-                    modifier = Modifier.padding(bottom = 4.dp),
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center
-                )
-
-                Text(
-                    text = "Deploying an offline-first commercial retail terminal has never been this simple.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = HeroUITheme.colors.muted,
-                    modifier = Modifier.padding(bottom = 20.dp),
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center
-                )
-
-                // Auto-Restore Card if previous persistent internal backup was detected
-                if (existingBackupMeta != null && !showRestoreDismissed) {
-                    SetupExistingBackupBanner(
-                        context = context,
-                        viewModel = viewModel,
-                        existingBackupMeta = existingBackupMeta,
-                        existingBackupFile = existingBackupFile,
-                        onDismiss = { showRestoreDismissed = true }
-                    )
-                }
-
-                // Step Progress Indicator using HeroUI Pill Navigation
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 20.dp),
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Surface(
-                        shape = HeroUITheme.radius.full,
-                        color = if (activeStep == 1) HeroUITheme.colors.accent else HeroUITheme.colors.surfaceSecondary,
-                        modifier = Modifier.clickable { activeStep = 1 }
+                    },
+                    label = "SetupStageTransition"
+                ) { stage ->
+                    HeroCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        backgroundColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                        borderColor = MaterialTheme.colorScheme.outlineVariant,
+                        shape = HeroUITheme.radius.xxl
                     ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(if (isExpanded) 24.dp else 18.dp)
                         ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(20.dp)
-                                    .clip(CircleShape)
-                                    .background(if (activeStep == 1) HeroUITheme.colors.accentForeground else HeroUITheme.colors.muted),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    "1",
-                                    color = if (activeStep == 1) HeroUITheme.colors.accent else HeroUITheme.colors.surface,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = FontWeight.Bold
+                            when (stage) {
+                                SetupStage.STORE -> SetupStageStorePanel(
+                                    context = context,
+                                    viewModel = viewModel,
+                                    formData = formData,
+                                    onUpdate = { formData = it },
+                                    existingBackupFile = existingBackupFile,
+                                    existingBackupMeta = existingBackupMeta,
+                                    showRestoreDismissed = showRestoreDismissed,
+                                    onDismissRestore = { showRestoreDismissed = true }
+                                )
+                                SetupStage.TAX -> SetupStageTaxPanel(
+                                    formData = formData,
+                                    onUpdate = { formData = it }
+                                )
+                                SetupStage.SERVICES -> SetupStageServicesPanel(
+                                    formData = formData,
+                                    isExpanded = isExpanded,
+                                    onUpdate = { formData = it }
+                                )
+                                SetupStage.ADMIN -> SetupStageAdminPanel(
+                                    isExpanded = isExpanded,
+                                    formData = formData,
+                                    onUpdate = { formData = it }
+                                )
+                                SetupStage.SECURITY -> SetupStageSecurityPanel(
+                                    context = context,
+                                    formData = formData,
+                                    isDeviceAdminActive = isDeviceAdminActive,
+                                    onJumpToStage = { target ->
+                                        tactile.perform(TactileHapticRole.Tap)
+                                        navigateTo(target)
+                                    }
                                 )
                             }
-                            Text(
-                                "Profile & Money",
-                                color = if (activeStep == 1) HeroUITheme.colors.accentForeground else HeroUITheme.colors.foreground,
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                    }
-
-                    Box(
-                        modifier = Modifier
-                            .width(36.dp)
-                            .height(2.dp)
-                            .background(HeroUITheme.colors.border)
-                    )
-
-                    Surface(
-                        shape = HeroUITheme.radius.full,
-                        color = if (activeStep == 2) HeroUITheme.colors.accent else HeroUITheme.colors.surfaceSecondary,
-                        modifier = Modifier.clickable {
-                            if (storeName.isNotBlank() && taxPercentageStr.toDoubleOrNull() != null) {
-                                activeStep = 2
-                            }
-                        }
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(20.dp)
-                                    .clip(CircleShape)
-                                    .background(if (activeStep == 2) HeroUITheme.colors.accentForeground else HeroUITheme.colors.muted),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    "2",
-                                    color = if (activeStep == 2) HeroUITheme.colors.accent else HeroUITheme.colors.surface,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
-                            Text(
-                                "Security & Admin",
-                                color = if (activeStep == 2) HeroUITheme.colors.accentForeground else HeroUITheme.colors.foreground,
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.Bold
-                            )
                         }
                     }
                 }
-
-                // Step Body inside HeroCard
-                HeroCard(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 24.dp),
-                    backgroundColor = HeroUITheme.colors.surface,
-                    borderColor = HeroUITheme.colors.border,
-                    shape = HeroUITheme.radius.xxl
-                ) {
-                    Column(
-                        modifier = Modifier.padding(22.dp),
-                        verticalArrangement = Arrangement.spacedBy(16.dp)
-                    ) {
-                        if (activeStep == 1) {
-                            HeroCardHeader(
-                                title = "Step 1: Store Profile & Financials",
-                                subtitle = "Configure business branding, currency, and digital services",
-                                icon = Icons.Default.Store,
-                                iconColor = HeroUITheme.colors.accent
-                            )
-
-                            if (mockExpanded) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(16.dp)
-                                ) {
-                                    HeroInput(
-                                        value = storeName,
-                                        onValueChange = { storeName = it },
-                                        label = { Text("Store/Business Name") },
-                                        leadingIcon = { Icon(Icons.Default.Store, null, tint = HeroUITheme.colors.accent) },
-                                        modifier = Modifier
-                                            .weight(1.5f)
-                                            .testTag("store_name_input"),
-                                        singleLine = true,
-                                        shape = HeroUITheme.radius.md
-                                    )
-
-                                    ExposedDropdownMenuBox(
-                                        expanded = currencyExpanded,
-                                        onExpandedChange = { currencyExpanded = !currencyExpanded },
-                                        modifier = Modifier.weight(1f)
-                                    ) {
-                                        HeroInput(
-                                            readOnly = true,
-                                            value = "Currency:  $currencySymbol",
-                                            onValueChange = {},
-                                            label = { Text("Currency Unit") },
-                                            leadingIcon = { Icon(Icons.Default.Paid, null, tint = HeroUITheme.colors.accent) },
-                                            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = currencyExpanded) },
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .menuAnchor(MenuAnchorType.PrimaryNotEditable)
-                                                .testTag("currency_selector_input"),
-                                            shape = HeroUITheme.radius.md
-                                        )
-                                        ExposedDropdownMenu(
-                                            expanded = currencyExpanded,
-                                            onDismissRequest = { currencyExpanded = false }
-                                        ) {
-                                            currencies.forEach { selection ->
-                                                DropdownMenuItem(
-                                                    text = { Text(selection) },
-                                                    onClick = {
-                                                        currencySymbol = selection
-                                                        currencyExpanded = false
-                                                    }
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
-                            } else {
-                                HeroInput(
-                                    value = storeName,
-                                    onValueChange = { storeName = it },
-                                    label = { Text("Store/Business Name") },
-                                    leadingIcon = { Icon(Icons.Default.Store, null, tint = HeroUITheme.colors.accent) },
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .testTag("store_name_input"),
-                                    singleLine = true,
-                                    shape = HeroUITheme.radius.md
-                                )
-
-                                ExposedDropdownMenuBox(
-                                    expanded = currencyExpanded,
-                                    onExpandedChange = { currencyExpanded = !currencyExpanded }
-                                ) {
-                                    HeroInput(
-                                        readOnly = true,
-                                        value = "Currency Unit:  $currencySymbol",
-                                        onValueChange = {},
-                                        label = { Text("Operational Currency") },
-                                        leadingIcon = { Icon(Icons.Default.Paid, null, tint = HeroUITheme.colors.accent) },
-                                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = currencyExpanded) },
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .menuAnchor(MenuAnchorType.PrimaryNotEditable)
-                                            .testTag("currency_selector_input"),
-                                        shape = HeroUITheme.radius.md
-                                    )
-                                    ExposedDropdownMenu(
-                                        expanded = currencyExpanded,
-                                        onDismissRequest = { currencyExpanded = false }
-                                    ) {
-                                        currencies.forEach { selection ->
-                                            DropdownMenuItem(
-                                                text = { Text(selection) },
-                                                onClick = {
-                                                    currencySymbol = selection
-                                                    currencyExpanded = false
-                                                }
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-
-                            // Tax rate (Philippine 12% VAT default)
-                            HeroInput(
-                                value = taxPercentageStr,
-                                onValueChange = { taxPercentageStr = it },
-                                label = { Text("Value-Added Tax (%) - PH VAT") },
-                                supportingText = { Text("Standard 12% VAT included in product retail prices (amount / 1.12 x 0.12)") },
-                                leadingIcon = { Icon(Icons.Default.Percent, null, tint = HeroUITheme.colors.accent) },
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .testTag("tax_percentage_input"),
-                                singleLine = true,
-                                shape = HeroUITheme.radius.md
-                            )
-
-                            HeroDivider(color = HeroUITheme.colors.separator, modifier = Modifier.padding(vertical = 4.dp))
-
-                            Text(
-                                "Digital Services Retailing",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = HeroUITheme.colors.foreground
-                            )
-
-                            // Expressive Hero Selection Tiles
-                            val services = listOf(
-                                Triple("GCash Retailing", "Cash In, Cash Out transactions", hasGCash) to { hasGCash = !hasGCash },
-                                Triple("Maya Services", "Digital payments with flat bank fees", hasMaya) to { hasMaya = !hasMaya },
-                                Triple("Prepaid Mobile Load", "Smart, TNT, Globe, TM e-loading (2% retailer rebate)", hasLoad) to { hasLoad = !hasLoad }
-                            )
-
-                            Surface(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable { hasGCash = !hasGCash },
-                                shape = HeroUITheme.radius.lg,
-                                color = if (hasGCash) HeroUITheme.colors.accent.copy(alpha = 0.1f) else HeroUITheme.colors.surfaceSecondary,
-                                border = if (hasGCash) androidx.compose.foundation.BorderStroke(1.5.dp, HeroUITheme.colors.accent) else androidx.compose.foundation.BorderStroke(1.dp, HeroUITheme.colors.border)
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = 16.dp, vertical = 12.dp)
-                                ) {
-                                    HeroCheckbox(
-                                        checked = hasGCash,
-                                        onCheckedChange = { hasGCash = it },
-                                        modifier = Modifier.testTag("setup_has_gcash_checkbox")
-                                    )
-                                    Spacer(modifier = Modifier.width(12.dp))
-                                    Column {
-                                        Text("GCash Retailing", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                                        Text("Cash In, Cash Out transactions", style = MaterialTheme.typography.bodySmall, color = HeroUITheme.colors.muted)
-                                    }
-                                }
-                            }
-
-                            Surface(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable { hasMaya = !hasMaya },
-                                shape = HeroUITheme.radius.lg,
-                                color = if (hasMaya) HeroUITheme.colors.accent.copy(alpha = 0.1f) else HeroUITheme.colors.surfaceSecondary,
-                                border = if (hasMaya) androidx.compose.foundation.BorderStroke(1.5.dp, HeroUITheme.colors.accent) else androidx.compose.foundation.BorderStroke(1.dp, HeroUITheme.colors.border)
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = 16.dp, vertical = 12.dp)
-                                ) {
-                                    HeroCheckbox(
-                                        checked = hasMaya,
-                                        onCheckedChange = { hasMaya = it },
-                                        modifier = Modifier.testTag("setup_has_maya_checkbox")
-                                    )
-                                    Spacer(modifier = Modifier.width(12.dp))
-                                    Column {
-                                        Text("Maya Services", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                                        Text("Digital payments with flat bank fees", style = MaterialTheme.typography.bodySmall, color = HeroUITheme.colors.muted)
-                                    }
-                                }
-                            }
-
-                            Surface(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable { hasLoad = !hasLoad },
-                                shape = HeroUITheme.radius.lg,
-                                color = if (hasLoad) HeroUITheme.colors.accent.copy(alpha = 0.1f) else HeroUITheme.colors.surfaceSecondary,
-                                border = if (hasLoad) androidx.compose.foundation.BorderStroke(1.5.dp, HeroUITheme.colors.accent) else androidx.compose.foundation.BorderStroke(1.dp, HeroUITheme.colors.border)
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = 16.dp, vertical = 12.dp)
-                                ) {
-                                    HeroCheckbox(
-                                        checked = hasLoad,
-                                        onCheckedChange = { hasLoad = it },
-                                        modifier = Modifier.testTag("setup_has_load_checkbox")
-                                    )
-                                    Spacer(modifier = Modifier.width(12.dp))
-                                    Column {
-                                        Text("Prepaid Mobile Load", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                                        Text("Smart, TNT, Globe, TM e-loading (2% retailer rebate)", style = MaterialTheme.typography.bodySmall, color = HeroUITheme.colors.muted)
-                                    }
-                                }
-                            }
-
-                            if (hasLoad) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                                ) {
-                                    HeroInput(
-                                        value = smartLoadBalStr,
-                                        onValueChange = { smartLoadBalStr = it },
-                                        label = { Text("Smart/TNT Wallet ($currencySymbol)") },
-                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                        modifier = Modifier.weight(1f).testTag("setup_smart_load_input"),
-                                        shape = HeroUITheme.radius.md
-                                    )
-                                    HeroInput(
-                                        value = globeLoadBalStr,
-                                        onValueChange = { globeLoadBalStr = it },
-                                        label = { Text("Globe/TM Wallet ($currencySymbol)") },
-                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                        modifier = Modifier.weight(1f).testTag("setup_globe_load_input"),
-                                        shape = HeroUITheme.radius.md
-                                    )
-                                }
-                            }
-
-                            if (hasLoad || hasGCash || hasMaya) {
-                                HeroDivider(color = HeroUITheme.colors.separator, modifier = Modifier.padding(vertical = 4.dp))
-                                Text(
-                                    "Customer Service Fee Tuning",
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold,
-                                    color = HeroUITheme.colors.foreground
-                                )
-
-                                if (hasLoad) {
-                                    HeroInput(
-                                        value = loadFeeStr,
-                                        onValueChange = { loadFeeStr = it },
-                                        label = { Text("Prepaid Load Charge ($currencySymbol)") },
-                                        supportingText = { Text("Default customer surcharge (e.g. ₱2.00 on ₱20 load)") },
-                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                        modifier = Modifier.fillMaxWidth().testTag("setup_load_fee_input"),
-                                        shape = HeroUITheme.radius.md,
-                                        singleLine = true
-                                    )
-                                }
-
-                                if (hasGCash) {
-                                    HeroInput(
-                                        value = gcashFeeStr,
-                                        onValueChange = { gcashFeeStr = it },
-                                        label = { Text("GCash Service Fee ($currencySymbol)") },
-                                        supportingText = { Text("Base rate per ₱1,000 tier (e.g. ₱10.00)") },
-                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                        modifier = Modifier.fillMaxWidth().testTag("setup_gcash_fee_input"),
-                                        shape = HeroUITheme.radius.md,
-                                        singleLine = true
-                                    )
-                                }
-
-                                if (hasMaya) {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                                    ) {
-                                        HeroInput(
-                                            value = mayaFeeStr,
-                                            onValueChange = { mayaFeeStr = it },
-                                            label = { Text("Maya Fee ($currencySymbol)") },
-                                            supportingText = { Text("Store fee (₱10.00)") },
-                                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                            modifier = Modifier.weight(1f).testTag("setup_maya_fee_input"),
-                                            shape = HeroUITheme.radius.md,
-                                            singleLine = true
-                                        )
-                                        HeroInput(
-                                            value = mayaBankFeeStr,
-                                            onValueChange = { mayaBankFeeStr = it },
-                                            label = { Text("Bank Fee ($currencySymbol)") },
-                                            supportingText = { Text("Transfer fee (₱15.00)") },
-                                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                            modifier = Modifier.weight(1f).testTag("setup_maya_bank_fee_input"),
-                                            shape = HeroUITheme.radius.md,
-                                            singleLine = true
-                                        )
-                                    }
-                                }
-                            }
-
-                        } else {
-                            SetupStepTwoSecurity(
-                                context = context,
-                                isExpanded = isExpanded,
-                                isDeviceAdminActive = isDeviceAdminActive,
-                                adminName = adminName,
-                                onAdminNameChange = { adminName = it },
-                                adminPhoneNumber = adminPhoneNumber,
-                                onAdminPhoneNumberChange = { adminPhoneNumber = it },
-                                adminUsername = adminUsername,
-                                onAdminUsernameChange = { adminUsername = it },
-                                adminPassword = adminPassword,
-                                onAdminPasswordChange = { adminPassword = it }
-                            )
-                        }
-                    }
-                }
-
-                // Action / Navigation Footer
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 12.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    if (activeStep == 2) {
-                        HeroButton(
-                            onClick = { activeStep = 1 },
-                            modifier = Modifier.weight(1f).padding(end = 8.dp),
-                            color = HeroColor.Default,
-                            variant = HeroButtonVariant.Bordered,
-                            size = HeroSize.Lg,
-                            icon = Icons.Default.ArrowBack,
-                            text = "Back"
-                        )
-                    }
-
-                    HeroButton(
-                        onClick = {
-                            if (activeStep == 1) {
-                                if (storeName.isNotBlank() && taxPercentageStr.toDoubleOrNull() != null) {
-                                    tactile.perform(TactileHapticRole.Tap)
-                                    activeStep = 2
-                                } else {
-                                    tactile.perform(TactileHapticRole.WarningReject)
-                                }
-                            } else {
-                                if (!isDeviceAdminActive) {
-                                    tactile.perform(TactileHapticRole.WarningReject)
-                                    Toast.makeText(context, "Please activate Device Administrator first to secure this POS terminal.", Toast.LENGTH_LONG).show()
-                                    try {
-                                        val intent = Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN).apply {
-                                            putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN, StorePointDeviceAdminReceiver.getComponentName(context))
-                                            putExtra(
-                                                DevicePolicyManager.EXTRA_ADD_EXPLANATION,
-                                                "StorePoint requires Device Administrator privileges to lock kiosk mode and prevent unauthorized app uninstallation or clearing data."
-                                            )
-                                        }
-                                        context.startActivity(intent)
-                                    } catch (_: Exception) {}
-                                    return@HeroButton
-                                }
-                                if (adminUsername.isNotBlank() && SecurityHelper.isValidPin(adminPassword)) {
-                                    tactile.perform(TactileHapticRole.ConfirmSuccess)
-                                    viewModel.completeInitialSetup(
-                                        storeName = storeName.trim(),
-                                        currency = currencySymbol,
-                                        taxPercent = taxPercentageStr.toDoubleOrNull() ?: 0.0,
-                                        adminUser = adminUsername.trim(),
-                                        adminPass = adminPassword,
-                                        adminName = adminName.trim(),
-                                        adminPhone = adminPhoneNumber.trim(),
-                                        hasGCash = hasGCash,
-                                        hasMaya = hasMaya,
-                                        hasLoad = hasLoad,
-                                        smartLoadBalance = smartLoadBalStr.toDoubleOrNull() ?: 0.0,
-                                        globeLoadBalance = globeLoadBalStr.toDoubleOrNull() ?: 0.0,
-                                        loadServiceFee = loadFeeStr.toDoubleOrNull() ?: 2.0,
-                                        gcashServiceFee = gcashFeeStr.toDoubleOrNull() ?: 10.0,
-                                        mayaServiceFee = mayaFeeStr.toDoubleOrNull() ?: 10.0,
-                                        mayaBankFee = mayaBankFeeStr.toDoubleOrNull() ?: 15.0
-                                    )
-                                } else {
-                                    tactile.perform(TactileHapticRole.WarningReject)
-                                }
-                            }
-                        },
-                        modifier = Modifier
-                            .weight(1f)
-                            .padding(start = if (activeStep == 2) 8.dp else 0.dp)
-                            .testTag("setup_action_button"),
-                        color = HeroColor.Primary,
-                        variant = HeroButtonVariant.Solid,
-                        size = HeroSize.Lg,
-                        icon = if (activeStep == 1) null else Icons.Default.Check,
-                        trailingIcon = if (activeStep == 1) Icons.Default.ArrowForward else null,
-                        text = if (activeStep == 1) "Next Phase" else "Save & Complete",
-                        enabled = if (activeStep == 1) {
-                            storeName.isNotBlank() && taxPercentageStr.toDoubleOrNull() != null
-                        } else {
-                            storeName.isNotBlank() && taxPercentageStr.toDoubleOrNull() != null &&
-                            adminUsername.isNotBlank() &&
-                            SecurityHelper.isValidPin(adminPassword) &&
-                            !SecurityHelper.isWeakPin(adminPassword) &&
-                            isDeviceAdminActive
-                        }
-                    )
-                }
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(12.dp))
             }
         }
     }
 }
 
+@Composable
+private fun SetupWizardTopBar(
+    currentStage: SetupStage,
+    formData: SetupFormData,
+    isDeviceAdminActive: Boolean,
+    onSelectStage: (SetupStage) -> Unit
+) {
+    val emblemShape = rememberExpressiveShape(ExpressiveShapeKind.COOKIE)
+    val reduceMotion = LocalReduceMotion.current
+
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        tonalElevation = 1.dp,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .statusBarsPadding()
+                .padding(top = 12.dp, bottom = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Surface(
+                        modifier = Modifier.size(40.dp),
+                        shape = emblemShape,
+                        color = MaterialTheme.colorScheme.primary
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Text(
+                                text = "SP",
+                                color = MaterialTheme.colorScheme.onPrimary,
+                                style = MaterialTheme.typography.titleSmall.copy(
+                                    fontWeight = FontWeight.ExtraBold,
+                                    letterSpacing = (-0.5).sp
+                                )
+                            )
+                        }
+                    }
+                    Column {
+                        Text(
+                            text = stringResource(R.string.setup_title),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = currentStage.title,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+
+                HeroChip(
+                    text = stringResource(
+                        R.string.setup_stage_counter,
+                        currentStage.stepNumber,
+                        SetupStage.entries.size
+                    ),
+                    color = HeroColor.Primary,
+                    variant = HeroChipVariant.Flat,
+                    modifier = Modifier.testTag("setup_stage_counter_pill")
+                )
+            }
+
+            ExpressiveSquiggleLinearProgress(
+                progress = currentStage.progress,
+                modifier = Modifier.padding(horizontal = 16.dp),
+                color = MaterialTheme.colorScheme.primary,
+                trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
+            )
+
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                items(SetupStage.entries) { stage ->
+                    val isActive = stage == currentStage
+                    val isCompleted = stage.ordinal < currentStage.ordinal &&
+                        SetupStageValidator.isStageValid(stage, formData, isDeviceAdminActive)
+                    val canJump = SetupStageValidator.canJumpToStage(
+                        target = stage,
+                        current = currentStage,
+                        data = formData,
+                        isDeviceAdminActive = isDeviceAdminActive
+                    )
+
+                    val pillBg by animateColorAsState(
+                        targetValue = when {
+                            isActive -> MaterialTheme.colorScheme.primary
+                            isCompleted -> MaterialTheme.colorScheme.primaryContainer
+                            else -> MaterialTheme.colorScheme.surfaceContainerHigh
+                        },
+                        animationSpec = if (reduceMotion) snap() else ExpressiveMotion.fastEffects(),
+                        label = "stagePillBg_${stage.name}"
+                    )
+                    val pillFg by animateColorAsState(
+                        targetValue = when {
+                            isActive -> MaterialTheme.colorScheme.onPrimary
+                            isCompleted -> MaterialTheme.colorScheme.onPrimaryContainer
+                            else -> MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                        animationSpec = if (reduceMotion) snap() else ExpressiveMotion.fastEffects(),
+                        label = "stagePillFg_${stage.name}"
+                    )
+
+                    Surface(
+                        onClick = { onSelectStage(stage) },
+                        enabled = canJump,
+                        shape = CircleShape,
+                        color = pillBg,
+                        border = if (!isActive && !isCompleted) {
+                            BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                        } else null,
+                        modifier = Modifier
+                            .minimumInteractiveComponentSize()
+                            .heightIn(min = 38.dp)
+                            .testTag("setup_stage_pill_${stage.name.lowercase()}")
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(20.dp)
+                                    .clip(CircleShape)
+                                    .background(
+                                        if (isActive) {
+                                            MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.22f)
+                                        } else if (isCompleted) {
+                                            MaterialTheme.colorScheme.primary
+                                        } else {
+                                            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                                        }
+                                    ),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                if (isCompleted) {
+                                    Icon(
+                                        imageVector = Icons.Default.Check,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onPrimary,
+                                        modifier = Modifier.size(13.dp)
+                                    )
+                                } else {
+                                    Text(
+                                        text = "${stage.stepNumber}",
+                                        style = MaterialTheme.typography.labelSmall.tabular,
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (isActive) {
+                                            MaterialTheme.colorScheme.onPrimary
+                                        } else {
+                                            MaterialTheme.colorScheme.onSurfaceVariant
+                                        }
+                                    )
+                                }
+                            }
+                            Text(
+                                text = stage.shortLabel,
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = if (isActive) FontWeight.ExtraBold else FontWeight.SemiBold,
+                                color = pillFg,
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SetupWizardBottomBar(
+    currentStage: SetupStage,
+    isCurrentStageValid: Boolean,
+    onBack: () -> Unit,
+    onPrimaryAction: () -> Unit
+) {
+    val nextStage = currentStage.next()
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        tonalElevation = 3.dp,
+        shadowElevation = 4.dp,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Row(
+                modifier = Modifier
+                    .widthIn(max = 640.dp)
+                    .fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                if (currentStage.ordinal > 0) {
+                    HeroButton(
+                        onClick = onBack,
+                        modifier = Modifier
+                            .weight(0.42f)
+                            .testTag("setup_back_button"),
+                        color = HeroColor.Default,
+                        variant = HeroButtonVariant.Bordered,
+                        size = HeroSize.Lg,
+                        icon = Icons.AutoMirrored.Filled.ArrowBack,
+                        text = stringResource(R.string.setup_back_action)
+                    )
+                }
+
+                HeroButton(
+                    onClick = onPrimaryAction,
+                    modifier = Modifier
+                        .weight(if (currentStage.ordinal > 0) 0.58f else 1f)
+                        .testTag("setup_action_button"),
+                    color = HeroColor.Primary,
+                    variant = HeroButtonVariant.Solid,
+                    size = HeroSize.Lg,
+                    icon = if (nextStage == null) Icons.Default.Check else null,
+                    trailingIcon = if (nextStage != null) Icons.AutoMirrored.Filled.ArrowForward else null,
+                    text = if (nextStage != null) {
+                        stringResource(R.string.setup_next_stage_action, nextStage.shortLabel)
+                    } else {
+                        stringResource(R.string.setup_launch_action)
+                    },
+                    enabled = isCurrentStageValid
+                )
+            }
+        }
+    }
+}

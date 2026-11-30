@@ -64,6 +64,7 @@ internal object BackupJsonExporter {
             put("taxPercentage", storeConfig.taxPercentage)
             put("setupCompleted", storeConfig.setupCompleted)
             put("gcashBalance", storeConfig.gcashBalance)
+            put("mayaBalance", storeConfig.mayaBalance)
             put("hasGCash", storeConfig.hasGCash)
             put("hasMaya", storeConfig.hasMaya)
             put("hasLoad", storeConfig.hasLoad)

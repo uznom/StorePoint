@@ -21,10 +21,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Assessment
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Category
+import androidx.compose.material.icons.filled.Dashboard
+import androidx.compose.material.icons.filled.FactCheck
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Inventory
 import androidx.compose.material.icons.filled.Inventory2
@@ -34,6 +37,7 @@ import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.PrecisionManufacturing
+import androidx.compose.material.icons.filled.ReceiptLong
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
@@ -80,14 +84,18 @@ internal data class AdminTabDestination(
 )
 
 internal val ADMIN_TAB_DESTINATIONS: List<AdminTabDestination> = listOf(
+    AdminTabDestination("dashboard", "Main Dashboard", "Dashboard", Icons.Default.Dashboard),
     AdminTabDestination("analytics", "Analytics", "Analytics", Icons.Default.Assessment),
     AdminTabDestination("products", "Catalog Inventory", "Catalog", Icons.Default.Inventory),
+    AdminTabDestination("receipts", "Receipt History", "Receipts", Icons.Default.ReceiptLong),
+    AdminTabDestination("movements", "Stock Audit Log", "Stock Log", Icons.Default.History),
+    AdminTabDestination("audits", "Shifts & Returns", "Shifts", Icons.Default.FactCheck),
     AdminTabDestination("suki", "Suki Credit", "Suki", Icons.Default.MenuBook),
     AdminTabDestination("suppliers", "Suppliers & POs", "Suppliers", Icons.Default.LocalShipping),
     AdminTabDestination("categories", "Categories", "Categories", Icons.Default.Category),
     AdminTabDestination("users", "Staff Accounts", "Staff", Icons.Default.People),
     AdminTabDestination("calendar", "Payment Calendar", "Calendar", Icons.Default.CalendarMonth),
-    AdminTabDestination("security", "Security", "Security", Icons.Default.Security),
+    AdminTabDestination("security", "Settings & Security", "Settings", Icons.Default.Security),
     AdminTabDestination("about", "About Information", "About", Icons.Default.Info)
 )
 
@@ -116,10 +124,10 @@ internal fun AdminTopAppBar(
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(36.dp)
+                            .size(38.dp)
                             .background(
                                 color = MaterialTheme.colorScheme.primary,
-                                shape = RoundedCornerShape(8.dp)
+                                shape = RoundedCornerShape(12.dp)
                             ),
                         contentAlignment = Alignment.Center
                     ) {
@@ -127,13 +135,18 @@ internal fun AdminTopAppBar(
                             text = "SP",
                             color = MaterialTheme.colorScheme.onPrimary,
                             style = MaterialTheme.typography.titleMedium.copy(
-                                fontWeight = FontWeight.Bold,
+                                fontWeight = FontWeight.ExtraBold,
                                 letterSpacing = TextUnit.Unspecified
-                            ),
-                            fontFamily = FontFamily.SansSerif
+                            )
                         )
                     }
-                    Text("Admin Center", fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        text = "Admin Center",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.ExtraBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
             },
             navigationIcon = {
@@ -143,7 +156,7 @@ internal fun AdminTopAppBar(
                         onBackToPOS()
                     }
                 ) {
-                    Icon(Icons.Default.ArrowBack, contentDescription = "POS Register")
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "POS Register")
                 }
             },
             actions = {
@@ -204,6 +217,7 @@ internal fun AdminTopAppBar(
 internal fun AdminCompactBottomBar(
     tabs: List<AdminTabDestination>,
     activeTab: String,
+    lowStockAlertCount: Int = 0,
     onSelectTab: (String) -> Unit,
     onOpenMore: () -> Unit
 ) {
@@ -215,7 +229,7 @@ internal fun AdminCompactBottomBar(
         HeroDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
         NavigationBar(
             modifier = Modifier.fillMaxWidth(),
-            containerColor = MaterialTheme.colorScheme.surface
+            containerColor = MaterialTheme.colorScheme.surfaceContainer
         ) {
             primaryTabs.forEach { tab ->
                 NavigationBarItem(
@@ -224,7 +238,24 @@ internal fun AdminCompactBottomBar(
                         tactile.perform(TactileHapticRole.Tap)
                         onSelectTab(tab.id)
                     },
-                    icon = { Icon(tab.icon, contentDescription = tab.label) },
+                    icon = {
+                        if (tab.id == "dashboard" && lowStockAlertCount > 0) {
+                            BadgedBox(
+                                badge = {
+                                    Badge(
+                                        containerColor = MaterialTheme.colorScheme.error,
+                                        contentColor = MaterialTheme.colorScheme.onError
+                                    ) {
+                                        Text(if (lowStockAlertCount > 99) "99+" else "$lowStockAlertCount")
+                                    }
+                                }
+                            ) {
+                                Icon(tab.icon, contentDescription = tab.label)
+                            }
+                        } else {
+                            Icon(tab.icon, contentDescription = tab.label)
+                        }
+                    },
                     label = { Text(tab.shortLabel, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     modifier = Modifier.testTag("tab_${tab.id}")
                 )
@@ -257,6 +288,7 @@ internal fun AdminSideNavigationRail(
     navMode: AdminNavMode,
     tabs: List<AdminTabDestination>,
     activeTab: String,
+    lowStockAlertCount: Int = 0,
     onSelectTab: (String) -> Unit
 ) {
     val tactile = rememberTactileFeedback()
@@ -326,8 +358,17 @@ internal fun AdminSideNavigationRail(
                                 color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer
                                 else MaterialTheme.colorScheme.onSurface,
                                 maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f)
                             )
+                            if (tab.id == "dashboard" && lowStockAlertCount > 0) {
+                                Badge(
+                                    containerColor = MaterialTheme.colorScheme.error,
+                                    contentColor = MaterialTheme.colorScheme.onError
+                                ) {
+                                    Text(if (lowStockAlertCount > 99) "99+" else "$lowStockAlertCount")
+                                }
+                            }
                         }
                     }
                 }
@@ -348,7 +389,24 @@ internal fun AdminSideNavigationRail(
                             tactile.perform(TactileHapticRole.Tap)
                             onSelectTab(tab.id)
                         },
-                        icon = { Icon(tab.icon, contentDescription = tab.label) },
+                        icon = {
+                            if (tab.id == "dashboard" && lowStockAlertCount > 0) {
+                                BadgedBox(
+                                    badge = {
+                                        Badge(
+                                            containerColor = MaterialTheme.colorScheme.error,
+                                            contentColor = MaterialTheme.colorScheme.onError
+                                        ) {
+                                            Text(if (lowStockAlertCount > 99) "99+" else "$lowStockAlertCount")
+                                        }
+                                    }
+                                ) {
+                                    Icon(tab.icon, contentDescription = tab.label)
+                                }
+                            } else {
+                                Icon(tab.icon, contentDescription = tab.label)
+                            }
+                        },
                         label = {
                             Text(
                                 text = tab.shortLabel,
@@ -378,7 +436,11 @@ internal fun AdminMoreNavigationSheet(
 ) {
     val tactile = rememberTactileFeedback()
 
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+    ) {
         Column(modifier = Modifier.navigationBarsPadding()) {
             moreTabs.forEach { tab ->
                 ListItem(

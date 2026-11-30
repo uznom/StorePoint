@@ -62,6 +62,7 @@ fun DigitalServicesForm(
     onAddProductToCart: (Product) -> Unit,
     modifier: Modifier = Modifier,
     initialGCashBalance: Double,
+    mayaBalance: Double = 0.0,
     smartLoadBalance: Double = 0.0,
     globeLoadBalance: Double = 0.0,
     isSensitiveDataVisible: Boolean = false,
@@ -549,11 +550,13 @@ fun DigitalServicesForm(
                     // Accounting balance preview
                     if (selectedService == "GCash" || selectedService == "Maya") {
                         Spacer(modifier = Modifier.height(4.dp))
-                        val balLabel = if (selectedService == "GCash") "GCash Balance:" else "Equivalent Digital Balance:"
+                        val isMaya = selectedService == "Maya"
+                        val balLabel = if (isMaya) "Maya Wallet Balance:" else "GCash Wallet Balance:"
+                        val currentBal = if (isMaya) mayaBalance else initialGCashBalance
                         val calculatedBal = if (selectedAction == "Cash In") {
-                            initialGCashBalance - (amount + bankFee)
+                            currentBal - (amount + bankFee)
                         } else {
-                            initialGCashBalance + amount
+                            currentBal + amount
                         }
                         val displayedBal = if (isSensitiveDataVisible) "$curr${String.format(Locale.getDefault(), "%.2f", calculatedBal.coerceAtLeast(0.0))}" else "$curr••••"
                         Text(

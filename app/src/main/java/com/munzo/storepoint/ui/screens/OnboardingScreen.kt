@@ -1,501 +1,748 @@
 package com.munzo.storepoint.ui.screens
 
-import androidx.compose.animation.*
-import androidx.compose.animation.core.*
-import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.activity.compose.BackHandler
+import androidx.annotation.DrawableRes
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material.icons.filled.ArrowDownward
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Gavel
+import androidx.compose.material.icons.filled.Verified
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.R
 import com.munzo.storepoint.ui.StorePointViewModel
-import com.munzo.storepoint.util.APP_VERSION
+import com.munzo.storepoint.ui.components.HeroButton
+import com.munzo.storepoint.ui.components.HeroButtonVariant
+import com.munzo.storepoint.ui.components.HeroCard
+import com.munzo.storepoint.ui.components.HeroCheckbox
+import com.munzo.storepoint.ui.components.HeroChip
+import com.munzo.storepoint.ui.components.HeroChipVariant
+import com.munzo.storepoint.ui.components.HeroColor
+import com.munzo.storepoint.ui.components.HeroSize
 import com.munzo.storepoint.ui.layout.WindowLayout
 import com.munzo.storepoint.ui.layout.rememberWindowLayout
-import com.munzo.storepoint.ui.theme.ExpressiveButtonShape
-import com.munzo.storepoint.ui.theme.glassPanel
-import com.munzo.storepoint.ui.theme.tactileBounce
-import com.munzo.storepoint.ui.components.*
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
+import com.munzo.storepoint.ui.theme.ExpressiveLargeIncreasedShape
+import com.munzo.storepoint.ui.theme.ExpressiveMotion
+import com.munzo.storepoint.ui.theme.ExpressiveShapeKind
+import com.munzo.storepoint.ui.theme.ExpressiveSquiggleLinearProgress
+import com.munzo.storepoint.ui.theme.HeroUITheme
+import com.munzo.storepoint.ui.theme.LocalReduceMotion
+import com.munzo.storepoint.ui.theme.TactileHapticRole
+import com.munzo.storepoint.ui.theme.rememberExpressiveShape
+import com.munzo.storepoint.ui.theme.rememberTactileFeedback
+import com.munzo.storepoint.ui.theme.tabular
+import com.munzo.storepoint.util.APP_VERSION
 
-@OptIn(ExperimentalAnimationApi::class)
+/**
+ * Pure-Kotlin gate helper for the Scroll-to-Accept Terms & Conditions slide.
+ */
+object OnboardingTermsGate {
+    const val TOTAL_PAGES = 5
+    const val TERMS_PAGE_INDEX = 4
+    const val BOTTOM_THRESHOLD_PX = 24
+
+    /**
+     * Once the reader reaches the bottom of the terms container (or when the content
+     * fits without scrolling on tall screens), the agreement checkbox stays unlocked.
+     */
+    fun hasReachedBottom(
+        scrollValue: Int,
+        maxValue: Int,
+        previouslyReached: Boolean
+    ): Boolean {
+        if (previouslyReached) return true
+        if (maxValue <= 0) return true
+        return scrollValue >= (maxValue - BOTTOM_THRESHOLD_PX).coerceAtLeast(0)
+    }
+
+    fun readingProgress(
+        scrollValue: Int,
+        maxValue: Int,
+        reachedBottom: Boolean
+    ): Float {
+        if (reachedBottom || maxValue <= 0) return 1f
+        return (scrollValue.toFloat() / maxValue.toFloat()).coerceIn(0f, 1f)
+    }
+
+    fun canProceed(hasReachedBottom: Boolean, termsAccepted: Boolean): Boolean =
+        hasReachedBottom && termsAccepted
+}
+
+private data class WalkthroughPageModel(
+    @DrawableRes val illustrationRes: Int,
+    val contentDescription: String,
+    val shapeKind: ExpressiveShapeKind,
+    val badge: String,
+    val title: String,
+    val description: String
+)
+
+private val walkthroughPages = listOf(
+    WalkthroughPageModel(
+        illustrationRes = R.drawable.img_onboarding_pos_dashboard,
+        contentDescription = "StorePoint offline POS terminal and live sales dashboard illustration",
+        shapeKind = ExpressiveShapeKind.SQUIRCLE,
+        badge = "OFFLINE-FIRST POS",
+        title = "Live Sales & Offline POS",
+        description = "Track daily sales totals, low-stock product alerts, and every register session right on your device — with zero internet dependency and no monthly fees."
+    ),
+    WalkthroughPageModel(
+        illustrationRes = R.drawable.img_onboarding_barcode_checkout,
+        contentDescription = "Fast barcode scanning and wholesale or retail checkout illustration",
+        shapeKind = ExpressiveShapeKind.COOKIE,
+        badge = "FAST CHECKOUT",
+        title = "Instant Barcode & UOM Checkout",
+        description = "Scan barcodes to ring up items in a flash. Effortlessly sell by piece, pack, box, or ream while stock counts and thermal receipts update automatically."
+    ),
+    WalkthroughPageModel(
+        illustrationRes = R.drawable.img_onboarding_digital_profits,
+        contentDescription = "GCash, Maya, prepaid load ledgers, and profit analytics illustration",
+        shapeKind = ExpressiveShapeKind.CLOVER,
+        badge = "DIGITAL SERVICES & INSIGHTS",
+        title = "Digital Services & Profit Insights",
+        description = "Manage GCash, Maya, and prepaid mobile load balances alongside supplier costs so you see true net profit and export clear PDF sales reports anytime."
+    ),
+    WalkthroughPageModel(
+        illustrationRes = R.drawable.img_onboarding_terminal_security,
+        contentDescription = "Two-stage login with PIN, staff badge scanning, and fingerprint verification illustration",
+        shapeKind = ExpressiveShapeKind.ARCH,
+        badge = "TERMINAL SECURITY",
+        title = "2-Stage PIN, Badge & Fingerprint Security",
+        description = "Protect your register with two-stage staff sign-in, scannable cashier badges, hardware fingerprint authentication, and Device Administrator kiosk lockdown."
+    )
+)
+
 @Composable
 fun OnboardingScreen(viewModel: StorePointViewModel) {
-    var activePage by remember { mutableStateOf(0) }
+    var activePage by remember { mutableIntStateOf(0) }
+    var isMovingForward by remember { mutableStateOf(true) }
+    var hasReachedTermsBottom by remember { mutableStateOf(false) }
     var termsAccepted by remember { mutableStateOf(false) }
-    val coroutineScope = rememberCoroutineScope()
 
     val windowLayout = rememberWindowLayout()
     val isCompact = windowLayout == WindowLayout.Compact
+    val reduceMotion = LocalReduceMotion.current
+    val tactile = rememberTactileFeedback()
 
-    // Bouncy scale for the main header / illustration
-    var isVisible by remember { mutableStateOf(false) }
-    LaunchedEffect(activePage) {
-        isVisible = false
-        delay(50)
-        isVisible = true
+    fun goToPage(target: Int) {
+        val clamped = target.coerceIn(0, OnboardingTermsGate.TERMS_PAGE_INDEX)
+        isMovingForward = clamped >= activePage
+        activePage = clamped
     }
 
-    val bounceScale by animateFloatAsState(
-        targetValue = if (isVisible) 1f else 0.7f,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessLow
-        ),
-        label = "bounceScale"
-    )
+    BackHandler(enabled = activePage > 0) {
+        tactile.perform(TactileHapticRole.Tap)
+        goToPage(activePage - 1)
+    }
 
     Scaffold(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+        contentWindowInsets = WindowInsets.safeDrawing,
+        containerColor = MaterialTheme.colorScheme.background,
+        bottomBar = {
+            OnboardingBottomBar(
+                activePage = activePage,
+                canFinish = OnboardingTermsGate.canProceed(hasReachedTermsBottom, termsAccepted),
+                onBack = {
+                    tactile.perform(TactileHapticRole.Tap)
+                    goToPage(activePage - 1)
+                },
+                onNext = {
+                    tactile.perform(TactileHapticRole.Tap)
+                    goToPage(activePage + 1)
+                },
+                onFinish = {
+                    if (OnboardingTermsGate.canProceed(hasReachedTermsBottom, termsAccepted)) {
+                        tactile.perform(TactileHapticRole.ConfirmSuccess)
+                        viewModel.setOnboardingCompleted(true)
+                    } else {
+                        tactile.perform(TactileHapticRole.WarningReject)
+                    }
+                }
+            )
+        }
     ) { innerPadding ->
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
                 .background(MaterialTheme.colorScheme.background),
-            contentAlignment = Alignment.Center
+            contentAlignment = Alignment.TopCenter
         ) {
             Column(
                 modifier = Modifier
-                    .widthIn(max = 580.dp)
+                    .widthIn(max = 620.dp)
                     .fillMaxSize()
-                    .padding(horizontal = if (isCompact) 20.dp else 28.dp, vertical = 16.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.SpaceBetween
+                    .padding(horizontal = if (isCompact) 18.dp else 28.dp, vertical = 12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                // SP Brand Header at top
+                // Brand Header Row with optional Skip-to-Terms action on walkthrough slides
+                val emblemShape = rememberExpressiveShape(ExpressiveShapeKind.COOKIE)
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center,
+                    horizontalArrangement = Arrangement.SpaceBetween,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(vertical = 8.dp)
+                        .padding(vertical = 4.dp)
                 ) {
-                    Surface(
-                        modifier = Modifier
-                            .size(42.dp)
-                            .tactileBounce(),
-                        shape = ExpressiveButtonShape,
-                        color = MaterialTheme.colorScheme.primary,
-                        shadowElevation = 3.dp
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Box(contentAlignment = Alignment.Center) {
+                        Surface(
+                            modifier = Modifier.size(40.dp),
+                            shape = emblemShape,
+                            color = MaterialTheme.colorScheme.primary
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Text(
+                                    text = "SP",
+                                    color = MaterialTheme.colorScheme.onPrimary,
+                                    style = MaterialTheme.typography.titleSmall.copy(
+                                        fontWeight = FontWeight.ExtraBold,
+                                        letterSpacing = (-0.5).sp
+                                    )
+                                )
+                            }
+                        }
+                        Text(
+                            text = stringResource(R.string.onboarding_brand_title),
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+
+                    if (activePage < OnboardingTermsGate.TERMS_PAGE_INDEX) {
+                        TextButton(
+                            onClick = {
+                                tactile.perform(TactileHapticRole.Tap)
+                                goToPage(OnboardingTermsGate.TERMS_PAGE_INDEX)
+                            },
+                            modifier = Modifier.testTag("onboarding_skip_btn")
+                        ) {
                             Text(
-                                "SP",
-                                color = MaterialTheme.colorScheme.onPrimary,
-                                fontWeight = FontWeight.Black,
-                                style = MaterialTheme.typography.titleMedium,
-                                fontFamily = FontFamily.SansSerif
+                                text = stringResource(R.string.onboarding_skip_to_terms),
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    } else {
+                        HeroChip(
+                            text = "v$APP_VERSION",
+                            color = HeroColor.Primary,
+                            variant = HeroChipVariant.Flat
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                // Main animated slide area
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    AnimatedContent(
+                        targetState = activePage,
+                        transitionSpec = {
+                            ExpressiveMotion.stageTransition(
+                                forward = isMovingForward,
+                                reduceMotion = reduceMotion
+                            )
+                        },
+                        modifier = Modifier.fillMaxSize(),
+                        label = "OnboardingPageTransition"
+                    ) { page ->
+                        if (page < walkthroughPages.size) {
+                            VisualWalkthroughSlide(
+                                model = walkthroughPages[page],
+                                isCompact = isCompact
+                            )
+                        } else {
+                            TermsAndConditionsSlide(
+                                hasReachedBottom = hasReachedTermsBottom,
+                                onReachedBottom = { hasReachedTermsBottom = true },
+                                accepted = termsAccepted,
+                                onAcceptChanged = { checked ->
+                                    if (hasReachedTermsBottom) {
+                                        tactile.perform(TactileHapticRole.CartAdjust)
+                                        termsAccepted = checked
+                                    } else {
+                                        tactile.perform(TactileHapticRole.WarningReject)
+                                    }
+                                }
                             )
                         }
                     }
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Text(
-                        text = "StorePoint POS",
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        fontFamily = FontFamily.SansSerif
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun OnboardingBottomBar(
+    activePage: Int,
+    canFinish: Boolean,
+    onBack: () -> Unit,
+    onNext: () -> Unit,
+    onFinish: () -> Unit
+) {
+    val reduceMotion = LocalReduceMotion.current
+
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        tonalElevation = 3.dp,
+        shadowElevation = 4.dp,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = 20.dp, vertical = 14.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            // Morphing M3E Page Indicator Dots
+            Row(
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                repeat(OnboardingTermsGate.TOTAL_PAGES) { idx ->
+                    val isActive = idx == activePage
+                    val isDone = idx < activePage
+                    val indicatorWidth by animateDpAsState(
+                        targetValue = if (isActive) 30.dp else 8.dp,
+                        animationSpec = if (reduceMotion) snap() else ExpressiveMotion.fastSpatial(),
+                        label = "onboardingDotWidth_$idx"
+                    )
+                    val indicatorColor by animateColorAsState(
+                        targetValue = when {
+                            isActive -> MaterialTheme.colorScheme.primary
+                            isDone -> MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
+                            else -> MaterialTheme.colorScheme.outlineVariant
+                        },
+                        animationSpec = if (reduceMotion) snap() else ExpressiveMotion.fastEffects(),
+                        label = "onboardingDotColor_$idx"
+                    )
+                    Box(
+                        modifier = Modifier
+                            .padding(horizontal = 4.dp)
+                            .size(height = 8.dp, width = indicatorWidth)
+                            .clip(CircleShape)
+                            .background(indicatorColor)
+                    )
+                }
+            }
+
+            Row(
+                modifier = Modifier
+                    .widthIn(max = 580.dp)
+                    .fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                if (activePage > 0) {
+                    HeroButton(
+                        onClick = onBack,
+                        modifier = Modifier
+                            .weight(0.4f)
+                            .testTag("onboarding_back_btn"),
+                        color = HeroColor.Default,
+                        variant = HeroButtonVariant.Bordered,
+                        size = HeroSize.Lg,
+                        icon = Icons.AutoMirrored.Filled.ArrowBack,
+                        text = stringResource(R.string.onboarding_back_action)
                     )
                 }
 
-            // Main interactive page slider centered
-            Box(
+                if (activePage < OnboardingTermsGate.TERMS_PAGE_INDEX) {
+                    HeroButton(
+                        onClick = onNext,
+                        modifier = Modifier
+                            .weight(if (activePage > 0) 0.6f else 1f)
+                            .testTag("onboarding_next_btn"),
+                        color = HeroColor.Primary,
+                        variant = HeroButtonVariant.Solid,
+                        size = HeroSize.Lg,
+                        trailingIcon = Icons.AutoMirrored.Filled.ArrowForward,
+                        text = stringResource(R.string.onboarding_next_action)
+                    )
+                } else {
+                    HeroButton(
+                        onClick = onFinish,
+                        enabled = canFinish,
+                        modifier = Modifier
+                            .weight(0.6f)
+                            .testTag("onboarding_finish_btn"),
+                        color = HeroColor.Primary,
+                        variant = HeroButtonVariant.Solid,
+                        size = HeroSize.Lg,
+                        icon = Icons.Default.Check,
+                        text = stringResource(R.string.onboarding_accept_continue)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun VisualWalkthroughSlide(
+    model: WalkthroughPageModel,
+    isCompact: Boolean
+) {
+    val frameShape = rememberExpressiveShape(model.shapeKind)
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState()),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        HeroCard(
+            modifier = Modifier.fillMaxWidth(),
+            backgroundColor = MaterialTheme.colorScheme.surfaceContainerLow,
+            borderColor = MaterialTheme.colorScheme.outlineVariant,
+            shape = HeroUITheme.radius.xxl
+        ) {
+            Column(
                 modifier = Modifier
-                    .weight(1f)
                     .fillMaxWidth()
-                    .padding(vertical = 12.dp),
-                contentAlignment = Alignment.Center
+                    .padding(if (isCompact) 20.dp else 28.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(18.dp)
             ) {
-                AnimatedContent(
-                    targetState = activePage,
-                    transitionSpec = {
-                        if (targetState > initialState) {
-                            slideInHorizontally(
-                                animationSpec = spring(
-                                    dampingRatio = 0.65f,
-                                    stiffness = Spring.StiffnessLow
-                                )
-                            ) { width -> width } + fadeIn() togetherWith
-                                    slideOutHorizontally(
-                                        animationSpec = spring(stiffness = Spring.StiffnessHigh)
-                                    ) { width -> -width } + fadeOut()
-                        } else {
-                            slideInHorizontally(
-                                animationSpec = spring(
-                                    dampingRatio = 0.65f,
-                                    stiffness = Spring.StiffnessLow
-                                )
-                            ) { width -> -width } + fadeIn() togetherWith
-                                    slideOutHorizontally(
-                                        animationSpec = spring(stiffness = Spring.StiffnessHigh)
-                                    ) { width -> width } + fadeOut()
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    label = "pageTransition"
-                ) { page ->
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center,
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth(if (isCompact) 0.88f else 0.72f)
+                        .aspectRatio(4f / 3f),
+                    shape = frameShape,
+                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                ) {
+                    Image(
+                        painter = painterResource(id = model.illustrationRes),
+                        contentDescription = model.contentDescription,
+                        contentScale = ContentScale.Crop,
                         modifier = Modifier
                             .fillMaxSize()
-                            .scale(bounceScale)
-                    ) {
-                        when (page) {
-                            0 -> WalkthroughSlide(
-                                icon = Icons.Default.Storefront,
-                                title = "Complete Point of Sale",
-                                subtitle = "Works Fully Offline",
-                                description = "Ring up sales, manage stock, and keep every record on this device. No internet connection and no monthly subscription required."
-                            )
-                            1 -> WalkthroughSlide(
-                                icon = Icons.Default.QrCodeScanner,
-                                title = "Barcode Scanner & Checkout",
-                                subtitle = "Fast Checkout",
-                                description = "Scan barcodes to add items instantly. Handles wholesale and retail units such as packs, boxes, or reams, and updates stock and prices automatically."
-                            )
-                            2 -> WalkthroughSlide(
-                                icon = Icons.Default.MonitorHeart,
-                                title = "Sales Reports & Profit Tracking",
-                                subtitle = "Know Your Numbers",
-                                description = "Record supplier costs, see the real profit on each sale, export PDF sales reports, and protect the app with a PIN or barcode login."
-                            )
-                            3 -> TermsAndConditionsSlide(
-                                accepted = termsAccepted,
-                                onAcceptChanged = { termsAccepted = it }
-                            )
-                        }
-                    }
-                }
-            }
-
-            // Bottom Actions Bar
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                // Page Indicator Dots
-                Row(
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    repeat(4) { idx ->
-                        val isPageActive = idx == activePage
-                        val indicatorWidth by animateDpAsState(
-                            targetValue = if (isPageActive) 28.dp else 8.dp,
-                            animationSpec = spring(dampingRatio = 0.5f, stiffness = 400f),
-                            label = "indicatorWidth"
-                        )
-                        Box(
-                            modifier = Modifier
-                                .padding(horizontal = 4.dp)
-                                .size(height = 8.dp, width = indicatorWidth)
-                                .clip(CircleShape)
-                                .background(
-                                    color = if (isPageActive) MaterialTheme.colorScheme.primary 
-                                            else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f)
-                                )
-                        )
-                    }
+                            .clip(frameShape)
+                    )
                 }
 
-                // Action buttons
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    if (activePage > 0) {
-                        HeroTextButton(
-                            onClick = { activePage-- },
-                            icon = Icons.Default.ArrowBack,
-                            text = "Back",
-                            modifier = Modifier.testTag("onboarding_back_btn")
-                        )
-                    } else {
-                        Spacer(modifier = Modifier.width(80.dp))
-                    }
-
-                    if (activePage < 3) {
-                        HeroButton(
-                            onClick = { activePage++ },
-                            trailingIcon = Icons.AutoMirrored.Filled.ArrowForward,
-                            text = "Next",
-                            shape = CircleShape,
-                            modifier = Modifier.testTag("onboarding_next_btn")
-                        )
-                    } else {
-                        HeroButton(
-                            onClick = {
-                                if (termsAccepted) {
-                                    viewModel.setOnboardingCompleted(true)
-                                }
-                            },
-                            enabled = termsAccepted,
-                            icon = Icons.Default.Check,
-                            text = "Complete & Proceed",
-                            shape = CircleShape,
-                            modifier = Modifier.testTag("onboarding_finish_btn")
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-}
-
-@Composable
-fun WalkthroughSlide(
-    icon: ImageVector,
-    title: String,
-    subtitle: String,
-    description: String
-) {
-    HeroCard(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(8.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
-        shape = RoundedCornerShape(28.dp)
-    ) {
-        Column(
-            modifier = Modifier.padding(24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            // Icon Container with elegant bouncing breathing effect
-            val infiniteTransition = rememberInfiniteTransition(label = "bouncing_icon")
-            val iconScale by infiniteTransition.animateFloat(
-                initialValue = 0.95f,
-                targetValue = 1.05f,
-                animationSpec = infiniteRepeatable(
-                    animation = tween(1200, easing = FastOutSlowInEasing),
-                    repeatMode = RepeatMode.Reverse
-                ),
-                label = "iconScale"
-            )
-
-            Box(
-                modifier = Modifier
-                    .size(96.dp)
-                    .scale(iconScale)
-                    .clip(RoundedCornerShape(24.dp))
-                    .background(MaterialTheme.colorScheme.primaryContainer),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    modifier = Modifier.size(48.dp),
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer
+                HeroChip(
+                    text = model.badge,
+                    color = HeroColor.Primary,
+                    variant = HeroChipVariant.Flat
                 )
-            }
 
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
                 Text(
-                    text = subtitle.uppercase(),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.Bold,
-                    fontFamily = FontFamily.SansSerif,
-                    letterSpacing = 1.2.sp
-                )
-                Text(
-                    text = title,
+                    text = model.title,
                     style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Black,
+                    fontWeight = FontWeight.ExtraBold,
                     color = MaterialTheme.colorScheme.onSurface,
+                    textAlign = TextAlign.Center
+                )
+
+                Text(
+                    text = model.description,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
-                    fontFamily = FontFamily.SansSerif
+                    lineHeight = 22.sp
                 )
             }
-
-            Text(
-                text = description,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-                lineHeight = 22.sp,
-                fontFamily = FontFamily.SansSerif,
-                modifier = Modifier.padding(horizontal = 8.dp)
-            )
         }
     }
 }
 
 @Composable
-fun TermsAndConditionsSlide(
+private fun TermsAndConditionsSlide(
+    hasReachedBottom: Boolean,
+    onReachedBottom: () -> Unit,
     accepted: Boolean,
     onAcceptChanged: (Boolean) -> Unit
 ) {
+    val termsScrollState = rememberScrollState()
+    val emblemShape = rememberExpressiveShape(ExpressiveShapeKind.SQUIRCLE)
+
+    LaunchedEffect(termsScrollState.value, termsScrollState.maxValue) {
+        if (OnboardingTermsGate.hasReachedBottom(
+                scrollValue = termsScrollState.value,
+                maxValue = termsScrollState.maxValue,
+                previouslyReached = hasReachedBottom
+            )
+        ) {
+            onReachedBottom()
+        }
+    }
+
+    val readProgress = OnboardingTermsGate.readingProgress(
+        scrollValue = termsScrollState.value,
+        maxValue = termsScrollState.maxValue,
+        reachedBottom = hasReachedBottom
+    )
+
     HeroCard(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(8.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
-        shape = RoundedCornerShape(28.dp)
+        modifier = Modifier.fillMaxSize(),
+        backgroundColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        borderColor = MaterialTheme.colorScheme.outlineVariant,
+        shape = HeroUITheme.radius.xxl
     ) {
         Column(
-            modifier = Modifier.padding(24.dp),
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(18.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Box(
-                modifier = Modifier
-                    .size(64.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primaryContainer),
-                contentAlignment = Alignment.Center
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Icon(
-                    imageVector = Icons.Default.Gavel,
-                    contentDescription = null,
-                    modifier = Modifier.size(32.dp),
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer
-                )
+                Surface(
+                    modifier = Modifier.size(48.dp),
+                    shape = emblemShape,
+                    color = MaterialTheme.colorScheme.primaryContainer
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Default.Gavel,
+                            contentDescription = null,
+                            modifier = Modifier.size(24.dp),
+                            tint = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
+                    }
+                }
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.onboarding_terms_title),
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = "Version $APP_VERSION · Effective November 2026",
+                        style = MaterialTheme.typography.labelSmall.tabular,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
 
-            Text(
-                text = "Terms & Conditions",
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Black,
-                color = MaterialTheme.colorScheme.onSurface,
-                textAlign = TextAlign.Center,
-                fontFamily = FontFamily.SansSerif
-            )
+            // Reading progress + scroll-to-accept status banner
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                ExpressiveSquiggleLinearProgress(
+                    progress = readProgress,
+                    color = if (hasReachedBottom) {
+                        HeroUITheme.colors.success
+                    } else {
+                        MaterialTheme.colorScheme.primary
+                    },
+                    trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Icon(
+                            imageVector = if (hasReachedBottom) Icons.Default.Verified else Icons.Default.ArrowDownward,
+                            contentDescription = null,
+                            tint = if (hasReachedBottom) HeroUITheme.colors.success else MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Text(
+                            text = if (hasReachedBottom) {
+                                stringResource(R.string.onboarding_terms_ready_badge)
+                            } else {
+                                stringResource(R.string.onboarding_terms_scroll_prompt)
+                            },
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = if (hasReachedBottom) HeroUITheme.colors.success else MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.testTag("terms_scroll_status")
+                        )
+                    }
+                    Text(
+                        text = "${(readProgress * 100).toInt()}%",
+                        style = MaterialTheme.typography.labelSmall.tabular,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
 
-            Text(
-                text = "Version $APP_VERSION · Effective September 2026",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
-            // Scrollable terms container
-            HeroCard(
+            // Scrollable Terms container taking remaining height gracefully on all screen sizes
+            Surface(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(300.dp),
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-                border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                    .weight(1f)
+                    .heightIn(min = 180.dp),
+                shape = ExpressiveLargeIncreasedShape,
+                color = MaterialTheme.colorScheme.surfaceContainer,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
             ) {
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
-                        .verticalScroll(rememberScrollState())
-                        .padding(14.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                        .verticalScroll(termsScrollState)
+                        .padding(16.dp)
+                        .testTag("terms_scroll_container"),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    termsSection(
+                    TermsClause(
                         "1. Acceptance of Terms",
-                        "By installing, activating, or using StorePoint, you (the store owner or authorized operator) agree to be bound by these Terms and Conditions. If you do not agree, discontinue use and remove the application from your device."
+                        "By installing, configuring, or operating StorePoint POS, you (the store owner or authorized business operator) agree to these Terms & Conditions. If you do not agree, discontinue use and uninstall the application."
                     )
-                    termsSection(
-                        "2. Offline Operation & Data Ownership",
-                        "StorePoint operates entirely offline. All sales records, product catalogs, supplier data, cashier sessions, and wallet balance registers are stored locally on your device's SQLite database. You retain full ownership of and responsibility for your business data. Nothing is transmitted to, hosted by, or visible to the StorePoint developers."
+                    TermsClause(
+                        "2. Offline-First Operation & Data Ownership",
+                        "StorePoint runs entirely offline on this device. Your product catalog, sales transactions, daily dashboard metrics, supplier records, shift logs, and service ledgers live exclusively in your local SQLite database. You retain full ownership of all records; nothing is transmitted to external developer servers."
                     )
-                    
-                    termsSection(
-                        "3. Data Backup & Loss Risk",
-                        "Because StorePoint uses no cloud synchronization, wiping app data, performing a system reset, losing your device, or uninstalling the app will permanently and irreversibly destroy all records. You are responsible for creating regular database backups via Admin Center → Settings → Database Backup & Restore, and for storing those backup files safely. StorePoint shall not be liable for any loss of sales history, inventory data, or business records resulting from failure to back up."
+                    TermsClause(
+                        "3. Backups & Data Loss Responsibility",
+                        "Because StorePoint does not sync to a cloud server, clearing app storage, factory resetting, losing the terminal, or uninstalling the app permanently removes stored data unless restored from a backup. Export regular backups from Admin Center → Settings → Database Backup & Restore and store copies safely."
                     )
-
-                    termsSection(
-                        "4. Tax & Regulatory Compliance",
-                        "StorePoint is a facilitating accounting utility only. You are solely responsible for the accuracy of your tax entries, receipt issuance, and compliance with all applicable local laws and regulations — including, for Philippine retailers, BIR invoicing and documentation requirements. StorePoint does not provide legal, tax, or accounting advice and makes no representation that reports generated by the app satisfy any regulatory filing."
+                    TermsClause(
+                        "4. Tax, VAT & Regulatory Compliance",
+                        "StorePoint calculates inclusive VAT breakdowns and produces retail summaries as a bookkeeping utility only. You remain solely responsible for receipt accuracy, tax filings, and compliance with local regulations (including BIR requirements for Philippine retailers)."
                     )
-
-                    termsSection(
-                        "5. Payments, Wallets & Cash Handling",
-                        "GCash, Maya, and other wallet balances recorded in StorePoint are bookkeeping records only — they are not actual financial accounts and hold no real funds. Cash drawer figures reflect what you physically count and enter. You are responsible for counting the opening float, reconciling the drawer at shift close, and investigating any discrepancies."
+                    TermsClause(
+                        "5. Digital Wallets, Prepaid Load & Cash Handling",
+                        "GCash, Maya, and prepaid mobile load balances recorded in StorePoint are internal bookkeeping ledgers only — they do not hold real funds or connect to financial institutions. You are responsible for verifying actual wallet balances and counting cash drawer floats at shift open and close."
                     )
-
-                    termsSection(
-                        "6. Returns, Refunds & Exchanges",
-                        "StorePoint provides tools to record returns, refunds, exchanges, and restocking decisions. The returns, refund, and exchange policy of your store is set and enforced by you; the application merely records it. Refunds paid from the cash drawer are drawn from cash you have confirmed is present."
+                    TermsClause(
+                        "6. Returns, Refunds, Exchanges & Stock Alerts",
+                        "StorePoint records customer returns, refunds, exchanges, and low-stock product alerts according to thresholds you configure. Your store sets and enforces its own return policy and verifies physical inventory counts."
                     )
-
-                    termsSection(
-                        "7. License & Permitted Use",
-                        "StorePoint is licensed under the Apache License 2.0. You may use, copy, and modify the software for operating your own store or stores. You may not misrepresent the origin of the software, remove copyright notices, or hold the contributors liable in any redistribution."
+                    TermsClause(
+                        "7. Two-Stage Sign-In, Badges, Biometrics & Kiosk Security",
+                        "Staff sign-in uses a two-stage flow (username followed by a salted PBKDF2-hashed PIN) with optional scannable staff badges and Android hardware fingerprint verification. Biometric verification is performed entirely by Android's secure hardware; raw biometric data never enters StorePoint. Device Administrator mode helps deter unauthorized uninstallation and kiosk exit, while you remain responsible for physical terminal security and safeguarding administrator PINs."
                     )
-
-                    termsSection(
-                        "8. Privacy & Security",
-                        "No personal or business data leaves your device. Admin PINs and staff credentials are hashed locally with PBKDF2 and salted before storage; plaintext PINs are never written to disk. If you enrol a fingerprint, the biometric check is performed by Android's secure hardware and only the pass/fail result is handled by StorePoint — biometric data never enters this app. You are responsible for the physical security of your device, for safeguarding administrator PINs, and for managing staff accounts with appropriate roles."
+                    TermsClause(
+                        "8. Role-Based Access & Audit Accountability",
+                        "StorePoint distinguishes Administrator and Cashier permissions and records local operational events. You are responsible for issuing unique staff accounts, rotating PINs when staff leave, and periodically reviewing shift and sales logs."
                     )
-
-                    termsSection(
-                        "9. Warranty Disclaimer & Limitation of Liability",
-                        "StorePoint is provided \"AS IS\", without warranty of any kind, express or implied, including merchantability and fitness for a particular purpose. To the maximum extent permitted by law, the StorePoint contributors shall not be liable for any lost profits, lost data, business interruption, or any indirect, incidental, or consequential damages arising from use of, or inability to use, the application."
+                    TermsClause(
+                        "9. Open-Source License & Warranty Disclaimer",
+                        "StorePoint is distributed under the Apache License 2.0 \"AS IS\", without warranties of any kind, express or implied. To the fullest extent permitted by law, contributors are not liable for lost profits, data loss, business interruption, or indirect or consequential damages."
                     )
-
-                    termsSection(
-                        "10. Changes to These Terms",
-                        "These terms may be updated alongside app releases. Continued use of a new version after an update constitutes acceptance of the revised terms. The latest effective version is always shown at the top of this screen."
+                    TermsClause(
+                        "10. Updates to These Terms",
+                        "These terms may be revised alongside future StorePoint releases. The active version number and effective date are displayed at the top of this agreement. Continued use after an update constitutes acceptance of the updated terms."
                     )
                 }
             }
 
-            // Agreement checkbox with dynamic spring feedback
+            // Agreement Checkbox (locked until reader reaches bottom)
             Surface(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable { onAcceptChanged(!accepted) },
+                    .alpha(if (hasReachedBottom) 1f else 0.58f)
+                    .clickable(enabled = hasReachedBottom) { onAcceptChanged(!accepted) },
                 shape = RoundedCornerShape(16.dp),
-                color = if (accepted) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f) else MaterialTheme.colorScheme.surfaceContainerHigh,
-                border = if (accepted) androidx.compose.foundation.BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary) else null
+                color = when {
+                    accepted && hasReachedBottom -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
+                    else -> MaterialTheme.colorScheme.surfaceContainerHigh
+                },
+                border = BorderStroke(
+                    width = if (accepted && hasReachedBottom) 1.5.dp else 1.dp,
+                    color = if (accepted && hasReachedBottom) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.outlineVariant
+                    }
+                )
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(14.dp)
+                        .heightIn(min = 52.dp)
+                        .padding(horizontal = 12.dp, vertical = 10.dp)
                 ) {
                     HeroCheckbox(
                         checked = accepted,
+                        enabled = hasReachedBottom,
                         onCheckedChange = { onAcceptChanged(it) },
                         modifier = Modifier.testTag("terms_cb")
                     )
-                    Spacer(modifier = Modifier.width(10.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "I have read and accept the StorePoint Terms & Conditions.",
+                        text = stringResource(R.string.onboarding_terms_checkbox_label),
                         style = MaterialTheme.typography.bodySmall,
                         fontWeight = FontWeight.SemiBold,
-                        color = if (accepted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-                        fontFamily = FontFamily.SansSerif
+                        color = if (accepted && hasReachedBottom) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.onSurface
+                        }
                     )
                 }
             }
@@ -504,19 +751,19 @@ fun TermsAndConditionsSlide(
 }
 
 @Composable
-private fun termsSection(title: String, body: String) {
-    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+private fun TermsClause(title: String, body: String) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(
             text = title,
-            style = MaterialTheme.typography.bodySmall,
+            style = MaterialTheme.typography.labelLarge,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.primary
         )
         Text(
             text = body,
             style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            lineHeight = 18.sp
         )
     }
 }
-

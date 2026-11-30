@@ -15,6 +15,7 @@ data class StoreConfig(
     val taxPercentage: Double = 12.0,
     val setupCompleted: Boolean = false,
     val gcashBalance: Double = 0.0,
+    val mayaBalance: Double = 0.0,
     val hasGCash: Boolean = true,
     val hasMaya: Boolean = true,
     val hasLoad: Boolean = true,
@@ -581,6 +582,10 @@ data class ShiftReconciliation(
     val countedGCash: Double = 0.0,
     val expectedGCash: Double = 0.0,
     val gcashVariance: Double = 0.0,
+    // Maya Digital Wallet Reconciliation
+    val countedMaya: Double = 0.0,
+    val expectedMaya: Double = 0.0,
+    val mayaVariance: Double = 0.0,
     // Prepaid Load (Smart & Globe) Reconciliation
     val countedSmartLoad: Double = 0.0,
     val expectedSmartLoad: Double = 0.0,

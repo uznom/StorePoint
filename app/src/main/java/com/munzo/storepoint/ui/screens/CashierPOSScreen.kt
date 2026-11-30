@@ -1,6 +1,7 @@
 package com.munzo.storepoint.ui.screens
 
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -78,6 +79,7 @@ fun CashierPOSScreen(
     val isKioskActive by viewModel.isKioskModeActive.collectAsState()
     val selectedCartUoms by viewModel.selectedCartUoms.collectAsState()
     val cartItemDiscounts by viewModel.cartItemDiscounts.collectAsState()
+    val lowStockThreshold by viewModel.lowStockThreshold.collectAsState()
 
     var searchQuery by remember { mutableStateOf("") }
     var debouncedSearchQuery by remember { mutableStateOf("") }
@@ -122,6 +124,7 @@ fun CashierPOSScreen(
     var showSukiTabDialog by remember { mutableStateOf(false) }
     var showPrintQueueDialog by remember { mutableStateOf(false) }
     var showXReadingDialog by remember { mutableStateOf(false) }
+    var showReceiptHistoryDialog by remember { mutableStateOf(false) }
     var showFastCashierSwitchDialog by remember { mutableStateOf(false) }
     var productForVariantPicker by remember { mutableStateOf<Product?>(null) }
     var productForDiscountDialog by remember { mutableStateOf<Product?>(null) }
@@ -138,6 +141,7 @@ fun CashierPOSScreen(
     // Shift drawer inputs
     var initialCashInput by remember { mutableStateOf("100.00") }
     var initialGCashInput by remember { mutableStateOf("0.00") }
+    var initialMayaInput by remember { mutableStateOf("0.00") }
     var initialSmartLoadInput by remember { mutableStateOf("0.00") }
     var initialGlobeLoadInput by remember { mutableStateOf("0.00") }
 
@@ -171,6 +175,7 @@ fun CashierPOSScreen(
             showShiftStartDialog = true
             storeConfig?.let {
                 initialGCashInput = String.format(Locale.getDefault(), "%.2f", it.gcashBalance)
+                initialMayaInput = String.format(Locale.getDefault(), "%.2f", it.mayaBalance)
                 initialSmartLoadInput = String.format(Locale.getDefault(), "%.2f", it.smartLoadBalance)
                 initialGlobeLoadInput = String.format(Locale.getDefault(), "%.2f", it.globeLoadBalance)
             }
@@ -216,6 +221,14 @@ fun CashierPOSScreen(
         }
     }
 
+    BackHandler(enabled = drawerState.isOpen || searchQuery.isNotEmpty()) {
+        if (drawerState.isOpen) {
+            coroutineScope.launch { drawerState.close() }
+        } else if (searchQuery.isNotEmpty()) {
+            searchQuery = ""
+        }
+    }
+
     ModalNavigationDrawer(
         drawerState = drawerState,
         drawerContent = {
@@ -231,6 +244,7 @@ fun CashierPOSScreen(
                 onCashInOut = { showDrawerCashInOutDialog = true },
                 onSukiTab = { showSukiTabDialog = true },
                 onXReading = { showXReadingDialog = true },
+                onReceiptHistory = { showReceiptHistoryDialog = true },
                 onReturns = { showReturnRefundDialog = true },
                 onBulkProduction = { showBulkProductionDialog = true },
                 onCallAdmin = { showCallAdminDialog = true },
@@ -255,6 +269,12 @@ fun CashierPOSScreen(
         ) {
             Scaffold(
                 topBar = {
+                    val lowStockAlertCount = remember(products, lowStockThreshold) {
+                        products.count {
+                            !it.isArchived && it.trackInventory &&
+                                it.stockCount <= lowStockThreshold
+                        }
+                    }
                     CashierTopAppBar(
                         viewModel = viewModel,
                         isKioskActive = isKioskActive,
@@ -262,7 +282,9 @@ fun CashierPOSScreen(
                         activeUser = activeUser,
                         parkedCount = parkedList.size,
                         pendingPrintCount = pendingPrintJobs.size,
+                        lowStockAlertCount = lowStockAlertCount,
                         onOpenDrawer = { coroutineScope.launch { drawerState.open() } },
+                        onAdminDashboardNavigate = onAdminDashboardNavigate,
                         onCallAdmin = { showCallAdminDialog = true },
                         onReturns = { showReturnRefundDialog = true },
                         onParked = { showParkedTxDialog = true },
@@ -393,6 +415,8 @@ fun CashierPOSScreen(
                     onInitialCashChange = { initialCashInput = it },
                     initialGCashInput = initialGCashInput,
                     onInitialGCashChange = { initialGCashInput = it },
+                    initialMayaInput = initialMayaInput,
+                    onInitialMayaChange = { initialMayaInput = it },
                     initialSmartLoadInput = initialSmartLoadInput,
                     onInitialSmartLoadChange = { initialSmartLoadInput = it },
                     initialGlobeLoadInput = initialGlobeLoadInput,
@@ -401,6 +425,9 @@ fun CashierPOSScreen(
                         viewModel.startCashierShift(initialCashInput.toDoubleOrNull() ?: 0.0)
                         if (storeConfig?.hasGCash == true) {
                             viewModel.updateGCashBalance(initialGCashInput.toDoubleOrNull() ?: 0.0)
+                        }
+                        if (storeConfig?.hasMaya == true) {
+                            viewModel.updateMayaBalance(initialMayaInput.toDoubleOrNull() ?: 0.0)
                         }
                         if (storeConfig?.hasLoad == true) {
                             viewModel.updateSmartLoadBalance(initialSmartLoadInput.toDoubleOrNull() ?: 0.0)
@@ -650,6 +677,15 @@ fun CashierPOSScreen(
 
             if (showXReadingDialog) {
                 ShiftXReadingDialog(viewModel = viewModel, curr = curr, onDismiss = { showXReadingDialog = false })
+            }
+
+            if (showReceiptHistoryDialog) {
+                ReceiptHistoryDialog(
+                    viewModel = viewModel,
+                    curr = curr,
+                    onRequestReturn = { showReturnRefundDialog = true },
+                    onDismiss = { showReceiptHistoryDialog = false }
+                )
             }
 
             if (showFastCashierSwitchDialog) {

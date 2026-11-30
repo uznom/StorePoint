@@ -1,10 +1,8 @@
 package com.munzo.storepoint.ui.components
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
@@ -23,6 +21,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -33,6 +32,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -48,8 +48,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.munzo.storepoint.ui.theme.ExpressiveInlineLoadingIndicator
 import com.munzo.storepoint.ui.theme.ExpressiveMotion
-import com.munzo.storepoint.ui.theme.ExpressiveSquiggleCircularProgress
 import com.munzo.storepoint.ui.theme.LocalReduceMotion
 import com.munzo.storepoint.ui.theme.TactileHapticRole
 import com.munzo.storepoint.ui.theme.rememberTactileFeedback
@@ -64,8 +64,8 @@ data class ExpressiveNavItem(
 )
 
 /**
- * Expressive navigation bar with an animated pill-shaped active indicator,
- * spring-stretch press response, and tactile haptic feedback.
+ * Material 3 Expressive 1.5.0 navigation bar with an animated pill-shaped active indicator,
+ * edge-to-edge navigation bar insets, spring-stretch press response, and tactile haptic feedback.
  */
 @Composable
 fun ExpressiveNavigationBar(
@@ -76,17 +76,18 @@ fun ExpressiveNavigationBar(
 ) {
     val reduceMotion = LocalReduceMotion.current
     val feedback = rememberTactileFeedback()
-    val indicatorSpring = if (reduceMotion) snap<Float>() else ExpressiveMotion.tactileStretchSpring()
+    val indicatorSpring = if (reduceMotion) snap<Float>() else ExpressiveMotion.fastSpatial()
 
     Surface(
         modifier = modifier.fillMaxWidth(),
         color = MaterialTheme.colorScheme.surfaceContainer,
-        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
         tonalElevation = 0.dp,
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .navigationBarsPadding()
                 .padding(horizontal = 8.dp, vertical = 10.dp),
             horizontalArrangement = Arrangement.SpaceAround,
             verticalAlignment = Alignment.CenterVertically,
@@ -95,12 +96,13 @@ fun ExpressiveNavigationBar(
                 val selected = index == selectedIndex
                 val interactionSource = remember { MutableInteractionSource() }
                 val iconScale by animateFloatAsState(
-                    targetValue = if (selected) 1.15f else 1f,
+                    targetValue = if (selected) 1.12f else 1f,
                     animationSpec = indicatorSpring,
                     label = "navIconScale"
                 )
                 Column(
                     modifier = Modifier
+                        .minimumInteractiveComponentSize()
                         .springStretchPress(interactionSource = interactionSource)
                         .clip(RoundedCornerShape(20.dp))
                         .clickable(interactionSource = interactionSource, indication = null) {
@@ -116,8 +118,10 @@ fun ExpressiveNavigationBar(
                     ) {
                         androidx.compose.animation.AnimatedVisibility(
                             visible = selected,
-                            enter = expandHorizontally(animationSpec = spring(stiffness = Spring.StiffnessMedium)) + fadeIn(),
-                            exit = shrinkHorizontally() + fadeOut(),
+                            enter = expandHorizontally(animationSpec = ExpressiveMotion.fastSpatial()) +
+                                fadeIn(animationSpec = ExpressiveMotion.fastEffects()),
+                            exit = shrinkHorizontally(animationSpec = ExpressiveMotion.fastSpatial()) +
+                                fadeOut(animationSpec = ExpressiveMotion.fastEffects()),
                         ) {
                             Box(
                                 modifier = Modifier
@@ -163,7 +167,7 @@ fun ExpressiveChip(
     val isPressed by pressed.collectIsPressedAsState()
     val cornerPercent by animateFloatAsState(
         targetValue = if (selected || isPressed) 50f else 28f,
-        animationSpec = if (reduceMotion) snap() else ExpressiveMotion.tactileStretchSpring(),
+        animationSpec = if (reduceMotion) snap() else ExpressiveMotion.fastSpatial(),
         label = "chipCornerShape"
     )
     val shape = RoundedCornerShape(percent = cornerPercent.toInt())
@@ -174,6 +178,7 @@ fun ExpressiveChip(
         },
         shape = shape,
         modifier = modifier
+            .minimumInteractiveComponentSize()
             .height(40.dp)
             .springStretchPress(interactionSource = pressed),
         color = if (selected) MaterialTheme.colorScheme.primaryContainer
@@ -209,8 +214,8 @@ fun ExpressiveSlider(
     val interaction = remember { MutableInteractionSource() }
     val dragged by interaction.collectIsDraggedAsState()
     val thumbScale by animateFloatAsState(
-        targetValue = if (dragged) 1.28f else 1f,
-        animationSpec = if (reduceMotion) snap() else ExpressiveMotion.tactileStretchSpring(),
+        targetValue = if (dragged) 1.24f else 1f,
+        animationSpec = if (reduceMotion) snap() else ExpressiveMotion.fastSpatial(),
         label = "sliderThumb"
     )
     Box(modifier = modifier.heightIn(min = 48.dp), contentAlignment = Alignment.Center) {
@@ -239,8 +244,8 @@ fun ExpressiveSwitch(
 ) {
     val reduceMotion = LocalReduceMotion.current
     val bounce by animateFloatAsState(
-        targetValue = if (checked) 1.06f else 1f,
-        animationSpec = if (reduceMotion) snap() else ExpressiveMotion.tactileStretchSpring(),
+        targetValue = if (checked) 1.05f else 1f,
+        animationSpec = if (reduceMotion) snap() else ExpressiveMotion.fastSpatial(),
         label = "switchBounce"
     )
     HeroSwitch(
@@ -259,8 +264,8 @@ fun ExpressiveCheckbox(
 ) {
     val reduceMotion = LocalReduceMotion.current
     val bounce by animateFloatAsState(
-        targetValue = if (checked) 1.08f else 1f,
-        animationSpec = if (reduceMotion) snap() else ExpressiveMotion.tactileStretchSpring(),
+        targetValue = if (checked) 1.06f else 1f,
+        animationSpec = if (reduceMotion) snap() else ExpressiveMotion.fastSpatial(),
         label = "checkboxBounce"
     )
     HeroCheckbox(
@@ -270,14 +275,13 @@ fun ExpressiveCheckbox(
     )
 }
 
-/** Expressive (organic) loading indicator wrapped to theme colors. */
+/** Material 3 Expressive 1.5.0 morphing loading indicator wrapped to theme colors. */
 @Composable
 fun ExpressiveLoadingIndicator(modifier: Modifier = Modifier, size: Dp = 48.dp) {
     Box(modifier = modifier.size(size), contentAlignment = Alignment.Center) {
-        ExpressiveSquiggleCircularProgress(
-            size = size * 0.9f,
-            color = MaterialTheme.colorScheme.primary,
-            strokeWidth = 4.dp
+        ExpressiveInlineLoadingIndicator(
+            size = size,
+            color = MaterialTheme.colorScheme.primary
         )
     }
 }
@@ -292,18 +296,18 @@ fun Modifier.staggeredEnter(index: Int, visible: Boolean = true): Modifier {
     var shown by remember { mutableStateOf(reduceMotion) }
     LaunchedEffect(visible) {
         if (!shown && visible) {
-            if (!reduceMotion) delay((index.coerceAtMost(8)) * 40L)
+            if (!reduceMotion) delay((index.coerceAtMost(8)) * 36L)
             shown = true
         }
     }
     val alpha by animateFloatAsState(
         targetValue = if (shown) 1f else 0f,
-        animationSpec = if (reduceMotion) snap() else tween(200),
+        animationSpec = if (reduceMotion) snap() else tween(180),
         label = "staggerAlpha"
     )
     val rise by animateFloatAsState(
-        targetValue = if (shown) 0f else 24f,
-        animationSpec = if (reduceMotion) snap() else ExpressiveMotion.springFluid(),
+        targetValue = if (shown) 0f else 22f,
+        animationSpec = if (reduceMotion) snap() else ExpressiveMotion.defaultSpatial(),
         label = "staggerRise"
     )
     return this.then(

@@ -1,9 +1,13 @@
 package com.munzo.storepoint.ui.theme
 
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.Shapes
+import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -11,6 +15,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -22,36 +27,44 @@ import androidx.graphics.shapes.pill
 import androidx.graphics.shapes.rectangle
 import androidx.graphics.shapes.star
 
-// ---------------------------------------------------------------- classic scale
+// ---------------------------------------------------------------- Material 3 Expressive 1.5.0 corner tokens
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 val ExpressiveShapes = Shapes(
-    extraSmall = RoundedCornerShape(8.dp),
-    small = RoundedCornerShape(14.dp),
-    medium = RoundedCornerShape(20.dp),
-    large = RoundedCornerShape(28.dp),
-    extraLarge = RoundedCornerShape(40.dp)
+    extraSmall = RoundedCornerShape(4.dp),
+    small = RoundedCornerShape(8.dp),
+    medium = RoundedCornerShape(12.dp),
+    large = RoundedCornerShape(16.dp),
+    largeIncreased = RoundedCornerShape(20.dp),
+    extraLarge = RoundedCornerShape(28.dp),
+    extraLargeIncreased = RoundedCornerShape(32.dp),
+    extraExtraLarge = RoundedCornerShape(48.dp)
 )
+
+val ExpressiveLargeIncreasedShape = RoundedCornerShape(20.dp)
+val ExpressiveExtraLargeIncreasedShape = RoundedCornerShape(32.dp)
+val ExpressiveExtraExtraLargeShape = RoundedCornerShape(48.dp)
 
 val ExpressiveAsymmetricShape = RoundedCornerShape(
-    topStart = 32.dp, bottomEnd = 32.dp, topEnd = 14.dp, bottomStart = 14.dp
+    topStart = 28.dp, bottomEnd = 28.dp, topEnd = 12.dp, bottomStart = 12.dp
 )
 val ExpressiveButtonShape = RoundedCornerShape(20.dp)
-val ExpressiveCardShape = RoundedCornerShape(28.dp)
+val ExpressiveCardShape = RoundedCornerShape(24.dp)
 
 val ExpressiveSheetShape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp)
-val ExpressiveSmallCardShape = RoundedCornerShape(14.dp)
-val ExpressiveLargeCardShape = RoundedCornerShape(32.dp)
+val ExpressiveSmallCardShape = RoundedCornerShape(12.dp)
+val ExpressiveLargeCardShape = RoundedCornerShape(28.dp)
 val ExpressiveBottomSheetShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
-val ExpressiveDialogShape = RoundedCornerShape(32.dp)
-val ExpressiveSearchBarShape = RoundedCornerShape(24.dp)
+val ExpressiveDialogShape = RoundedCornerShape(28.dp)
+val ExpressiveSearchBarShape = RoundedCornerShape(28.dp)
 val ExpressiveChipShape = RoundedCornerShape(12.dp)
-val ExpressiveFabShape = RoundedCornerShape(24.dp)
+val ExpressiveFabShape = RoundedCornerShape(20.dp)
 
-// ---------------------------------------------------------------- polygon presets
+// ---------------------------------------------------------------- polygon presets (M3E 1.5.0 MaterialShapes)
 
-/** Expressive polygon shape vocabulary (M3E morphing shape scale). */
+/** Expressive polygon shape vocabulary aligned with Material 3 Expressive 1.5.0. */
 enum class ExpressiveShapeKind {
-    /** Soft squircle — the default expressive container shape. */
+    /** Soft squircle — default expressive container shape. */
     SQUIRCLE,
 
     /** Perfect circle. */
@@ -60,8 +73,7 @@ enum class ExpressiveShapeKind {
     /** Pill / stadium. */
     PILL,
 
-    /** Cut-corner pill — top-left & bottom-right rounded, top-right & bottom-left sharp.
-     *  Catalog BottomAppBarExpressiveFAB signature. */
+    /** Cut-corner pill — top-left & bottom-right rounded, top-right & bottom-left sharp. */
     CutCornerPill,
 
     /** 9-sided "cookie" with heavy rounding — hero emphasis shape. */
@@ -73,78 +85,68 @@ enum class ExpressiveShapeKind {
     /** 6-sided soft hexagon — secondary container accent. */
     HEXAGON,
 
-    /** Smooth square (zero smoothing distance corners). */
-    SQUARE
+    /** Smooth square. */
+    SQUARE,
+
+    /** Architectural arch — hero illustration framing. */
+    ARCH
 }
 
-/** Builds the named expressive polygon in a normalized 2x2 box centered on the origin. */
+/** Builds the named expressive polygon in a normalized box, preferring MaterialShapes 1.5.0 presets. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 fun expressivePolygon(kind: ExpressiveShapeKind): RoundedPolygon = when (kind) {
-    ExpressiveShapeKind.SQUIRCLE -> RoundedPolygon.rectangle(
-        width = 2f, height = 2f, rounding = CornerRounding(0.75f, 0.6f)
-    )
-    ExpressiveShapeKind.CIRCLE -> RoundedPolygon.circle(numVertices = 12, radius = 1f)
-    ExpressiveShapeKind.PILL -> RoundedPolygon.pill(width = 2f, height = 1f, smoothing = 0.85f)
+    ExpressiveShapeKind.SQUIRCLE -> MaterialShapes.Square
+    ExpressiveShapeKind.CIRCLE -> MaterialShapes.Circle
+    ExpressiveShapeKind.PILL -> MaterialShapes.Pill
     ExpressiveShapeKind.CutCornerPill -> {
-        // Cut-corner pill: rounded top-left & bottom-right, chamfered ("cut") top-right &
-        // bottom-left — same signature as CutCornerShape(topStart, bottomEnd) in the catalog.
-        // graphics-shapes 1.0.1 has no Path-based constructor, so express it as an explicit
-        // vertex loop in the shared centered 2x2 box (coords -1..1), 2 vertices per cut corner.
         RoundedPolygon(
             vertices = floatArrayOf(
-                -1f, -0.45f,  // left edge → top-left rounded corner
-                -0.45f, -1f,  // top-left rounded corner → top edge
-                 0.45f, -1f,  // top edge → top-right cut
-                 1f, -0.45f,  // top-right cut (sharp diagonal)
-                 1f,  0.45f,  // right edge → bottom-right rounded corner
-                 0.45f,  1f,  // bottom-right rounded corner → bottom edge
-                -0.45f,  1f,  // bottom edge → bottom-left cut
-                -1f,  0.45f   // bottom-left cut (sharp diagonal)
+                -1f, -0.45f,
+                -0.45f, -1f,
+                 0.45f, -1f,
+                 1f, -0.45f,
+                 1f,  0.45f,
+                 0.45f,  1f,
+                -0.45f,  1f,
+                -1f,  0.45f
             ),
             rounding = CornerRounding(0.35f, 0.6f),
             perVertexRounding = listOf(
-                CornerRounding(0.42f, 0.75f), // TL rounded
                 CornerRounding(0.42f, 0.75f),
-                CornerRounding(0f),           // TR cut — sharp
+                CornerRounding(0.42f, 0.75f),
                 CornerRounding(0f),
-                CornerRounding(0.42f, 0.75f), // BR rounded
+                CornerRounding(0f),
                 CornerRounding(0.42f, 0.75f),
-                CornerRounding(0f),           // BL cut — sharp
+                CornerRounding(0.42f, 0.75f),
+                CornerRounding(0f),
                 CornerRounding(0f)
             ),
             centerX = 0f,
             centerY = 0f
         )
     }
-    ExpressiveShapeKind.COOKIE -> RoundedPolygon(
-        numVertices = 9,
-        radius = 1f,
-        rounding = CornerRounding(0.42f, 0.35f)
-    )
-    ExpressiveShapeKind.CLOVER -> RoundedPolygon.star(
-        numVerticesPerRadius = 4,
-        radius = 1f,
-        innerRadius = 0.82f,
-        rounding = CornerRounding(0.55f, 0.5f),
-        innerRounding = CornerRounding(0.28f, 0.4f)
-    )
-    ExpressiveShapeKind.HEXAGON -> RoundedPolygon(
-        numVertices = 6,
-        radius = 1f,
-        rounding = CornerRounding(0.5f, 0.4f)
-    )
+    ExpressiveShapeKind.COOKIE -> MaterialShapes.Cookie9Sided
+    ExpressiveShapeKind.CLOVER -> MaterialShapes.Clover4Leaf
+    ExpressiveShapeKind.HEXAGON -> MaterialShapes.Gem
     ExpressiveShapeKind.SQUARE -> RoundedPolygon.rectangle(
         width = 2f, height = 2f, rounding = CornerRounding(0.35f, 0.1f)
     )
+    ExpressiveShapeKind.ARCH -> MaterialShapes.Arch
 }
 
+/** Returns a cached Compose [Shape] for a Material 3 Expressive 1.5.0 polygon preset. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun rememberExpressiveShape(kind: ExpressiveShapeKind): Shape =
+    remember(kind) { expressivePolygon(kind) }.toShape()
+
 /**
- * A Compose [androidx.compose.ui.graphics.Shape] that renders the supplied [Morph] at a
- * given [progress] (0..1). Wrap with animated progress (spring) for expressive morphing.
+ * A Compose [Shape] that renders the supplied [Morph] at a given [progress] (0..1).
  */
 class MorphShape(
     private val morph: Morph,
     private val progress: Float,
-) : androidx.compose.ui.graphics.Shape {
+) : Shape {
 
     override fun createOutline(
         size: Size,
@@ -193,16 +195,16 @@ fun rememberMorphShape(
     target: ExpressiveShapeKind,
     initial: ExpressiveShapeKind = ExpressiveShapeKind.SQUIRCLE,
     reduceMotion: Boolean = false,
-): androidx.compose.ui.graphics.Shape {
+): Shape {
     val targetPolygon = remember(target) { expressivePolygon(target) }
     val startPolygon = remember(initial) { expressivePolygon(initial) }
     val morph = remember(startPolygon, targetPolygon) { Morph(startPolygon, targetPolygon) }
     val progress by animateFloatAsState(
         targetValue = 1f,
         animationSpec = if (reduceMotion) {
-            androidx.compose.animation.core.snap()
+            snap()
         } else {
-            spring(dampingRatio = 0.75f, stiffness = 400f)
+            spring(dampingRatio = 0.72f, stiffness = 420f)
         },
         label = "morphProgress"
     )

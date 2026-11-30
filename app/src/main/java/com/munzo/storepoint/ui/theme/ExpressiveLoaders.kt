@@ -7,20 +7,23 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.CircularWavyProgressIndicator
+import androidx.compose.material3.ContainedLoadingIndicator
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LinearWavyProgressIndicator
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -28,198 +31,110 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import kotlin.math.PI
-import kotlin.math.cos
-import kotlin.math.sin
 
 /**
- * Android 17 / Material 3 Expressive Sine-Wave Squiggle Linear Progress Bar.
- * Renders an organic sinusoidal wave that glides horizontally across the track.
- * Honors [LocalReduceMotion] by freezing the wave phase when reduced motion is enabled.
+ * Material 3 Expressive 1.5.0 Wavy Linear Progress Indicator.
+ * Uses native [LinearWavyProgressIndicator] and falls back to [LinearProgressIndicator]
+ * when [LocalReduceMotion] is active.
  */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ExpressiveSquiggleLinearProgress(
     modifier: Modifier = Modifier,
     progress: Float? = null,
     color: Color = MaterialTheme.colorScheme.primary,
-    trackColor: Color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.5f),
-    amplitude: Dp = 3.5.dp,
-    wavelength: Dp = 24.dp,
-    strokeWidth: Dp = 3.5.dp
+    trackColor: Color = MaterialTheme.colorScheme.surfaceContainerHighest,
+    amplitude: Dp = 3.dp,
+    wavelength: Dp = 28.dp,
+    strokeWidth: Dp = 4.dp
 ) {
     val reduceMotion = LocalReduceMotion.current
-    val phase = if (reduceMotion || progress != null) {
-        0f
-    } else {
-        val infiniteTransition = rememberInfiniteTransition(label = "SquigglePhase")
-        val animated by infiniteTransition.animateFloat(
-            initialValue = 0f,
-            targetValue = (2 * PI).toFloat(),
-            animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = 1100, easing = LinearEasing),
-                repeatMode = RepeatMode.Restart
-            ),
-            label = "SquigglePhaseAngle"
-        )
-        animated
-    }
+    val taggedModifier = modifier
+        .fillMaxWidth()
+        .testTag("expressive_squiggle_progress")
 
-    Canvas(
-        modifier = modifier
-            .fillMaxWidth()
-            .height((amplitude * 2) + strokeWidth + 4.dp)
-            .testTag("expressive_squiggle_progress")
-    ) {
-        val width = size.width
-        val midY = size.height / 2f
-        val ampPx = amplitude.toPx()
-        val waveLenPx = wavelength.toPx()
-        val strokePx = strokeWidth.toPx()
-
-        drawLine(
-            color = trackColor,
-            start = Offset(0f, midY),
-            end = Offset(width, midY),
-            strokeWidth = strokePx * 0.75f,
-            cap = StrokeCap.Round
-        )
-
-        val endX = if (progress != null) (width * progress.coerceIn(0f, 1f)) else width
-        if (endX > 0f) {
-            val path = Path()
-            var x = 0f
-            val step = 3f
-            var first = true
-
-            while (x <= endX) {
-                val currentPhase = if (progress == null) phase else 0f
-                val y = midY + (ampPx * sin((2 * PI * (x / waveLenPx)) + currentPhase).toFloat())
-                if (first) {
-                    path.moveTo(x, y)
-                    first = false
-                } else {
-                    path.lineTo(x, y)
-                }
-                x += step
-            }
-
-            drawPath(
-                path = path,
+    if (reduceMotion) {
+        if (progress != null) {
+            LinearProgressIndicator(
+                progress = { progress.coerceIn(0f, 1f) },
+                modifier = taggedModifier,
                 color = color,
-                style = Stroke(
-                    width = strokePx,
-                    cap = StrokeCap.Round,
-                    join = StrokeJoin.Round
-                )
+                trackColor = trackColor
+            )
+        } else {
+            LinearProgressIndicator(
+                modifier = taggedModifier,
+                color = color,
+                trackColor = trackColor
             )
         }
+    } else if (progress != null) {
+        val clamped = progress.coerceIn(0f, 1f)
+        LinearWavyProgressIndicator(
+            progress = { clamped },
+            modifier = taggedModifier,
+            color = color,
+            trackColor = trackColor,
+            wavelength = wavelength
+        )
+    } else {
+        LinearWavyProgressIndicator(
+            modifier = taggedModifier,
+            color = color,
+            trackColor = trackColor,
+            wavelength = wavelength
+        )
     }
 }
 
 /**
- * Android 17 / Material 3 Expressive Rosette / Flower Circular Squiggle Spinner.
+ * Material 3 Expressive 1.5.0 Wavy Circular Progress Indicator.
+ * Uses native [CircularWavyProgressIndicator] and falls back to [CircularProgressIndicator]
+ * when [LocalReduceMotion] is active.
  */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ExpressiveSquiggleCircularProgress(
     modifier: Modifier = Modifier,
     size: Dp = 48.dp,
     color: Color = MaterialTheme.colorScheme.primary,
-    trackColor: Color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
+    trackColor: Color = MaterialTheme.colorScheme.surfaceContainerHighest,
     lobes: Int = 6,
-    strokeWidth: Dp = 3.5.dp
+    strokeWidth: Dp = 4.dp
 ) {
     val reduceMotion = LocalReduceMotion.current
-    val rotation: Float
-    val pulse: Float
+    val taggedModifier = modifier
+        .size(size)
+        .testTag("expressive_squiggle_circular")
+
     if (reduceMotion) {
-        rotation = 0f
-        pulse = 0f
-    } else {
-        val infiniteTransition = rememberInfiniteTransition(label = "SquiggleCircleTransition")
-        val rot by infiniteTransition.animateFloat(
-            initialValue = 0f,
-            targetValue = 360f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = 2400, easing = LinearEasing),
-                repeatMode = RepeatMode.Restart
-            ),
-            label = "SquiggleCircleRotation"
-        )
-        val pul by infiniteTransition.animateFloat(
-            initialValue = 0f,
-            targetValue = (2 * PI).toFloat(),
-            animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = 1600, easing = LinearEasing),
-                repeatMode = RepeatMode.Restart
-            ),
-            label = "SquiggleCirclePulse"
-        )
-        rotation = rot
-        pulse = pul
-    }
-
-    Canvas(
-        modifier = modifier
-            .size(size)
-            .graphicsLayer { rotationZ = rotation }
-            .testTag("expressive_squiggle_circular")
-    ) {
-        val center = Offset(this.size.width / 2f, this.size.height / 2f)
-        val maxRadius = (this.size.minDimension / 2f) - (strokeWidth.toPx() * 1.2f)
-        val baseRadius = maxRadius * 0.82f
-        val amp = maxRadius * 0.16f
-        val strokePx = strokeWidth.toPx()
-
-        drawCircle(
-            color = trackColor,
-            radius = baseRadius,
-            center = center,
-            style = Stroke(width = strokePx * 0.6f)
-        )
-
-        val path = Path()
-        val totalPoints = 90
-        for (i in 0..totalPoints) {
-            val theta = (2 * PI * (i.toFloat() / totalPoints)).toFloat()
-            val r = baseRadius + (amp * sin((lobes * theta) + pulse).toFloat())
-            val x = center.x + (r * cos(theta))
-            val y = center.y + (r * sin(theta))
-            if (i == 0) {
-                path.moveTo(x, y)
-            } else {
-                path.lineTo(x, y)
-            }
-        }
-        path.close()
-
-        drawPath(
-            path = path,
+        CircularProgressIndicator(
+            modifier = taggedModifier,
             color = color,
-            style = Stroke(
-                width = strokePx,
-                cap = StrokeCap.Round,
-                join = StrokeJoin.Round
-            )
+            trackColor = trackColor,
+            strokeWidth = strokeWidth
+        )
+    } else {
+        CircularWavyProgressIndicator(
+            modifier = taggedModifier,
+            color = color,
+            trackColor = trackColor
         )
     }
 }
 
 /**
- * Android 17 / Material 3 Expressive Morphing Loader.
+ * Material 3 Expressive 1.5.0 Shape-Morphing Loading Indicator.
+ * Uses native [ContainedLoadingIndicator] (polygon morphing across MaterialShapes)
+ * paired with an optional label and wavy linear progress bar.
  */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ExpressiveMorphingLoader(
     modifier: Modifier = Modifier,
@@ -229,85 +144,24 @@ fun ExpressiveMorphingLoader(
     label: String? = "StorePoint Initializing..."
 ) {
     val reduceMotion = LocalReduceMotion.current
-    val morphProgress = if (reduceMotion) {
-        0.5f
-    } else {
-        val infiniteTransition = rememberInfiniteTransition(label = "MorphingLoader")
-        val animated by infiniteTransition.animateFloat(
-            initialValue = 0f,
-            targetValue = 4f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = 3800, easing = LinearEasing),
-                repeatMode = RepeatMode.Restart
-            ),
-            label = "MorphProgress"
-        )
-        animated
-    }
-
-    val phase = morphProgress % 4f
-    val cornerRadius = when {
-        phase < 1f -> 14.dp + (18.dp * phase)
-        phase < 2f -> 32.dp - (22.dp * (phase - 1f))
-        phase < 3f -> 10.dp + (14.dp * (phase - 2f))
-        else -> 24.dp - (10.dp * (phase - 3f))
-    }
-
-    val rotationAngle = if (reduceMotion) 0f else morphProgress * 90f
 
     Column(
         modifier = modifier.testTag("expressive_morphing_loader"),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Box(
-            modifier = Modifier
-                .size(size)
-                .graphicsLayer {
-                    rotationZ = rotationAngle * 0.35f
-                },
-            contentAlignment = Alignment.Center
-        ) {
-            Surface(
-                modifier = Modifier
-                    .size(size)
-                    .graphicsLayer {
-                        scaleX = 1.08f
-                        scaleY = 1.08f
-                        alpha = 0.35f
-                    },
-                shape = RoundedCornerShape(cornerRadius),
-                color = tertiaryColor
-            ) {}
-
-            Surface(
-                modifier = Modifier
-                    .size(size * 0.92f)
-                    .border(
-                        BorderStroke(
-                            2.dp,
-                            Brush.sweepGradient(
-                                listOf(
-                                    primaryColor,
-                                    tertiaryColor,
-                                    Color.White.copy(alpha = 0.85f),
-                                    primaryColor
-                                )
-                            )
-                        ),
-                        shape = RoundedCornerShape(cornerRadius)
-                    ),
-                shape = RoundedCornerShape(cornerRadius),
-                color = MaterialTheme.colorScheme.surfaceContainerHigh
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    ExpressiveSquiggleCircularProgress(
-                        size = size * 0.55f,
-                        color = primaryColor,
-                        strokeWidth = 3.dp
-                    )
-                }
-            }
+        if (reduceMotion) {
+            CircularProgressIndicator(
+                modifier = Modifier.size(size * 0.72f),
+                color = primaryColor,
+                trackColor = MaterialTheme.colorScheme.primaryContainer
+            )
+        } else {
+            ContainedLoadingIndicator(
+                modifier = Modifier.size(size),
+                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                indicatorColor = primaryColor
+            )
         }
 
         if (label != null) {
@@ -318,17 +172,41 @@ fun ExpressiveMorphingLoader(
                 color = MaterialTheme.colorScheme.onSurface
             )
             ExpressiveSquiggleLinearProgress(
-                modifier = Modifier.width(160.dp),
+                modifier = Modifier.width(180.dp),
                 color = primaryColor,
-                amplitude = 2.5.dp,
-                wavelength = 18.dp
+                trackColor = tertiaryColor.copy(alpha = 0.16f)
             )
         }
     }
 }
 
 /**
- * Android 17 / Material 3 Expressive Morphing Status Badge.
+ * Compact inline M3E 1.5.0 morphing spinner for buttons, inline verification, and dialogs.
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun ExpressiveInlineLoadingIndicator(
+    modifier: Modifier = Modifier,
+    size: Dp = 28.dp,
+    color: Color = MaterialTheme.colorScheme.primary
+) {
+    val reduceMotion = LocalReduceMotion.current
+    if (reduceMotion) {
+        CircularProgressIndicator(
+            modifier = modifier.size(size),
+            color = color,
+            strokeWidth = 2.5.dp
+        )
+    } else {
+        LoadingIndicator(
+            modifier = modifier.size(size),
+            color = color
+        )
+    }
+}
+
+/**
+ * Material 3 Expressive Morphing Status Badge.
  */
 @Composable
 fun ExpressiveMorphingBadge(
@@ -345,9 +223,9 @@ fun ExpressiveMorphingBadge(
         val infiniteTransition = rememberInfiniteTransition(label = "BadgeMorph")
         val animated by infiniteTransition.animateFloat(
             initialValue = 12f,
-            targetValue = 24f,
+            targetValue = 22f,
             animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = 2200, easing = LinearEasing),
+                animation = tween(durationMillis = 2400, easing = LinearEasing),
                 repeatMode = RepeatMode.Reverse
             ),
             label = "BadgeCorner"
@@ -359,7 +237,7 @@ fun ExpressiveMorphingBadge(
         modifier = modifier,
         shape = RoundedCornerShape(morphCorner.dp),
         color = containerColor,
-        border = BorderStroke(1.dp, contentColor.copy(alpha = 0.25f))
+        border = BorderStroke(1.dp, contentColor.copy(alpha = 0.2f))
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),

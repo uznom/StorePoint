@@ -1,7 +1,9 @@
 package com.munzo.storepoint.ui.screens
 
 import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -80,6 +82,7 @@ fun WalletReloadCard(
 
     val walletOptions = listOf(
         "GCash" to WalletType.GCASH,
+        "Maya" to WalletType.MAYA,
         "Smart / TNT" to WalletType.SMART,
         "Globe / TM" to WalletType.GLOBE
     )
@@ -137,7 +140,12 @@ fun WalletReloadCard(
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.SemiBold
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     walletOptions.forEach { (label, key) ->
                         HeroFilterChip(
                             selected = selectedWallet == key,

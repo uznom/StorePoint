@@ -1,5 +1,7 @@
 package com.munzo.storepoint.ui.components
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -23,7 +25,6 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -33,10 +34,17 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -47,12 +55,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.munzo.storepoint.ui.layout.LocalAdaptiveMetrics
+import com.munzo.storepoint.ui.theme.ExpressiveInlineLoadingIndicator
+import com.munzo.storepoint.ui.theme.ExpressiveMotion
 import com.munzo.storepoint.ui.theme.HeroUITheme
+import com.munzo.storepoint.ui.theme.LocalReduceMotion
 import com.munzo.storepoint.ui.theme.TactileHapticRole
 import com.munzo.storepoint.ui.theme.rememberTactileFeedback
 
 // =========================================================================
-// 6. HeroInput / HeroTextField (HeroUI v3 Inputs)
+// 6. HeroInput / HeroTextField (M3E 1.5.0 Inputs)
 // =========================================================================
 
 enum class HeroInputVariant {
@@ -103,7 +114,7 @@ fun HeroInput(
                 Text(
                     it,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = HeroUITheme.colors.muted.copy(alpha = 0.6f)
+                    color = HeroUITheme.colors.muted.copy(alpha = 0.65f)
                 )
             }
         },
@@ -160,7 +171,7 @@ fun HeroInput(
     val containerBg = when (variant) {
         HeroInputVariant.Bordered -> c.surface
         HeroInputVariant.Flat -> c.surfaceSecondary
-        HeroInputVariant.Faded -> c.surfaceSecondary.copy(alpha = 0.5f)
+        HeroInputVariant.Faded -> c.surfaceSecondary.copy(alpha = 0.6f)
     }
 
     OutlinedTextField(
@@ -186,9 +197,9 @@ fun HeroInput(
         colors = OutlinedTextFieldDefaults.colors(
             focusedContainerColor = containerBg,
             unfocusedContainerColor = containerBg,
-            disabledContainerColor = containerBg.copy(alpha = 0.4f),
+            disabledContainerColor = containerBg.copy(alpha = 0.45f),
             focusedBorderColor = if (isError) c.danger else c.accent,
-            unfocusedBorderColor = if (isError) c.danger else c.border,
+            unfocusedBorderColor = if (isError) c.danger else c.fieldBorder,
             errorBorderColor = c.danger,
             focusedTextColor = c.foreground,
             unfocusedTextColor = c.foreground,
@@ -198,7 +209,7 @@ fun HeroInput(
 }
 
 // =========================================================================
-// 7. HeroSwitch (HeroUI v3 Animated Switches with haptic cue)
+// 7. HeroSwitch (M3E Animated Switches with haptic cue)
 // =========================================================================
 
 @Composable
@@ -230,6 +241,7 @@ fun HeroSwitch(
 
     Row(
         modifier = modifier
+            .minimumInteractiveComponentSize()
             .clip(HeroUITheme.radius.md)
             .clickable(enabled = enabled && wrappedToggle != null) {
                 wrappedToggle?.invoke(!checked)
@@ -270,14 +282,14 @@ fun HeroSwitch(
                 checkedBorderColor = Color.Transparent,
                 uncheckedThumbColor = c.muted,
                 uncheckedTrackColor = c.surfaceSecondary,
-                uncheckedBorderColor = c.border
+                uncheckedBorderColor = c.fieldBorder
             )
         )
     }
 }
 
 // =========================================================================
-// 8. HeroCheckbox (HeroUI v3 Checkboxes with haptic cue)
+// 8. HeroCheckbox (M3E Checkboxes with haptic cue)
 // =========================================================================
 
 @Composable
@@ -308,11 +320,12 @@ fun HeroCheckbox(
 
     Row(
         modifier = modifier
+            .minimumInteractiveComponentSize()
             .clip(HeroUITheme.radius.md)
             .clickable(enabled = enabled && wrappedToggle != null) {
                 wrappedToggle?.invoke(!checked)
             }
-            .padding(vertical = 4.dp),
+            .padding(vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
@@ -322,7 +335,7 @@ fun HeroCheckbox(
             enabled = enabled,
             colors = CheckboxDefaults.colors(
                 checkedColor = activeColor,
-                uncheckedColor = c.border,
+                uncheckedColor = c.fieldBorder,
                 checkmarkColor = Color.White
             )
         )
@@ -338,7 +351,7 @@ fun HeroCheckbox(
 }
 
 // =========================================================================
-// 9. HeroAlert (HeroUI v3 Alert Callouts)
+// 9. HeroAlert (M3E Alert Callouts)
 // =========================================================================
 
 @Composable
@@ -406,7 +419,7 @@ fun HeroAlert(
 }
 
 // =========================================================================
-// 10. HeroDivider (HeroUI v3 Micro-Border Separators)
+// 10. HeroDivider (M3E Micro-Border Separators)
 // =========================================================================
 
 @Composable
@@ -423,13 +436,13 @@ fun HeroDivider(
 }
 
 // =========================================================================
-// 11. HeroSpinner (HeroUI v3 Circular Spinners)
+// 11. HeroSpinner (M3E 1.5.0 Morphing LoadingIndicator)
 // =========================================================================
 
 @Composable
 fun HeroSpinner(
     modifier: Modifier = Modifier,
-    size: Dp = 20.dp,
+    size: Dp = 24.dp,
     strokeWidth: Dp = 2.5.dp,
     color: HeroColor = HeroColor.Primary
 ) {
@@ -441,27 +454,37 @@ fun HeroSpinner(
         HeroColor.Danger -> c.danger
         HeroColor.Default -> c.foreground
     }
-    CircularProgressIndicator(
-        modifier = modifier.size(size),
-        strokeWidth = strokeWidth,
+    ExpressiveInlineLoadingIndicator(
+        modifier = modifier,
+        size = size,
         color = spinnerColor
     )
 }
 
 // =========================================================================
-// 12. HeroModal (HeroUI v3 Adaptive & Keyboard-Safe Modals)
+// 12. HeroModal (M3E 1.5.0 Adaptive & Spring-Animated Modals)
 // =========================================================================
 
 @Composable
 fun HeroModal(
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
-    shape: Shape = HeroUITheme.radius.xl,
+    shape: Shape = HeroUITheme.radius.xxl,
     properties: DialogProperties = DialogProperties(usePlatformDefaultWidth = false),
     scrollable: Boolean = false,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val metrics = LocalAdaptiveMetrics.current
+    val reduceMotion = LocalReduceMotion.current
+    var open by remember { mutableStateOf(reduceMotion) }
+    LaunchedEffect(Unit) { open = true }
+
+    val modalScale by animateFloatAsState(
+        targetValue = if (open) 1f else 0.9f,
+        animationSpec = if (reduceMotion) snap() else ExpressiveMotion.defaultSpatial(),
+        label = "heroModalScale"
+    )
+
     val resolvedProperties = DialogProperties(
         dismissOnBackPress = properties.dismissOnBackPress,
         dismissOnClickOutside = properties.dismissOnClickOutside,
@@ -479,15 +502,16 @@ fun HeroModal(
                 .padding(horizontal = 16.dp, vertical = 12.dp)
                 .widthIn(max = metrics.dialogMaxWidth)
                 .heightIn(max = metrics.heightDp * metrics.dialogMaxHeightFraction)
-                .imePadding(),
+                .imePadding()
+                .scale(modalScale),
             shape = shape,
-            color = HeroUITheme.colors.surface,
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
             border = BorderStroke(1.dp, HeroUITheme.colors.border),
             tonalElevation = 6.dp
         ) {
             val baseColumnModifier = Modifier
                 .fillMaxWidth()
-                .padding(if (metrics.isCompactWidth) 16.dp else 20.dp)
+                .padding(if (metrics.isCompactWidth) 18.dp else 24.dp)
             Column(
                 modifier = if (scrollable) {
                     baseColumnModifier.verticalScroll(rememberScrollState())

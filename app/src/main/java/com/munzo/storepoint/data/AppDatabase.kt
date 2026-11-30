@@ -35,7 +35,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         CustomerCreditEntry::class,
         PendingPrintJob::class
     ],
-    version = 20,
+    version = 21,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -83,6 +83,7 @@ abstract class AppDatabase : RoomDatabase() {
         val MIGRATION_17_18 get() = DatabaseMigrations.MIGRATION_17_18
         val MIGRATION_18_19 get() = DatabaseMigrations.MIGRATION_18_19
         val MIGRATION_19_20 get() = DatabaseMigrationsV20.MIGRATION_19_20
+        val MIGRATION_20_21 get() = DatabaseMigrationsV21.MIGRATION_20_21
 
         const val DATABASE_NAME = "storepoint_pos_db"
 

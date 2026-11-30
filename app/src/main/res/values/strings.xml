@@ -1,4 +1,113 @@
 <resources>
     <string name="app_name">StorePoint</string>
     <string name="device_admin_description">Secures the StorePoint checkout register terminal from unauthorized uninstallation or clearing of transaction systems data by staff members.</string>
+
+    <!-- Main Dashboard -->
+    <string name="dashboard_tab_label">Main Dashboard</string>
+    <string name="dashboard_tab_short_label">Dashboard</string>
+    <string name="dashboard_todays_sales_title">Today\'s Sales Total</string>
+    <string name="dashboard_low_stock_alerts_title">Low-Stock Product Alerts</string>
+    <string name="dashboard_low_stock_empty_title">All Stock Levels Healthy</string>
+    <string name="dashboard_low_stock_empty_subtitle">Every tracked product is stocked above your alert threshold.</string>
+    <string name="dashboard_restock_action">Restock</string>
+
+    <!-- 2-Stage Login -->
+    <string name="login_stage1_title">Staff Sign In</string>
+    <string name="login_stage1_subtitle">Enter your assigned username to continue to PIN verification.</string>
+    <string name="login_username_label">Staff Username</string>
+    <string name="login_username_placeholder">e.g. admin or cashier1</string>
+    <string name="login_continue_action">Continue</string>
+    <string name="login_change_user">Change</string>
+    <string name="login_stage2_pin_title">Enter your %1$d-digit PIN</string>
+    <string name="login_sign_in_action">Unlock Register</string>
+    <string name="login_try_another_way">Try another way</string>
+    <string name="login_method_scan_badge_title">Tap to Scan Badge</string>
+    <string name="login_method_scan_badge_subtitle">Scan your staff QR or barcode ID badge with the camera</string>
+    <string name="login_method_fingerprint_title">Scan Fingerprint</string>
+
+    <!-- 5-Stage Initial Setup Wizard -->
+    <string name="setup_title">StorePoint Setup</string>
+    <string name="setup_stage_counter">Stage %1$d of %2$d</string>
+    <string name="setup_back_action">Back</string>
+    <string name="setup_next_stage_action">Next: %1$s</string>
+    <string name="setup_launch_action">Launch StorePoint</string>
+    <string name="setup_stage1_title">Stage 1: Store Identity</string>
+    <string name="setup_stage1_subtitle">Enter your business name as it will appear on customer receipts</string>
+    <string name="setup_store_name_label">Store / Business Name</string>
+    <string name="setup_store_name_placeholder">StorePoint Sari-Sari Mart</string>
+    <string name="setup_store_name_helper">Printed at the top of every thermal receipt and PDF report</string>
+    <string name="setup_receipt_preview_label">LIVE RECEIPT HEADER PREVIEW</string>
+    <string name="setup_stage2_title">Stage 2: Currency &amp; Tax</string>
+    <string name="setup_stage2_subtitle">Choose your operating currency and retail VAT rate</string>
+    <string name="setup_currency_label">Operating Currency</string>
+    <string name="setup_vat_label">Value-Added Tax (%)</string>
+    <string name="setup_vat_helper">Inclusive VAT embedded in retail tag prices (e.g. 12% PH VAT)</string>
+    <string name="setup_vat_preview_title">Inclusive Tax Preview (100.00 Sale)</string>
+    <string name="setup_stage3_title">Stage 3: Digital Services</string>
+    <string name="setup_stage3_subtitle">Toggle e-wallet and prepaid load modules and tune default service fees</string>
+    <string name="setup_services_none_hint">No digital services selected. You can enable GCash, Maya, or Prepaid Load anytime from Admin Settings.</string>
+    <string name="setup_stage4_title">Stage 4: Admin Account</string>
+    <string name="setup_stage4_subtitle">Create the master administrator login and 4-digit security PIN</string>
+    <string name="setup_stage5_title">Stage 5: Terminal Security</string>
+    <string name="setup_stage5_subtitle">Activate Device Administrator kiosk protection and review your configuration</string>
+    <string name="setup_review_summary_title">Configuration Review</string>
+
+    <!-- Onboarding & Terms -->
+    <string name="onboarding_brand_title">StorePoint POS</string>
+    <string name="onboarding_back_action">Back</string>
+    <string name="onboarding_next_action">Next</string>
+    <string name="onboarding_skip_to_terms">Terms</string>
+    <string name="onboarding_accept_continue">Accept &amp; Continue</string>
+    <string name="onboarding_terms_title">Terms &amp; Conditions</string>
+    <string name="onboarding_terms_scroll_prompt">Scroll to bottom to enable agreement</string>
+    <string name="onboarding_terms_ready_badge">Terms reviewed · Ready to accept</string>
+    <string name="onboarding_terms_checkbox_label">I have read and accept the StorePoint Terms &amp; Conditions.</string>
+
+    <!-- Checkout Order Discounts -->
+    <string name="checkout_order_discount_title">Order Discount &amp; Exemptions</string>
+    <string name="checkout_vat_exempt_badge">VAT Exempt</string>
+
+    <!-- Receipt History & Reprint -->
+    <string name="receipt_history_title">Receipt History &amp; Reprint</string>
+    <string name="receipt_history_search_label">Search Receipts</string>
+    <string name="receipt_history_search_placeholder">Receipt #TX, customer, cashier, or method</string>
+    <string name="receipt_history_empty_title">No Matching Receipts</string>
+    <string name="receipt_history_empty_subtitle">Try widening the date range or clearing your search filters.</string>
+
+    <!-- Dashboard Expiry Alerts & Stock Movement Audit Log -->
+    <string name="dashboard_expiry_alerts_title">Expiring Perishable Stock</string>
+    <string name="dashboard_expiry_empty_title">No Expiring Stock Alerts</string>
+    <string name="dashboard_expiry_empty_subtitle">No tracked products expire within the next %1$d days.</string>
+    <string name="stock_audit_log_title">Stock Movement Audit Log</string>
+    <string name="stock_audit_log_subtitle">Chronological ledger of sales, restocks, BOM repackaging, and stock adjustments</string>
+
+    <!-- Appearance & Alert Threshold Settings -->
+    <string name="settings_appearance_alerts_title">Appearance &amp; Inventory Alerts</string>
+    <string name="settings_appearance_alerts_subtitle">Choose your display theme and tune low-stock and expiry warning thresholds</string>
+    <string name="settings_theme_mode_label">App Theme Mode</string>
+    <string name="settings_low_stock_threshold_label">Low-Stock Alert Threshold</string>
+    <string name="settings_expiry_window_label">Expiry Warning Window</string>
+
+    <!-- 2-Stage Fast Cashier Switch -->
+    <string name="fast_switch_title">Fast Cashier Switch</string>
+    <string name="fast_switch_stage1_subtitle">Enter the incoming staff username to verify handoff via PIN, badge scan, or fingerprint.</string>
+
+    <!-- Store Profile, Tax & Digital Modules Settings -->
+    <string name="settings_store_profile_title">Store Profile, Tax &amp; Digital Modules</string>
+    <string name="settings_store_profile_subtitle">Update your store name, operating currency, inclusive VAT rate, and active digital service modules</string>
+    <string name="settings_store_profile_save">Save Store Configuration</string>
+
+    <!-- Shifts & Returns Audit History -->
+    <string name="audit_shifts_returns_title">Shifts &amp; Returns History</string>
+    <string name="audit_shifts_returns_subtitle">Audit Z-reading shift reconciliations, cash/wallet variances, and itemized customer refunds</string>
+    <string name="audit_tab_shifts">Shift Z-Readings</string>
+    <string name="audit_tab_returns">Returns &amp; Refunds</string>
+    <string name="audit_reprint_z_reading">Reprint Z-Reading</string>
+    <string name="audit_reprint_refund">Reprint Slip</string>
+    <string name="audit_process_new_return">New Return</string>
+
+    <!-- Card / QRPh Tender & Variant Picker -->
+    <string name="payment_card_qrph_label">Card / QRPh</string>
+    <string name="payment_card_ref_label">Approval / Trace / Ref # (Optional)</string>
+    <string name="variant_picker_title">Select Size / Variant</string>
 </resources>

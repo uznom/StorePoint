@@ -83,7 +83,9 @@ internal fun CashierTopAppBar(
     activeUser: User?,
     parkedCount: Int,
     pendingPrintCount: Int,
+    lowStockAlertCount: Int = 0,
     onOpenDrawer: () -> Unit,
+    onAdminDashboardNavigate: (() -> Unit)? = null,
     onCallAdmin: () -> Unit,
     onReturns: () -> Unit,
     onParked: () -> Unit,
@@ -149,7 +151,35 @@ internal fun CashierTopAppBar(
                 }
             },
             actions = {
-                if (activeUser?.role?.equals("ADMIN", ignoreCase = true) != true) {
+                if (activeUser?.role?.equals("ADMIN", ignoreCase = true) == true && onAdminDashboardNavigate != null) {
+                    IconButton(
+                        onClick = {
+                            tactile.perform(TactileHapticRole.Tap)
+                            onAdminDashboardNavigate()
+                        },
+                        modifier = Modifier.testTag("top_bar_dashboard_btn")
+                    ) {
+                        BadgedBox(
+                            badge = {
+                                if (lowStockAlertCount > 0) {
+                                    Badge(
+                                        containerColor = MaterialTheme.colorScheme.error,
+                                        contentColor = MaterialTheme.colorScheme.onError,
+                                        modifier = Modifier.elasticValuePop(lowStockAlertCount)
+                                    ) {
+                                        Text(if (lowStockAlertCount > 99) "99+" else "$lowStockAlertCount")
+                                    }
+                                }
+                            }
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Dashboard,
+                                contentDescription = "Main Dashboard ($lowStockAlertCount low stock alerts)",
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    }
+                } else if (activeUser?.role?.equals("ADMIN", ignoreCase = true) != true) {
                     IconButton(
                         onClick = {
                             tactile.perform(TactileHapticRole.Tap)
@@ -257,6 +287,7 @@ internal fun CashierDrawerContent(
     onCashInOut: () -> Unit,
     onSukiTab: () -> Unit,
     onXReading: () -> Unit,
+    onReceiptHistory: () -> Unit,
     onReturns: () -> Unit,
     onBulkProduction: () -> Unit,
     onCallAdmin: () -> Unit,
@@ -368,10 +399,10 @@ internal fun CashierDrawerContent(
                 FilledTonalIconButton(
                     onClick = onFastCashierSwitch,
                     modifier = Modifier
-                        .size(36.dp)
+                        .size(48.dp)
                         .testTag("switch_cashier_btn")
                 ) {
-                    Icon(Icons.Default.SwapHoriz, contentDescription = "Fast Cashier Switch", modifier = Modifier.size(18.dp))
+                    Icon(Icons.Default.SwapHoriz, contentDescription = "Fast Cashier Switch", modifier = Modifier.size(20.dp))
                 }
             }
 
@@ -398,6 +429,17 @@ internal fun CashierDrawerContent(
 
             Spacer(modifier = Modifier.height(8.dp))
             HeroDivider()
+
+            NavigationDrawerItem(
+                icon = { Icon(Icons.Default.ReceiptLong, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
+                label = { Text("Receipt History & Reprint", fontWeight = FontWeight.SemiBold) },
+                selected = false,
+                onClick = {
+                    onCloseDrawer()
+                    onReceiptHistory()
+                },
+                modifier = Modifier.testTag("drawer_receipt_history")
+            )
 
             NavigationDrawerItem(
                 icon = { Icon(Icons.Default.AssignmentReturn, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },

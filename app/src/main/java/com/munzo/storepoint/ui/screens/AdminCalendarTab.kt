@@ -470,10 +470,12 @@ fun CalendarTab(viewModel: StorePointViewModel) {
                                             color = if (item.isPaid) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.primary
                                         )
 
-                                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                                             IconButton(
                                                 onClick = { viewModel.togglePaymentScheduleStatus(item) },
-                                                modifier = Modifier.size(36.dp).testTag("toggle_bill_paid_${item.id}")
+                                                modifier = Modifier
+                                                    .minimumInteractiveComponentSize()
+                                                    .testTag("toggle_bill_paid_${item.id}")
                                             ) {
                                                 Icon(
                                                     imageVector = if (item.isPaid) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
@@ -484,7 +486,9 @@ fun CalendarTab(viewModel: StorePointViewModel) {
 
                                             IconButton(
                                                 onClick = { viewModel.deletePaymentSchedule(item) },
-                                                modifier = Modifier.size(36.dp).testTag("delete_bill_${item.id}")
+                                                modifier = Modifier
+                                                    .minimumInteractiveComponentSize()
+                                                    .testTag("delete_bill_${item.id}")
                                             ) {
                                                 Icon(
                                                     imageVector = Icons.Default.Delete,

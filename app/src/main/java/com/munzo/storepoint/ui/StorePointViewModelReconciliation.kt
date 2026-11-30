@@ -26,6 +26,8 @@ fun StorePointViewModel.reconcileShiftAndClose(
     managerOverrideApproved: Boolean,
     managerUsername: String,
     discrepancyReason: String,
+    countedMaya: Double = 0.0,
+    expectedMaya: Double = 0.0,
     onComplete: (Boolean, String, ShiftReconciliation?) -> Unit
 ) {
     viewModelScope.launch {
@@ -38,11 +40,13 @@ fun StorePointViewModel.reconcileShiftAndClose(
 
             val cashVariance = StorePointRepository.roundMoney(totalCountedCash - expectedCash)
             val gcashVariance = StorePointRepository.roundMoney(countedGCash - expectedGCash)
+            val mayaVariance = StorePointRepository.roundMoney(countedMaya - expectedMaya)
             val smartLoadVariance = StorePointRepository.roundMoney(countedSmartLoad - expectedSmartLoad)
             val globeLoadVariance = StorePointRepository.roundMoney(countedGlobeLoad - expectedGlobeLoad)
 
             val hasDiscrepancy = Math.abs(cashVariance) >= 0.01 ||
                     Math.abs(gcashVariance) >= 0.01 ||
+                    Math.abs(mayaVariance) >= 0.01 ||
                     Math.abs(smartLoadVariance) >= 0.01 ||
                     Math.abs(globeLoadVariance) >= 0.01
 
@@ -69,6 +73,9 @@ fun StorePointViewModel.reconcileShiftAndClose(
                 countedGCash = countedGCash,
                 expectedGCash = expectedGCash,
                 gcashVariance = gcashVariance,
+                countedMaya = countedMaya,
+                expectedMaya = expectedMaya,
+                mayaVariance = mayaVariance,
                 countedSmartLoad = countedSmartLoad,
                 expectedSmartLoad = expectedSmartLoad,
                 smartLoadVariance = smartLoadVariance,
@@ -87,7 +94,8 @@ fun StorePointViewModel.reconcileShiftAndClose(
                 endingCash = totalCountedCash,
                 endingGCash = countedGCash,
                 endingSmartLoad = countedSmartLoad,
-                endingGlobeLoad = countedGlobeLoad
+                endingGlobeLoad = countedGlobeLoad,
+                endingMaya = if (storeConfig.value?.hasMaya == true) countedMaya else null
             )
 
             clearCart()

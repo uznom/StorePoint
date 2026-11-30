@@ -2,17 +2,17 @@ package com.munzo.storepoint.ui.theme
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.snap
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -45,6 +45,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.munzo.storepoint.ui.layout.LocalAdaptiveMetrics
 
@@ -52,7 +53,8 @@ import com.munzo.storepoint.ui.layout.LocalAdaptiveMetrics
 const val PIN_BOX_COUNT = 4
 
 /**
- * Android 17 / Material 3 Expressive OTP-Style PIN Input Component.
+ * Material 3 Expressive 1.5.0 OTP-Style PIN Input Component.
+ * Morphs individual PIN cells from soft rounded squares into bold circular pills as digits are filled.
  */
 @Composable
 fun ExpressiveOtpPinInput(
@@ -112,7 +114,7 @@ fun ExpressiveOtpPinInput(
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         for (index in 0 until pinLength) {
@@ -124,34 +126,45 @@ fun ExpressiveOtpPinInput(
                                 targetValue = when {
                                     isError -> MaterialTheme.colorScheme.error
                                     isFocused -> MaterialTheme.colorScheme.primary
-                                    isFilled -> MaterialTheme.colorScheme.primary.copy(alpha = 0.6f)
-                                    else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)
+                                    isFilled -> MaterialTheme.colorScheme.primary
+                                    else -> MaterialTheme.colorScheme.outlineVariant
                                 },
-                                animationSpec = if (reduceMotion) snap() else spring(stiffness = Spring.StiffnessMedium),
+                                animationSpec = if (reduceMotion) snap() else ExpressiveMotion.fastEffects(),
                                 label = "OtpBorderColor"
                             )
 
                             val animatedBgColor by animateColorAsState(
                                 targetValue = when {
-                                    isError -> MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.25f)
-                                    isFocused -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)
-                                    isFilled -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f)
-                                    else -> MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.45f)
+                                    isError -> MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.4f)
+                                    isFocused -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
+                                    isFilled -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)
+                                    else -> MaterialTheme.colorScheme.surfaceContainerHigh
                                 },
-                                animationSpec = if (reduceMotion) snap() else spring(stiffness = Spring.StiffnessMedium),
+                                animationSpec = if (reduceMotion) snap() else ExpressiveMotion.fastEffects(),
                                 label = "OtpBgColor"
                             )
 
+                            val cellCorner by animateDpAsState(
+                                targetValue = when {
+                                    isFilled -> 20.dp
+                                    isFocused -> 16.dp
+                                    else -> 14.dp
+                                },
+                                animationSpec = if (reduceMotion) snap() else ExpressiveMotion.fastSpatial(),
+                                label = "OtpCellCorner"
+                            )
+                            val cellShape = RoundedCornerShape(cellCorner)
+
                             Box(
                                 modifier = Modifier
-                                    .size(width = 48.dp, height = 54.dp)
+                                    .size(width = 52.dp, height = 56.dp)
                                     .elasticValuePop(isFilled)
-                                    .clip(RoundedCornerShape(14.dp))
+                                    .clip(cellShape)
                                     .background(animatedBgColor)
                                     .border(
-                                        width = if (isFocused) 2.dp else 1.dp,
+                                        width = if (isFocused || isError) 2.dp else 1.dp,
                                         color = animatedBorderColor,
-                                        shape = RoundedCornerShape(14.dp)
+                                        shape = cellShape
                                     ),
                                 contentAlignment = Alignment.Center
                             ) {
@@ -159,17 +172,18 @@ fun ExpressiveOtpPinInput(
                                     if (isMasked) {
                                         Box(
                                             modifier = Modifier
-                                                .size(12.dp)
+                                                .size(13.dp)
                                                 .background(
-                                                    MaterialTheme.colorScheme.primary,
+                                                    if (isError) MaterialTheme.colorScheme.error
+                                                    else MaterialTheme.colorScheme.primary,
                                                     CircleShape
                                                 )
                                         )
                                     } else {
                                         Text(
                                             text = char.toString(),
-                                            style = MaterialTheme.typography.titleLarge.copy(
-                                                fontWeight = FontWeight.Black,
+                                            style = MaterialTheme.typography.titleLarge.tabular.copy(
+                                                fontWeight = FontWeight.ExtraBold,
                                                 color = MaterialTheme.colorScheme.onSurface
                                             )
                                         )
@@ -183,7 +197,7 @@ fun ExpressiveOtpPinInput(
                                             initialValue = 0.2f,
                                             targetValue = 1f,
                                             animationSpec = infiniteRepeatable(
-                                                animation = tween(durationMillis = 600),
+                                                animation = tween(durationMillis = 550),
                                                 repeatMode = RepeatMode.Reverse
                                             ),
                                             label = "CursorAlpha"
@@ -192,11 +206,11 @@ fun ExpressiveOtpPinInput(
                                     }
                                     Box(
                                         modifier = Modifier
-                                            .width(2.dp)
-                                            .height(20.dp)
+                                            .width(2.5.dp)
+                                            .height(22.dp)
                                             .background(
                                                 MaterialTheme.colorScheme.primary.copy(alpha = cursorAlpha),
-                                                RoundedCornerShape(1.dp)
+                                                CircleShape
                                             )
                                     )
                                 }
@@ -205,12 +219,12 @@ fun ExpressiveOtpPinInput(
                     }
 
                     if (!errorMessage.isNullOrBlank() && isError) {
-                        Spacer(modifier = Modifier.height(6.dp))
+                        Spacer(modifier = Modifier.height(8.dp))
                         Text(
                             text = errorMessage,
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.error,
-                            fontWeight = FontWeight.Medium
+                            fontWeight = FontWeight.SemiBold
                         )
                     }
                 }
@@ -220,7 +234,8 @@ fun ExpressiveOtpPinInput(
 }
 
 /**
- * On-screen numeric keypad for PIN entry with balanced spring-stretch & haptic taps.
+ * Material 3 Expressive 1.5.0 on-screen numeric keypad for PIN entry with
+ * corner-morphing keys, spring-stretch press, and tactile haptic feedback.
  */
 @Composable
 fun ExpressivePinPad(
@@ -232,7 +247,7 @@ fun ExpressivePinPad(
 ) {
     val metrics = LocalAdaptiveMetrics.current
     val keyHeight = if (metrics.isCompactHeight) 48.dp else 56.dp
-    val keyGap = if (metrics.isCompactHeight) 6.dp else 8.dp
+    val keyGap = if (metrics.isCompactHeight) 8.dp else 10.dp
     val rows = listOf(
         listOf("1", "2", "3"),
         listOf("4", "5", "6"),
@@ -258,7 +273,7 @@ fun ExpressivePinPad(
                     ) {
                         Text(
                             text = digit,
-                            style = MaterialTheme.typography.headlineSmall,
+                            style = MaterialTheme.typography.headlineSmall.tabular,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface
                         )
@@ -296,7 +311,7 @@ fun ExpressivePinPad(
             ) {
                 Text(
                     text = "0",
-                    style = MaterialTheme.typography.headlineSmall,
+                    style = MaterialTheme.typography.headlineSmall.tabular,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
@@ -307,12 +322,13 @@ fun ExpressivePinPad(
                 height = keyHeight,
                 onClick = onBackspace,
                 enabled = isEnabled,
-                hapticRole = TactileHapticRole.CartAdjust
+                hapticRole = TactileHapticRole.CartAdjust,
+                containerColor = MaterialTheme.colorScheme.secondaryContainer
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.Backspace,
                     contentDescription = "Delete last digit",
-                    tint = MaterialTheme.colorScheme.onSurface
+                    tint = MaterialTheme.colorScheme.onSecondaryContainer
                 )
             }
         }
@@ -323,28 +339,37 @@ fun ExpressivePinPad(
 private fun PinPadKey(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    height: androidx.compose.ui.unit.Dp = 56.dp,
+    height: Dp = 56.dp,
     enabled: Boolean = true,
     hapticRole: TactileHapticRole = TactileHapticRole.Tap,
     containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
     content: @Composable () -> Unit
 ) {
+    val reduceMotion = LocalReduceMotion.current
     val alpha = if (enabled) 1f else 0.38f
     val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
     val feedback = rememberTactileFeedback()
+
+    val cornerDp by animateDpAsState(
+        targetValue = if (isPressed && enabled) 12.dp else 22.dp,
+        animationSpec = if (reduceMotion) snap() else ExpressiveMotion.fastSpatial(),
+        label = "pinKeyCorner"
+    )
+    val keyShape = RoundedCornerShape(cornerDp)
 
     Box(
         modifier = modifier
-            .height(height)
+            .height(height.coerceAtLeast(48.dp))
             .springStretchPress(
                 interactionSource = interactionSource,
                 enabled = enabled,
-                pressScaleX = 1.03f,
-                pressScaleY = 0.93f
+                pressScaleX = 1.028f,
+                pressScaleY = 0.935f
             )
-            .clip(RoundedCornerShape(16.dp))
+            .clip(keyShape)
             .background(containerColor.copy(alpha = containerColor.alpha * alpha))
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f), RoundedCornerShape(16.dp))
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f), keyShape)
             .clickable(
                 interactionSource = interactionSource,
                 indication = androidx.compose.material3.ripple(),

@@ -64,6 +64,10 @@ fun ShiftReconciliationDialog(
     gcashStartingBalance: Double = expectedGCash,
     gcashInflow: Double = 0.0,
     gcashDisbursed: Double = 0.0,
+    expectedMaya: Double = 0.0,
+    mayaStartingBalance: Double = expectedMaya,
+    mayaInflow: Double = 0.0,
+    mayaDisbursed: Double = 0.0,
     expectedSmartLoad: Double,
     smartStartingBalance: Double = expectedSmartLoad,
     smartReloadSales: Double = 0.0,
@@ -132,12 +136,14 @@ fun ShiftReconciliationDialog(
         StorePointRepository.roundMoney(totalBills + totalCoins)
     }
 
-    // GCash & Prepaid Load Counts (Pre-fills with ledger balance for quick audit or manual count)
+    // GCash, Maya & Prepaid Load Counts (Pre-fills with ledger balance for quick audit or manual count)
     var gcashCountStr by remember { mutableStateOf(String.format(Locale.US, "%.2f", expectedGCash)) }
+    var mayaCountStr by remember { mutableStateOf(String.format(Locale.US, "%.2f", expectedMaya)) }
     var smartLoadCountStr by remember { mutableStateOf(String.format(Locale.US, "%.2f", expectedSmartLoad)) }
     var globeLoadCountStr by remember { mutableStateOf(String.format(Locale.US, "%.2f", expectedGlobeLoad)) }
 
     val countedGCash = gcashCountStr.toDoubleOrNull() ?: 0.0
+    val countedMaya = mayaCountStr.toDoubleOrNull() ?: 0.0
     val countedSmart = smartLoadCountStr.toDoubleOrNull() ?: 0.0
     val countedGlobe = globeLoadCountStr.toDoubleOrNull() ?: 0.0
 
@@ -149,10 +155,11 @@ fun ShiftReconciliationDialog(
             count1Str.isNotBlank() || count25cStr.isNotBlank() || countOtherCoinsStr.isNotBlank()
 
     val hasEnteredGCashCount = storeConfig?.hasGCash != true || gcashCountStr.isNotBlank()
+    val hasEnteredMayaCount = storeConfig?.hasMaya != true || mayaCountStr.isNotBlank()
     val hasEnteredSmartCount = storeConfig?.hasLoad != true || smartLoadCountStr.isNotBlank()
     val hasEnteredGlobeCount = storeConfig?.hasLoad != true || globeLoadCountStr.isNotBlank()
 
-    val allMandatoryCountsEntered = hasEnteredCashCount && hasEnteredGCashCount && hasEnteredSmartCount && hasEnteredGlobeCount
+    val allMandatoryCountsEntered = hasEnteredCashCount && hasEnteredGCashCount && hasEnteredMayaCount && hasEnteredSmartCount && hasEnteredGlobeCount
 
     // Variances: Variance = Counted - Expected
     val cashVariance = remember(totalCountedCash, expectedCash) {
@@ -160,6 +167,9 @@ fun ShiftReconciliationDialog(
     }
     val gcashVariance = remember(countedGCash, expectedGCash) {
         StorePointRepository.roundMoney(countedGCash - expectedGCash)
+    }
+    val mayaVariance = remember(countedMaya, expectedMaya) {
+        StorePointRepository.roundMoney(countedMaya - expectedMaya)
     }
     val smartVariance = remember(countedSmart, expectedSmartLoad) {
         StorePointRepository.roundMoney(countedSmart - expectedSmartLoad)
@@ -170,10 +180,11 @@ fun ShiftReconciliationDialog(
 
     val hasCashDiscrepancy = Math.abs(cashVariance) >= 0.01
     val hasGcashDiscrepancy = storeConfig?.hasGCash == true && Math.abs(gcashVariance) >= 0.01
+    val hasMayaDiscrepancy = storeConfig?.hasMaya == true && Math.abs(mayaVariance) >= 0.01
     val hasSmartDiscrepancy = storeConfig?.hasLoad == true && Math.abs(smartVariance) >= 0.01
     val hasGlobeDiscrepancy = storeConfig?.hasLoad == true && Math.abs(globeVariance) >= 0.01
 
-    val hasAnyDiscrepancy = hasCashDiscrepancy || hasGcashDiscrepancy || hasSmartDiscrepancy || hasGlobeDiscrepancy
+    val hasAnyDiscrepancy = hasCashDiscrepancy || hasGcashDiscrepancy || hasMayaDiscrepancy || hasSmartDiscrepancy || hasGlobeDiscrepancy
 
     // Manager Override & Audit Controls
     var managerUsername by remember { mutableStateOf("") }
@@ -442,6 +453,60 @@ fun ShiftReconciliationDialog(
                     }
                 }
 
+                // 2b) Maya Digital Wallet Reconciliation
+                if (storeConfig?.hasMaya == true) {
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text("Maya Digital Wallet", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelLarge)
+                                Surface(
+                                    shape = CircleShape,
+                                    color = if (hasMayaDiscrepancy) MaterialTheme.colorScheme.errorContainer else Color(0xFF10B981).copy(alpha = 0.2f)
+                                ) {
+                                    Text(
+                                        text = if (hasMayaDiscrepancy) "VAR: $curr${String.format(Locale.US, "%.2f", mayaVariance)}" else "MATCH",
+                                        color = if (hasMayaDiscrepancy) MaterialTheme.colorScheme.onErrorContainer else Color(0xFF10B981),
+                                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, fontWeight = FontWeight.Bold),
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                                    )
+                                }
+                            }
+
+                            Text(
+                                "Formula: (Starting Balance + Cash Out Inflow - Cash In Disbursed)",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.outline
+                            )
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text("Starting Balance: $curr${String.format(Locale.US, "%.2f", mayaStartingBalance)}", style = MaterialTheme.typography.bodySmall)
+                                Text("Inflow: +$curr${String.format(Locale.US, "%.2f", mayaInflow)}", style = MaterialTheme.typography.bodySmall)
+                            }
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text("Disbursed: -$curr${String.format(Locale.US, "%.2f", mayaDisbursed)}", style = MaterialTheme.typography.bodySmall)
+                                Text("Expected Ledger: $curr${String.format(Locale.US, "%.2f", expectedMaya)}", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
+                            }
+
+                            HeroInput(
+                                value = mayaCountStr,
+                                onValueChange = { mayaCountStr = it },
+                                label = { Text("Physical Maya App Ending Balance ($curr)") },
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                modifier = Modifier.fillMaxWidth().testTag("count_maya_input"),
+                                singleLine = true
+                            )
+                        }
+                    }
+                }
+
                 // 3) Prepaid Mobile Load Reconciliation
                 if (storeConfig?.hasLoad == true) {
                     Surface(
@@ -653,7 +718,9 @@ fun ShiftReconciliationDialog(
                         expectedGlobeLoad = expectedGlobeLoad,
                         managerOverrideApproved = managerOverrideVerified,
                         managerUsername = if (managerOverrideVerified) managerUsername.trim() else "",
-                        discrepancyReason = discrepancyNote.trim()
+                        discrepancyReason = discrepancyNote.trim(),
+                        countedMaya = if (storeConfig?.hasMaya == true) countedMaya else 0.0,
+                        expectedMaya = if (storeConfig?.hasMaya == true) expectedMaya else 0.0
                     ) { success, msg, recon ->
                         isSubmitting = false
                         Toast.makeText(context, msg, Toast.LENGTH_LONG).show()

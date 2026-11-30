@@ -34,6 +34,7 @@ import com.munzo.storepoint.ui.components.HeroButton
 import com.munzo.storepoint.ui.components.HeroInput
 import com.munzo.storepoint.ui.components.HeroSize
 import com.munzo.storepoint.ui.components.HeroTextButton
+import com.munzo.storepoint.ui.theme.MayaColor
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -99,6 +100,22 @@ internal fun CashierDrawerBalancesCard(
                 isSensitiveDataVisible = isSensitiveDataVisible,
                 valueColor = MaterialTheme.colorScheme.tertiary,
                 onSave = { viewModel.updateGCashBalance(it) }
+            )
+        }
+
+        if (storeConfig?.hasMaya == true) {
+            WalletBalanceRowWithAdjust(
+                title = "Maya Balance",
+                dialogTitle = "Update Maya Balance",
+                dialogBody = "Enter the current Maya digital wallet balance for this outlet's retailing account:",
+                fieldLabel = "Maya Balance ($curr)",
+                buttonTag = "drawer_adjust_maya_btn",
+                fieldTag = "temp_maya_balance_field",
+                balance = storeConfig.mayaBalance,
+                curr = curr,
+                isSensitiveDataVisible = isSensitiveDataVisible,
+                valueColor = MayaColor,
+                onSave = { viewModel.updateMayaBalance(it) }
             )
         }
 

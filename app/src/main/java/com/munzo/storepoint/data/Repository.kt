@@ -13,6 +13,7 @@ class StorePointRepository(private val db: AppDatabase) {
     /** Canonical wallet identifiers, so the DAO index, the migration seed and the UI cannot drift. */
     object WalletType {
         const val GCASH = "GCASH"
+        const val MAYA = "MAYA"
         const val SMART = "SMART"
         const val GLOBE = "GLOBE"
     }
@@ -39,6 +40,7 @@ class StorePointRepository(private val db: AppDatabase) {
         }
 
         fun canonicalWalletType(label: String): String = when {
+            label.contains("maya", ignoreCase = true) -> WalletType.MAYA
             label.contains("gCash", ignoreCase = true) -> WalletType.GCASH
             label.contains("smart", ignoreCase = true) ||
                 label.contains("tnt", ignoreCase = true) ||
@@ -162,7 +164,9 @@ class StorePointRepository(private val db: AppDatabase) {
         gcashNotes: String? = null,
         smartLoadNotes: String? = null,
         globeLoadNotes: String? = null,
-        customerId: Int? = null
+        customerId: Int? = null,
+        mayaDelta: Double = 0.0,
+        mayaNotes: String? = null
     ): Transaction = sales.checkout(
         cashierUsername = cashierUsername,
         cartItems = cartItems,
@@ -178,7 +182,9 @@ class StorePointRepository(private val db: AppDatabase) {
         gcashNotes = gcashNotes,
         smartLoadNotes = smartLoadNotes,
         globeLoadNotes = globeLoadNotes,
-        customerId = customerId
+        customerId = customerId,
+        mayaDelta = mayaDelta,
+        mayaNotes = mayaNotes
     )
 
     // --- Drawer Transactions ---
@@ -338,8 +344,9 @@ class StorePointRepository(private val db: AppDatabase) {
         endingCash: Double,
         endingGCash: Double? = null,
         endingSmartLoad: Double? = null,
-        endingGlobeLoad: Double? = null
-    ) = shifts.reconcileAndCloseShift(reconciliation, endingCash, endingGCash, endingSmartLoad, endingGlobeLoad)
+        endingGlobeLoad: Double? = null,
+        endingMaya: Double? = null
+    ) = shifts.reconcileAndCloseShift(reconciliation, endingCash, endingGCash, endingSmartLoad, endingGlobeLoad, endingMaya)
 
     // --- Production & BOM ---
     val allProductionRuns: Flow<List<ProductionLogEntity>> = purchasing.allProductionRuns

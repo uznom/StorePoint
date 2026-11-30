@@ -75,6 +75,8 @@ internal fun CashierShiftStartDialog(
     onInitialCashChange: (String) -> Unit,
     initialGCashInput: String,
     onInitialGCashChange: (String) -> Unit,
+    initialMayaInput: String = "0.00",
+    onInitialMayaChange: (String) -> Unit = {},
     initialSmartLoadInput: String,
     onInitialSmartLoadChange: (String) -> Unit,
     initialGlobeLoadInput: String,
@@ -122,11 +124,23 @@ internal fun CashierShiftStartDialog(
                     HeroInput(
                         value = initialGCashInput,
                         onValueChange = onInitialGCashChange,
-                        label = { Text("Starting GCash/Digital Balance ($curr)") },
+                        label = { Text("Starting GCash Balance ($curr)") },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("starting_gcash_input")
+                    )
+                }
+
+                if (storeConfig?.hasMaya == true) {
+                    HeroInput(
+                        value = initialMayaInput,
+                        onValueChange = onInitialMayaChange,
+                        label = { Text("Starting Maya Balance ($curr)") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("starting_maya_input")
                     )
                 }
 
@@ -163,7 +177,7 @@ internal fun CashierShiftStartDialog(
                         modifier = Modifier.size(16.dp)
                     )
                     Text(
-                        text = "This automatically pre-fills with the ending GCash balance from your previous shift.",
+                        text = "Wallet balances pre-fill automatically from the ending balances of your previous shift.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.primary
                     )
@@ -220,6 +234,14 @@ internal fun CashierShiftCloseCoordinator(
     val expectedGCash = storeConfig?.gcashBalance ?: 0.0
     val gcashStartingBalance = StorePointRepository.roundMoney(expectedGCash - gcashInflow + gcashDisbursed)
 
+    val sessionMayaEntries = remember(allWalletEntries, session) {
+        allWalletEntries.filter { it.walletType == "MAYA" && it.timestamp >= session.startTime }
+    }
+    val mayaInflow = remember(sessionMayaEntries) { sessionMayaEntries.filter { it.delta > 0 }.sumOf { it.delta } }
+    val mayaDisbursed = remember(sessionMayaEntries) { sessionMayaEntries.filter { it.delta < 0 }.sumOf { -it.delta } }
+    val expectedMaya = storeConfig?.mayaBalance ?: 0.0
+    val mayaStartingBalance = StorePointRepository.roundMoney(expectedMaya - mayaInflow + mayaDisbursed)
+
     val sessionSmartEntries = remember(allWalletEntries, session) {
         allWalletEntries.filter { it.walletType == "SMART" && it.timestamp >= session.startTime }
     }
@@ -247,6 +269,10 @@ internal fun CashierShiftCloseCoordinator(
         gcashStartingBalance = gcashStartingBalance,
         gcashInflow = gcashInflow,
         gcashDisbursed = gcashDisbursed,
+        expectedMaya = expectedMaya,
+        mayaStartingBalance = mayaStartingBalance,
+        mayaInflow = mayaInflow,
+        mayaDisbursed = mayaDisbursed,
         expectedSmartLoad = expectedSmartLoad,
         smartStartingBalance = smartStartingBalance,
         smartReloadSales = smartReloadSales,

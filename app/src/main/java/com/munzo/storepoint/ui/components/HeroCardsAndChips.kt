@@ -1,10 +1,13 @@
 package com.munzo.storepoint.ui.components
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,10 +17,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CardColors
 import androidx.compose.material3.CardElevation
 import androidx.compose.material3.Icon
@@ -25,6 +30,7 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -37,15 +43,18 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.munzo.storepoint.ui.theme.ExpressiveMotion
 import com.munzo.storepoint.ui.theme.HeroUITheme
+import com.munzo.storepoint.ui.theme.LocalReduceMotion
 import com.munzo.storepoint.ui.theme.TactileHapticRole
 import com.munzo.storepoint.ui.theme.rememberTactileFeedback
 import com.munzo.storepoint.ui.theme.springStretchPress
 
 // =========================================================================
-// 2. HeroCard Compound Component (HeroUI v3 Architecture)
+// 2. HeroCard Compound Component (M3E 1.5.0 surfaceContainer hierarchy)
 // =========================================================================
 
 @Composable
@@ -150,9 +159,9 @@ fun HeroCardHeader(
             if (icon != null) {
                 Box(
                     modifier = Modifier
-                        .size(38.dp)
+                        .size(40.dp)
                         .clip(HeroUITheme.radius.md)
-                        .background(iconColor.copy(alpha = 0.12f)),
+                        .background(iconColor.copy(alpha = 0.14f)),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
@@ -220,7 +229,7 @@ fun HeroCardFooter(
 }
 
 // =========================================================================
-// 3. HeroChip (HeroUI v3 Pill Tags)
+// 3. HeroChip (M3E 1.5.0 Pill Tags with Press Morphing)
 // =========================================================================
 
 @Composable
@@ -233,29 +242,30 @@ fun HeroChip(
     onClick: (() -> Unit)? = null
 ) {
     val c = HeroUITheme.colors
+    val reduceMotion = LocalReduceMotion.current
     val feedback = rememberTactileFeedback()
     val (bg, fg, border) = when (color) {
         HeroColor.Primary -> when (variant) {
             HeroChipVariant.Solid -> Triple(c.accent, c.accentForeground, null)
-            HeroChipVariant.Flat -> Triple(c.accent.copy(alpha = 0.14f), c.accent, null)
+            HeroChipVariant.Flat -> Triple(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer, null)
             HeroChipVariant.Bordered -> Triple(Color.Transparent, c.accent, BorderStroke(1.dp, c.accent))
             HeroChipVariant.Dot -> Triple(c.surfaceSecondary, c.foreground, null)
         }
         HeroColor.Success -> when (variant) {
             HeroChipVariant.Solid -> Triple(c.success, c.successForeground, null)
-            HeroChipVariant.Flat -> Triple(c.success.copy(alpha = 0.14f), c.success, null)
+            HeroChipVariant.Flat -> Triple(c.success.copy(alpha = 0.16f), c.success, null)
             HeroChipVariant.Bordered -> Triple(Color.Transparent, c.success, BorderStroke(1.dp, c.success))
             HeroChipVariant.Dot -> Triple(c.surfaceSecondary, c.foreground, null)
         }
         HeroColor.Warning -> when (variant) {
             HeroChipVariant.Solid -> Triple(c.warning, c.warningForeground, null)
-            HeroChipVariant.Flat -> Triple(c.warning.copy(alpha = 0.14f), c.warning, null)
+            HeroChipVariant.Flat -> Triple(c.warning.copy(alpha = 0.16f), c.warning, null)
             HeroChipVariant.Bordered -> Triple(Color.Transparent, c.warning, BorderStroke(1.dp, c.warning))
             HeroChipVariant.Dot -> Triple(c.surfaceSecondary, c.foreground, null)
         }
         HeroColor.Danger -> when (variant) {
             HeroChipVariant.Solid -> Triple(c.danger, c.dangerForeground, null)
-            HeroChipVariant.Flat -> Triple(c.danger.copy(alpha = 0.14f), c.danger, null)
+            HeroChipVariant.Flat -> Triple(MaterialTheme.colorScheme.errorContainer, MaterialTheme.colorScheme.onErrorContainer, null)
             HeroChipVariant.Bordered -> Triple(Color.Transparent, c.danger, BorderStroke(1.dp, c.danger))
             HeroChipVariant.Dot -> Triple(c.surfaceSecondary, c.foreground, null)
         }
@@ -267,11 +277,20 @@ fun HeroChip(
         }
     }
 
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val cornerDp by animateDpAsState(
+        targetValue = if (onClick != null && isPressed) 8.dp else 20.dp,
+        animationSpec = if (reduceMotion) snap() else ExpressiveMotion.fastSpatial(),
+        label = "heroChipCorner"
+    )
+    val chipShape = RoundedCornerShape(cornerDp)
+
     val chipModifier = if (onClick != null) {
-        val interactionSource = remember { MutableInteractionSource() }
         modifier
+            .minimumInteractiveComponentSize()
             .springStretchPress(interactionSource = interactionSource)
-            .clip(HeroUITheme.radius.full)
+            .clip(chipShape)
             .clickable(
                 interactionSource = interactionSource,
                 indication = androidx.compose.material3.ripple()
@@ -285,12 +304,12 @@ fun HeroChip(
 
     Surface(
         modifier = chipModifier,
-        shape = HeroUITheme.radius.full,
+        shape = chipShape,
         color = bg,
         border = border
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (variant == HeroChipVariant.Dot) {
@@ -313,7 +332,7 @@ fun HeroChip(
                     imageVector = icon,
                     contentDescription = null,
                     tint = fg,
-                    modifier = Modifier.size(12.dp)
+                    modifier = Modifier.size(13.dp)
                 )
                 Spacer(modifier = Modifier.width(4.dp))
             }
@@ -321,7 +340,9 @@ fun HeroChip(
                 text = text,
                 color = fg,
                 style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.SemiBold
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }
@@ -358,8 +379,9 @@ fun HeroFilterChip(
     label: @Composable () -> Unit
 ) {
     val c = HeroUITheme.colors
+    val reduceMotion = LocalReduceMotion.current
     val feedback = rememberTactileFeedback()
-    val (bg, fg, border) = if (selected) {
+    val (targetBg, targetFg, border) = if (selected) {
         when (color) {
             HeroColor.Primary -> Triple(c.accent, c.accentForeground, null)
             HeroColor.Success -> Triple(c.success, c.successForeground, null)
@@ -368,14 +390,34 @@ fun HeroFilterChip(
             HeroColor.Default -> Triple(c.defaultBtn, c.defaultForeground, null)
         }
     } else {
-        Triple(c.surfaceSecondary, c.muted, null)
+        Triple(c.surfaceSecondary, c.muted, BorderStroke(1.dp, c.border))
     }
 
+    val bg by animateColorAsState(
+        targetValue = if (enabled) targetBg else targetBg.copy(alpha = 0.45f),
+        animationSpec = if (reduceMotion) snap() else ExpressiveMotion.defaultEffects(),
+        label = "filterChipBg"
+    )
+    val fg by animateColorAsState(
+        targetValue = targetFg,
+        animationSpec = if (reduceMotion) snap() else ExpressiveMotion.defaultEffects(),
+        label = "filterChipFg"
+    )
+
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val cornerDp by animateDpAsState(
+        targetValue = if (selected || isPressed) 20.dp else 10.dp,
+        animationSpec = if (reduceMotion) snap() else ExpressiveMotion.fastSpatial(),
+        label = "filterChipCorner"
+    )
+    val chipShape = RoundedCornerShape(cornerDp)
+
     val chipModifier = if (enabled) {
-        val interactionSource = remember { MutableInteractionSource() }
         modifier
+            .minimumInteractiveComponentSize()
             .springStretchPress(interactionSource = interactionSource)
-            .clip(HeroUITheme.radius.full)
+            .clip(chipShape)
             .clickable(
                 interactionSource = interactionSource,
                 indication = androidx.compose.material3.ripple()
@@ -389,12 +431,12 @@ fun HeroFilterChip(
 
     Surface(
         modifier = chipModifier,
-        shape = HeroUITheme.radius.full,
-        color = if (enabled) bg else bg.copy(alpha = 0.5f),
+        shape = chipShape,
+        color = bg,
         border = border
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center
         ) {
@@ -402,9 +444,7 @@ fun HeroFilterChip(
                 leadingIcon()
                 Spacer(modifier = Modifier.width(6.dp))
             }
-            CompositionLocalProvider(
-                LocalContentColor provides fg
-            ) {
+            CompositionLocalProvider(LocalContentColor provides fg) {
                 label()
             }
         }
@@ -412,7 +452,7 @@ fun HeroFilterChip(
 }
 
 // =========================================================================
-// 4. HeroSegmentedTabs (HeroUI v3 Sliding Pills)
+// 4. HeroSegmentedTabs (M3E 1.5.0 Sliding Pills)
 // =========================================================================
 
 @Composable
@@ -425,10 +465,11 @@ fun <T> HeroSegmentedTabs(
     iconProvider: ((T) -> ImageVector)? = null
 ) {
     val c = HeroUITheme.colors
+    val reduceMotion = LocalReduceMotion.current
     val feedback = rememberTactileFeedback()
     Surface(
         modifier = modifier,
-        shape = HeroUITheme.radius.xl,
+        shape = HeroUITheme.radius.full,
         color = c.surfaceSecondary,
         border = BorderStroke(1.dp, c.border)
     ) {
@@ -443,10 +484,12 @@ fun <T> HeroSegmentedTabs(
                 val interactionSource = remember { MutableInteractionSource() }
                 val bg by animateColorAsState(
                     targetValue = if (isSelected) c.surface else Color.Transparent,
+                    animationSpec = if (reduceMotion) snap() else ExpressiveMotion.defaultEffects(),
                     label = "tab_bg"
                 )
                 val fg by animateColorAsState(
                     targetValue = if (isSelected) c.accent else c.muted,
+                    animationSpec = if (reduceMotion) snap() else ExpressiveMotion.defaultEffects(),
                     label = "tab_fg"
                 )
 
@@ -456,11 +499,12 @@ fun <T> HeroSegmentedTabs(
                         onItemSelected(item)
                     },
                     interactionSource = interactionSource,
-                    shape = HeroUITheme.radius.lg,
+                    shape = HeroUITheme.radius.full,
                     color = bg,
                     border = if (isSelected) BorderStroke(1.dp, c.border) else null,
                     modifier = Modifier
                         .weight(1f)
+                        .heightIn(min = 44.dp)
                         .springStretchPress(interactionSource = interactionSource)
                 ) {
                     Row(
@@ -481,7 +525,9 @@ fun <T> HeroSegmentedTabs(
                             text = labelProvider(item),
                             color = fg,
                             style = MaterialTheme.typography.labelMedium,
-                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }

@@ -6,6 +6,8 @@ import android.widget.Toast
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.munzo.storepoint.data.*
+import com.munzo.storepoint.ui.theme.AppThemeMode
+import com.munzo.storepoint.ui.theme.StoreAlertPreferences
 import com.munzo.storepoint.util.APP_VERSION
 import com.munzo.storepoint.util.AppUpdateInfo
 import com.munzo.storepoint.util.BiometricAuthHelper
@@ -378,6 +380,21 @@ class StorePointViewModel(application: Application) : AndroidViewModel(applicati
     val receiptFooter = MutableStateFlow(prefs.getString("receipt_footer", "Thank you for your business! Please come again.") ?: "Thank you for your business! Please come again.")
     val printReceiptBarcode = MutableStateFlow(prefs.getBoolean("print_receipt_barcode", true))
 
+    // --- Appearance & Alert Threshold Preferences (SharedPreferences-backed; zero DB migration) ---
+    val appThemeMode = MutableStateFlow(
+        AppThemeMode.fromPreference(prefs.getString("app_theme_mode", AppThemeMode.SYSTEM.name))
+    )
+    val lowStockThreshold = MutableStateFlow(
+        StoreAlertPreferences.clampLowStockThreshold(
+            prefs.getInt("low_stock_threshold", StoreAlertPreferences.DEFAULT_LOW_STOCK_THRESHOLD)
+        )
+    )
+    val expiryWarningDays = MutableStateFlow(
+        StoreAlertPreferences.clampExpiryWarningDays(
+            prefs.getInt("expiry_warning_days", StoreAlertPreferences.DEFAULT_EXPIRY_WARNING_DAYS)
+        )
+    )
+
     // --- Authentication & Terminal State (declared BEFORE init blocks to avoid Main.immediate races) ---
     val isKioskModeActive = MutableStateFlow(prefs.getBoolean("is_kiosk_mode_active", false))
     val isKioskLockdownDegraded = MutableStateFlow(false)
@@ -463,10 +480,28 @@ class StorePointViewModel(application: Application) : AndroidViewModel(applicati
         prefs.edit().putBoolean("is_biometric_enabled", enabled).apply()
         isBiometricEnabled.value = enabled
     }
+    fun setAppThemeMode(mode: AppThemeMode) {
+        prefs.edit().putString("app_theme_mode", mode.name).apply()
+        appThemeMode.value = mode
+    }
+    fun setLowStockThreshold(threshold: Int) {
+        val clamped = StoreAlertPreferences.clampLowStockThreshold(threshold)
+        prefs.edit().putInt("low_stock_threshold", clamped).apply()
+        lowStockThreshold.value = clamped
+    }
+    fun setExpiryWarningDays(days: Int) {
+        val clamped = StoreAlertPreferences.clampExpiryWarningDays(days)
+        prefs.edit().putInt("expiry_warning_days", clamped).apply()
+        expiryWarningDays.value = clamped
+    }
     fun resetPin(username: String, newPin: String, onSuccess: (User) -> Unit, onFailure: (String) -> Unit) =
         authResetPinImpl(username, newPin, onSuccess, onFailure)
     fun verifyPinResetAuthorization(username: String, currentPin: String, onSuccess: (User) -> Unit, onFailure: (String) -> Unit) =
         authVerifyPinResetAuthorizationImpl(username, currentPin, onSuccess, onFailure)
+    fun lookupLoginAccount(
+        username: String,
+        onResult: (com.munzo.storepoint.ui.screens.LoginAccountLookupResult) -> Unit
+    ) = authLookupLoginAccountImpl(username, onResult)
     fun login(username: String, pass: String, onSuccess: (User) -> Unit, onFailure: (String) -> Unit) =
         authLoginImpl(username, pass, onSuccess, onFailure)
     fun setBiometricEnrolledForUser(username: String, enrolled: Boolean) =
@@ -531,6 +566,11 @@ class StorePointViewModel(application: Application) : AndroidViewModel(applicati
     }
 
     @Deprecated("Use reloadWallet() to add funds, or reconcileWalletBalance() to correct.")
+    fun updateMayaBalance(newBalance: Double) {
+        reconcileWalletBalance("Maya", newBalance, notes = "Set via legacy balance editor")
+    }
+
+    @Deprecated("Use reloadWallet() to add funds, or reconcileWalletBalance() to correct.")
     fun updateSmartLoadBalance(newBalance: Double) {
         reconcileWalletBalance("Smart", newBalance, notes = "Set via legacy balance editor")
     }
@@ -546,6 +586,24 @@ class StorePointViewModel(application: Application) : AndroidViewModel(applicati
         mayaFee: Double,
         mayaBankFee: Double
     ) = shiftUpdateDigitalServiceFeesImpl(loadFee, gcashFee, mayaFee, mayaBankFee)
+
+    fun updateStoreProfileAndModules(
+        storeName: String,
+        currencySymbol: String,
+        taxPercentage: Double,
+        hasGCash: Boolean,
+        hasMaya: Boolean,
+        hasLoad: Boolean,
+        onResult: (Boolean, String) -> Unit = { _, _ -> }
+    ) = shiftUpdateStoreProfileAndModulesImpl(
+        storeName = storeName,
+        currencySymbol = currencySymbol,
+        taxPercentage = taxPercentage,
+        hasGCash = hasGCash,
+        hasMaya = hasMaya,
+        hasLoad = hasLoad,
+        onResult = onResult
+    )
 
     // --- Cart & POS Operations Forwarders ---
     fun selectCartUom(productId: Int, uom: UomOption) = cartSelectUomImpl(productId, uom)

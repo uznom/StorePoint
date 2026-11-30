@@ -11,6 +11,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -66,7 +67,7 @@ fun InventoryPortalScreen(
                 navigationIcon = {
                     if (onBack != null && activeUser?.role == "ADMIN") {
                         IconButton(onClick = onBack) {
-                            Icon(Icons.Default.ArrowBack, contentDescription = "Back to Admin")
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back to Admin")
                         }
                     }
                 },
@@ -146,10 +147,12 @@ fun InventoryPortalScreen(
                             size = HeroSize.Sm
                         )
                     } else {
-                        // Compact layouts: icon-only to avoid a cramped/clipped app bar
+                        // Compact layouts: icon-only with 48dp touch targets
                         FilledTonalIconButton(
                             onClick = { showProductPickerForReceive = true },
-                            modifier = Modifier.size(38.dp).clip(HeroUITheme.radius.md).testTag("portal_receive_stock_btn"),
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .testTag("portal_receive_stock_btn"),
                             colors = IconButtonDefaults.filledTonalIconButtonColors(
                                 containerColor = HeroUITheme.colors.accent.copy(alpha = 0.14f),
                                 contentColor = HeroUITheme.colors.accent
@@ -158,11 +161,11 @@ fun InventoryPortalScreen(
                             Icon(Icons.Default.AddBusiness, contentDescription = "Receive Stock", modifier = Modifier.size(18.dp))
                         }
 
-                        Spacer(modifier = Modifier.width(4.dp))
-
                         FilledTonalIconButton(
                             onClick = { showBulkProductionDialog = true },
-                            modifier = Modifier.size(38.dp).clip(HeroUITheme.radius.md).testTag("portal_bulk_production_btn"),
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .testTag("portal_bulk_production_btn"),
                             colors = IconButtonDefaults.filledTonalIconButtonColors(
                                 containerColor = HeroUITheme.colors.surfaceSecondary,
                                 contentColor = HeroUITheme.colors.foreground
@@ -171,11 +174,11 @@ fun InventoryPortalScreen(
                             Icon(Icons.Default.PrecisionManufacturing, contentDescription = "Repackage / BOM", modifier = Modifier.size(18.dp))
                         }
 
-                        Spacer(modifier = Modifier.width(4.dp))
-
                         FilledTonalIconButton(
                             onClick = { viewModel.shareInventoryViaQuickShare(context) },
-                            modifier = Modifier.size(38.dp).clip(HeroUITheme.radius.md).testTag("portal_quick_share_btn"),
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .testTag("portal_quick_share_btn"),
                             colors = IconButtonDefaults.filledTonalIconButtonColors(
                                 containerColor = HeroUITheme.colors.surfaceSecondary,
                                 contentColor = HeroUITheme.colors.foreground

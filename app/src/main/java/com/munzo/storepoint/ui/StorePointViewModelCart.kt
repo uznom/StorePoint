@@ -303,6 +303,7 @@ internal fun StorePointViewModel.cartExecuteCheckoutImpl(
         }
 
         var gcashDelta = 0.0
+        var mayaDelta = 0.0
         var smartLoadDelta = 0.0
         var globeLoadDelta = 0.0
 
@@ -313,6 +314,7 @@ internal fun StorePointViewModel.cartExecuteCheckoutImpl(
             val isCashIn = prod.name.contains("Cash In", ignoreCase = true) || prod.name.contains("Cash-In", ignoreCase = true)
             val isCashOut = prod.name.contains("Cash Out", ignoreCase = true) || prod.name.contains("Cash-Out", ignoreCase = true)
             val isLoad = prod.name.contains("Load", ignoreCase = true)
+            val isMayaService = prod.name.contains("Maya", ignoreCase = true)
             
             val amtMatch = """(?:Amt|Amount):\s*([\d.]+)""".toRegex(RegexOption.IGNORE_CASE).find(prod.name)
             val amt = amtMatch?.groupValues?.get(1)?.toDoubleOrNull() ?: 0.0
@@ -335,9 +337,21 @@ internal fun StorePointViewModel.cartExecuteCheckoutImpl(
                     globeLoadDelta -= retailerWalletCost * qty
                 }
             } else if (isCashIn && amt > 0.0) {
-                gcashDelta -= (amt + bankFee) * qty
+                if (isMayaService) {
+                    mayaDelta -= (amt + bankFee) * qty
+                } else {
+                    gcashDelta -= (amt + bankFee) * qty
+                }
             } else if (isCashOut && amt > 0.0) {
-                gcashDelta += amt * qty
+                if (isMayaService) {
+                    mayaDelta += amt * qty
+                } else {
+                    gcashDelta += amt * qty
+                }
+            } else if (prod.name.contains("Maya Cash-In", ignoreCase = true)) {
+                mayaDelta -= item.selectedPrice * qty
+            } else if (prod.name.contains("Maya Cash-Out", ignoreCase = true)) {
+                mayaDelta += item.selectedPrice * qty
             } else if (prod.name.contains("GCash Cash-In", ignoreCase = true)) {
                 gcashDelta -= item.selectedPrice * qty
             } else if (prod.name.contains("GCash Cash-Out", ignoreCase = true)) {
@@ -345,6 +359,7 @@ internal fun StorePointViewModel.cartExecuteCheckoutImpl(
             }
         }
         val normGcashDelta = StorePointRepository.roundMoney(gcashDelta)
+        val normMayaDelta = StorePointRepository.roundMoney(mayaDelta)
         val normSmartLoadDelta = StorePointRepository.roundMoney(smartLoadDelta)
         val normGlobeLoadDelta = StorePointRepository.roundMoney(globeLoadDelta)
 
@@ -361,7 +376,8 @@ internal fun StorePointViewModel.cartExecuteCheckoutImpl(
                 smartLoadDelta = normSmartLoadDelta,
                 globeLoadDelta = normGlobeLoadDelta,
                 customerName = customerName.trim(),
-                customerId = customerId
+                customerId = customerId,
+                mayaDelta = normMayaDelta
             )
 
             if (checkoutItems != null) {

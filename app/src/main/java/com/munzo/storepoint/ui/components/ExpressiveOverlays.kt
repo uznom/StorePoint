@@ -84,11 +84,8 @@ fun ExpressiveDialog(
     var open by remember { mutableStateOf(reduceMotion) }
     LaunchedEffect(Unit) { open = true }
     val dialogScale by animateFloatAsState(
-        targetValue = if (open) 1f else 0.88f,
-        animationSpec = if (reduceMotion) snap() else spring(
-            dampingRatio = 0.76f,
-            stiffness = 420f
-        ),
+        targetValue = if (open) 1f else 0.9f,
+        animationSpec = if (reduceMotion) snap() else com.munzo.storepoint.ui.theme.ExpressiveMotion.defaultSpatial(),
         label = "dialogScale"
     )
 

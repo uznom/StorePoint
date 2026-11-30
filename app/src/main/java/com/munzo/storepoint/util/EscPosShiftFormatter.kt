@@ -310,6 +310,21 @@ internal object EscPosShiftFormatter {
             out.write(divider.toByteArray(Charsets.US_ASCII))
         }
 
+        if (storeConfig.hasMaya) {
+            out.write(EscPosHelper.CMD_BOLD_ON)
+            out.write("MAYA DIGITAL WALLET\n".toByteArray(Charsets.US_ASCII))
+            out.write(EscPosHelper.CMD_BOLD_OFF)
+            writePair(out, " Counted App Balance:", "$curr${String.format(Locale.US, "%.2f", reconciliation.countedMaya)}", totalCols)
+            writePair(out, " POS Ledger Balance:", "$curr${String.format(Locale.US, "%.2f", reconciliation.expectedMaya)}", totalCols)
+            val mayaVarStr = when {
+                abs(reconciliation.mayaVariance) < 0.01 -> "BALANCED"
+                reconciliation.mayaVariance < 0 -> "SHORT -$curr${String.format(Locale.US, "%.2f", -reconciliation.mayaVariance)}"
+                else -> "OVER +$curr${String.format(Locale.US, "%.2f", reconciliation.mayaVariance)}"
+            }
+            writePair(out, " Maya Variance:", mayaVarStr, totalCols)
+            out.write(divider.toByteArray(Charsets.US_ASCII))
+        }
+
         if (storeConfig.hasLoad) {
             out.write(EscPosHelper.CMD_BOLD_ON)
             out.write("PREPAID MOBILE LOAD\n".toByteArray(Charsets.US_ASCII))

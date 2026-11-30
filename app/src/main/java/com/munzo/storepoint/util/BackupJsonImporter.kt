@@ -116,6 +116,7 @@ internal object BackupJsonImporter {
             taxPercentage = cfgObj.optDouble("taxPercentage", 0.0),
             setupCompleted = cfgObj.optBoolean("setupCompleted", true),
             gcashBalance = cfgObj.optDouble("gcashBalance", 0.0),
+            mayaBalance = cfgObj.optDouble("mayaBalance", 0.0),
             hasGCash = cfgObj.optBoolean("hasGCash", true),
             hasMaya = cfgObj.optBoolean("hasMaya", true),
             hasLoad = cfgObj.optBoolean("hasLoad", true),
@@ -130,13 +131,13 @@ internal object BackupJsonImporter {
             """
             INSERT OR REPLACE INTO store_config (
                 id, storeName, currencySymbol, taxPercentage, setupCompleted,
-                gcashBalance, hasGCash, hasMaya, hasLoad, smartLoadBalance, globeLoadBalance,
+                gcashBalance, mayaBalance, hasGCash, hasMaya, hasLoad, smartLoadBalance, globeLoadBalance,
                 loadServiceFee, gcashServiceFee, mayaServiceFee, mayaBankFee
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """.trimIndent(),
             arrayOf<Any?>(
                 cfg.id, cfg.storeName, cfg.currencySymbol, cfg.taxPercentage,
-                if (cfg.setupCompleted) 1 else 0, cfg.gcashBalance,
+                if (cfg.setupCompleted) 1 else 0, cfg.gcashBalance, cfg.mayaBalance,
                 if (cfg.hasGCash) 1 else 0, if (cfg.hasMaya) 1 else 0,
                 if (cfg.hasLoad) 1 else 0, cfg.smartLoadBalance, cfg.globeLoadBalance,
                 cfg.loadServiceFee, cfg.gcashServiceFee, cfg.mayaServiceFee, cfg.mayaBankFee

@@ -213,3 +213,46 @@ internal fun StorePointViewModel.shiftUpdateDigitalServiceFeesImpl(
         }
     }
 }
+
+internal fun StorePointViewModel.shiftUpdateStoreProfileAndModulesImpl(
+    storeName: String,
+    currencySymbol: String,
+    taxPercentage: Double,
+    hasGCash: Boolean,
+    hasMaya: Boolean,
+    hasLoad: Boolean,
+    onResult: (Boolean, String) -> Unit = { _, _ -> }
+) {
+    viewModelScope.launch {
+        val cleanName = storeName.trim()
+        val cleanCurrency = currencySymbol.trim()
+        if (cleanName.isEmpty()) {
+            onResult(false, "Store name cannot be empty.")
+            return@launch
+        }
+        if (cleanCurrency.isEmpty()) {
+            onResult(false, "Currency symbol cannot be empty.")
+            return@launch
+        }
+        if (!taxPercentage.isFinite() || taxPercentage < 0.0 || taxPercentage > 100.0) {
+            onResult(false, "Tax rate must be between 0% and 100%.")
+            return@launch
+        }
+        val currentConfig = repository.getStoreConfigSync()
+        if (currentConfig == null) {
+            onResult(false, "Store configuration not initialized yet.")
+            return@launch
+        }
+        val updated = currentConfig.copy(
+            storeName = cleanName,
+            currencySymbol = cleanCurrency,
+            taxPercentage = StorePointRepository.roundMoney(taxPercentage),
+            hasGCash = hasGCash,
+            hasMaya = hasMaya,
+            hasLoad = hasLoad
+        )
+        repository.saveStoreConfig(updated)
+        Toast.makeText(context, "Store profile and module settings saved.", Toast.LENGTH_SHORT).show()
+        onResult(true, "Store profile updated successfully.")
+    }
+}

@@ -55,7 +55,9 @@ internal class SalesCheckoutRepository(private val db: AppDatabase) {
         gcashNotes: String? = null,
         smartLoadNotes: String? = null,
         globeLoadNotes: String? = null,
-        customerId: Int? = null
+        customerId: Int? = null,
+        mayaDelta: Double = 0.0,
+        mayaNotes: String? = null
     ): Transaction = withContext(Dispatchers.IO) {
         require(cartItems.isNotEmpty()) { "Cannot checkout with an empty cart." }
         require(
@@ -68,6 +70,7 @@ internal class SalesCheckoutRepository(private val db: AppDatabase) {
         }
         require(
             !gcashDelta.isNaN() && !gcashDelta.isInfinite() &&
+                !mayaDelta.isNaN() && !mayaDelta.isInfinite() &&
                 !smartLoadDelta.isNaN() && !smartLoadDelta.isInfinite() &&
                 !globeLoadDelta.isNaN() && !globeLoadDelta.isInfinite()
         ) {
@@ -82,6 +85,7 @@ internal class SalesCheckoutRepository(private val db: AppDatabase) {
         val normTotal = StorePointRepository.roundMoney(totalAmount)
         val normCashPaid = StorePointRepository.roundMoney(cashPaid)
         val normGcashDelta = StorePointRepository.roundMoney(gcashDelta)
+        val normMayaDelta = StorePointRepository.roundMoney(mayaDelta)
         val normSmartDelta = StorePointRepository.roundMoney(smartLoadDelta)
         val normGlobeDelta = StorePointRepository.roundMoney(globeLoadDelta)
         val normChange = if (paymentMethod == "CASH") {
@@ -141,6 +145,15 @@ internal class SalesCheckoutRepository(private val db: AppDatabase) {
                 if (StorePointRepository.roundMoney(balance + normGcashDelta) < 0.0) {
                     throw IllegalStateException(
                         "Insufficient GCash wallet balance for this transaction (balance: $balance, required: ${-normGcashDelta})."
+                    )
+                }
+            }
+
+            if (normMayaDelta != 0.0) {
+                val balance = queryMayaBalance()
+                if (StorePointRepository.roundMoney(balance + normMayaDelta) < 0.0) {
+                    throw IllegalStateException(
+                        "Insufficient Maya wallet balance for this transaction (balance: $balance, required: ${-normMayaDelta})."
                     )
                 }
             }
@@ -231,10 +244,11 @@ internal class SalesCheckoutRepository(private val db: AppDatabase) {
             }
 
             var resolvedGcashNotes = gcashNotes
+            var resolvedMayaNotes = mayaNotes
             var resolvedSmartNotes = smartLoadNotes
             var resolvedGlobeNotes = globeLoadNotes
 
-            if (resolvedGcashNotes == null || resolvedSmartNotes == null || resolvedGlobeNotes == null) {
+            if (resolvedGcashNotes == null || resolvedMayaNotes == null || resolvedSmartNotes == null || resolvedGlobeNotes == null) {
                 for (ci in cartItems) {
                     val pName = ci.product.name
                     val feeMatch = """Fee:\s*([\d.]+)""".toRegex(RegexOption.IGNORE_CASE).find(pName)
@@ -242,11 +256,15 @@ internal class SalesCheckoutRepository(private val db: AppDatabase) {
                     val amtMatch = """(?:Amt|Amount):\s*([\d.]+)""".toRegex(RegexOption.IGNORE_CASE).find(pName)
                     val principalAmt = amtMatch?.groupValues?.get(1)?.toDoubleOrNull() ?: 0.0
 
-                    if (pName.contains("GCash", ignoreCase = true) || pName.contains("Maya", ignoreCase = true)) {
+                    if (pName.contains("Maya", ignoreCase = true)) {
+                        if (resolvedMayaNotes == null) {
+                            val action = if (pName.contains("Cash Out", ignoreCase = true) || pName.contains("Cash-Out", ignoreCase = true)) "Cash-Out" else "Cash-In"
+                            resolvedMayaNotes = "Fee Profit: ₱${String.format(Locale.US, "%.2f", feeAmt)} | Maya $action ₱${String.format(Locale.US, "%.2f", principalAmt)}"
+                        }
+                    } else if (pName.contains("GCash", ignoreCase = true)) {
                         if (resolvedGcashNotes == null) {
-                            val action = if (pName.contains("Cash Out", ignoreCase = true)) "Cash-Out" else "Cash-In"
-                            val svc = if (pName.contains("Maya", ignoreCase = true)) "Maya" else "GCash"
-                            resolvedGcashNotes = "Fee Profit: ₱${String.format(Locale.US, "%.2f", feeAmt)} | $svc $action ₱${String.format(Locale.US, "%.2f", principalAmt)}"
+                            val action = if (pName.contains("Cash Out", ignoreCase = true) || pName.contains("Cash-Out", ignoreCase = true)) "Cash-Out" else "Cash-In"
+                            resolvedGcashNotes = "Fee Profit: ₱${String.format(Locale.US, "%.2f", feeAmt)} | GCash $action ₱${String.format(Locale.US, "%.2f", principalAmt)}"
                         }
                     }
                     if (pName.contains("Load", ignoreCase = true)) {
@@ -275,6 +293,20 @@ internal class SalesCheckoutRepository(private val db: AppDatabase) {
                     cashierUsername,
                     createdTransactionId,
                     resolvedGcashNotes
+                )
+            }
+
+            if (normMayaDelta != 0.0) {
+                db.openHelper.writableDatabase.execSQL(
+                    "UPDATE store_config SET mayaBalance = ROUND(mayaBalance + ?, 2) WHERE id = 1",
+                    arrayOf<Any?>(normMayaDelta)
+                )
+                logWalletConsumptionSync(
+                    StorePointRepository.WalletType.MAYA,
+                    normMayaDelta,
+                    cashierUsername,
+                    createdTransactionId,
+                    resolvedMayaNotes
                 )
             }
 
@@ -641,6 +673,13 @@ internal class SalesCheckoutRepository(private val db: AppDatabase) {
         }
     }
 
+    private fun queryMayaBalance(): Double {
+        val cursor = db.query("SELECT mayaBalance AS bal FROM store_config WHERE id = 1", null)
+        return cursor.use {
+            if (it.moveToNext()) it.getDouble(it.getColumnIndexOrThrow("bal")) else 0.0
+        }
+    }
+
     private fun querySmartLoadBalance(): Double {
         val cursor = db.query("SELECT smartLoadBalance AS bal FROM store_config WHERE id = 1", null)
         return cursor.use {
@@ -722,6 +761,7 @@ internal class SalesCheckoutRepository(private val db: AppDatabase) {
     ) {
         val balanceColumn = when (walletType) {
             StorePointRepository.WalletType.GCASH -> "gcashBalance"
+            StorePointRepository.WalletType.MAYA -> "mayaBalance"
             StorePointRepository.WalletType.SMART -> "smartLoadBalance"
             StorePointRepository.WalletType.GLOBE -> "globeLoadBalance"
             else -> return

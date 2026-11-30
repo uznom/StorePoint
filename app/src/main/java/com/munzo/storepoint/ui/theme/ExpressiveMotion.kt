@@ -1,15 +1,25 @@
 package com.munzo.storepoint.ui.theme
 
+import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.core.AnimationSpec
+import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.MotionScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.unit.IntOffset
 
 /**
  * Paired horizontal and vertical scale factors for balanced tactile squash-and-stretch.
@@ -21,20 +31,58 @@ data class StretchScale(
 )
 
 /**
- * Spring configurations matching Material 3 Expressive and StorePoint's balanced tactile feel.
+ * Material 3 Expressive 1.5.0 Physics-Driven Motion System for StorePoint POS.
  *
- * Motion tokens:
- *  - [springBouncy]        : spatial bouncy (FAB, chip, nav indicator morphs)
- *  - [springSnappy]        : default snappy effects (selection, toggles, counter ticks)
- *  - [springFluid]         : smooth spatial (screen containers, sheets, pane switches)
- *  - [pressSpring]         : crisp fast press feedback
- *  - [tactileStretchSpring]: balanced squash-and-stretch spring (snappy damped rebound)
+ * Implements the official M3E spatial vs. effects spring pairs:
+ *  - Spatial springs (overshoot permitted for geometry, position, scale, and shape morphs)
+ *  - Effects springs (critically damped, zero overshoot for opacity and color changes)
+ *  - Honors [LocalReduceMotion] everywhere by falling back to [snap] and [MotionScheme.standard].
  */
 object ExpressiveMotion {
 
+    @OptIn(ExperimentalMaterial3ExpressiveApi::class)
+    fun motionScheme(reduceMotion: Boolean): MotionScheme =
+        if (reduceMotion) MotionScheme.standard() else MotionScheme.expressive()
+
+    // --- M3E 1.5.0 Spatial Springs (overshoot for spatial movement & shape morphs) ---
+
+    fun <T> fastSpatial(): FiniteAnimationSpec<T> = spring(
+        dampingRatio = 0.6f,
+        stiffness = 800f
+    )
+
+    fun <T> defaultSpatial(): FiniteAnimationSpec<T> = spring(
+        dampingRatio = 0.72f,
+        stiffness = 380f
+    )
+
+    fun <T> slowSpatial(): FiniteAnimationSpec<T> = spring(
+        dampingRatio = 0.8f,
+        stiffness = 200f
+    )
+
+    // --- M3E 1.5.0 Effects Springs (no overshoot for color, alpha, elevation) ---
+
+    fun <T> fastEffects(): FiniteAnimationSpec<T> = spring(
+        dampingRatio = Spring.DampingRatioNoBouncy,
+        stiffness = 3800f
+    )
+
+    fun <T> defaultEffects(): FiniteAnimationSpec<T> = spring(
+        dampingRatio = Spring.DampingRatioNoBouncy,
+        stiffness = 1600f
+    )
+
+    fun <T> slowEffects(): FiniteAnimationSpec<T> = spring(
+        dampingRatio = Spring.DampingRatioNoBouncy,
+        stiffness = 800f
+    )
+
+    // --- Backward-compatible POS motion tokens ---
+
     fun springBouncy() = spring<Float>(
-        dampingRatio = 0.55f,
-        stiffness = 250f
+        dampingRatio = 0.6f,
+        stiffness = 340f
     )
 
     fun springSnappy() = spring<Float>(
@@ -43,23 +91,50 @@ object ExpressiveMotion {
     )
 
     fun springFluid() = spring<Float>(
-        dampingRatio = Spring.DampingRatioNoBouncy,
-        stiffness = Spring.StiffnessLow
+        dampingRatio = 0.8f,
+        stiffness = 240f
     )
 
     fun pressSpring() = spring<Float>(
-        dampingRatio = Spring.DampingRatioMediumBouncy,
-        stiffness = Spring.StiffnessHigh
+        dampingRatio = 0.65f,
+        stiffness = 900f
     )
 
     /**
-     * Balanced tactile squash-and-stretch spring: crisp ~200ms settle with a subtle,
+     * Balanced tactile squash-and-stretch spring: crisp ~180ms settle with a subtle,
      * physically grounded rebound that never slows down high-speed POS tapping.
      */
     fun tactileStretchSpring() = spring<Float>(
         dampingRatio = 0.62f,
-        stiffness = 460f
+        stiffness = 520f
     )
+
+    /**
+     * Shared directional stage transition (M3E spatial slide + effects fade) for
+     * multi-stage flows: 2-Stage Login, 5-Stage Initial Setup, and Onboarding Slides.
+     */
+    fun stageTransition(forward: Boolean, reduceMotion: Boolean): ContentTransform {
+        if (reduceMotion) {
+            return fadeIn(snap()) togetherWith fadeOut(snap())
+        }
+        val slideSpec: FiniteAnimationSpec<IntOffset> = defaultSpatial()
+        val fadeInSpec: FiniteAnimationSpec<Float> = defaultEffects()
+        val fadeOutSpec: FiniteAnimationSpec<Float> = fastEffects()
+
+        val enterOffset: (Int) -> Int = { fullWidth ->
+            val travel = (fullWidth * 0.28f).toInt().coerceAtLeast(36)
+            if (forward) travel else -travel
+        }
+        val exitOffset: (Int) -> Int = { fullWidth ->
+            val travel = (fullWidth * 0.22f).toInt().coerceAtLeast(28)
+            if (forward) -travel else travel
+        }
+
+        return (slideInHorizontally(animationSpec = slideSpec, initialOffsetX = enterOffset) +
+            fadeIn(animationSpec = fadeInSpec)) togetherWith
+            (slideOutHorizontally(animationSpec = slideSpec, targetOffsetX = exitOffset) +
+                fadeOut(animationSpec = fadeOutSpec))
+    }
 
     /**
      * Returns a press-state driven animated uniform scale for an interactive surface.
@@ -69,7 +144,7 @@ object ExpressiveMotion {
         interactionSource: MutableInteractionSource,
         targetDown: Float = 0.94f,
         targetUp: Float = 1f,
-        animationSpec: AnimationSpec<Float> = springBouncy(),
+        animationSpec: AnimationSpec<Float> = fastSpatial(),
     ): Float {
         val reduceMotion = LocalReduceMotion.current
         val isPressed by interactionSource.collectIsPressedAsState()

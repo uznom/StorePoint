@@ -80,6 +80,12 @@ internal object BackupJsonExtendedTables {
                         put("countedGCash", c.getDouble(c.getColumnIndexOrThrow("countedGCash")))
                         put("expectedGCash", c.getDouble(c.getColumnIndexOrThrow("expectedGCash")))
                         put("gcashVariance", c.getDouble(c.getColumnIndexOrThrow("gcashVariance")))
+                        val cmIdx = c.getColumnIndex("countedMaya")
+                        val emIdx = c.getColumnIndex("expectedMaya")
+                        val mvIdx = c.getColumnIndex("mayaVariance")
+                        put("countedMaya", if (cmIdx >= 0) c.getDouble(cmIdx) else 0.0)
+                        put("expectedMaya", if (emIdx >= 0) c.getDouble(emIdx) else 0.0)
+                        put("mayaVariance", if (mvIdx >= 0) c.getDouble(mvIdx) else 0.0)
                         put("countedSmartLoad", c.getDouble(c.getColumnIndexOrThrow("countedSmartLoad")))
                         put("expectedSmartLoad", c.getDouble(c.getColumnIndexOrThrow("expectedSmartLoad")))
                         put("smartLoadVariance", c.getDouble(c.getColumnIndexOrThrow("smartLoadVariance")))
@@ -239,10 +245,11 @@ internal object BackupJsonExtendedTables {
                     count1000, count500, count200, count100, count50, count20, countCoins,
                     totalCountedCash, expectedCash, cashVariance,
                     countedGCash, expectedGCash, gcashVariance,
+                    countedMaya, expectedMaya, mayaVariance,
                     countedSmartLoad, expectedSmartLoad, smartLoadVariance,
                     countedGlobeLoad, expectedGlobeLoad, globeLoadVariance,
                     hasDiscrepancy, managerOverrideApproved, managerUsername, discrepancyReason, receiptPrinted
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """.trimIndent(),
                 arrayOf<Any?>(
                     r.getInt("id"),
@@ -262,6 +269,9 @@ internal object BackupJsonExtendedTables {
                     r.optDouble("countedGCash", 0.0),
                     r.optDouble("expectedGCash", 0.0),
                     r.optDouble("gcashVariance", 0.0),
+                    r.optDouble("countedMaya", 0.0),
+                    r.optDouble("expectedMaya", 0.0),
+                    r.optDouble("mayaVariance", 0.0),
                     r.optDouble("countedSmartLoad", 0.0),
                     r.optDouble("expectedSmartLoad", 0.0),
                     r.optDouble("smartLoadVariance", 0.0),

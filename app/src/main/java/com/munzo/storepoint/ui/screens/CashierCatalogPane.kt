@@ -35,6 +35,8 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -45,6 +47,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.munzo.storepoint.data.Category
 import com.munzo.storepoint.data.Product
+import com.munzo.storepoint.data.ProductVariant
 import com.munzo.storepoint.data.StoreConfig
 import com.munzo.storepoint.ui.StorePointViewModel
 import com.munzo.storepoint.ui.components.HeroCard
@@ -87,6 +90,10 @@ internal fun CashierCatalogPane(
 ) {
     val metrics = LocalAdaptiveMetrics.current
     val tactile = rememberTactileFeedback()
+    val allProductVariants by viewModel.allProductVariants.collectAsState()
+    val variantsByProductId = remember(allProductVariants) {
+        allProductVariants.groupBy { it.productId }
+    }
     val showDigitalCategory = (storeConfig?.hasGCash == true) ||
         (storeConfig?.hasMaya == true) ||
         (storeConfig?.hasLoad == true)
@@ -131,6 +138,7 @@ internal fun CashierCatalogPane(
                         viewModel.addToCart(dynamicProduct)
                     },
                     initialGCashBalance = storeConfig?.gcashBalance ?: 0.0,
+                    mayaBalance = storeConfig?.mayaBalance ?: 0.0,
                     smartLoadBalance = storeConfig?.smartLoadBalance ?: 0.0,
                     globeLoadBalance = storeConfig?.globeLoadBalance ?: 0.0,
                     isSensitiveDataVisible = isSensitiveDataVisible,
@@ -254,6 +262,7 @@ internal fun CashierCatalogPane(
                     products = products,
                     curr = curr,
                     viewModel = viewModel,
+                    variantsByProductId = variantsByProductId,
                     onSelectProductForVariantPicker = onSelectProductForVariantPicker
                 )
             }
@@ -317,6 +326,7 @@ internal fun CashierCatalogPane(
                                 onSearchQueryChange("")
                             },
                             initialGCashBalance = storeConfig?.gcashBalance ?: 0.0,
+                            mayaBalance = storeConfig?.mayaBalance ?: 0.0,
                             smartLoadBalance = storeConfig?.smartLoadBalance ?: 0.0,
                             globeLoadBalance = storeConfig?.globeLoadBalance ?: 0.0,
                             isSensitiveDataVisible = isSensitiveDataVisible,
@@ -386,6 +396,7 @@ internal fun CashierCatalogPane(
                                 item = item,
                                 categoryName = categoryNameById[item.categoryId] ?: "General",
                                 curr = curr,
+                                variants = variantsByProductId[item.id].orEmpty(),
                                 viewModel = viewModel,
                                 onSelectForVariantPicker = { onSelectProductForVariantPicker(item) }
                             )
@@ -402,15 +413,16 @@ private fun CashierProductGridTile(
     item: Product,
     categoryName: String,
     curr: String,
+    variants: List<ProductVariant>,
     viewModel: StorePointViewModel,
     onSelectForVariantPicker: () -> Unit
 ) {
     val context = LocalContext.current
     val tactile = rememberTactileFeedback()
-    val isLowStock = item.stockCount in 1..5
-    val isOutOfStock = item.stockCount <= 0
+    val isLowStock = item.trackInventory && item.stockCount in 1..5
+    val isOutOfStock = item.trackInventory && item.stockCount <= 0
     val availableUoms = remember(
-        item.id, item.price, item.hasCustomUom, item.hasStick10s, item.hasStick20s, item.hasReam, item.hasMasterCase
+        item.id, item.price, item.hasCustomUom, item.hasStick10s, item.hasStick20s, item.hasReam, item.hasMasterCase, variants
     ) { viewModel.getActiveUomsForProduct(item) }
     val isGCash = item.name.contains("GCash", ignoreCase = true)
     val isSmart = item.name.contains("Smart", ignoreCase = true) || item.name.contains("TNT", ignoreCase = true)
@@ -511,7 +523,7 @@ private fun CashierProductGridTile(
 
                 if (availableUoms.size > 1) {
                     HeroChip(
-                        text = "${availableUoms.size} UOM",
+                        text = "${availableUoms.size} Options",
                         variant = HeroChipVariant.Flat,
                         color = HeroColor.Primary
                     )

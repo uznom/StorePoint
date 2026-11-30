@@ -140,6 +140,7 @@ internal class ShiftUserConfigRepository(private val db: AppDatabase) {
         return StorePointRepository.roundMoney(
             when (walletType) {
                 StorePointRepository.WalletType.GCASH -> config.gcashBalance
+                StorePointRepository.WalletType.MAYA -> config.mayaBalance
                 StorePointRepository.WalletType.SMART -> config.smartLoadBalance
                 StorePointRepository.WalletType.GLOBE -> config.globeLoadBalance
                 else -> 0.0
@@ -157,6 +158,7 @@ internal class ShiftUserConfigRepository(private val db: AppDatabase) {
     ): Double = withContext(Dispatchers.IO) {
         require(
             walletType == StorePointRepository.WalletType.GCASH ||
+                walletType == StorePointRepository.WalletType.MAYA ||
                 walletType == StorePointRepository.WalletType.SMART ||
                 walletType == StorePointRepository.WalletType.GLOBE
         ) { "Unsupported wallet type: $walletType" }
@@ -167,6 +169,7 @@ internal class ShiftUserConfigRepository(private val db: AppDatabase) {
             val currentConfig = storeConfigDao.getStoreConfigBlocking() ?: return@runInTransaction
             val current = when (walletType) {
                 StorePointRepository.WalletType.GCASH -> currentConfig.gcashBalance
+                StorePointRepository.WalletType.MAYA -> currentConfig.mayaBalance
                 StorePointRepository.WalletType.SMART -> currentConfig.smartLoadBalance
                 StorePointRepository.WalletType.GLOBE -> currentConfig.globeLoadBalance
                 else -> return@runInTransaction
@@ -176,6 +179,7 @@ internal class ShiftUserConfigRepository(private val db: AppDatabase) {
 
             val updated = when (walletType) {
                 StorePointRepository.WalletType.GCASH -> currentConfig.copy(gcashBalance = next)
+                StorePointRepository.WalletType.MAYA -> currentConfig.copy(mayaBalance = next)
                 StorePointRepository.WalletType.SMART -> currentConfig.copy(smartLoadBalance = next)
                 StorePointRepository.WalletType.GLOBE -> currentConfig.copy(globeLoadBalance = next)
                 else -> currentConfig
@@ -262,12 +266,18 @@ internal class ShiftUserConfigRepository(private val db: AppDatabase) {
         endingCash: Double,
         endingGCash: Double? = null,
         endingSmartLoad: Double? = null,
-        endingGlobeLoad: Double? = null
+        endingGlobeLoad: Double? = null,
+        endingMaya: Double? = null
     ) = withContext(Dispatchers.IO) {
         require(!endingCash.isNaN() && !endingCash.isInfinite() && endingCash >= 0.0) {
             "Ending cash must be a valid non-negative amount."
         }
-        for ((label, v) in listOf("GCash" to endingGCash, "Smart Load" to endingSmartLoad, "Globe Load" to endingGlobeLoad)) {
+        for ((label, v) in listOf(
+            "GCash" to endingGCash,
+            "Maya" to endingMaya,
+            "Smart Load" to endingSmartLoad,
+            "Globe Load" to endingGlobeLoad
+        )) {
             if (v != null) {
                 require(!v.isNaN() && !v.isInfinite() && v >= 0.0) {
                     "Ending $label balance must be a valid non-negative amount."
@@ -312,6 +322,26 @@ internal class ShiftUserConfigRepository(private val db: AppDatabase) {
                         )
                     }
                     updated = updated.copy(gcashBalance = normGCash)
+                }
+
+                if (endingMaya != null) {
+                    val normMaya = StorePointRepository.roundMoney(endingMaya)
+                    val delta = StorePointRepository.roundMoney(normMaya - currentConfig.mayaBalance)
+                    if (abs(delta) >= 0.01) {
+                        walletLedgerDao.insertWalletEntryBlocking(
+                            WalletLedgerEntry(
+                                walletType = StorePointRepository.WalletType.MAYA,
+                                timestamp = reconciliation.timestamp,
+                                actorUsername = reconciliation.cashierUsername,
+                                type = StorePointRepository.WalletEntryType.RECONCILE,
+                                delta = delta,
+                                balanceAfter = normMaya,
+                                reference = "Shift-Close-SES-${reconciliation.sessionId}",
+                                notes = reconciliation.discrepancyReason.ifBlank { "Shift Handover Maya Reconciliation" }
+                            )
+                        )
+                    }
+                    updated = updated.copy(mayaBalance = normMaya)
                 }
 
                 if (endingSmartLoad != null) {

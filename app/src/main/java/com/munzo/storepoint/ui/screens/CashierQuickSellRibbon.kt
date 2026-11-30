@@ -19,6 +19,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -27,6 +29,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.munzo.storepoint.data.Product
+import com.munzo.storepoint.data.ProductVariant
 import com.munzo.storepoint.ui.StorePointViewModel
 import com.munzo.storepoint.ui.components.HeroCard
 import com.munzo.storepoint.ui.theme.HeroUITheme
@@ -45,13 +48,18 @@ internal fun CashierQuickSellRibbon(
     curr: String,
     viewModel: StorePointViewModel,
     onSelectProductForVariantPicker: (Product) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    variantsByProductId: Map<Int, List<ProductVariant>>? = null
 ) {
     val pinnedProducts = remember(products) {
         products.filter { it.isQuickSellPinned }
     }
     if (pinnedProducts.isEmpty()) return
 
+    val observedVariants by viewModel.allProductVariants.collectAsState()
+    val resolvedVariantsMap = variantsByProductId ?: remember(observedVariants) {
+        observedVariants.groupBy { it.productId }
+    }
     val tactile = rememberTactileFeedback()
 
     Column(
@@ -86,10 +94,11 @@ internal fun CashierQuickSellRibbon(
             contentPadding = PaddingValues(end = 4.dp)
         ) {
             items(pinnedProducts, key = { "qs_${it.id}" }) { item ->
-                val isOutOfStock = item.stockCount <= 0
+                val isOutOfStock = item.trackInventory && item.stockCount <= 0
+                val itemVariants = resolvedVariantsMap[item.id].orEmpty()
                 val availableUoms = remember(
                     item.id, item.price, item.hasCustomUom, item.hasStick10s,
-                    item.hasStick20s, item.hasReam, item.hasMasterCase
+                    item.hasStick20s, item.hasReam, item.hasMasterCase, itemVariants
                 ) { viewModel.getActiveUomsForProduct(item) }
 
                 HeroCard(
@@ -151,13 +160,17 @@ internal fun CashierQuickSellRibbon(
                                 maxLines = 1
                             )
                             Text(
-                                text = if (isOutOfStock) "OUT" else "${item.stockCount}",
+                                text = when {
+                                    isOutOfStock -> "OUT"
+                                    availableUoms.size > 1 -> "${availableUoms.size} opt"
+                                    else -> "${item.stockCount}"
+                                },
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.SemiBold,
-                                color = if (isOutOfStock) {
-                                    HeroUITheme.colors.danger
-                                } else {
-                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                color = when {
+                                    isOutOfStock -> HeroUITheme.colors.danger
+                                    availableUoms.size > 1 -> MaterialTheme.colorScheme.primary
+                                    else -> MaterialTheme.colorScheme.onSurfaceVariant
                                 }
                             )
                         }

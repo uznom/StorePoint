@@ -302,6 +302,17 @@ internal fun StorePointViewModel.authVerifyPinResetAuthorizationImpl(
     }
 }
 
+internal fun StorePointViewModel.authLookupLoginAccountImpl(
+    rawUsername: String,
+    onResult: (com.munzo.storepoint.ui.screens.LoginAccountLookupResult) -> Unit
+) {
+    viewModelScope.launch {
+        val users = repository.getAllUsersSync().ifEmpty { allUsers.value }
+        val result = com.munzo.storepoint.ui.screens.LoginStageResolver.resolve(rawUsername, users)
+        onResult(result)
+    }
+}
+
 internal fun StorePointViewModel.authLoginImpl(
     username: String,
     pass: String,

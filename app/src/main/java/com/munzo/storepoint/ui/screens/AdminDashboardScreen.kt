@@ -1,5 +1,6 @@
 package com.munzo.storepoint.ui.screens
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -23,6 +24,7 @@ import com.munzo.storepoint.data.User
 import com.munzo.storepoint.ui.StorePointViewModel
 import com.munzo.storepoint.ui.layout.AdminNavMode
 import com.munzo.storepoint.ui.layout.LocalAdaptiveMetrics
+import com.munzo.storepoint.util.DailyDashboardMetricsCalculator
 import com.munzo.storepoint.util.PdfExportUtil
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -42,10 +44,25 @@ fun AdminDashboardScreen(
     val transactions by viewModel.allTransactions.collectAsState()
     val transactionItems by viewModel.allTransactionItems.collectAsState()
     val sessions by viewModel.allCashierSessions.collectAsState()
+    val activeSession by viewModel.activeSession.collectAsState()
     val users by viewModel.allUsers.collectAsState()
+    val lowStockThreshold by viewModel.lowStockThreshold.collectAsState()
+    val expiryWarningDays by viewModel.expiryWarningDays.collectAsState()
 
-    var activeTab by remember { mutableStateOf("products") }
+    val lowStockAlertCount = remember(products, lowStockThreshold) {
+        products.count {
+            !it.isArchived && it.trackInventory &&
+                it.stockCount <= lowStockThreshold
+        }
+    }
+
+    var activeTab by remember { mutableStateOf("dashboard") }
     var showMoreNavSheet by remember { mutableStateOf(false) }
+    var showReturnRefundDialog by remember { mutableStateOf(false) }
+
+    BackHandler(enabled = activeTab != "dashboard") {
+        activeTab = "dashboard"
+    }
 
     var deleteConfirmType by remember { mutableStateOf<String?>(null) }
     var deleteConfirmId by remember { mutableStateOf<Any?>(null) }
@@ -85,6 +102,7 @@ fun AdminDashboardScreen(
                 AdminCompactBottomBar(
                     tabs = tabs,
                     activeTab = activeTab,
+                    lowStockAlertCount = lowStockAlertCount,
                     onSelectTab = { activeTab = it },
                     onOpenMore = { showMoreNavSheet = true }
                 )
@@ -102,6 +120,7 @@ fun AdminDashboardScreen(
                     navMode = metrics.adminNavMode,
                     tabs = tabs,
                     activeTab = activeTab,
+                    lowStockAlertCount = lowStockAlertCount,
                     onSelectTab = { activeTab = it }
                 )
             }
@@ -113,6 +132,24 @@ fun AdminDashboardScreen(
                     .padding(metrics.screenPadding)
             ) {
                 when (activeTab) {
+                    "dashboard" -> MainDashboardTab(
+                        storeConfig = storeConfig,
+                        transactions = transactions,
+                        transactionItems = transactionItems,
+                        products = products,
+                        categories = categories,
+                        activeSession = activeSession,
+                        currencySymbol = curr,
+                        lowStockThreshold = lowStockThreshold,
+                        expiryWarningDays = expiryWarningDays,
+                        onRestockProduct = { productToRestock = it },
+                        onEditProduct = {
+                            editingProduct = it
+                            showProductDialog = true
+                        },
+                        onNavigateTab = { activeTab = it },
+                        onOpenPosRegister = onBackToPOS
+                    )
                     "analytics" -> AnalyticsTab(
                         transactions = transactions,
                         transactionItems = transactionItems,
@@ -146,6 +183,17 @@ fun AdminDashboardScreen(
                         onRestockClick = { productToRestock = it },
                         onVariantsClick = { productForVariants = it },
                         viewModel = viewModel
+                    )
+                    "receipts" -> ReceiptHistoryContent(
+                        viewModel = viewModel,
+                        curr = curr,
+                        onRequestReturn = { showReturnRefundDialog = true }
+                    )
+                    "movements" -> InventoryMovementAuditTab(viewModel = viewModel)
+                    "audits" -> AdminAuditLogsTab(
+                        viewModel = viewModel,
+                        curr = curr,
+                        onRequestReturn = { showReturnRefundDialog = true }
                     )
                     "suki" -> AdminSukiCreditTab(viewModel = viewModel, curr = curr)
                     "suppliers" -> SuppliersAndPurchasesTab(viewModel = viewModel)
@@ -338,6 +386,13 @@ fun AdminDashboardScreen(
             BulkProductionDialog(
                 viewModel = viewModel,
                 onDismiss = { showBulkProductionDialog = false }
+            )
+        }
+
+        if (showReturnRefundDialog) {
+            ReturnRefundDialog(
+                viewModel = viewModel,
+                onDismiss = { showReturnRefundDialog = false }
             )
         }
     }

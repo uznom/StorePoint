@@ -122,26 +122,30 @@ fun UsersTab(
 
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        horizontalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
                         FilledTonalIconButton(
                             onClick = { onPrintBadge(usr) },
-                            modifier = Modifier.size(36.dp).testTag("print_user_${usr.username}"),
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .testTag("print_user_${usr.username}"),
                             colors = IconButtonDefaults.filledTonalIconButtonColors(
                                 containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
                                 contentColor = MaterialTheme.colorScheme.primary
                             )
                         ) {
                             Icon(
-                                imageVector = Icons.Default.QrCode, 
-                                contentDescription = "Export & Print Cashier ID Badge", 
+                                imageVector = Icons.Default.QrCode,
+                                contentDescription = "Export & Print Cashier ID Badge",
                                 modifier = Modifier.size(18.dp)
                             )
                         }
 
                         FilledTonalIconButton(
                             onClick = { onEdit(usr) },
-                            modifier = Modifier.size(36.dp).testTag("edit_user_${usr.username}"),
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .testTag("edit_user_${usr.username}"),
                             colors = IconButtonDefaults.filledTonalIconButtonColors(
                                 containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f),
                                 contentColor = MaterialTheme.colorScheme.secondary
@@ -157,7 +161,9 @@ fun UsersTab(
                                 confirmPinInput = ""
                                 pinError = null
                             },
-                            modifier = Modifier.size(36.dp).testTag("reset_pin_btn_${usr.username}"),
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .testTag("reset_pin_btn_${usr.username}"),
                             colors = IconButtonDefaults.filledTonalIconButtonColors(
                                 containerColor = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.6f),
                                 contentColor = MaterialTheme.colorScheme.tertiary
@@ -170,7 +176,9 @@ fun UsersTab(
                         if (usr.username != "admin" && (usr.role != "ADMIN" || users.count { it.role == "ADMIN" } > 1)) {
                             FilledTonalIconButton(
                                 onClick = { onDelete(usr.username) },
-                                modifier = Modifier.size(36.dp),
+                                modifier = Modifier
+                                    .minimumInteractiveComponentSize()
+                                    .testTag("delete_user_${usr.username}"),
                                 colors = IconButtonDefaults.filledTonalIconButtonColors(
                                     containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.6f),
                                     contentColor = MaterialTheme.colorScheme.error
