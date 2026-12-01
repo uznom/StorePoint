@@ -364,14 +364,12 @@ fun InventoryPortalScreen(
                 it.barcode.contains(pickerQuery, ignoreCase = true)
             }
         }
-        AlertDialog(
+        ExpressiveAlertDialog(
             onDismissRequest = { showProductPickerForReceive = false },
-            title = {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Icon(Icons.Default.AddBusiness, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                    Text("Select Product to Receive Stock", fontWeight = FontWeight.Bold)
-                }
-            },
+            adaptiveSheetOnCompact = true,
+            scrollable = false,
+            icon = { Icon(Icons.Default.AddBusiness, contentDescription = null) },
+            title = { Text("Select Product to Receive Stock") },
             text = {
                 Column(modifier = Modifier.fillMaxWidth().heightIn(max = 420.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     HeroInput(
@@ -382,14 +380,15 @@ fun InventoryPortalScreen(
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth().testTag("receive_picker_search_input")
                     )
-                    LazyColumn(modifier = Modifier.fillMaxWidth().weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    LazyColumn(modifier = Modifier.fillMaxWidth().weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         items(pickerFiltered) { item ->
                             HeroCard(
                                 onClick = {
                                     showProductPickerForReceive = false
                                     showReceiveDialogForProduct = item
                                 },
-                                modifier = Modifier.fillMaxWidth()
+                                modifier = Modifier.fillMaxWidth(),
+                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
                             ) {
                                 Row(
                                     modifier = Modifier.padding(12.dp).fillMaxWidth(),
@@ -398,9 +397,9 @@ fun InventoryPortalScreen(
                                 ) {
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(item.name, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
-                                        Text("Stock: ${item.stockCount} ${item.baseUom} • Barcode: ${item.barcode.ifEmpty { "N/A" }}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+                                        Text("Stock: ${item.stockCount} ${item.baseUom} • Barcode: ${item.barcode.ifEmpty { "N/A" }}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     }
-                                    Icon(Icons.Default.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.outline)
+                                    Icon(Icons.Default.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
                             }
                         }

@@ -1,52 +1,30 @@
 package com.munzo.storepoint.ui.screens
 
-import android.app.admin.DevicePolicyManager
-import android.content.ComponentName
-import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.munzo.storepoint.KioskLockdownCapability
-import com.munzo.storepoint.LockdownStrength
-import com.munzo.storepoint.StorePointDeviceAdminReceiver
-import com.munzo.storepoint.data.*
 import com.munzo.storepoint.ui.StorePointViewModel
 import com.munzo.storepoint.ui.theme.*
 import com.munzo.storepoint.ui.components.*
 import com.munzo.storepoint.util.*
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 import kotlinx.coroutines.launch
 
 
@@ -250,7 +228,7 @@ fun AdminDatabaseMaintenanceSection(viewModel: StorePointViewModel) {
         HeroCard(
             modifier = Modifier.fillMaxWidth(),
             colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
+                containerColor = MaterialTheme.colorScheme.surfaceContainerLow
             )
         ) {
             Column(
@@ -366,19 +344,15 @@ fun AdminDatabaseMaintenanceSection(viewModel: StorePointViewModel) {
         AdminDataWipeSection(viewModel = viewModel)
     // --- SECURE INVENTORY IMPORT ADMIN PIN VERIFICATION DIALOG ---
     if (showImportInventoryPinDialog) {
-        AlertDialog(
+        ExpressiveAlertDialog(
             onDismissRequest = {
                 showImportInventoryPinDialog = false
                 importInventoryPinInput = ""
                 importInventoryPinError = ""
                 pendingImportInventoryContent = ""
             },
-            title = {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Icon(Icons.Default.Security, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                    Text("Admin Import Certification", fontWeight = FontWeight.Bold)
-                }
-            },
+            icon = { Icon(Icons.Default.Security, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
+            title = { Text("Admin Import Certification", style = ExpressiveType.headlineSmall) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
@@ -452,15 +426,11 @@ fun AdminDatabaseMaintenanceSection(viewModel: StorePointViewModel) {
 
     // --- BACKUP ENCRYPTION EXPORT DIALOG (M2) ---
     if (showExportEncryptDialog) {
-        AlertDialog(
+        ExpressiveAlertDialog(
             onDismissRequest = { showExportEncryptDialog = false },
-            title = {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Default.Lock, null, tint = MaterialTheme.colorScheme.primary)
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text("Export Database Backup", fontWeight = FontWeight.Bold)
-                }
-            },
+            adaptiveSheetOnCompact = true,
+            icon = { Icon(Icons.Default.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
+            title = { Text("Export Database Backup", style = ExpressiveType.headlineSmall) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
@@ -533,18 +503,19 @@ fun AdminDatabaseMaintenanceSection(viewModel: StorePointViewModel) {
 
     // --- FULL DATABASE RESTORE CONFIRMATION DIALOG ---
     if (showRestoreConfirmDialog) {
-        AlertDialog(
-                                                onDismissRequest = {
+        ExpressiveAlertDialog(
+            onDismissRequest = {
                 showRestoreConfirmDialog = false
                 restoreAdminPinInput = ""
                 restoreAdminPinError = ""
             },
+            icon = { Icon(Icons.Default.Warning, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
             title = {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Default.Warning, null, tint = MaterialTheme.colorScheme.error)
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text("Confirm Full Database Restore", fontWeight = FontWeight.Bold)
-                }
+                Text(
+                    "Confirm Full Database Restore",
+                    style = ExpressiveType.headlineSmall,
+                    color = MaterialTheme.colorScheme.error
+                )
             },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -626,18 +597,21 @@ fun AdminDatabaseMaintenanceSection(viewModel: StorePointViewModel) {
     // --- FULL DATABASE RESTORE SUMMARY MODAL ---
     if (showRestoreSummaryDialog && restoreSummaryResult != null) {
         val summary = restoreSummaryResult!!
-        AlertDialog(
+        ExpressiveAlertDialog(
             onDismissRequest = { showRestoreSummaryDialog = false },
+            adaptiveSheetOnCompact = true,
+            icon = {
+                Icon(
+                    imageVector = if (summary.success) Icons.Default.CheckCircle else Icons.Default.Error,
+                    contentDescription = null,
+                    tint = if (summary.success) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
+                )
+            },
             title = {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = if (summary.success) Icons.Default.CheckCircle else Icons.Default.Error,
-                        contentDescription = null,
-                        tint = if (summary.success) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(if (summary.success) "Restore Completed" else "Restore Failed", fontWeight = FontWeight.Bold)
-                }
+                Text(
+                    if (summary.success) "Restore Completed" else "Restore Failed",
+                    style = ExpressiveType.headlineSmall
+                )
             },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {

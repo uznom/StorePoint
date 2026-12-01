@@ -2,22 +2,28 @@ package com.munzo.storepoint.ui.screens
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PhoneAndroid
@@ -28,27 +34,40 @@ import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRowDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.munzo.storepoint.ui.components.HeroButton
 import com.munzo.storepoint.ui.components.HeroButtonVariant
 import com.munzo.storepoint.ui.components.HeroColor
 import com.munzo.storepoint.ui.components.HeroSize
-import com.munzo.storepoint.ui.theme.HeroUITheme
+import com.munzo.storepoint.ui.theme.ExpressiveMotion
+import com.munzo.storepoint.ui.theme.ExpressiveType
+import com.munzo.storepoint.ui.theme.LocalReduceMotion
 import com.munzo.storepoint.ui.theme.TactileHapticRole
 import com.munzo.storepoint.ui.theme.elasticValuePop
 import com.munzo.storepoint.ui.theme.rememberTactileFeedback
+import com.munzo.storepoint.ui.theme.springStretchPress
+import com.munzo.storepoint.ui.theme.tabular
 import java.util.Locale
+
+private data class CompactWorkspaceTab(
+    val index: Int,
+    val catalogSection: Int?,
+    val label: String,
+    val icon: ImageVector,
+    val tag: String,
+    val badgeCount: Int = 0
+)
 
 @Composable
 internal fun CashierCompactWorkspace(
@@ -65,108 +84,122 @@ internal fun CashierCompactWorkspace(
     catalogContent: @Composable () -> Unit
 ) {
     val tactile = rememberTactileFeedback()
+    val reduceMotion = LocalReduceMotion.current
     val selectedIndex = if (!showDigital && activePortraitTab == 2) 1 else activePortraitTab
 
+    val tabs = buildList {
+        add(CompactWorkspaceTab(0, null, "Cart ($cartLineCount)", Icons.Default.ShoppingCart, "tab_checkout_cart", totalItemUnits))
+        add(CompactWorkspaceTab(1, 0, "Catalog", Icons.Default.Storefront, "tab_standard_products"))
+        if (showDigital) {
+            add(CompactWorkspaceTab(2, 1, "Digital", Icons.Default.PhoneAndroid, "tab_digital_services"))
+        }
+    }
+
     Column(modifier = Modifier.fillMaxSize()) {
-        PrimaryTabRow(
-            selectedTabIndex = selectedIndex,
+        Surface(
             modifier = Modifier
                 .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 8.dp)
                 .testTag("pos_portrait_tab_row"),
-            containerColor = HeroUITheme.colors.surface,
-            contentColor = HeroUITheme.colors.accent,
-            indicator = {
-                TabRowDefaults.PrimaryIndicator(
-                    modifier = Modifier.tabIndicatorOffset(selectedIndex, matchContentSize = false),
-                    color = HeroUITheme.colors.accent
-                )
-            }
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.surfaceContainerHigh
         ) {
-            Tab(
-                selected = selectedIndex == 0,
-                onClick = {
-                    tactile.perform(TactileHapticRole.Tap)
-                    onSelectPortraitTab(0, null)
-                },
-                text = {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        BadgedBox(badge = {
-                            if (cartLineCount > 0) {
-                                Badge(modifier = Modifier.elasticValuePop(totalItemUnits)) {
-                                    AnimatedContent(
-                                        targetState = totalItemUnits,
-                                        transitionSpec = {
-                                            (slideInVertically { height -> height } + fadeIn()).togetherWith(
-                                                slideOutVertically { height -> -height } + fadeOut()
-                                            )
-                                        },
-                                        label = "cartBadgeCount"
-                                    ) { count ->
-                                        Text("$count")
-                                    }
-                                }
-                            }
-                        }) {
-                            Icon(Icons.Default.ShoppingCart, null, modifier = Modifier.size(18.dp))
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                tabs.forEachIndexed { i, tab ->
+                    val isSelected = selectedIndex == tab.index
+                    val interactionSource = remember { MutableInteractionSource() }
+                    val isPressed by interactionSource.collectIsPressedAsState()
+                    val cornerDp by animateDpAsState(
+                        targetValue = when {
+                            isSelected -> 24.dp
+                            isPressed -> 12.dp
+                            else -> 8.dp
+                        },
+                        animationSpec = if (reduceMotion) snap() else ExpressiveMotion.fastSpatial(),
+                        label = "compactTabCorner"
+                    )
+                    val segShape = if (isSelected) {
+                        RoundedCornerShape(cornerDp)
+                    } else {
+                        when (i) {
+                            0 -> RoundedCornerShape(topStart = 24.dp, bottomStart = 24.dp, topEnd = cornerDp, bottomEnd = cornerDp)
+                            tabs.lastIndex -> RoundedCornerShape(topEnd = 24.dp, bottomEnd = 24.dp, topStart = cornerDp, bottomStart = cornerDp)
+                            else -> RoundedCornerShape(cornerDp)
                         }
-                        Text(
-                            text = "Cart ($cartLineCount)",
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            style = MaterialTheme.typography.labelMedium
-                        )
                     }
-                },
-                modifier = Modifier.testTag("tab_checkout_cart")
-            )
-            Tab(
-                selected = selectedIndex == 1,
-                onClick = {
-                    tactile.perform(TactileHapticRole.Tap)
-                    onSelectPortraitTab(1, 0)
-                },
-                text = {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    val bg by animateColorAsState(
+                        targetValue = if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent,
+                        animationSpec = if (reduceMotion) snap() else ExpressiveMotion.defaultEffects(),
+                        label = "compactTabBg"
+                    )
+                    val fg by animateColorAsState(
+                        targetValue = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        animationSpec = if (reduceMotion) snap() else ExpressiveMotion.defaultEffects(),
+                        label = "compactTabFg"
+                    )
+
+                    Surface(
+                        onClick = {
+                            tactile.perform(TactileHapticRole.Tap)
+                            onSelectPortraitTab(tab.index, tab.catalogSection)
+                        },
+                        interactionSource = interactionSource,
+                        shape = segShape,
+                        color = bg,
+                        contentColor = fg,
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 48.dp)
+                            .springStretchPress(interactionSource = interactionSource)
+                            .testTag(tab.tag)
                     ) {
-                        Icon(Icons.Default.Storefront, null, modifier = Modifier.size(18.dp))
-                        Text(
-                            text = "Catalog",
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            style = MaterialTheme.typography.labelMedium
-                        )
-                    }
-                },
-                modifier = Modifier.testTag("tab_standard_products")
-            )
-            if (showDigital) {
-                Tab(
-                    selected = selectedIndex == 2,
-                    onClick = {
-                        tactile.perform(TactileHapticRole.Tap)
-                        onSelectPortraitTab(2, 1)
-                    },
-                    text = {
                         Row(
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)
                         ) {
-                            Icon(Icons.Default.PhoneAndroid, null, modifier = Modifier.size(18.dp))
+                            if (tab.index == 0) {
+                                BadgedBox(badge = {
+                                    if (cartLineCount > 0) {
+                                        Badge(
+                                            containerColor = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.primary,
+                                            contentColor = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onPrimary,
+                                            modifier = Modifier.elasticValuePop(tab.badgeCount)
+                                        ) {
+                                            AnimatedContent(
+                                                targetState = tab.badgeCount,
+                                                transitionSpec = {
+                                                    (slideInVertically { height -> height } + fadeIn()).togetherWith(
+                                                        slideOutVertically { height -> -height } + fadeOut()
+                                                    )
+                                                },
+                                                label = "cartBadgeCount"
+                                            ) { count ->
+                                                Text("$count")
+                                            }
+                                        }
+                                    }
+                                }) {
+                                    Icon(tab.icon, null, modifier = Modifier.size(18.dp))
+                                }
+                            } else {
+                                Icon(tab.icon, null, modifier = Modifier.size(18.dp))
+                            }
                             Text(
-                                text = "Digital",
+                                text = tab.label,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
-                                style = MaterialTheme.typography.labelMedium
+                                style = if (isSelected) ExpressiveType.labelMedium else MaterialTheme.typography.labelMedium
                             )
                         }
-                    },
-                    modifier = Modifier.testTag("tab_digital_services")
-                )
+                    }
+                }
             }
         }
 
@@ -194,10 +227,10 @@ internal fun CashierCompactWorkspace(
                     .navigationBarsPadding()
                     .padding(horizontal = 12.dp, vertical = 8.dp)
                     .testTag("compact_cart_dock"),
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedCornerShape(24.dp),
                 color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)),
-                shadowElevation = 6.dp
+                shadowElevation = 6.dp,
+                tonalElevation = 4.dp
             ) {
                 Row(
                     modifier = Modifier
@@ -206,7 +239,7 @@ internal fun CashierCompactWorkspace(
                             tactile.perform(TactileHapticRole.Tap)
                             onSelectPortraitTab(0, null)
                         }
-                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -220,8 +253,7 @@ internal fun CashierCompactWorkspace(
                         )
                         Text(
                             text = "$curr${String.format(Locale.getDefault(), "%.2f", totalAmount)}",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.ExtraBold,
+                            style = ExpressiveType.titleMedium.tabular,
                             color = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.elasticValuePop(totalAmount)
                         )
@@ -234,7 +266,7 @@ internal fun CashierCompactWorkspace(
                         icon = Icons.Default.ShoppingBag,
                         color = HeroColor.Primary,
                         variant = HeroButtonVariant.Solid,
-                        size = HeroSize.Sm
+                        size = HeroSize.Md
                     )
                 }
             }

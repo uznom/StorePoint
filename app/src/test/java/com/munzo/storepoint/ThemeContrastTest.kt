@@ -56,17 +56,19 @@ class ThemeContrastTest {
         assertAA("Product title", "#1A1C1E", "#F6F8FC")
     }
 
-    // --- Dark scheme (Color.kt dark values) ---
+    // --- Dark scheme (Color.kt refined M3 1.5.0 dark values) ---
 
     @Test
     fun darkIconsAndTextMeetAA() {
-        assertAA("Launch icon on card", "#819EFE", "#0B0F19")
-        assertAA("Scanner button icon", "#819EFE", "#1E293B")
-        assertAA("Category chip text", "#E0E7FF", "#1E293B")
+        assertAA("Launch icon on card", "#819EFE", "#11182C")
+        assertAA("Scanner button icon", "#819EFE", "#1F2945")
+        assertAA("Category chip text", "#E0E7FF", "#1E2D52")
         assertAA("LOW stock pill", "#F3E8FF", "#3B0764")
         assertAA("OUT stock pill", "#FEE2E2", "#7F1D1D")
-        assertAA("Stock pill text", "#C4C6CF", "#1E293B")
-        assertAA("Product title", "#E3E2E6", "#0B0F19")
+        assertAA("Stock pill text", "#C4C6CF", "#1F2945")
+        assertAA("Product title", "#E3E2E6", "#11182C")
+        assertAA("Dark switch/check thumb on primary", "#0A1633", "#819EFE")
+        assertAA("Dark switch/check thumb on success", "#052E16", "#4ADE80")
     }
 
     /**

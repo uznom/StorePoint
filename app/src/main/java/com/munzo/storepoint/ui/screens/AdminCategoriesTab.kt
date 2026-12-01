@@ -1,7 +1,6 @@
 package com.munzo.storepoint.ui.screens
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -16,13 +15,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.munzo.storepoint.data.Category
-import com.munzo.storepoint.ui.theme.glassPanel
-import com.munzo.storepoint.ui.theme.HeroUITheme
 import com.munzo.storepoint.ui.components.*
+import com.munzo.storepoint.ui.theme.BluePrimary
+import com.munzo.storepoint.ui.theme.ExpressiveType
 
 val CATEGORY_COLOR_PRESETS = listOf(
     "#10B981" to "Emerald",
@@ -60,7 +58,7 @@ fun getCategoryIconVector(iconBadge: String): ImageVector {
     }
 }
 
-fun parseCategoryColor(hex: String, fallback: Color = Color(0xFF3B82F6)): Color {
+fun parseCategoryColor(hex: String, fallback: Color = BluePrimary): Color {
     if (hex.isBlank()) return fallback
     return try {
         Color(android.graphics.Color.parseColor(if (hex.startsWith("#")) hex else "#$hex"))
@@ -84,8 +82,7 @@ fun CategoriesTab(
         ) {
             Text(
                 text = "Product Categories",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
+                style = ExpressiveType.titleLarge,
                 modifier = Modifier.weight(1f),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -103,14 +100,24 @@ fun CategoriesTab(
 
         LazyColumn(
             modifier = Modifier.weight(1f).fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             if (categories.isEmpty()) {
                 item {
-                    Text(
-                        "No classification folders exist.",
-                        color = MaterialTheme.colorScheme.outline,
-                        modifier = Modifier.padding(16.dp)
+                    ExpressiveEmptyState(
+                        icon = Icons.Default.FolderOpen,
+                        title = "No Categories Yet",
+                        subtitle = "Create categories to organize your catalog and speed up checkout browsing.",
+                        action = {
+                            HeroButton(
+                                onClick = onAddClick,
+                                text = "New Category",
+                                icon = Icons.Default.Add,
+                                color = HeroColor.Primary,
+                                variant = HeroButtonVariant.Solid,
+                                size = HeroSize.Md
+                            )
+                        }
                     )
                 }
             } else {
@@ -118,11 +125,15 @@ fun CategoriesTab(
                     val accentColor = parseCategoryColor(item.colorAccent, MaterialTheme.colorScheme.primary)
                     val iconVector = getCategoryIconVector(item.iconBadge)
 
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(20.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerLow
+                    ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .glassPanel(cornerRadius = 16.dp)
-                            .padding(12.dp),
+                            .padding(14.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -146,8 +157,7 @@ fun CategoriesTab(
                             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                 Text(
                                     item.name,
-                                    fontWeight = FontWeight.Bold,
-                                    style = MaterialTheme.typography.bodyLarge,
+                                    style = ExpressiveType.titleMedium,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
@@ -213,6 +223,7 @@ fun CategoriesTab(
                                 )
                             }
                         }
+                    }
                     }
                 }
             }

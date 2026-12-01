@@ -4,25 +4,21 @@ import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -48,9 +44,11 @@ import com.munzo.storepoint.data.StorePointRepository
 import com.munzo.storepoint.data.UomOption
 import com.munzo.storepoint.data.User
 import com.munzo.storepoint.ui.StorePointViewModel
+import com.munzo.storepoint.ui.components.ExpressiveAlertDialog
 import com.munzo.storepoint.ui.components.ExpressiveButton
 import com.munzo.storepoint.ui.components.ExpressiveButtonSize
 import com.munzo.storepoint.ui.components.ExpressiveButtonVariant
+import com.munzo.storepoint.ui.components.ExpressiveEmptyState
 import com.munzo.storepoint.ui.components.HeroButton
 import com.munzo.storepoint.ui.components.HeroButtonVariant
 import com.munzo.storepoint.ui.components.HeroCard
@@ -60,7 +58,6 @@ import com.munzo.storepoint.ui.components.HeroInput
 import com.munzo.storepoint.ui.components.HeroSize
 import com.munzo.storepoint.ui.components.HeroTextButton
 import com.munzo.storepoint.ui.theme.TactileHapticRole
-import com.munzo.storepoint.ui.theme.glassPanel
 import com.munzo.storepoint.ui.theme.rememberTactileFeedback
 import com.munzo.storepoint.ui.theme.tactileBounce
 import java.text.SimpleDateFormat
@@ -85,7 +82,7 @@ internal fun CashierShiftStartDialog(
 ) {
     val tactile = rememberTactileFeedback()
 
-    AlertDialog(
+    ExpressiveAlertDialog(
         onDismissRequest = {},
         confirmButton = {
             HeroButton(
@@ -103,9 +100,6 @@ internal fun CashierShiftStartDialog(
         title = { Text("Open Shift Drawer Session") },
         text = {
             Column(
-                modifier = Modifier
-                    .imePadding()
-                    .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Text("Welcome cashier! Register the physical starting cash float and the digital wallet balance to start your shift session.")
@@ -292,10 +286,10 @@ internal fun ActiveShiftLogoutWarningDialog(
     onAdminForceLogout: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    AlertDialog(
+    ExpressiveAlertDialog(
         onDismissRequest = onDismiss,
         icon = { Icon(Icons.Default.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
-        title = { Text("Active Shift Handover Required", fontWeight = FontWeight.Bold) },
+        title = { Text("Active Shift Handover Required") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
@@ -340,8 +334,9 @@ internal fun ParkSaleDialog(
 ) {
     val tactile = rememberTactileFeedback()
 
-    AlertDialog(
+    ExpressiveAlertDialog(
         onDismissRequest = onDismiss,
+        adaptiveSheetOnCompact = true,
         confirmButton = {
             ExpressiveButton(
                 onClick = {
@@ -362,7 +357,6 @@ internal fun ParkSaleDialog(
         title = { Text("Park Transaction (Hold)") },
         text = {
             Column(
-                modifier = Modifier.imePadding(),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Text("Hold catalog cart temporarily. You can retrieve it instantly later using the held sidebar panels.")
@@ -386,8 +380,10 @@ internal fun ResumeParkedTransactionsDialog(
     onDelete: (Int) -> Unit,
     onDismiss: () -> Unit
 ) {
-    AlertDialog(
+    ExpressiveAlertDialog(
         onDismissRequest = onDismiss,
+        adaptiveSheetOnCompact = true,
+        scrollable = false,
         confirmButton = {},
         dismissButton = {
             HeroTextButton(onClick = onDismiss, text = "Close")
@@ -395,14 +391,11 @@ internal fun ResumeParkedTransactionsDialog(
         title = { Text("Parked Held Transactions Archive (${parkedList.size})") },
         text = {
             if (parkedList.isEmpty()) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(130.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text("No pending sales on hold.", color = Color.Gray)
-                }
+                ExpressiveEmptyState(
+                    icon = Icons.Default.History,
+                    title = "No Held Sales",
+                    subtitle = "No pending sales are currently on hold."
+                )
             } else {
                 LazyColumn(
                     modifier = Modifier
@@ -415,7 +408,7 @@ internal fun ResumeParkedTransactionsDialog(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .animateItem()
-                                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f), RoundedCornerShape(8.dp))
+                                .background(MaterialTheme.colorScheme.surfaceContainerLow, RoundedCornerShape(14.dp))
                                 .padding(12.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
@@ -424,7 +417,8 @@ internal fun ResumeParkedTransactionsDialog(
                                 Text(item.note, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                                 Text(
                                     "Held: ${SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(Date(item.timestamp))}",
-                                    style = MaterialTheme.typography.labelSmall
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
 
@@ -437,7 +431,7 @@ internal fun ResumeParkedTransactionsDialog(
                                 )
 
                                 IconButton(onClick = { onDelete(item.id) }) {
-                                    Icon(Icons.Default.Delete, "Delete parked transaction", tint = Color.Red.copy(alpha = 0.6f))
+                                    Icon(Icons.Default.Delete, "Delete parked transaction", tint = MaterialTheme.colorScheme.error)
                                 }
                             }
                         }
@@ -457,9 +451,9 @@ internal fun CartItemRemoveConfirmDialog(
     val context = LocalContext.current
     val tactile = rememberTactileFeedback()
 
-    AlertDialog(
+    ExpressiveAlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Confirm Item Removal", fontWeight = FontWeight.Bold) },
+        title = { Text("Confirm Item Removal") },
         text = { Text("Are you sure you want to remove '${product.name}' from your checkout cart?") },
         confirmButton = {
             ExpressiveButton(
@@ -491,9 +485,9 @@ internal fun CartBulkDeleteConfirmDialog(
     val context = LocalContext.current
     val tactile = rememberTactileFeedback()
 
-    AlertDialog(
+    ExpressiveAlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Confirm Bulk Deletion", fontWeight = FontWeight.Bold) },
+        title = { Text("Confirm Bulk Deletion") },
         text = { Text("Are you sure you want to delete all $checkedCount checked item(s) from the checkout cart? This action cannot be undone.") },
         confirmButton = {
             ExpressiveButton(
@@ -529,8 +523,9 @@ internal fun CartLongPressUomDialog(
     val tactile = rememberTactileFeedback()
     val subtotalValue = activeUom.price * qty
 
-    AlertDialog(
+    ExpressiveAlertDialog(
         onDismissRequest = onDismiss,
+        adaptiveSheetOnCompact = true,
         confirmButton = {
             HeroButton(
                 onClick = onDismiss,
@@ -539,15 +534,10 @@ internal fun CartLongPressUomDialog(
             )
         },
         title = {
-            Text(
-                text = "Edit Item Measurement & Pricing",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
-            )
+            Text(text = "Edit Item Measurement & Pricing")
         },
         text = {
             Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Text("Product Name: ${product.name}", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
@@ -557,7 +547,7 @@ internal fun CartLongPressUomDialog(
                     Text(
                         "Dealer's Cost Price: $curr${String.format(Locale.US, "%.2f", product.cost * activeUom.multiplier)}",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.outline
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
                 Text("Selected Qty: $qty unit(s)", style = MaterialTheme.typography.bodySmall)
@@ -576,7 +566,6 @@ internal fun CartLongPressUomDialog(
                     HeroCard(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .glassPanel(cornerRadius = 16.dp)
                             .tactileBounce(pressFeedback = true) {
                                 tactile.perform(TactileHapticRole.CartAdjust)
                                 onSelectUom(option)
@@ -586,9 +575,10 @@ internal fun CartLongPressUomDialog(
                                 color = if (isOptionSelected) MaterialTheme.colorScheme.primary else Color.Transparent,
                                 shape = RoundedCornerShape(16.dp)
                             ),
+                        shape = RoundedCornerShape(16.dp),
                         colors = CardDefaults.cardColors(
-                            containerColor = if (isOptionSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
-                            else Color.Transparent
+                            containerColor = if (isOptionSelected) MaterialTheme.colorScheme.primaryContainer
+                            else MaterialTheme.colorScheme.surfaceContainerLow
                         )
                     ) {
                         Row(

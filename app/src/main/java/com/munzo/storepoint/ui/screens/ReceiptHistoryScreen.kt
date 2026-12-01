@@ -59,6 +59,7 @@ import com.munzo.storepoint.data.StorePointRepository
 import com.munzo.storepoint.data.Transaction
 import com.munzo.storepoint.data.TransactionItem
 import com.munzo.storepoint.ui.StorePointViewModel
+import com.munzo.storepoint.ui.components.ExpressiveEmptyState
 import com.munzo.storepoint.ui.components.ExpressiveModalBottomSheet
 import com.munzo.storepoint.ui.components.HeroButton
 import com.munzo.storepoint.ui.components.HeroButtonVariant
@@ -71,6 +72,7 @@ import com.munzo.storepoint.ui.components.HeroInput
 import com.munzo.storepoint.ui.components.HeroSize
 import com.munzo.storepoint.ui.layout.LocalAdaptiveMetrics
 import com.munzo.storepoint.ui.theme.ExpressiveLargeIncreasedShape
+import com.munzo.storepoint.ui.theme.ExpressiveType
 import com.munzo.storepoint.ui.theme.HeroUITheme
 import com.munzo.storepoint.ui.theme.TactileHapticRole
 import com.munzo.storepoint.ui.theme.rememberTactileFeedback
@@ -227,29 +229,11 @@ fun ReceiptHistoryContent(
                     .fillMaxWidth(),
                 contentAlignment = Alignment.Center
             ) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.padding(24.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.ReceiptLong,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(44.dp)
-                    )
-                    Text(
-                        text = stringResource(R.string.receipt_history_empty_title),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Text(
-                        text = stringResource(R.string.receipt_history_empty_subtitle),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
+                ExpressiveEmptyState(
+                    icon = Icons.Default.ReceiptLong,
+                    title = stringResource(R.string.receipt_history_empty_title),
+                    subtitle = stringResource(R.string.receipt_history_empty_subtitle)
+                )
             }
         } else {
             LazyColumn(
@@ -338,7 +322,7 @@ fun ReceiptHistoryDialog(
                 .fillMaxWidth()
                 .heightIn(min = 420.dp, max = metrics.heightDp * 0.88f),
             shape = HeroUITheme.radius.xxl,
-            backgroundColor = MaterialTheme.colorScheme.surface,
+            backgroundColor = MaterialTheme.colorScheme.surfaceContainerHigh,
             borderColor = MaterialTheme.colorScheme.outlineVariant
         ) {
             Column(
@@ -363,8 +347,7 @@ fun ReceiptHistoryDialog(
                         )
                         Text(
                             text = stringResource(R.string.receipt_history_title),
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.ExtraBold,
+                            style = ExpressiveType.titleLarge,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                     }
@@ -514,8 +497,7 @@ private fun ReceiptDetailSheetContent(
             Column {
                 Text(
                     text = "Receipt #TX-${transaction.id}",
-                    style = MaterialTheme.typography.headlineSmall.tabular,
-                    fontWeight = FontWeight.ExtraBold,
+                    style = ExpressiveType.headlineSmall.tabular,
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(

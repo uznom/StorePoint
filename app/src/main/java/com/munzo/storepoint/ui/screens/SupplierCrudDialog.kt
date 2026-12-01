@@ -5,7 +5,6 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -31,12 +30,13 @@ fun SupplierCrudDialog(
     var paymentTermsInput by remember { mutableStateOf(editingSupplier?.paymentTerms ?: "COD") }
     var notesInput by remember { mutableStateOf(editingSupplier?.notes ?: "") }
 
-    AlertDialog(
+    ExpressiveAlertDialog(
         onDismissRequest = onDismiss,
+        adaptiveSheetOnCompact = true,
         title = { Text(if (editingSupplier == null) "Add Supplier / Distributor" else "Edit Supplier Details") },
         text = {
             Column(
-                modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+                modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 HeroInput(

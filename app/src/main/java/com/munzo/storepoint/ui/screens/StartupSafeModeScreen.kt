@@ -22,12 +22,14 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
@@ -44,7 +46,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontFamily
@@ -53,6 +54,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.munzo.storepoint.data.DatabaseRecoveryManager
+import com.munzo.storepoint.ui.components.ExpressiveAlertDialog
+import com.munzo.storepoint.ui.theme.ExpressiveType
 import com.munzo.storepoint.util.CrashDiagnosticsManager
 import com.munzo.storepoint.util.StartupBootGuard
 import kotlinx.coroutines.Dispatchers
@@ -129,11 +132,13 @@ fun StartupSafeModeScreen(
         CrashDiagnosticsManager.formatSingleCrashReport(crashHistory[safeIdx])
     }
 
+    val cs = MaterialTheme.colorScheme
+
     Scaffold(
         modifier = Modifier
             .fillMaxSize()
             .testTag("startup_safe_mode_screen"),
-        containerColor = Color(0xFF0F172A)
+        containerColor = cs.background
     ) { innerPadding ->
         Box(
             modifier = Modifier
@@ -151,8 +156,8 @@ fun StartupSafeModeScreen(
             ) {
                 // Header card
                 Card(
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color(0xFF450A0A))
+                    shape = RoundedCornerShape(22.dp),
+                    colors = CardDefaults.cardColors(containerColor = cs.errorContainer)
                 ) {
                     Column(
                         modifier = Modifier.padding(18.dp),
@@ -160,27 +165,24 @@ fun StartupSafeModeScreen(
                     ) {
                         Text(
                             text = "STOREPOINT SAFE MODE",
-                            color = Color(0xFFFCA5A5),
-                            fontWeight = FontWeight.ExtraBold,
-                            fontSize = 12.sp,
+                            color = cs.onErrorContainer,
+                            style = ExpressiveType.labelSmall,
                             letterSpacing = 1.2.sp
                         )
                         Text(
                             text = "Startup Recovery Console",
-                            color = Color.White,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 22.sp
+                            color = cs.onErrorContainer,
+                            style = ExpressiveType.headlineSmall
                         )
                         Text(
                             text = evaluation.reason,
-                            color = Color(0xFFFECACA),
-                            fontSize = 14.sp,
-                            lineHeight = 20.sp
+                            color = cs.onErrorContainer.copy(alpha = 0.9f),
+                            style = MaterialTheme.typography.bodyMedium
                         )
                         Text(
                             text = deviceSummary,
-                            color = Color(0xFFFCA5A5).copy(alpha = 0.85f),
-                            fontSize = 12.sp
+                            color = cs.onErrorContainer.copy(alpha = 0.78f),
+                            style = MaterialTheme.typography.labelSmall
                         )
                     }
                 }
@@ -188,14 +190,14 @@ fun StartupSafeModeScreen(
                 // Inline feedback banner
                 statusNotice?.let { notice ->
                     Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = Color(0xFF1E3A8A),
+                        shape = RoundedCornerShape(14.dp),
+                        color = cs.primaryContainer,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
                             text = notice,
-                            color = Color.White,
-                            fontSize = 13.sp,
+                            color = cs.onPrimaryContainer,
+                            style = MaterialTheme.typography.bodySmall,
                             fontWeight = FontWeight.Medium,
                             modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
                         )
@@ -204,8 +206,8 @@ fun StartupSafeModeScreen(
 
                 // Crash summary card
                 Card(
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B))
+                    shape = RoundedCornerShape(20.dp),
+                    colors = CardDefaults.cardColors(containerColor = cs.surfaceContainerLow)
                 ) {
                     Column(
                         modifier = Modifier.padding(16.dp),
@@ -213,13 +215,13 @@ fun StartupSafeModeScreen(
                     ) {
                         Text(
                             text = "Triggering Error",
-                            color = Color(0xFF94A3B8),
-                            fontSize = 12.sp,
+                            color = cs.onSurfaceVariant,
+                            style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.SemiBold
                         )
                         Text(
                             text = evaluation.lastCrashException.substringAfterLast('.'),
-                            color = Color(0xFFF87171),
+                            color = cs.error,
                             fontWeight = FontWeight.Bold,
                             fontSize = 16.sp,
                             fontFamily = FontFamily.Monospace
@@ -227,9 +229,8 @@ fun StartupSafeModeScreen(
                         if (evaluation.lastCrashMessage.isNotBlank()) {
                             Text(
                                 text = evaluation.lastCrashMessage,
-                                color = Color(0xFFE2E8F0),
-                                fontSize = 13.sp,
-                                lineHeight = 19.sp
+                                color = cs.onSurface,
+                                style = MaterialTheme.typography.bodySmall
                             )
                         }
                     }
@@ -237,8 +238,8 @@ fun StartupSafeModeScreen(
 
                 // Log Viewer card
                 Card(
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B))
+                    shape = RoundedCornerShape(20.dp),
+                    colors = CardDefaults.cardColors(containerColor = cs.surfaceContainerLow)
                 ) {
                     Column(
                         modifier = Modifier.padding(16.dp),
@@ -251,14 +252,13 @@ fun StartupSafeModeScreen(
                         ) {
                             Text(
                                 text = "Crash Log Viewer",
-                                color = Color.White,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 16.sp
+                                color = cs.onSurface,
+                                style = ExpressiveType.titleMedium
                             )
                             Text(
                                 text = "${crashHistory.size} saved",
-                                color = Color(0xFF94A3B8),
-                                fontSize = 12.sp
+                                color = cs.onSurfaceVariant,
+                                style = MaterialTheme.typography.labelSmall
                             )
                         }
 
@@ -280,20 +280,20 @@ fun StartupSafeModeScreen(
                                 crashHistory.take(6).forEachIndexed { idx, rec ->
                                     val isSelected = idx == selectedHistoryIdx
                                     Surface(
-                                        shape = RoundedCornerShape(10.dp),
-                                        color = if (isSelected) Color(0xFF334155) else Color(0xFF0F172A),
+                                        shape = RoundedCornerShape(12.dp),
+                                        color = if (isSelected) cs.surfaceContainerHigh else cs.surfaceContainerLowest,
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .clickable { selectedHistoryIdx = idx }
                                     ) {
                                         Row(
-                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
                                             horizontalArrangement = Arrangement.SpaceBetween,
                                             verticalAlignment = Alignment.CenterVertically
                                         ) {
                                             Text(
                                                 text = rec.exceptionName,
-                                                color = if (isSelected) Color(0xFFFCA5A5) else Color(0xFFE2E8F0),
+                                                color = if (isSelected) cs.error else cs.onSurface,
                                                 fontSize = 12.sp,
                                                 fontWeight = FontWeight.SemiBold,
                                                 maxLines = 1,
@@ -302,7 +302,7 @@ fun StartupSafeModeScreen(
                                             )
                                             Text(
                                                 text = rec.dateFormatted,
-                                                color = Color(0xFF94A3B8),
+                                                color = cs.onSurfaceVariant,
                                                 fontSize = 11.sp
                                             )
                                         }
@@ -315,15 +315,15 @@ fun StartupSafeModeScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .heightIn(min = 180.dp, max = 300.dp)
-                                .background(Color(0xFF020617), RoundedCornerShape(12.dp))
-                                .border(1.dp, Color(0xFF334155), RoundedCornerShape(12.dp))
+                                .background(cs.surfaceContainerLowest, RoundedCornerShape(14.dp))
+                                .border(1.dp, cs.outlineVariant, RoundedCornerShape(14.dp))
                                 .verticalScroll(rememberScrollState())
                                 .horizontalScroll(rememberScrollState())
                                 .padding(12.dp)
                         ) {
                             Text(
                                 text = activeLogText,
-                                color = Color(0xFFCBD5E1),
+                                color = cs.onSurface,
                                 fontSize = 11.sp,
                                 lineHeight = 16.sp,
                                 fontFamily = FontFamily.Monospace
@@ -346,7 +346,7 @@ fun StartupSafeModeScreen(
                                 },
                                 modifier = Modifier.weight(1f)
                             ) {
-                                Text("Copy Log", color = Color.White, fontSize = 13.sp)
+                                Text("Copy Log", fontSize = 13.sp)
                             }
                             OutlinedButton(
                                 onClick = {
@@ -363,13 +363,13 @@ fun StartupSafeModeScreen(
                                 },
                                 modifier = Modifier.weight(1f)
                             ) {
-                                Text("Share Log", color = Color.White, fontSize = 13.sp)
+                                Text("Share Log", fontSize = 13.sp)
                             }
                         }
                     }
                 }
 
-                HorizontalDivider(color = Color(0xFF334155))
+                HorizontalDivider(color = cs.outlineVariant)
 
                 // Primary recovery actions
                 Button(
@@ -382,10 +382,13 @@ fun StartupSafeModeScreen(
                         .fillMaxWidth()
                         .height(52.dp)
                         .testTag("safe_mode_retry_btn"),
-                    shape = RoundedCornerShape(14.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2563EB))
+                    shape = RoundedCornerShape(16.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = cs.primary,
+                        contentColor = cs.onPrimary
+                    )
                 ) {
-                    Text("Retry Normal Launch", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                    Text("Retry Normal Launch", style = ExpressiveType.labelLarge)
                 }
 
                 OutlinedButton(
@@ -395,11 +398,11 @@ fun StartupSafeModeScreen(
                         .fillMaxWidth()
                         .height(48.dp)
                         .testTag("safe_mode_reset_db_btn"),
-                    shape = RoundedCornerShape(14.dp)
+                    shape = RoundedCornerShape(16.dp)
                 ) {
                     Text(
                         text = if (isResettingDb) "Quarantining Database..." else "Quarantine & Reset Corrupted Database",
-                        color = Color(0xFFFCA5A5),
+                        color = cs.error,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 14.sp
                     )
@@ -411,9 +414,16 @@ fun StartupSafeModeScreen(
     }
 
     if (showResetDbDialog) {
-        AlertDialog(
+        ExpressiveAlertDialog(
             onDismissRequest = { if (!isResettingDb) showResetDbDialog = false },
-            title = { Text("Quarantine & Reset Database?") },
+            icon = {
+                Icon(
+                    imageVector = Icons.Default.Warning,
+                    contentDescription = null,
+                    tint = cs.error
+                )
+            },
+            title = { Text("Quarantine & Reset Database?", style = ExpressiveType.headlineSmall) },
             text = {
                 Text(
                     "StorePoint will move the current SQLite database files into a safe quarantine folder, " +
@@ -444,7 +454,10 @@ fun StartupSafeModeScreen(
                             }
                         }
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = cs.error,
+                        contentColor = cs.onError
+                    )
                 ) {
                     Text("Quarantine & Reset")
                 }
@@ -464,17 +477,18 @@ private fun SafeModeTabButton(
     selected: Boolean,
     onClick: () -> Unit
 ) {
+    val cs = MaterialTheme.colorScheme
     Surface(
-        shape = RoundedCornerShape(10.dp),
-        color = if (selected) Color(0xFF2563EB) else Color(0xFF0F172A),
+        shape = RoundedCornerShape(12.dp),
+        color = if (selected) cs.primary else cs.surfaceContainerHigh,
         modifier = Modifier.clickable(onClick = onClick)
     ) {
         Text(
             text = label,
-            color = if (selected) Color.White else Color(0xFF94A3B8),
+            color = if (selected) cs.onPrimary else cs.onSurfaceVariant,
             fontSize = 12.sp,
             fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
         )
     }
 }

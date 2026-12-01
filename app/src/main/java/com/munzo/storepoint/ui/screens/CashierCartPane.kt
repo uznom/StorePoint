@@ -162,25 +162,13 @@ internal fun CashierCartPane(
                         .fillMaxWidth(),
                     contentAlignment = Alignment.Center
                 ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Icon(
-                            imageVector = Icons.Default.ShoppingCart,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f),
-                            modifier = Modifier.size(56.dp)
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            text = "Cart Register is empty",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.outline
-                        )
-                        Text(
-                            text = "Scan items or tap on left catalog folders.",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.outline
-                        )
-                    }
+                    com.munzo.storepoint.ui.components.ExpressiveEmptyState(
+                        icon = Icons.Default.ShoppingCart,
+                        title = "Cart Register is empty",
+                        subtitle = "Scan items with the barcode reader or tap products from the catalog.",
+                        accentColor = MaterialTheme.colorScheme.primary,
+                        containerColor = MaterialTheme.colorScheme.primaryContainer
+                    )
                 }
             } else {
                 LazyColumn(
@@ -190,15 +178,16 @@ internal fun CashierCartPane(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     item {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
+                        val allChecked = cartItems.all { checkedCartItems[it.first.id] != false }
+                        val checkedCount = cartItems.count { checkedCartItems[it.first.id] != false }
+                        com.munzo.storepoint.ui.components.ExpressiveFloatingToolbar(
+                            modifier = Modifier.fillMaxWidth(),
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
                         ) {
-                            val allChecked = cartItems.all { checkedCartItems[it.first.id] != false }
-                            Row(verticalAlignment = Alignment.CenterVertically) {
+                            Row(
+                                modifier = Modifier.weight(1f),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
                                 HeroCheckbox(
                                     checked = allChecked && cartItems.isNotEmpty(),
                                     onCheckedChange = { allCheckedValue ->
@@ -206,10 +195,12 @@ internal fun CashierCartPane(
                                     },
                                     modifier = Modifier.testTag("bulk_select_checkbox")
                                 )
-                                Text("Select All", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
+                                Text(
+                                    "Select All",
+                                    style = com.munzo.storepoint.ui.theme.ExpressiveType.labelMedium
+                                )
                             }
 
-                            val checkedCount = cartItems.count { checkedCartItems[it.first.id] != false }
                             if (checkedCount > 0) {
                                 HeroTextButton(
                                     onClick = onRequestBulkDelete,
@@ -248,65 +239,81 @@ internal fun CashierCartPane(
                 }
             }
 
-            // 3) Math Subtotals
-            HeroDivider()
-
-            Column(
+            // 3) Math Subtotals in M3 1.5.0 Tonal Container
+            Surface(
                 modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
+                shape = RoundedCornerShape(20.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerHigh
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    Text("VATable Sales (Net)", style = MaterialTheme.typography.bodySmall)
-                    Text("$curr${String.format(Locale.getDefault(), "%.2f", subtotal)}")
-                }
-                if (doubleTaxRate > 0.0) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Text(
-                            "VAT (${String.format(Locale.US, "%.1f", doubleTaxRate)}% Included)",
-                            style = MaterialTheme.typography.bodySmall
+                            "VATable Sales (Net)",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-                        Text("$curr${String.format(Locale.getDefault(), "%.2f", taxAmount)}")
-                    }
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "TOTAL AMOUNT (VAT Inc.)",
-                        fontWeight = FontWeight.ExtraBold,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                    AnimatedContent(
-                        targetState = totalAmount,
-                        transitionSpec = {
-                            if (targetState > initialState) {
-                                (slideInVertically { height -> height } + fadeIn()).togetherWith(
-                                    slideOutVertically { height -> -height } + fadeOut()
-                                )
-                            } else {
-                                (slideInVertically { height -> -height } + fadeIn()).togetherWith(
-                                    slideOutVertically { height -> height } + fadeOut()
-                                )
-                            }
-                        },
-                        label = "posTotalAmount",
-                        modifier = Modifier.elasticValuePop(totalAmount)
-                    ) { targetTotal ->
                         Text(
-                            text = "$curr${String.format(Locale.getDefault(), "%.2f", targetTotal)}",
-                            fontWeight = FontWeight.ExtraBold,
-                            style = MaterialTheme.typography.titleLarge,
+                            "$curr${String.format(Locale.getDefault(), "%.2f", subtotal)}",
+                            style = com.munzo.storepoint.ui.theme.ExpressiveType.bodyMedium
+                        )
+                    }
+                    if (doubleTaxRate > 0.0) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                "VAT (${String.format(Locale.US, "%.1f", doubleTaxRate)}% Included)",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Text(
+                                "$curr${String.format(Locale.getDefault(), "%.2f", taxAmount)}",
+                                style = com.munzo.storepoint.ui.theme.ExpressiveType.bodyMedium
+                            )
+                        }
+                    }
+                    HeroDivider(modifier = Modifier.padding(vertical = 4.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "TOTAL AMOUNT (VAT Inc.)",
+                            style = com.munzo.storepoint.ui.theme.ExpressiveType.titleSmall,
                             color = MaterialTheme.colorScheme.primary
                         )
+                        AnimatedContent(
+                            targetState = totalAmount,
+                            transitionSpec = {
+                                if (targetState > initialState) {
+                                    (slideInVertically { height -> height } + fadeIn()).togetherWith(
+                                        slideOutVertically { height -> -height } + fadeOut()
+                                    )
+                                } else {
+                                    (slideInVertically { height -> -height } + fadeIn()).togetherWith(
+                                        slideOutVertically { height -> height } + fadeOut()
+                                    )
+                                }
+                            },
+                            label = "posTotalAmount",
+                            modifier = Modifier.elasticValuePop(totalAmount)
+                        ) { targetTotal ->
+                            Text(
+                                text = "$curr${String.format(Locale.getDefault(), "%.2f", targetTotal)}",
+                                style = com.munzo.storepoint.ui.theme.ExpressiveType.titleLarge,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
                     }
                 }
             }
@@ -323,7 +330,7 @@ internal fun CashierCartPane(
                     },
                     enabled = cartItems.isNotEmpty(),
                     color = HeroColor.Danger,
-                    modifier = Modifier.size(44.dp)
+                    modifier = Modifier.size(48.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Default.DeleteSweep,

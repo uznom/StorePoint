@@ -1,10 +1,8 @@
 package com.munzo.storepoint.ui.screens
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AddCircle
 import androidx.compose.material.icons.filled.ArrowDropDown
@@ -13,15 +11,12 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.munzo.storepoint.data.Product
-import com.munzo.storepoint.ui.theme.glassPanel
-import com.munzo.storepoint.ui.theme.HeroUITheme
 import com.munzo.storepoint.ui.components.*
 import java.util.Locale
 
@@ -87,27 +82,19 @@ fun ReceiveInventoryDialog(
         null
     }
 
-    AlertDialog(
+    ExpressiveAlertDialog(
         onDismissRequest = onDismiss,
-        title = {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.AddCircle,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary
-                )
-                Text(text = "Receive / Restock Inventory", fontWeight = FontWeight.Bold)
-            }
+        adaptiveSheetOnCompact = true,
+        icon = {
+            Icon(
+                imageVector = Icons.Default.AddCircle,
+                contentDescription = null
+            )
         },
+        title = { Text(text = "Receive / Restock Inventory") },
         text = {
             Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .imePadding()
-                    .verticalScroll(rememberScrollState()),
+                modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 Column {
@@ -249,11 +236,11 @@ fun ReceiveInventoryDialog(
 
                 // Math dynamic breakdown card
                 HeroCard(
-                    modifier = Modifier.fillMaxWidth().glassPanel(cornerRadius = 16.dp),
+                    modifier = Modifier.fillMaxWidth(),
                     colors = CardDefaults.cardColors(
-                        containerColor = Color.Transparent
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow
                     ),
-                    shape = RoundedCornerShape(16.dp)
+                    shape = RoundedCornerShape(18.dp)
                 ) {
                     Column(
                         modifier = Modifier.padding(12.dp),

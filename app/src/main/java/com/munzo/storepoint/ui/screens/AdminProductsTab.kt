@@ -48,6 +48,7 @@ import com.munzo.storepoint.ui.components.HeroFilledTonalButton
 import com.munzo.storepoint.ui.components.HeroFilterChip
 import com.munzo.storepoint.ui.components.HeroInput
 import com.munzo.storepoint.ui.components.HeroSize
+import com.munzo.storepoint.ui.theme.ExpressiveType
 import com.munzo.storepoint.ui.theme.HeroUITheme
 
 private enum class CatalogStockFilter { All, LowStock, OutOfStock }
@@ -309,8 +310,7 @@ private fun ProductsTabTitleBlock(
     Column(modifier = modifier) {
         Text(
             text = if (isStockCheckMode) "Inventory Audit & Stocktake" else "Store Inventory Register",
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
+            style = ExpressiveType.titleLarge,
             color = if (isStockCheckMode) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
             maxLines = if (compact) 1 else Int.MAX_VALUE,
             overflow = TextOverflow.Ellipsis
@@ -322,7 +322,7 @@ private fun ProductsTabTitleBlock(
                 "Manage items list and products database"
             },
             style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.outline,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = if (compact) 1 else Int.MAX_VALUE,
             overflow = TextOverflow.Ellipsis
         )

@@ -2,10 +2,8 @@ package com.munzo.storepoint.ui.screens
 
 import android.content.Context
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -15,10 +13,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
 import com.munzo.storepoint.ui.StorePointViewModel
+import com.munzo.storepoint.ui.components.*
+import com.munzo.storepoint.ui.theme.ExpressiveSquiggleLinearProgress
+import com.munzo.storepoint.ui.theme.ExpressiveType
+import com.munzo.storepoint.ui.theme.tabular
 import com.munzo.storepoint.util.AppUpdateInfo
 import com.munzo.storepoint.util.UpdateDownloadState
-import com.munzo.storepoint.ui.components.*
 
 /**
  * Dialogs for in-app OTA software updates via GitHub Releases.
@@ -35,17 +37,17 @@ fun AboutAppUpdateDialogs(
     onDismiss: () -> Unit
 ) {
     if (updateError != null) {
-        AlertDialog(
+        ExpressiveAlertDialog(
             onDismissRequest = onDismiss,
             icon = {
                 Icon(
                     imageVector = Icons.Default.ErrorOutline,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.size(36.dp)
+                    modifier = Modifier.size(30.dp)
                 )
             },
-            title = { Text("Update Check Error", fontWeight = FontWeight.Bold) },
+            title = { Text("Update Check Error", style = ExpressiveType.headlineSmall) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(updateError, style = MaterialTheme.typography.bodyMedium)
@@ -75,18 +77,17 @@ fun AboutAppUpdateDialogs(
         )
     } else if (updateInfo != null) {
         if (!updateInfo.isNewer) {
-            // App is up to date
-            AlertDialog(
+            ExpressiveAlertDialog(
                 onDismissRequest = onDismiss,
                 icon = {
                     Icon(
                         imageVector = Icons.Default.CheckCircle,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(36.dp)
+                        modifier = Modifier.size(30.dp)
                     )
                 },
-                title = { Text("StorePoint is Up to Date", fontWeight = FontWeight.Bold) },
+                title = { Text("StorePoint is Up to Date", style = ExpressiveType.headlineSmall) },
                 text = {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(
@@ -97,7 +98,7 @@ fun AboutAppUpdateDialogs(
                             Text(
                                 "Latest GitHub tag: ${updateInfo.latestVersionTag}",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.outline
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }
@@ -110,37 +111,34 @@ fun AboutAppUpdateDialogs(
                 }
             )
         } else {
-            // Newer version available!
             when (downloadState) {
                 is UpdateDownloadState.Idle -> {
-                    AlertDialog(
+                    ExpressiveAlertDialog(
                         onDismissRequest = onDismiss,
+                        adaptiveSheetOnCompact = true,
                         icon = {
                             Icon(
                                 imageVector = Icons.Default.SystemUpdate,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(36.dp)
+                                modifier = Modifier.size(30.dp)
                             )
                         },
                         title = {
-                            Text("New Update Available", fontWeight = FontWeight.Bold)
+                            Text("New Update Available", style = ExpressiveType.headlineSmall)
                         },
                         text = {
                             Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .heightIn(max = 280.dp)
-                                    .verticalScroll(rememberScrollState()),
+                                modifier = Modifier.fillMaxWidth(),
                                 verticalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
                                 Surface(
-                                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f),
-                                    shape = RoundedCornerShape(12.dp),
+                                    color = MaterialTheme.colorScheme.primaryContainer,
+                                    shape = RoundedCornerShape(16.dp),
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
                                     Row(
-                                        modifier = Modifier.padding(12.dp),
+                                        modifier = Modifier.padding(14.dp),
                                         horizontalArrangement = Arrangement.SpaceBetween,
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
@@ -148,21 +146,20 @@ fun AboutAppUpdateDialogs(
                                             Text(
                                                 "Current: v$currentVersion",
                                                 style = MaterialTheme.typography.labelMedium,
-                                                color = MaterialTheme.colorScheme.outline
+                                                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.78f)
                                             )
                                             Text(
                                                 "Available: ${updateInfo.latestVersionTag}",
-                                                style = MaterialTheme.typography.titleSmall,
-                                                fontWeight = FontWeight.Bold,
-                                                color = MaterialTheme.colorScheme.primary
+                                                style = ExpressiveType.titleSmall,
+                                                color = MaterialTheme.colorScheme.onPrimaryContainer
                                             )
                                         }
                                         if (updateInfo.assetSize > 0) {
                                             val mb = updateInfo.assetSize / (1024.0 * 1024.0)
                                             Text(
                                                 String.format("%.1f MB", mb),
-                                                style = MaterialTheme.typography.labelSmall,
-                                                fontWeight = FontWeight.SemiBold
+                                                style = ExpressiveType.labelMedium.tabular,
+                                                color = MaterialTheme.colorScheme.onPrimaryContainer
                                             )
                                         }
                                     }
@@ -170,9 +167,9 @@ fun AboutAppUpdateDialogs(
 
                                 if (updateInfo.releaseNotes.isNotEmpty()) {
                                     Text(
-                                        "Release Notes:",
-                                        fontWeight = FontWeight.Bold,
-                                        style = MaterialTheme.typography.labelMedium
+                                        "Release Notes",
+                                        style = ExpressiveType.labelLarge,
+                                        color = MaterialTheme.colorScheme.onSurface
                                     )
                                     Text(
                                         updateInfo.releaseNotes,
@@ -211,20 +208,25 @@ fun AboutAppUpdateDialogs(
                     val downloadedMb = downloadState.downloadedBytes / (1024.0 * 1024.0)
                     val totalMb = if (downloadState.totalBytes > 0) downloadState.totalBytes / (1024.0 * 1024.0) else 0.0
 
-                    AlertDialog(
+                    ExpressiveAlertDialog(
                         onDismissRequest = { /* Non dismissable while downloading */ },
+                        properties = DialogProperties(
+                            dismissOnBackPress = false,
+                            dismissOnClickOutside = false,
+                            usePlatformDefaultWidth = false
+                        ),
                         icon = {
-                            HeroSpinner(size = 36.dp, strokeWidth = 3.dp)
+                            HeroSpinner(size = 32.dp, strokeWidth = 3.dp)
                         },
-                        title = { Text("Downloading Update...", fontWeight = FontWeight.Bold) },
+                        title = { Text("Downloading Update...", style = ExpressiveType.headlineSmall) },
                         text = {
                             Column(
                                 modifier = Modifier.fillMaxWidth(),
-                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                                verticalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
                                 if (progress >= 0f) {
-                                    LinearProgressIndicator(
-                                        progress = { progress },
+                                    ExpressiveSquiggleLinearProgress(
+                                        progress = progress,
                                         modifier = Modifier.fillMaxWidth()
                                     )
                                     Row(
@@ -233,19 +235,19 @@ fun AboutAppUpdateDialogs(
                                     ) {
                                         Text(
                                             String.format("%.1f MB / %.1f MB", downloadedMb, totalMb),
-                                            style = MaterialTheme.typography.bodySmall
+                                            style = MaterialTheme.typography.bodySmall.tabular
                                         )
                                         Text(
                                             String.format("%.0f%%", progress * 100),
-                                            style = MaterialTheme.typography.bodySmall,
+                                            style = ExpressiveType.labelMedium.tabular,
                                             fontWeight = FontWeight.Bold
                                         )
                                     }
                                 } else {
-                                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                                    ExpressiveSquiggleLinearProgress(modifier = Modifier.fillMaxWidth())
                                     Text(
                                         String.format("%.1f MB downloaded...", downloadedMb),
-                                        style = MaterialTheme.typography.bodySmall
+                                        style = MaterialTheme.typography.bodySmall.tabular
                                     )
                                 }
                             }
@@ -255,20 +257,20 @@ fun AboutAppUpdateDialogs(
                 }
 
                 is UpdateDownloadState.ReadyToInstall -> {
-                    AlertDialog(
+                    ExpressiveAlertDialog(
                         onDismissRequest = onDismiss,
                         icon = {
                             Icon(
                                 imageVector = Icons.Default.CheckCircle,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(36.dp)
+                                modifier = Modifier.size(30.dp)
                             )
                         },
-                        title = { Text("Download Complete!", fontWeight = FontWeight.Bold) },
+                        title = { Text("Download Complete!", style = ExpressiveType.headlineSmall) },
                         text = {
                             Text(
-                                "The updated APK is ready to install. Click below to launch the Android package installer.",
+                                "The updated APK is ready to install. Tap below to launch the Android package installer.",
                                 style = MaterialTheme.typography.bodyMedium
                             )
                         },
@@ -292,17 +294,17 @@ fun AboutAppUpdateDialogs(
                 }
 
                 is UpdateDownloadState.Error -> {
-                    AlertDialog(
+                    ExpressiveAlertDialog(
                         onDismissRequest = onDismiss,
                         icon = {
                             Icon(
                                 imageVector = Icons.Default.ErrorOutline,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.error,
-                                modifier = Modifier.size(36.dp)
+                                modifier = Modifier.size(30.dp)
                             )
                         },
-                        title = { Text("Download Failed", fontWeight = FontWeight.Bold) },
+                        title = { Text("Download Failed", style = ExpressiveType.headlineSmall) },
                         text = {
                             Text(
                                 "Error downloading APK: ${downloadState.message}",

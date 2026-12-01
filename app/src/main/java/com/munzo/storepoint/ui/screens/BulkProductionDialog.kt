@@ -27,16 +27,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.munzo.storepoint.data.BillOfMaterials
 import com.munzo.storepoint.data.Product
-import com.munzo.storepoint.data.ProductionLogEntity
 import com.munzo.storepoint.data.StorePointRepository
 import com.munzo.storepoint.ui.StorePointViewModel
-import com.munzo.storepoint.ui.theme.HeroUITheme
 import com.munzo.storepoint.ui.components.*
-import com.munzo.storepoint.ui.components.ExpressiveButton
-import com.munzo.storepoint.ui.components.ExpressiveButtonSize
-import com.munzo.storepoint.ui.components.ExpressiveButtonVariant
 import com.munzo.storepoint.ui.deleteBomRecipe
 import com.munzo.storepoint.ui.executeRepackagingProduction
+import com.munzo.storepoint.ui.theme.ExpressiveType
+import com.munzo.storepoint.ui.theme.expressiveColors
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -211,25 +208,16 @@ fun BulkProductionDialog(
 
     val dateFormat = remember { SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US) }
 
-    AlertDialog(
+    val expressive = expressiveColors()
+
+    ExpressiveAlertDialog(
         onDismissRequest = { if (!isExecuting) onDismiss() },
+        scrollable = false,
+        icon = {
+            Icon(Icons.Default.Transform, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+        },
         title = {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Icon(Icons.Default.Transform, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                    Text("Bulk-to-Retail Repackaging (BOM Engine)", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
-                }
-                IconButton(onClick = onDismiss, enabled = !isExecuting) {
-                    Icon(Icons.Default.Close, contentDescription = "Close")
-                }
-            }
+            Text("Bulk-to-Retail Repackaging (BOM Engine)", style = ExpressiveType.headlineSmall)
         },
         text = {
             Column(
@@ -304,13 +292,14 @@ fun BulkProductionDialog(
                                     ) {
                                         Text("1. Source Raw Bulk Stock", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelLarge)
                                         selectedRawProduct?.let { raw ->
+                                            val rawOk = raw.stockCount >= rawUsage.toInt() && raw.stockCount > 0
                                             Surface(
                                                 shape = CircleShape,
-                                                color = if (raw.stockCount >= rawUsage.toInt() && raw.stockCount > 0) Color(0xFF10B981).copy(alpha = 0.2f) else MaterialTheme.colorScheme.errorContainer
+                                                color = if (rawOk) expressive.successContainer else MaterialTheme.colorScheme.errorContainer
                                             ) {
                                                 Text(
-                                                    text = if (raw.stockCount >= rawUsage.toInt() && raw.stockCount > 0) "IN STOCK" else "LOW/INSUFFICIENT",
-                                                    color = if (raw.stockCount >= rawUsage.toInt() && raw.stockCount > 0) Color(0xFF10B981) else MaterialTheme.colorScheme.onErrorContainer,
+                                                    text = if (rawOk) "IN STOCK" else "LOW/INSUFFICIENT",
+                                                    color = if (rawOk) expressive.onSuccessContainer else MaterialTheme.colorScheme.onErrorContainer,
                                                     style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, fontWeight = FontWeight.Bold),
                                                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                                                 )
@@ -494,18 +483,19 @@ fun BulkProductionDialog(
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         Text("Projected Profit Margin:", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
+                                        val (marginBg, marginFg) = when {
+                                            profitMarginPct >= 30.0 -> expressive.successContainer to expressive.onSuccessContainer
+                                            profitMarginPct >= 15.0 -> MaterialTheme.colorScheme.secondaryContainer to MaterialTheme.colorScheme.onSecondaryContainer
+                                            profitMarginPct >= 0.0 -> MaterialTheme.colorScheme.tertiaryContainer to MaterialTheme.colorScheme.onTertiaryContainer
+                                            else -> MaterialTheme.colorScheme.errorContainer to MaterialTheme.colorScheme.onErrorContainer
+                                        }
                                         Surface(
                                             shape = CircleShape,
-                                            color = when {
-                                                profitMarginPct >= 30.0 -> Color(0xFF10B981)
-                                                profitMarginPct >= 15.0 -> Color(0xFF0D9488)
-                                                profitMarginPct >= 0.0 -> MaterialTheme.colorScheme.tertiary
-                                                else -> MaterialTheme.colorScheme.error
-                                            }
+                                            color = marginBg
                                         ) {
                                             Text(
                                                 text = "${String.format(Locale.US, "%.1f", profitMarginPct)}% margin",
-                                                color = Color.White,
+                                                color = marginFg,
                                                 style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, fontWeight = FontWeight.Bold),
                                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                                             )

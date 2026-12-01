@@ -1,20 +1,16 @@
 package com.munzo.storepoint.ui.screens
 
 import android.widget.Toast
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -22,22 +18,17 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.fragment.app.FragmentActivity
 import com.munzo.storepoint.data.CashierSession
 import com.munzo.storepoint.data.ShiftReconciliation
-import com.munzo.storepoint.data.StoreConfig
 import com.munzo.storepoint.data.StorePointRepository
 import com.munzo.storepoint.ui.*
-import com.munzo.storepoint.ui.theme.HeroUITheme
 import com.munzo.storepoint.ui.components.*
-import com.munzo.storepoint.ui.components.ExpressiveButton
+import com.munzo.storepoint.ui.theme.ExpressiveType
+import com.munzo.storepoint.ui.theme.expressiveColors
 import com.munzo.storepoint.util.BiometricAuthHelper
-import com.munzo.storepoint.ui.components.ExpressiveButtonSize
-import com.munzo.storepoint.ui.components.ExpressiveButtonVariant
 import com.munzo.storepoint.util.EscPosHelper
 import com.munzo.storepoint.util.SecurityHelper
-import androidx.fragment.app.FragmentActivity
-import java.text.SimpleDateFormat
-import java.util.Date
 import java.util.Locale
 
 private fun android.content.Context.findActivity(): android.app.Activity? {
@@ -207,32 +198,21 @@ fun ShiftReconciliationDialog(
         )
     }
 
-    AlertDialog(
+    val expressive = expressiveColors()
+
+    ExpressiveAlertDialog(
         onDismissRequest = { if (!isSubmitting) onDismiss() },
+        icon = {
+            Icon(Icons.Default.AccountBalanceWallet, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+        },
         title = {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Icon(Icons.Default.AccountBalanceWallet, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                    Text("Shift Handover & Drawer Balancing", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
-                }
-                IconButton(onClick = onDismiss, enabled = !isSubmitting) {
-                    Icon(Icons.Default.Close, contentDescription = "Close")
-                }
-            }
+            Text("Shift Handover & Drawer Balancing", style = ExpressiveType.headlineSmall)
         },
         text = {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .imePadding()
-                    .verticalScroll(rememberScrollState()),
+                    .imePadding(),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 // Mandatory Shift Closure Guard Notice
@@ -278,20 +258,20 @@ fun ShiftReconciliationDialog(
                             Surface(
                                 shape = CircleShape,
                                 color = if (!hasEnteredCashCount) {
-                                    MaterialTheme.colorScheme.surfaceVariant
+                                    MaterialTheme.colorScheme.surfaceContainerHighest
                                 } else if (hasCashDiscrepancy) {
                                     MaterialTheme.colorScheme.errorContainer
                                 } else {
-                                    Color(0xFF10B981).copy(alpha = 0.2f)
+                                    expressive.successContainer
                                 }
                             ) {
                                 Text(
                                     text = if (!hasEnteredCashCount) "COUNT REQUIRED"
                                     else if (hasCashDiscrepancy) "VARIANCE: $curr${String.format(Locale.US, "%.2f", cashVariance)}"
                                     else "BALANCED",
-                                    color = if (!hasEnteredCashCount) MaterialTheme.colorScheme.outline
+                                    color = if (!hasEnteredCashCount) MaterialTheme.colorScheme.onSurfaceVariant
                                     else if (hasCashDiscrepancy) MaterialTheme.colorScheme.onErrorContainer
-                                    else Color(0xFF10B981),
+                                    else expressive.onSuccessContainer,
                                     style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, fontWeight = FontWeight.Bold),
                                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                                 )
@@ -376,11 +356,11 @@ fun ShiftReconciliationDialog(
                         }
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Text("(+) Cash Sales:", style = MaterialTheme.typography.bodySmall)
-                            Text("+$curr${String.format(Locale.US, "%.2f", cashSales)}", style = MaterialTheme.typography.bodySmall, color = Color(0xFF10B981))
+                            Text("+$curr${String.format(Locale.US, "%.2f", cashSales)}", style = MaterialTheme.typography.bodySmall, color = expressive.success)
                         }
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Text("(+) Cash In (Additions):", style = MaterialTheme.typography.bodySmall)
-                            Text("+$curr${String.format(Locale.US, "%.2f", cashIn)}", style = MaterialTheme.typography.bodySmall, color = Color(0xFF10B981))
+                            Text("+$curr${String.format(Locale.US, "%.2f", cashIn)}", style = MaterialTheme.typography.bodySmall, color = expressive.success)
                         }
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Text("(-) Cash Out (Payouts/Expenses):", style = MaterialTheme.typography.bodySmall)
@@ -415,11 +395,11 @@ fun ShiftReconciliationDialog(
                                 Text("2. GCash Digital Wallet", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelLarge)
                                 Surface(
                                     shape = CircleShape,
-                                    color = if (hasGcashDiscrepancy) MaterialTheme.colorScheme.errorContainer else Color(0xFF10B981).copy(alpha = 0.2f)
+                                    color = if (hasGcashDiscrepancy) MaterialTheme.colorScheme.errorContainer else expressive.successContainer
                                 ) {
                                     Text(
                                         text = if (hasGcashDiscrepancy) "VAR: $curr${String.format(Locale.US, "%.2f", gcashVariance)}" else "MATCH",
-                                        color = if (hasGcashDiscrepancy) MaterialTheme.colorScheme.onErrorContainer else Color(0xFF10B981),
+                                        color = if (hasGcashDiscrepancy) MaterialTheme.colorScheme.onErrorContainer else expressive.onSuccessContainer,
                                         style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, fontWeight = FontWeight.Bold),
                                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                                     )
@@ -470,11 +450,11 @@ fun ShiftReconciliationDialog(
                                 Text("Maya Digital Wallet", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelLarge)
                                 Surface(
                                     shape = CircleShape,
-                                    color = if (hasMayaDiscrepancy) MaterialTheme.colorScheme.errorContainer else Color(0xFF10B981).copy(alpha = 0.2f)
+                                    color = if (hasMayaDiscrepancy) MaterialTheme.colorScheme.errorContainer else expressive.successContainer
                                 ) {
                                     Text(
                                         text = if (hasMayaDiscrepancy) "VAR: $curr${String.format(Locale.US, "%.2f", mayaVariance)}" else "MATCH",
-                                        color = if (hasMayaDiscrepancy) MaterialTheme.colorScheme.onErrorContainer else Color(0xFF10B981),
+                                        color = if (hasMayaDiscrepancy) MaterialTheme.colorScheme.onErrorContainer else expressive.onSuccessContainer,
                                         style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, fontWeight = FontWeight.Bold),
                                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                                     )
@@ -664,13 +644,13 @@ fun ShiftReconciliationDialog(
                                 }
                             } else {
                                 Surface(
-                                    shape = RoundedCornerShape(6.dp),
-                                    color = Color(0xFF10B981).copy(alpha = 0.2f),
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = expressive.successContainer,
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
-                                    Row(modifier = Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                        Icon(Icons.Default.CheckCircle, contentDescription = null, tint = Color(0xFF10B981), modifier = Modifier.size(16.dp))
-                                        Text("Manager Override Approved by @${managerUsername.trim()}", color = Color(0xFF10B981), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium)
+                                    Row(modifier = Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        Icon(Icons.Default.CheckCircle, contentDescription = null, tint = expressive.onSuccessContainer, modifier = Modifier.size(16.dp))
+                                        Text("Manager Override Approved by @${managerUsername.trim()}", color = expressive.onSuccessContainer, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium)
                                     }
                                 }
                             }

@@ -22,7 +22,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.History
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -91,7 +90,7 @@ fun WalletReloadCard(
     HeroCard(
         modifier = modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
         )
     ) {
         Column(
@@ -178,9 +177,11 @@ fun WalletReloadCard(
     }
 
     if (showReloadDialog) {
-        AlertDialog(
+        ExpressiveAlertDialog(
             onDismissRequest = { if (!isSaving) showReloadDialog = false },
-            title = { Text("Reload $currentLabel", fontWeight = FontWeight.Bold) },
+            adaptiveSheetOnCompact = true,
+            icon = { Icon(Icons.Default.AccountBalanceWallet, contentDescription = null) },
+            title = { Text("Reload $currentLabel") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(
@@ -293,9 +294,12 @@ private fun WalletHistoryDialog(
 
     val formatter = remember { SimpleDateFormat("MMM d, h:mm a", Locale.getDefault()) }
 
-    AlertDialog(
+    ExpressiveAlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("$walletLabel History", fontWeight = FontWeight.Bold) },
+        adaptiveSheetOnCompact = true,
+        scrollable = false,
+        icon = { Icon(Icons.Default.History, contentDescription = null) },
+        title = { Text("$walletLabel History") },
         text = {
             val list = entries
             when {
@@ -306,16 +310,11 @@ private fun WalletHistoryDialog(
                     HeroSpinner()
                 }
 
-                list.isEmpty() -> Column(
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text(
-                        "No movements recorded yet.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.outline
-                    )
-                }
+                list.isEmpty() -> ExpressiveEmptyState(
+                    icon = Icons.Default.History,
+                    title = "No Movements Yet",
+                    subtitle = "Wallet reloads, sales, and reconciliations will appear here."
+                )
 
                 else -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     val totalInflow = list.filter { it.delta > 0 }.sumOf { it.delta }
@@ -327,7 +326,7 @@ private fun WalletHistoryDialog(
 
                     derivedBalance?.let {
                         Surface(
-                            shape = RoundedCornerShape(8.dp),
+                            shape = RoundedCornerShape(14.dp),
                             color = MaterialTheme.colorScheme.primaryContainer,
                             modifier = Modifier.fillMaxWidth()
                         ) {
@@ -349,9 +348,8 @@ private fun WalletHistoryDialog(
 
                     // Digital Float Ledger Summary (Inflows, Outflows, Service Fee Profits)
                     Surface(
-                        shape = RoundedCornerShape(8.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        shape = RoundedCornerShape(14.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(

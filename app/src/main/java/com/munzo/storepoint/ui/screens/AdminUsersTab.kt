@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -21,9 +22,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.munzo.storepoint.data.User
 import com.munzo.storepoint.ui.StorePointViewModel
-import com.munzo.storepoint.ui.theme.glassPanel
-import com.munzo.storepoint.ui.theme.HeroUITheme
 import com.munzo.storepoint.ui.components.*
+import com.munzo.storepoint.ui.theme.ExpressiveType
 import com.munzo.storepoint.util.SecurityHelper
 
 // Staff user lists tab
@@ -51,8 +51,7 @@ fun UsersTab(
         ) {
             Text(
                 text = "Staff Roles & Access",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
+                style = ExpressiveType.titleMedium,
                 modifier = Modifier.weight(1f),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -70,10 +69,14 @@ fun UsersTab(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             items(users) { usr ->
+                Surface(
+                    shape = RoundedCornerShape(18.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .glassPanel(cornerRadius = 16.dp)
                         .padding(12.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
@@ -189,16 +192,17 @@ fun UsersTab(
                         }
                     }
                 }
+                }
             }
         }
     }
 
     // Quick Admin PIN Reset Dialog
     userToResetPin?.let { targetUser ->
-        AlertDialog(
+        ExpressiveAlertDialog(
             onDismissRequest = { userToResetPin = null },
             icon = {
-                Icon(Icons.Default.LockReset, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                Icon(Icons.Default.LockReset, contentDescription = null)
             },
             title = {
                 Text("Reset Staff PIN: @${targetUser.username}")

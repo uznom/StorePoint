@@ -23,7 +23,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Launch
 import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Search
@@ -34,6 +33,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -50,6 +50,7 @@ import com.munzo.storepoint.data.Product
 import com.munzo.storepoint.data.ProductVariant
 import com.munzo.storepoint.data.StoreConfig
 import com.munzo.storepoint.ui.StorePointViewModel
+import com.munzo.storepoint.ui.components.ExpressiveEmptyState
 import com.munzo.storepoint.ui.components.HeroCard
 import com.munzo.storepoint.ui.components.HeroChip
 import com.munzo.storepoint.ui.components.HeroChipVariant
@@ -63,6 +64,7 @@ import com.munzo.storepoint.ui.layout.ScanSearchField
 import com.munzo.storepoint.ui.theme.HeroUITheme
 import com.munzo.storepoint.ui.theme.TactileHapticRole
 import com.munzo.storepoint.ui.theme.rememberTactileFeedback
+import com.munzo.storepoint.ui.theme.tabular
 import com.munzo.storepoint.ui.theme.tactileBounce
 import java.util.Locale
 
@@ -355,29 +357,14 @@ internal fun CashierCatalogPane(
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
-                            .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(12.dp))
-                            .padding(24.dp),
+                            .background(MaterialTheme.colorScheme.surfaceContainerLowest, RoundedCornerShape(16.dp)),
                         contentAlignment = Alignment.Center
                     ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Icon(
-                                imageVector = Icons.Default.Info,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.outline,
-                                modifier = Modifier.size(48.dp)
-                            )
-                            Spacer(modifier = Modifier.height(12.dp))
-                            Text(
-                                text = "No products found to match filters.",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.outline
-                            )
-                            Text(
-                                text = "Ensure items are setup in the Admin dashboard inventory catalog.",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.outline
-                            )
-                        }
+                        ExpressiveEmptyState(
+                            icon = Icons.Default.Search,
+                            title = "No matching products",
+                            subtitle = "Ensure items are set up in the Admin catalog or adjust your search filter."
+                        )
                     }
                 }
                 else -> {
@@ -448,9 +435,9 @@ private fun CashierProductGridTile(
         shape = HeroUITheme.radius.lg,
         colors = CardDefaults.cardColors(
             containerColor = if (isOutOfStock) {
-                HeroUITheme.colors.surfaceSecondary.copy(alpha = 0.5f)
+                MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.6f)
             } else {
-                HeroUITheme.colors.surface
+                MaterialTheme.colorScheme.surfaceContainerLow
             }
         ),
         border = BorderStroke(
@@ -513,7 +500,7 @@ private fun CashierProductGridTile(
             ) {
                 Text(
                     text = "$curr${String.format(Locale.getDefault(), "%.2f", item.price)}",
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.titleMedium.tabular,
                     fontWeight = FontWeight.Black,
                     color = HeroUITheme.colors.accent,
                     maxLines = 1,
@@ -551,13 +538,13 @@ private fun CashierProductGridTile(
                             } catch (_: Exception) {
                             }
                         },
-                        modifier = Modifier.size(26.dp)
+                        modifier = Modifier.minimumInteractiveComponentSize()
                     ) {
                         Icon(
                             imageVector = Icons.Default.Launch,
-                            contentDescription = "Dial/App",
+                            contentDescription = "Launch payment app or dial USSD",
                             tint = HeroUITheme.colors.accent,
-                            modifier = Modifier.size(16.dp)
+                            modifier = Modifier.size(18.dp)
                         )
                     }
                 }

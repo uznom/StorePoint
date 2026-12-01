@@ -5,14 +5,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.PointOfSale
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -30,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import com.munzo.storepoint.data.CashierSession
 import com.munzo.storepoint.data.StoreConfig
 import com.munzo.storepoint.ui.StorePointViewModel
+import com.munzo.storepoint.ui.components.ExpressiveAlertDialog
 import com.munzo.storepoint.ui.components.HeroButton
 import com.munzo.storepoint.ui.components.HeroInput
 import com.munzo.storepoint.ui.components.HeroSize
@@ -51,7 +50,7 @@ internal fun CashierDrawerBalancesCard(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f), RoundedCornerShape(8.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerLow, RoundedCornerShape(16.dp))
             .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
@@ -193,12 +192,13 @@ private fun WalletBalanceRowWithAdjust(
 
     if (showDialog) {
         var tempBalStr by remember(balance) { mutableStateOf(balance.toString()) }
-        AlertDialog(
+        ExpressiveAlertDialog(
             onDismissRequest = { showDialog = false },
+            adaptiveSheetOnCompact = true,
+            icon = { androidx.compose.material3.Icon(Icons.Default.Edit, contentDescription = null) },
             title = { Text(dialogTitle) },
             text = {
                 Column(
-                    modifier = Modifier.imePadding(),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(dialogBody, style = MaterialTheme.typography.bodyMedium)

@@ -1,53 +1,23 @@
 package com.munzo.storepoint.ui.screens
 
-import android.app.admin.DevicePolicyManager
-import android.content.ComponentName
-import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import android.widget.Toast
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.munzo.storepoint.KioskLockdownCapability
-import com.munzo.storepoint.LockdownStrength
-import com.munzo.storepoint.StorePointDeviceAdminReceiver
-import com.munzo.storepoint.data.*
 import com.munzo.storepoint.ui.StorePointViewModel
-import com.munzo.storepoint.ui.theme.*
 import com.munzo.storepoint.ui.components.*
-import com.munzo.storepoint.util.*
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
-import kotlinx.coroutines.launch
+import com.munzo.storepoint.util.APP_VERSION
 
 
 @Composable
@@ -60,7 +30,7 @@ fun AdminCrashDiagnosticsSection(viewModel: StorePointViewModel) {
         HeroCard(
             modifier = Modifier.fillMaxWidth(),
             colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
+                containerColor = MaterialTheme.colorScheme.surfaceContainerLow
             )
         ) {
             Column(
@@ -129,7 +99,7 @@ fun AdminCrashDiagnosticsSection(viewModel: StorePointViewModel) {
         HeroCard(
             modifier = Modifier.fillMaxWidth(),
             colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
+                containerColor = MaterialTheme.colorScheme.surfaceContainerLow
             )
         ) {
             Column(
@@ -169,19 +139,19 @@ fun AdminCrashDiagnosticsSection(viewModel: StorePointViewModel) {
                     val maxMb = rt.maxMemory() / (1024 * 1024)
                     HeroCard(
                         modifier = Modifier.weight(1f),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
                     ) {
-                        Column(modifier = Modifier.padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text("App RAM", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+                        Column(modifier = Modifier.padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text("App RAM", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Text("${usedMb}MB / ${maxMb}MB", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodySmall)
                         }
                     }
                     HeroCard(
                         modifier = Modifier.weight(1f),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
                     ) {
-                        Column(modifier = Modifier.padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text("Crash Incidents", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+                        Column(modifier = Modifier.padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text("Crash Incidents", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Text("${crashLogs.size} Logged", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodySmall, color = if (crashLogs.isEmpty()) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error)
                         }
                     }
@@ -221,20 +191,19 @@ fun AdminCrashDiagnosticsSection(viewModel: StorePointViewModel) {
 
     // --- CRASH DIAGNOSTICS & INCIDENT VIEWER MODAL ---
     if (showCrashLogsDialog) {
-        AlertDialog(
+        ExpressiveAlertDialog(
             onDismissRequest = { showCrashLogsDialog = false },
-            title = {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Default.BugReport, null, tint = MaterialTheme.colorScheme.error)
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text("Crash Diagnostics Logs (${crashLogs.size})")
-                }
-            },
+            adaptiveSheetOnCompact = true,
+            scrollable = false,
+            icon = { Icon(Icons.Default.BugReport, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
+            title = { Text("Crash Diagnostics Logs (${crashLogs.size})") },
             text = {
                 if (crashLogs.isEmpty()) {
-                    Box(modifier = Modifier.fillMaxWidth().height(120.dp), contentAlignment = Alignment.Center) {
-                        Text("No crashes recorded. System is operating stably.", color = Color.Gray)
-                    }
+                    ExpressiveEmptyState(
+                        icon = Icons.Default.CheckCircle,
+                        title = "All Clear",
+                        subtitle = "No crashes recorded. System is operating stably."
+                    )
                 } else {
                     LazyColumn(
                         modifier = Modifier.fillMaxWidth().heightIn(max = 400.dp),
@@ -243,7 +212,7 @@ fun AdminCrashDiagnosticsSection(viewModel: StorePointViewModel) {
                         items(crashLogs) { entry ->
                             HeroCard(
                                 modifier = Modifier.fillMaxWidth(),
-                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
                             ) {
                                 Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {

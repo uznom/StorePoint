@@ -6,12 +6,10 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Percent
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -23,6 +21,8 @@ import com.munzo.storepoint.data.StorePointRepository
 import com.munzo.storepoint.data.UomOption
 import com.munzo.storepoint.ui.StorePointViewModel
 import com.munzo.storepoint.ui.components.*
+import com.munzo.storepoint.ui.theme.ExpressiveType
+import com.munzo.storepoint.ui.theme.tabular
 import java.util.Locale
 
 @Composable
@@ -51,31 +51,24 @@ fun CashierItemDiscountDialog(
     }
     val discountedPrice = (basePrice - calculatedDiscount).coerceAtLeast(0.0)
 
-    AlertDialog(
+    ExpressiveAlertDialog(
         onDismissRequest = onDismiss,
-        title = {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Icon(Icons.Default.Percent, null, tint = MaterialTheme.colorScheme.primary)
-                Text("Custom Item Discount", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
-            }
-        },
+        adaptiveSheetOnCompact = true,
+        icon = { Icon(Icons.Default.Percent, contentDescription = null) },
+        title = { Text("Custom Item Discount") },
         text = {
             Column(
-                modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+                modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Text(
                     text = product.name,
-                    fontWeight = FontWeight.SemiBold,
-                    style = MaterialTheme.typography.bodyLarge
+                    style = ExpressiveType.titleMedium
                 )
                 Text(
                     text = "Original Unit Price: $curr${String.format(Locale.getDefault(), "%.2f", basePrice)} (${activeUom.name})",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.outline
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
 
                 // Mode Selector: Percent vs Fixed
@@ -146,18 +139,27 @@ fun CashierItemDiscountDialog(
 
                 // Summary preview
                 HeroCard(
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)),
-                    shape = RoundedCornerShape(12.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                    shape = RoundedCornerShape(16.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text("Discount per unit:", style = MaterialTheme.typography.bodySmall)
-                            Text("-$curr${String.format(Locale.getDefault(), "%.2f", calculatedDiscount)}", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.error)
+                            Text("Discount per unit:", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(
+                                "-$curr${String.format(Locale.getDefault(), "%.2f", calculatedDiscount)}",
+                                style = MaterialTheme.typography.bodyMedium.tabular,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.error
+                            )
                         }
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Text("Discounted Price:", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
-                            Text("$curr${String.format(Locale.getDefault(), "%.2f", discountedPrice)}", fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.primary)
+                            Text(
+                                "$curr${String.format(Locale.getDefault(), "%.2f", discountedPrice)}",
+                                style = ExpressiveType.titleMedium.tabular,
+                                color = MaterialTheme.colorScheme.primary
+                            )
                         }
                     }
                 }

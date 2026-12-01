@@ -27,9 +27,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.munzo.storepoint.data.*
 import com.munzo.storepoint.ui.StorePointViewModel
-import com.munzo.storepoint.ui.theme.*
-import com.munzo.storepoint.ui.theme.HeroUITheme
 import com.munzo.storepoint.ui.components.*
+import com.munzo.storepoint.ui.theme.*
 import com.munzo.storepoint.util.PdfExportUtil
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -79,6 +78,8 @@ fun AnalyticsTab(
             .take(5)
     }
 
+    val expressive = expressiveColors()
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -103,7 +104,7 @@ fun AnalyticsTab(
                 title = "Earned Net Profit",
                 value = "$curr${String.format(Locale.US, "%.2f", totalProfit)}",
                 icon = Icons.Default.MonetizationOn,
-                accentColor = Color(0xFF10B981)
+                accentColor = expressive.success
             )
         }
 
@@ -125,21 +126,19 @@ fun AnalyticsTab(
                 title = "Low-Stock Warnings",
                 value = "${lowStockItems.size + outOfStockItems.size} items",
                 icon = Icons.Default.Warning,
-                accentColor = if (outOfStockItems.isNotEmpty()) MaterialTheme.colorScheme.error else Color(0xFFF59E0B),
+                accentColor = if (outOfStockItems.isNotEmpty()) MaterialTheme.colorScheme.error else expressive.warning,
                 subtitle = if (outOfStockItems.isNotEmpty()) "${outOfStockItems.size} out of stock" else "${lowStockItems.size} low stock"
             )
         }
 
         // Sales Revenue Trend Plot
-        Text("Sales Revenue Trend Visualization", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        Text("Sales Revenue Trend Visualization", style = ExpressiveType.titleMedium)
         InteractiveSalesTrendChart(activeSales, curr)
 
         // Top-Performing Product Rankings
         HeroCard(
-            modifier = Modifier
-                .fillMaxWidth()
-                .expressiveGlassCard(cornerRadius = 24.dp),
-            colors = CardDefaults.cardColors(containerColor = Color.Transparent),
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
             shape = RoundedCornerShape(24.dp)
         ) {
             Column(
@@ -172,26 +171,25 @@ fun AnalyticsTab(
                 }
 
                 if (topProducts.isEmpty()) {
-                    Text(
-                        "No item sales registered yet. Complete register checkouts to see product leaderboards.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.outline,
-                        modifier = Modifier.padding(vertical = 12.dp)
+                    ExpressiveEmptyState(
+                        icon = Icons.Default.Leaderboard,
+                        title = "No Sales Rankings Yet",
+                        subtitle = "Complete register checkouts to see top-performing product leaderboards."
                     )
                 } else {
                     topProducts.forEachIndexed { index, (productName, qtySold, salesProfit) ->
                         val (sales, profit) = salesProfit
                         val rankColor = when (index) {
-                            0 -> Color(0xFFF59E0B) // Gold
-                            1 -> Color(0xFF94A3B8) // Silver
-                            2 -> Color(0xFFD97706) // Bronze
-                            else -> MaterialTheme.colorScheme.outline
+                            0 -> expressive.rankGold
+                            1 -> expressive.rankSilver
+                            2 -> expressive.rankBronze
+                            else -> MaterialTheme.colorScheme.onSurfaceVariant
                         }
 
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f), RoundedCornerShape(14.dp))
+                                .background(MaterialTheme.colorScheme.surfaceContainerHigh, RoundedCornerShape(16.dp))
                                 .padding(12.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
@@ -200,13 +198,12 @@ fun AnalyticsTab(
                                 Surface(
                                     shape = CircleShape,
                                     color = rankColor.copy(alpha = 0.2f),
-                                    modifier = Modifier.size(32.dp)
+                                    modifier = Modifier.size(34.dp)
                                 ) {
                                     Box(contentAlignment = Alignment.Center) {
                                         Text(
                                             "#${index + 1}",
-                                            fontWeight = FontWeight.Black,
-                                            style = MaterialTheme.typography.labelMedium,
+                                            style = ExpressiveType.labelMedium.tabular,
                                             color = rankColor
                                         )
                                     }
@@ -215,23 +212,21 @@ fun AnalyticsTab(
                                 Column {
                                     Text(
                                         productName,
-                                        fontWeight = FontWeight.Bold,
-                                        style = MaterialTheme.typography.bodyMedium,
+                                        style = ExpressiveType.titleSmall,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
                                     Text(
                                         "$qtySold units sold • Profit: $curr${String.format(Locale.US, "%.2f", profit)}",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.outline
+                                        style = MaterialTheme.typography.labelSmall.tabular,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
                             }
 
                             Text(
                                 "$curr${String.format(Locale.US, "%.2f", sales)}",
-                                fontWeight = FontWeight.ExtraBold,
-                                style = MaterialTheme.typography.titleMedium,
+                                style = ExpressiveType.titleMedium.tabular,
                                 color = MaterialTheme.colorScheme.primary
                             )
                         }
@@ -242,13 +237,8 @@ fun AnalyticsTab(
 
         // PDF & CSV Export Engine (PdfExportUtil)
         HeroCard(
-            modifier = Modifier
-                .fillMaxWidth()
-                .expressiveGlassCard(
-                    cornerRadius = 24.dp,
-                    accentGlow = MaterialTheme.colorScheme.primary
-                ),
-            colors = CardDefaults.cardColors(containerColor = Color.Transparent),
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
             shape = RoundedCornerShape(24.dp)
         ) {
             Column(
@@ -412,13 +402,8 @@ fun AnalyticsTab(
         var editMayaBankFee by remember(storeConfig) { mutableStateOf(String.format(Locale.US, "%.2f", storeConfig?.mayaBankFee ?: 15.0)) }
 
         HeroCard(
-            modifier = Modifier
-                .fillMaxWidth()
-                .expressiveGlassCard(
-                    cornerRadius = 24.dp,
-                    accentGlow = MaterialTheme.colorScheme.primary
-                ),
-            colors = CardDefaults.cardColors(containerColor = Color.Transparent),
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
             shape = RoundedCornerShape(24.dp)
         ) {
             Column(
@@ -489,54 +474,51 @@ fun AnalyticsTab(
                     // Prepaid Load Fee Pill
                     Surface(
                         modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(14.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                        shape = RoundedCornerShape(16.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh
                     ) {
-                        Column(modifier = Modifier.padding(10.dp)) {
-                            Text("Prepaid Load", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+                        Column(modifier = Modifier.padding(12.dp)) {
+                            Text("Prepaid Load", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Text(
                                 "$curr${String.format(Locale.US, "%.2f", storeConfig?.loadServiceFee ?: 2.0)}",
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold,
+                                style = ExpressiveType.titleSmall.tabular,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
-                            Text("per load transaction", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+                            Text("per load transaction", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
 
                     // GCash Fee Pill
                     Surface(
                         modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(14.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                        shape = RoundedCornerShape(16.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh
                     ) {
-                        Column(modifier = Modifier.padding(10.dp)) {
-                            Text("GCash Tier Fee", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+                        Column(modifier = Modifier.padding(12.dp)) {
+                            Text("GCash Tier Fee", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Text(
                                 "$curr${String.format(Locale.US, "%.2f", storeConfig?.gcashServiceFee ?: 10.0)}",
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold,
+                                style = ExpressiveType.titleSmall.tabular,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
-                            Text("per ₱1,000 bracket", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+                            Text("per ₱1,000 bracket", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
 
                     // Maya Fee Pill
                     Surface(
                         modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(14.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                        shape = RoundedCornerShape(16.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh
                     ) {
-                        Column(modifier = Modifier.padding(10.dp)) {
-                            Text("Maya Transfer Fee", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+                        Column(modifier = Modifier.padding(12.dp)) {
+                            Text("Maya Transfer Fee", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Text(
                                 "$curr${String.format(Locale.US, "%.2f", storeConfig?.mayaServiceFee ?: 10.0)}",
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold,
+                                style = ExpressiveType.titleSmall.tabular,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
-                            Text("Bank: $curr${String.format(Locale.US, "%.2f", storeConfig?.mayaBankFee ?: 15.0)}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+                            Text("Bank: $curr${String.format(Locale.US, "%.2f", storeConfig?.mayaBankFee ?: 15.0)}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }
@@ -544,20 +526,26 @@ fun AnalyticsTab(
         }
 
         if (showEditFeesDialog) {
-            AlertDialog(
+            ExpressiveAlertDialog(
                 onDismissRequest = { showEditFeesDialog = false },
-                title = { Text("Tune Digital Service Charges", fontWeight = FontWeight.Bold) },
+                adaptiveSheetOnCompact = true,
+                icon = {
+                    Icon(
+                        imageVector = Icons.Default.PriceChange,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                },
+                title = { Text("Tune Digital Service Charges", style = ExpressiveType.headlineSmall) },
                 text = {
                     Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .verticalScroll(rememberScrollState()),
+                        modifier = Modifier.fillMaxWidth(),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Text(
                             "Set default store convenience fees for mobile load, GCash brackets, and Maya transfers.",
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.outline
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
 
                         HeroInput(
@@ -625,10 +613,10 @@ fun AnalyticsTab(
         }
 
         // Shifts history audit log list
-        Text("Staff Register Shift Sessions Log (${sessions.size})", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        Text("Staff Register Shift Sessions Log (${sessions.size})", style = ExpressiveType.titleMedium)
         HeroCard(
-            modifier = Modifier.fillMaxWidth().glassPanel(cornerRadius = 24.dp),
-            colors = CardDefaults.cardColors(containerColor = Color.Transparent),
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
             shape = RoundedCornerShape(24.dp)
         ) {
             Column(modifier = Modifier.padding(14.dp)) {
@@ -685,14 +673,16 @@ fun InteractiveSalesTrendChart(transactions: List<Transaction>, curr: String) {
 
     val maxVal = (dataPoints.maxOrNull() ?: 100f).coerceAtLeast(10f)
 
-    Box(
+    Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .height(200.dp)
-            .expressiveGlassCard(
-                cornerRadius = 24.dp,
-                accentGlow = MaterialTheme.colorScheme.primary
-            )
+            .height(200.dp),
+        shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow
+    ) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
             .padding(16.dp)
     ) {
         val chartAccent = MaterialTheme.colorScheme.primary
@@ -747,7 +737,8 @@ fun InteractiveSalesTrendChart(transactions: List<Transaction>, curr: String) {
             "Time ->",
             modifier = Modifier.align(Alignment.BottomEnd),
             style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.outline
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
+    }
     }
 }

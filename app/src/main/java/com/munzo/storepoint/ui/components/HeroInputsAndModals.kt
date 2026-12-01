@@ -224,12 +224,12 @@ fun HeroSwitch(
 ) {
     val c = HeroUITheme.colors
     val feedback = rememberTactileFeedback()
-    val activeTrackColor = when (color) {
-        HeroColor.Primary -> c.accent
-        HeroColor.Success -> c.success
-        HeroColor.Warning -> c.warning
-        HeroColor.Danger -> c.danger
-        HeroColor.Default -> c.foreground
+    val (activeTrackColor, activeThumbColor) = when (color) {
+        HeroColor.Primary -> c.accent to c.accentForeground
+        HeroColor.Success -> c.success to c.successForeground
+        HeroColor.Warning -> c.warning to c.warningForeground
+        HeroColor.Danger -> c.danger to c.dangerForeground
+        HeroColor.Default -> c.foreground to c.background
     }
 
     val wrappedToggle: ((Boolean) -> Unit)? = onCheckedChange?.let { callback ->
@@ -277,11 +277,11 @@ fun HeroSwitch(
             onCheckedChange = wrappedToggle,
             enabled = enabled,
             colors = SwitchDefaults.colors(
-                checkedThumbColor = Color.White,
+                checkedThumbColor = activeThumbColor,
                 checkedTrackColor = activeTrackColor,
                 checkedBorderColor = Color.Transparent,
                 uncheckedThumbColor = c.muted,
-                uncheckedTrackColor = c.surfaceSecondary,
+                uncheckedTrackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                 uncheckedBorderColor = c.fieldBorder
             )
         )
@@ -303,12 +303,12 @@ fun HeroCheckbox(
 ) {
     val c = HeroUITheme.colors
     val feedback = rememberTactileFeedback()
-    val activeColor = when (color) {
-        HeroColor.Primary -> c.accent
-        HeroColor.Success -> c.success
-        HeroColor.Warning -> c.warning
-        HeroColor.Danger -> c.danger
-        HeroColor.Default -> c.foreground
+    val (activeColor, activeCheckColor) = when (color) {
+        HeroColor.Primary -> c.accent to c.accentForeground
+        HeroColor.Success -> c.success to c.successForeground
+        HeroColor.Warning -> c.warning to c.warningForeground
+        HeroColor.Danger -> c.danger to c.dangerForeground
+        HeroColor.Default -> c.foreground to c.background
     }
 
     val wrappedToggle: ((Boolean) -> Unit)? = onCheckedChange?.let { callback ->
@@ -336,7 +336,7 @@ fun HeroCheckbox(
             colors = CheckboxDefaults.colors(
                 checkedColor = activeColor,
                 uncheckedColor = c.fieldBorder,
-                checkmarkColor = Color.White
+                checkmarkColor = activeCheckColor
             )
         )
         if (!label.isNullOrBlank()) {
@@ -363,13 +363,13 @@ fun HeroAlert(
     icon: ImageVector? = null,
     action: (@Composable () -> Unit)? = null
 ) {
-    val c = HeroUITheme.colors
-    val statusColor: Color = when (color) {
-        HeroColor.Primary -> c.accent
-        HeroColor.Success -> c.success
-        HeroColor.Warning -> c.warning
-        HeroColor.Danger -> c.danger
-        HeroColor.Default -> c.muted
+    val roles = com.munzo.storepoint.ui.theme.expressiveColors()
+    val (containerColor, contentColor) = when (color) {
+        HeroColor.Primary -> MaterialTheme.colorScheme.primaryContainer to MaterialTheme.colorScheme.onPrimaryContainer
+        HeroColor.Success -> roles.successContainer to roles.onSuccessContainer
+        HeroColor.Warning -> roles.warningContainer to roles.onWarningContainer
+        HeroColor.Danger -> MaterialTheme.colorScheme.errorContainer to MaterialTheme.colorScheme.onErrorContainer
+        HeroColor.Default -> MaterialTheme.colorScheme.surfaceContainerHigh to MaterialTheme.colorScheme.onSurface
     }
     val defaultIcon: ImageVector = when (color) {
         HeroColor.Primary -> Icons.Default.Info
@@ -380,9 +380,9 @@ fun HeroAlert(
     }
 
     Surface(
-        shape = HeroUITheme.radius.lg,
-        color = statusColor.copy(alpha = 0.12f),
-        border = BorderStroke(1.dp, statusColor.copy(alpha = 0.28f)),
+        shape = HeroUITheme.radius.xl,
+        color = containerColor,
+        contentColor = contentColor,
         modifier = modifier.fillMaxWidth()
     ) {
         Row(
@@ -393,22 +393,21 @@ fun HeroAlert(
             Icon(
                 imageVector = icon ?: defaultIcon,
                 contentDescription = null,
-                tint = statusColor,
+                tint = contentColor,
                 modifier = Modifier.size(22.dp)
             )
             Column(modifier = Modifier.weight(1f)) {
                 if (!title.isNullOrBlank()) {
                     Text(
                         text = title,
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = statusColor
+                        style = com.munzo.storepoint.ui.theme.ExpressiveType.titleSmall,
+                        color = contentColor
                     )
                 }
                 Text(
                     text = description,
                     style = MaterialTheme.typography.bodySmall,
-                    color = c.foreground
+                    color = contentColor.copy(alpha = 0.92f)
                 )
             }
             if (action != null) {
@@ -506,7 +505,6 @@ fun HeroModal(
                 .scale(modalScale),
             shape = shape,
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            border = BorderStroke(1.dp, HeroUITheme.colors.border),
             tonalElevation = 6.dp
         ) {
             val baseColumnModifier = Modifier

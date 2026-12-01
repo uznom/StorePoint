@@ -26,28 +26,28 @@ val SurfaceContainerHighestLight = Color(0xFFDCE2EE)
 val OutlineLight = Color(0xFFB9C2D4)
 val OutlineVariantLight = Color(0xFFDEE3EE)
 
-// Dark Scheme Expressive colors - Deep Midnight Luminous Indigo
+// Dark Scheme Expressive colors - Deep Midnight Luminous Indigo (5-tier M3 1.5.0 surface ramp)
 val BluePrimaryDark = Color(0xFF819EFE)
 val BlueSecondaryDark = Color(0xFFA5B9FF)
 val BlueTertiaryDark = Color(0xFFC4B5FD)
 
-val PrimaryContainerDark = Color(0xFF1E293B)
+val PrimaryContainerDark = Color(0xFF1E2D52)
 val OnPrimaryContainerDark = Color(0xFFE0E7FF)
-val SecondaryContainerDark = Color(0xFF0F172A)
+val SecondaryContainerDark = Color(0xFF192442)
 val OnSecondaryContainerDark = Color(0xFFF8FAFC)
 val TertiaryContainerDark = Color(0xFF3B0764)
 val OnTertiaryContainerDark = Color(0xFFF3E8FF)
 
-val BackgroundDark = Color(0xFF020617)
-val SurfaceDark = Color(0xFF0B0F19)
-val SurfaceVariantDark = Color(0xFF1E293B)
-val SurfaceContainerLowestDark = Color(0xFF020617)
-val SurfaceContainerLowDark = Color(0xFF0B0F19)
-val SurfaceContainerDark = Color(0xFF0F172A)
-val SurfaceContainerHighDark = Color(0xFF1E293B)
-val SurfaceContainerHighestDark = Color(0xFF334155)
-val OutlineDark = Color(0xFF334155)
-val OutlineVariantDark = Color(0xFF1E293B)
+val BackgroundDark = Color(0xFF0B1020)
+val SurfaceDark = Color(0xFF11182C)
+val SurfaceVariantDark = Color(0xFF1F2945)
+val SurfaceContainerLowestDark = Color(0xFF070B16)
+val SurfaceContainerLowDark = Color(0xFF11182C)
+val SurfaceContainerDark = Color(0xFF172038)
+val SurfaceContainerHighDark = Color(0xFF1F2945)
+val SurfaceContainerHighestDark = Color(0xFF283454)
+val OutlineDark = Color(0xFF475572)
+val OutlineVariantDark = Color(0xFF283454)
 
 // Semantic Colors for Light Theme
 val SuccessLight = Color(0xFF16A34A)
@@ -98,6 +98,15 @@ val MayaColor = Color(0xFF00B4D8)
 val LoadColor = Color(0xFF7C3AED)
 val CreditColor = Color(0xFFD97706)
 
+// Leaderboard, Scanner & Operational Accents
+val RankGoldLight = Color(0xFFD97706)
+val RankGoldDark = Color(0xFFFBBF24)
+val RankSilverLight = Color(0xFF64748B)
+val RankSilverDark = Color(0xFF94A3B8)
+val RankBronzeLight = Color(0xFFB45309)
+val RankBronzeDark = Color(0xFFF59E0B)
+val ScannerActiveColor = Color(0xFF00E676)
+
 // Low stock alert colors
 val LowStockBadge = Color(0xFFDC2626)
 val ExpiringSoonBadge = Color(0xFFD97706)
@@ -110,7 +119,7 @@ val InStockBadge = Color(0xFF16A34A)
  *  - fixed / fixedDim accent palettes (stable across light/dark)
  *  - surfaceDim / inverseSurface treatments
  *  - semantic success / warning / info roles + containers
- *  - POS channel accent colors (GCash, Maya, load, credit)
+ *  - POS channel accent colors (GCash, Maya, load, credit, scanner, leaderboard)
  *
  * Provided by [StorePointTheme] via [LocalExpressiveColors]; automatically adapts to
  * Material You dynamic color by falling back to theme-derived roles.
@@ -142,6 +151,10 @@ data class ExpressiveColorRoles(
     val maya: Color = MayaColor,
     val load: Color = LoadColor,
     val credit: Color = CreditColor,
+    val rankGold: Color = RankGoldLight,
+    val rankSilver: Color = RankSilverLight,
+    val rankBronze: Color = RankBronzeLight,
+    val scannerActive: Color = ScannerActiveColor,
 )
 
 val LocalExpressiveColors = androidx.compose.runtime.staticCompositionLocalOf {
@@ -156,8 +169,9 @@ val LocalExpressiveColors = androidx.compose.runtime.staticCompositionLocalOf {
         onPrimaryFixed = OnPrimaryContainerLight,
         secondaryFixed = SecondaryContainerLight, secondaryFixedDim = BlueSecondary,
         tertiaryFixed = TertiaryContainerLight, tertiaryFixedDim = BlueTertiary,
-        surfaceDim = Color(0xFFDCE2EE), inverseSurface = Color(0xFF0B0F19),
-        inverseOnSurface = Color(0xFFF6F8FC)
+        surfaceDim = Color(0xFFDCE2EE), inverseSurface = Color(0xFF11182C),
+        inverseOnSurface = Color(0xFFF6F8FC),
+        rankGold = RankGoldLight, rankSilver = RankSilverLight, rankBronze = RankBronzeLight
     )
 }
 
@@ -177,8 +191,9 @@ val ExpressiveRolesLight = ExpressiveColorRoles(
     onPrimaryFixed = OnPrimaryContainerLight,
     secondaryFixed = SecondaryContainerLight, secondaryFixedDim = BlueSecondary,
     tertiaryFixed = TertiaryContainerLight, tertiaryFixedDim = BlueTertiary,
-    surfaceDim = Color(0xFFDCE2EE), inverseSurface = Color(0xFF0B0F19),
-    inverseOnSurface = Color(0xFFF6F8FC)
+    surfaceDim = Color(0xFFDCE2EE), inverseSurface = Color(0xFF11182C),
+    inverseOnSurface = Color(0xFFF6F8FC),
+    rankGold = RankGoldLight, rankSilver = RankSilverLight, rankBronze = RankBronzeLight
 )
 
 /** Dark-scheme expressive roles. */
@@ -191,8 +206,9 @@ val ExpressiveRolesDark = ExpressiveColorRoles(
     infoContainer = InfoContainerDark, onInfoContainer = OnInfoContainerDark,
     primaryFixed = Color(0xFF44599B), primaryFixedDim = Color(0xFF2A3B66),
     onPrimaryFixed = Color(0xFFE0E7FF),
-    secondaryFixed = Color(0xFF31406B), secondaryFixedDim = Color(0xFF1E293B),
+    secondaryFixed = Color(0xFF31406B), secondaryFixedDim = Color(0xFF1E2D52),
     tertiaryFixed = Color(0xFF4A148C), tertiaryFixedDim = Color(0xFF31055F),
-    surfaceDim = Color(0xFF020617), inverseSurface = Color(0xFFF6F8FC),
-    inverseOnSurface = Color(0xFF0B0F19)
+    surfaceDim = Color(0xFF070B16), inverseSurface = Color(0xFFF6F8FC),
+    inverseOnSurface = Color(0xFF11182C),
+    rankGold = RankGoldDark, rankSilver = RankSilverDark, rankBronze = RankBronzeDark
 )

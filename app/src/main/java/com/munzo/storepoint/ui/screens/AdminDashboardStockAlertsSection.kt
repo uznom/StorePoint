@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -40,9 +39,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -53,7 +50,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -61,9 +57,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.munzo.storepoint.data.Product
+import com.munzo.storepoint.ui.theme.ExpressiveSquiggleLinearProgress
+import com.munzo.storepoint.ui.theme.ExpressiveType
 import com.munzo.storepoint.ui.theme.TactileHapticRole
 import com.munzo.storepoint.ui.theme.expressiveColors
 import com.munzo.storepoint.ui.theme.rememberTactileFeedback
+import com.munzo.storepoint.ui.theme.tabular
 import com.munzo.storepoint.util.LowStockAlertItem
 import com.munzo.storepoint.util.StockAlertSeverity
 
@@ -93,8 +92,8 @@ internal fun LowStockAlertsSection(
             .fillMaxWidth()
             .testTag("dashboard_low_stock_section"),
         shape = RoundedCornerShape(24.dp),
-        elevation = CardDefaults.elevatedCardElevation(defaultElevation = 2.dp),
-        colors = CardDefaults.elevatedCardColors(containerColor = colorScheme.surface)
+        elevation = CardDefaults.elevatedCardElevation(defaultElevation = 1.dp),
+        colors = CardDefaults.elevatedCardColors(containerColor = colorScheme.surfaceContainerLow)
     ) {
         Column(
             modifier = Modifier
@@ -139,8 +138,7 @@ internal fun LowStockAlertsSection(
                         ) {
                             Text(
                                 text = stringResource(R.string.dashboard_low_stock_alerts_title),
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
+                                style = ExpressiveType.titleMedium,
                                 color = colorScheme.onSurface,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
@@ -360,8 +358,7 @@ private fun StockSeveritySummaryPill(
         ) {
             Text(
                 text = "$count",
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.ExtraBold,
+                style = ExpressiveType.titleLarge.tabular,
                 color = contentColor,
                 maxLines = 1
             )
@@ -405,25 +402,18 @@ private fun LowStockAlertCard(
         label = "stockFillRatio"
     )
 
-    OutlinedCard(
+    Surface(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(18.dp))
             .clickable(onClick = onCardClick)
             .testTag("dashboard_alert_card_${alert.product.id}"),
         shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.outlinedCardColors(
-            containerColor = if (isOutOfStock) {
-                colorScheme.errorContainer.copy(alpha = 0.16f)
-            } else {
-                colorScheme.surfaceContainerLowest
-            }
-        ),
-        border = BorderStroke(
-            width = 1.dp,
-            color = if (isOutOfStock) colorScheme.error.copy(alpha = 0.35f)
-            else colorScheme.outlineVariant
-        )
+        color = if (isOutOfStock) {
+            colorScheme.errorContainer.copy(alpha = 0.24f)
+        } else {
+            colorScheme.surfaceContainer
+        }
     ) {
         Column(
             modifier = Modifier
@@ -505,15 +495,11 @@ private fun LowStockAlertCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                LinearProgressIndicator(
-                    progress = { animatedFill },
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(6.dp)
-                        .clip(CircleShape),
+                ExpressiveSquiggleLinearProgress(
+                    progress = animatedFill,
+                    modifier = Modifier.weight(1f),
                     color = accentColor,
-                    trackColor = colorScheme.surfaceContainerHighest,
-                    strokeCap = StrokeCap.Round
+                    trackColor = colorScheme.surfaceContainerHighest
                 )
 
                 Surface(

@@ -49,7 +49,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.munzo.storepoint.ui.theme.ExpressiveOtpPinInput
+import com.munzo.storepoint.ui.theme.ExpressiveType
 import com.munzo.storepoint.ui.theme.PinPadEntry
+import com.munzo.storepoint.ui.theme.expressiveColors
 import com.munzo.storepoint.ui.theme.tactileBounce
 import kotlinx.coroutines.delay
 
@@ -221,7 +223,7 @@ fun KioskStatusBar(
 
     // --- ADMIN AUTH PIN DIALOG (For toggling Wi-Fi / Bluetooth when not signed in as Admin) ---
     if (showAdminAuthDialog) {
-        AlertDialog(
+        ExpressiveAlertDialog(
             onDismissRequest = {
                 showAdminAuthDialog = false
                 adminAuthPin = ""
@@ -233,10 +235,10 @@ fun KioskStatusBar(
                     imageVector = Icons.Default.AdminPanelSettings,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(32.dp)
+                    modifier = Modifier.size(28.dp)
                 )
             },
-            title = { Text("Admin Authorization Required", fontWeight = FontWeight.Bold) },
+            title = { Text("Admin Authorization Required", style = ExpressiveType.headlineSmall) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
@@ -298,7 +300,7 @@ fun KioskStatusBar(
 
     // --- EMERGENCY KIOSK UNLOCK DIALOG (5 Taps on Lock Badge) ---
     if (showSecretUnlockDialog) {
-        AlertDialog(
+        ExpressiveAlertDialog(
             onDismissRequest = {
                 showSecretUnlockDialog = false
                 unlockInput = ""
@@ -312,7 +314,7 @@ fun KioskStatusBar(
                     modifier = Modifier.size(28.dp)
                 )
             },
-            title = { Text("Kiosk Emergency Unlock", fontWeight = FontWeight.Bold) },
+            title = { Text("Kiosk Emergency Unlock", style = ExpressiveType.headlineSmall) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
@@ -676,10 +678,11 @@ fun KioskStatusBar(
             }
 
             AnimatedVisibility(visible = isKioskActive && isKioskDegraded) {
+                val warningColors = expressiveColors()
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(Color(0xFFFFF3CD))
+                        .background(warningColors.warningContainer)
                         .clickable {
                             Toast.makeText(
                                 context,
@@ -694,13 +697,13 @@ fun KioskStatusBar(
                     Icon(
                         imageVector = Icons.Default.Warning,
                         contentDescription = "Reduced kiosk lockdown",
-                        tint = Color(0xFF8A5A00),
+                        tint = warningColors.onWarningContainer,
                         modifier = Modifier.size(13.dp)
                     )
                     Spacer(Modifier.width(6.dp))
                     Text(
                         text = "REDUCED KIOSK — Screen Pinning Only · Provision Device Owner in Admin > Security",
-                        color = Color(0xFF663C00),
+                        color = warningColors.onWarningContainer,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         style = MaterialTheme.typography.labelSmall.copy(

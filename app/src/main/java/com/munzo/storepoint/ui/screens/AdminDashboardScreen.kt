@@ -113,7 +113,7 @@ fun AdminDashboardScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f))
+                .background(MaterialTheme.colorScheme.background)
         ) {
             if (metrics.adminNavMode != AdminNavMode.BottomBar) {
                 AdminSideNavigationRail(

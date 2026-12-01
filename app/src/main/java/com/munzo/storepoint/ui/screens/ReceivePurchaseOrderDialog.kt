@@ -46,8 +46,10 @@ fun ReceivePurchaseOrderDialog(
         }
     }
 
-    AlertDialog(
+    ExpressiveAlertDialog(
         onDismissRequest = onDismiss,
+        adaptiveSheetOnCompact = true,
+        scrollable = false,
         title = { Text("Receive Shipment - ${po.poNumber}") },
         text = {
             Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {

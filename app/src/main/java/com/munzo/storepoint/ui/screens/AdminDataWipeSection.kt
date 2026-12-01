@@ -9,11 +9,11 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.munzo.storepoint.ui.StorePointViewModel
 import com.munzo.storepoint.ui.components.*
+import com.munzo.storepoint.ui.theme.ExpressiveType
 import com.munzo.storepoint.ui.theme.PinPadEntry
 import com.munzo.storepoint.util.SecurityHelper
 
@@ -82,7 +82,7 @@ fun AdminDataWipeSection(viewModel: StorePointViewModel) {
         HeroCard(
             modifier = Modifier.fillMaxWidth(),
             colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.4f)
+                containerColor = MaterialTheme.colorScheme.secondaryContainer
             )
         ) {
             Column(
@@ -119,9 +119,22 @@ fun AdminDataWipeSection(viewModel: StorePointViewModel) {
 
 
     if (showWipeDataDialog) {
-        AlertDialog(
+        ExpressiveAlertDialog(
             onDismissRequest = { showWipeDataDialog = false },
-            title = { Text("Validate Administrative Authority", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.error) },
+            icon = {
+                Icon(
+                    imageVector = Icons.Default.DeleteForever,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.error
+                )
+            },
+            title = {
+                Text(
+                    "Validate Administrative Authority",
+                    style = ExpressiveType.headlineSmall,
+                    color = MaterialTheme.colorScheme.error
+                )
+            },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text("Warning! This deletes all transaction items, users, and catalog sets. Retriggering the system setup sequence. Enter your Admin PIN (${SecurityHelper.PIN_LENGTH} digits) to proceed:")

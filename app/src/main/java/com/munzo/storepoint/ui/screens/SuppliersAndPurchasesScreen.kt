@@ -213,11 +213,11 @@ fun SuppliersAndPurchasesTab(
 
             if (filteredSuppliers.isEmpty()) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Icon(Icons.Default.LocalShipping, contentDescription = null, tint = MaterialTheme.colorScheme.outline, modifier = Modifier.size(64.dp))
-                        Text(if (suppliers.isEmpty()) "No suppliers registered yet." else "No matching suppliers found.", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.outline)
-                        Text("Add your direct distributors, market stalls, and beverage delivery agents.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
-                    }
+                    ExpressiveEmptyState(
+                        icon = Icons.Default.LocalShipping,
+                        title = if (suppliers.isEmpty()) "No Suppliers Yet" else "No Matching Suppliers",
+                        subtitle = "Add your direct distributors, market stalls, and beverage delivery agents."
+                    )
                 }
             } else {
                 LazyColumn(
@@ -376,11 +376,11 @@ fun SuppliersAndPurchasesTab(
 
             if (filteredPOs.isEmpty()) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Icon(Icons.Default.Receipt, contentDescription = null, tint = MaterialTheme.colorScheme.outline, modifier = Modifier.size(64.dp))
-                        Text(if (purchaseOrders.isEmpty()) "No purchase orders created yet." else "No POs match '$poStatusFilter'.", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.outline)
-                        Text("Create purchase orders to track expected deliveries and lock in accurate COGS.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
-                    }
+                    ExpressiveEmptyState(
+                        icon = Icons.Default.Receipt,
+                        title = if (purchaseOrders.isEmpty()) "No Purchase Orders Yet" else "No POs Match '$poStatusFilter'",
+                        subtitle = "Create purchase orders to track expected deliveries and lock in accurate COGS."
+                    )
                 }
             } else {
                 LazyColumn(
@@ -527,7 +527,7 @@ fun SuppliersAndPurchasesTab(
     // Cancel PO Confirmation Dialog
     if (poToCancel != null) {
         val po = poToCancel!!
-        AlertDialog(
+        ExpressiveAlertDialog(
             onDismissRequest = { poToCancel = null },
             title = { Text("Cancel Purchase Order") },
             text = { Text("Are you sure you want to cancel purchase order ${po.poNumber} for ${po.supplierName}? This will mark it as CANCELED.") },

@@ -20,6 +20,7 @@ import androidx.compose.material.icons.filled.AddCircle
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Event
+import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.StarOutline
@@ -33,22 +34,25 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.munzo.storepoint.data.Category
 import com.munzo.storepoint.data.Product
+import com.munzo.storepoint.ui.components.ExpressiveEmptyState
 import com.munzo.storepoint.ui.components.HeroCard
 import com.munzo.storepoint.ui.components.HeroDivider
 import com.munzo.storepoint.ui.components.HeroFilledTonalButton
 import com.munzo.storepoint.ui.layout.LocalAdaptiveMetrics
 import com.munzo.storepoint.ui.theme.ExpressivePillBadge
+import com.munzo.storepoint.ui.theme.ExpressiveType
 import com.munzo.storepoint.ui.theme.TactileHapticRole
 import com.munzo.storepoint.ui.theme.expressiveCard
+import com.munzo.storepoint.ui.theme.expressiveColors
 import com.munzo.storepoint.ui.theme.rememberTactileFeedback
 import com.munzo.storepoint.ui.theme.tactileBounce
+import com.munzo.storepoint.ui.theme.tabular
 import java.util.Locale
 
 @Composable
@@ -68,10 +72,11 @@ internal fun AdminProductCatalogList(
     val categoryNameById = categories.associate { it.id to it.name }
 
     if (products.isEmpty()) {
-        Text(
-            text = emptyMessage,
-            color = Color.Gray,
-            modifier = modifier.padding(16.dp)
+        ExpressiveEmptyState(
+            icon = Icons.Default.Inventory2,
+            title = "No Products Found",
+            subtitle = emptyMessage,
+            modifier = modifier
         )
         return
     }
@@ -293,7 +298,7 @@ private fun AdminProductTableRow(
                 Icon(
                     imageVector = if (item.isQuickSellPinned) Icons.Default.Star else Icons.Default.StarOutline,
                     contentDescription = if (item.isQuickSellPinned) "Unpin Quick-Sell" else "Pin to Quick-Sell",
-                    tint = if (item.isQuickSellPinned) Color(0xFFD97706) else MaterialTheme.colorScheme.onSurfaceVariant,
+                    tint = if (item.isQuickSellPinned) expressiveColors().warning else MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(16.dp)
                 )
             }
@@ -356,7 +361,6 @@ private fun AdminProductCardItem(
             .expressiveCard(cornerRadius = 22.dp)
             .tactileBounce(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
         shape = RoundedCornerShape(22.dp)
     ) {
         Column(
@@ -441,8 +445,7 @@ private fun AdminProductCardItem(
 
                 Text(
                     text = "$curr${String.format(Locale.getDefault(), "%.2f", item.price)}",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Black,
+                    style = ExpressiveType.titleLarge.tabular,
                     color = MaterialTheme.colorScheme.primary,
                     maxLines = 1,
                     softWrap = false
@@ -489,7 +492,7 @@ private fun AdminProductCardItem(
                         Icon(
                             imageVector = if (item.isQuickSellPinned) Icons.Default.Star else Icons.Default.StarOutline,
                             contentDescription = if (item.isQuickSellPinned) "Unpin Quick-Sell" else "Pin to Quick-Sell",
-                            tint = if (item.isQuickSellPinned) Color(0xFFD97706) else MaterialTheme.colorScheme.onSurfaceVariant,
+                            tint = if (item.isQuickSellPinned) expressiveColors().warning else MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(17.dp)
                         )
                     }

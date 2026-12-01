@@ -297,3 +297,58 @@ val Typography = Typography(
         platformStyle = noFontPadding
     )
 )
+
+/**
+ * Convenience accessors for Material 3 1.5.0 Expressive emphasized typography roles so screens
+ * can adopt emphasized headings, KPI figures, and CTA labels cleanly without repetitive opt-ins.
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+object ExpressiveType {
+    val displaySmall: TextStyle
+        @androidx.compose.runtime.Composable
+        get() = androidx.compose.material3.MaterialTheme.typography.displaySmallEmphasized
+
+    val headlineLarge: TextStyle
+        @androidx.compose.runtime.Composable
+        get() = androidx.compose.material3.MaterialTheme.typography.headlineLargeEmphasized
+
+    val headlineMedium: TextStyle
+        @androidx.compose.runtime.Composable
+        get() = androidx.compose.material3.MaterialTheme.typography.headlineMediumEmphasized
+
+    val headlineSmall: TextStyle
+        @androidx.compose.runtime.Composable
+        get() = androidx.compose.material3.MaterialTheme.typography.headlineSmallEmphasized
+
+    val titleLarge: TextStyle
+        @androidx.compose.runtime.Composable
+        get() = androidx.compose.material3.MaterialTheme.typography.titleLargeEmphasized
+
+    val titleMedium: TextStyle
+        @androidx.compose.runtime.Composable
+        get() = androidx.compose.material3.MaterialTheme.typography.titleMediumEmphasized
+
+    val titleSmall: TextStyle
+        @androidx.compose.runtime.Composable
+        get() = androidx.compose.material3.MaterialTheme.typography.titleSmallEmphasized
+
+    val bodyLarge: TextStyle
+        @androidx.compose.runtime.Composable
+        get() = androidx.compose.material3.MaterialTheme.typography.bodyLargeEmphasized
+
+    val bodyMedium: TextStyle
+        @androidx.compose.runtime.Composable
+        get() = androidx.compose.material3.MaterialTheme.typography.bodyMediumEmphasized
+
+    val labelLarge: TextStyle
+        @androidx.compose.runtime.Composable
+        get() = androidx.compose.material3.MaterialTheme.typography.labelLargeEmphasized
+
+    val labelMedium: TextStyle
+        @androidx.compose.runtime.Composable
+        get() = androidx.compose.material3.MaterialTheme.typography.labelMediumEmphasized
+
+    val labelSmall: TextStyle
+        @androidx.compose.runtime.Composable
+        get() = androidx.compose.material3.MaterialTheme.typography.labelSmallEmphasized
+}

@@ -92,6 +92,8 @@ fun HeroButton(
     val feedback = rememberTactileFeedback()
     val c = HeroUITheme.colors
 
+    val roles = com.munzo.storepoint.ui.theme.expressiveColors()
+
     val (bg, fg, border) = when (color) {
         HeroColor.Primary -> when (variant) {
             HeroButtonVariant.Solid -> Triple(c.accent, c.accentForeground, null)
@@ -101,13 +103,13 @@ fun HeroButton(
         }
         HeroColor.Success -> when (variant) {
             HeroButtonVariant.Solid -> Triple(c.success, c.successForeground, null)
-            HeroButtonVariant.Flat -> Triple(c.success.copy(alpha = 0.16f), c.success, null)
+            HeroButtonVariant.Flat -> Triple(roles.successContainer, roles.onSuccessContainer, null)
             HeroButtonVariant.Bordered -> Triple(Color.Transparent, c.success, BorderStroke(1.5.dp, c.success))
             HeroButtonVariant.Light -> Triple(Color.Transparent, c.success, null)
         }
         HeroColor.Warning -> when (variant) {
             HeroButtonVariant.Solid -> Triple(c.warning, c.warningForeground, null)
-            HeroButtonVariant.Flat -> Triple(c.warning.copy(alpha = 0.16f), c.warning, null)
+            HeroButtonVariant.Flat -> Triple(roles.warningContainer, roles.onWarningContainer, null)
             HeroButtonVariant.Bordered -> Triple(Color.Transparent, c.warning, BorderStroke(1.5.dp, c.warning))
             HeroButtonVariant.Light -> Triple(Color.Transparent, c.warning, null)
         }
@@ -132,9 +134,9 @@ fun HeroButton(
     }
 
     val textStyle = when (size) {
-        HeroSize.Sm -> MaterialTheme.typography.labelMedium
-        HeroSize.Md -> MaterialTheme.typography.labelLarge
-        HeroSize.Lg -> MaterialTheme.typography.titleSmall
+        HeroSize.Sm -> com.munzo.storepoint.ui.theme.ExpressiveType.labelMedium
+        HeroSize.Md -> com.munzo.storepoint.ui.theme.ExpressiveType.labelLarge
+        HeroSize.Lg -> com.munzo.storepoint.ui.theme.ExpressiveType.titleSmall
     }
 
     // Material 3 Expressive 1.5.0 press-state corner morphing when default pill shape is active
@@ -196,7 +198,6 @@ fun HeroButton(
                         text = text,
                         color = finalFg,
                         style = textStyle,
-                        fontWeight = FontWeight.Bold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )

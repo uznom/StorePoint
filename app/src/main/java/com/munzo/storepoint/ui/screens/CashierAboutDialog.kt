@@ -4,10 +4,8 @@ import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Info
@@ -15,16 +13,16 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.munzo.storepoint.ui.components.ExpressiveAlertDialog
 import com.munzo.storepoint.ui.components.HeroButton
 import com.munzo.storepoint.ui.components.HeroCard
 import com.munzo.storepoint.ui.components.HeroDivider
 import com.munzo.storepoint.ui.components.HeroTextButton
-import com.munzo.storepoint.ui.theme.glassPanel
+import com.munzo.storepoint.ui.theme.ExpressiveType
 
 @Composable
 fun CashierAboutDialog(
@@ -33,8 +31,9 @@ fun CashierAboutDialog(
 ) {
     val context = LocalContext.current
 
-    AlertDialog(
+    ExpressiveAlertDialog(
         onDismissRequest = onDismiss,
+        adaptiveSheetOnCompact = true,
         confirmButton = {
             HeroButton(
                 onClick = onDismiss,
@@ -43,24 +42,16 @@ fun CashierAboutDialog(
                 Text("Awesome")
             }
         },
-        title = {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Info,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary
-                )
-                Text("About App & Creator", fontWeight = FontWeight.Bold)
-            }
+        icon = {
+            Icon(
+                imageVector = Icons.Default.Info,
+                contentDescription = null
+            )
         },
+        title = { Text("About App & Creator") },
         text = {
             Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState()),
+                modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
@@ -85,8 +76,7 @@ fun CashierAboutDialog(
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
                         text = "uznom",
-                        fontWeight = FontWeight.ExtraBold,
-                        style = MaterialTheme.typography.titleLarge,
+                        style = ExpressiveType.titleLarge,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
@@ -129,14 +119,14 @@ fun CashierAboutDialog(
                     )
 
                     HeroCard(
-                        modifier = Modifier.fillMaxWidth().glassPanel(cornerRadius = 16.dp),
+                        modifier = Modifier.fillMaxWidth(),
                         colors = CardDefaults.cardColors(
-                            containerColor = Color.Transparent
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
                         ),
-                        shape = RoundedCornerShape(16.dp)
+                        shape = RoundedCornerShape(20.dp)
                     ) {
                         Column(
-                            modifier = Modifier.padding(12.dp),
+                            modifier = Modifier.padding(14.dp),
                             verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             Text(
@@ -145,7 +135,7 @@ fun CashierAboutDialog(
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
-                                text = "• Powered by Jetpack Compose & Material 3 design system",
+                                text = "• Powered by Jetpack Compose & Material 3 Expressive design system",
                                 style = MaterialTheme.typography.bodySmall
                             )
                             Text(
@@ -167,7 +157,7 @@ fun CashierAboutDialog(
                 Text(
                     text = "Crafted with dedication for robust offline retail administration.",
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.outline,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                     modifier = Modifier.padding(horizontal = 8.dp)
                 )

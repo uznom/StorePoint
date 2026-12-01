@@ -6,15 +6,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Remove
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
@@ -37,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import com.example.R
 import com.munzo.storepoint.data.Product
 import com.munzo.storepoint.ui.StorePointViewModel
+import com.munzo.storepoint.ui.components.ExpressiveAlertDialog
 import com.munzo.storepoint.ui.components.HeroCard
 import com.munzo.storepoint.ui.components.HeroChip
 import com.munzo.storepoint.ui.components.HeroChipVariant
@@ -69,13 +66,13 @@ fun CashierVariantPickerDialog(
     var selectedQty by remember(product.id) { mutableIntStateOf(1) }
     val baseUnitLabel = product.baseUom.ifBlank { "pcs" }
 
-    AlertDialog(
+    ExpressiveAlertDialog(
         onDismissRequest = onDismiss,
+        adaptiveSheetOnCompact = true,
         title = {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
-                    text = stringResource(R.string.variant_picker_title),
-                    fontWeight = FontWeight.ExtraBold
+                    text = stringResource(R.string.variant_picker_title)
                 )
                 Text(
                     text = product.name,
@@ -86,15 +83,12 @@ fun CashierVariantPickerDialog(
         },
         text = {
             Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(max = 420.dp)
-                    .verticalScroll(rememberScrollState()),
+                modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 // Stock & Quantity Stepper bar
                 Surface(
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(16.dp),
                     color = MaterialTheme.colorScheme.surfaceContainer,
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -184,21 +178,20 @@ fun CashierVariantPickerDialog(
                             .testTag("variant_pick_${opt.name.replace(" ", "_")}"),
                         colors = CardDefaults.cardColors(
                             containerColor = if (!hasEnoughStock) {
-                                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
+                                MaterialTheme.colorScheme.surfaceContainer
                             } else if (matchedVariant?.isDefault == true) {
-                                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
+                                MaterialTheme.colorScheme.primaryContainer
                             } else {
                                 MaterialTheme.colorScheme.surfaceContainerLow
                             }
                         ),
-                        border = BorderStroke(
-                            width = if (matchedVariant?.isDefault == true && hasEnoughStock) 1.5.dp else 1.dp,
-                            color = when {
-                                !hasEnoughStock -> MaterialTheme.colorScheme.error.copy(alpha = 0.35f)
-                                matchedVariant?.isDefault == true -> MaterialTheme.colorScheme.primary
-                                else -> MaterialTheme.colorScheme.outlineVariant
-                            }
-                        )
+                        border = if (!hasEnoughStock || matchedVariant?.isDefault == true) {
+                            BorderStroke(
+                                width = if (matchedVariant?.isDefault == true && hasEnoughStock) 1.5.dp else 1.dp,
+                                color = if (!hasEnoughStock) MaterialTheme.colorScheme.error.copy(alpha = 0.4f)
+                                else MaterialTheme.colorScheme.primary
+                            )
+                        } else null
                     ) {
                         Row(
                             modifier = Modifier

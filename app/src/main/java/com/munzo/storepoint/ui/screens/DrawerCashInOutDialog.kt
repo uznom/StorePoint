@@ -1,13 +1,9 @@
 package com.munzo.storepoint.ui.screens
 
 import android.widget.Toast
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -20,20 +16,19 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import com.munzo.storepoint.data.DrawerTransaction
 import com.munzo.storepoint.data.StorePointRepository
 import com.munzo.storepoint.ui.StorePointViewModel
-import com.munzo.storepoint.ui.theme.HeroUITheme
 import com.munzo.storepoint.ui.components.*
+import com.munzo.storepoint.ui.theme.ExpressiveType
+import com.munzo.storepoint.ui.theme.expressiveColors
+import com.munzo.storepoint.ui.theme.tabular
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -74,6 +69,8 @@ fun DrawerCashInOutDialog(
     val signedAmount = if (isCashOut) -parsedAmount else parsedAmount
     val projectedBalance = StorePointRepository.roundMoney(currentDrawerCash + signedAmount)
 
+    val expressive = expressiveColors()
+
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false)
@@ -82,8 +79,8 @@ fun DrawerCashInOutDialog(
             modifier = Modifier
                 .fillMaxWidth(0.95f)
                 .fillMaxHeight(0.90f)
-                .clip(RoundedCornerShape(20.dp)),
-            color = MaterialTheme.colorScheme.surface,
+                .clip(RoundedCornerShape(28.dp)),
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
             tonalElevation = 6.dp
         ) {
             Column(
@@ -164,8 +161,7 @@ fun DrawerCashInOutDialog(
                                 )
                                 Text(
                                     text = "$curr${String.format(Locale.US, "%.2f", currentDrawerCash)}",
-                                    style = MaterialTheme.typography.headlineSmall,
-                                    fontWeight = FontWeight.ExtraBold,
+                                    style = ExpressiveType.headlineSmall.tabular,
                                     color = MaterialTheme.colorScheme.primary,
                                     modifier = Modifier.testTag("current_drawer_cash_display")
                                 )
@@ -329,9 +325,9 @@ fun DrawerCashInOutDialog(
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
                                 val deltaSign = if (selectedAction == "CASH_IN") "+" else "-"
-                                val deltaColor = if (selectedAction == "CASH_IN") Color(0xFF10B981) else MaterialTheme.colorScheme.error
+                                val deltaColor = if (selectedAction == "CASH_IN") expressive.success else MaterialTheme.colorScheme.error
                                 Text(if (selectedAction == "CASH_IN") "(+) Cash Inflow:" else "(-) Cash Outflow:", style = MaterialTheme.typography.bodySmall)
-                                Text("$deltaSign$curr${String.format(Locale.US, "%.2f", parsedAmount)}", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold, color = deltaColor)
+                                Text("$deltaSign$curr${String.format(Locale.US, "%.2f", parsedAmount)}", style = MaterialTheme.typography.bodySmall.tabular, fontWeight = FontWeight.Bold, color = deltaColor)
                             }
                             HeroDivider(thickness = 0.5.dp)
                             Row(
@@ -342,8 +338,7 @@ fun DrawerCashInOutDialog(
                                 Text("Projected Drawer Total:", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
                                 Text(
                                     text = "$curr${String.format(Locale.US, "%.2f", projectedBalance)}",
-                                    fontWeight = FontWeight.ExtraBold,
-                                    style = MaterialTheme.typography.titleMedium,
+                                    style = ExpressiveType.titleMedium.tabular,
                                     color = if (projectedBalance < 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
                                     modifier = Modifier.testTag("projected_drawer_balance_display")
                                 )
@@ -421,21 +416,21 @@ fun DrawerCashInOutDialog(
                                             ) {
                                                 val isTxIn = tx.amount > 0
                                                 Surface(
-                                                    shape = RoundedCornerShape(4.dp),
-                                                    color = if (isTxIn) Color(0xFF10B981).copy(alpha = 0.2f) else MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.5f)
+                                                    shape = CircleShape,
+                                                    color = if (isTxIn) expressive.successContainer else MaterialTheme.colorScheme.errorContainer
                                                 ) {
                                                     Text(
                                                         text = if (isTxIn) "CASH IN" else "CASH OUT",
                                                         style = MaterialTheme.typography.labelSmall,
-                                                        color = if (isTxIn) Color(0xFF047857) else MaterialTheme.colorScheme.error,
+                                                        color = if (isTxIn) expressive.onSuccessContainer else MaterialTheme.colorScheme.onErrorContainer,
                                                         fontWeight = FontWeight.Bold,
-                                                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
+                                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                                                     )
                                                 }
                                                 Text(
                                                     text = sdf.format(Date(tx.timestamp)),
                                                     style = MaterialTheme.typography.labelSmall,
-                                                    color = MaterialTheme.colorScheme.outline
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                                 )
                                             }
                                             Text(
@@ -447,9 +442,8 @@ fun DrawerCashInOutDialog(
 
                                         Text(
                                             text = "${if (tx.amount >= 0) "+" else ""}$curr${String.format(Locale.US, "%.2f", tx.amount)}",
-                                            fontWeight = FontWeight.Bold,
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            color = if (tx.amount >= 0) Color(0xFF10B981) else MaterialTheme.colorScheme.error
+                                            style = ExpressiveType.labelLarge.tabular,
+                                            color = if (tx.amount >= 0) expressive.success else MaterialTheme.colorScheme.error
                                         )
                                     }
                                 }

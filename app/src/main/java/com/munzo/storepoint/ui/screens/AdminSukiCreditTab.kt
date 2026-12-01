@@ -1,19 +1,18 @@
 package com.munzo.storepoint.ui.screens
 
 import android.widget.Toast
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
@@ -21,14 +20,12 @@ import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Payments
 import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -46,6 +43,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.munzo.storepoint.data.CustomerAccount
 import com.munzo.storepoint.ui.StorePointViewModel
+import com.munzo.storepoint.ui.components.ExpressiveAlertDialog
+import com.munzo.storepoint.ui.components.ExpressiveEmptyState
 import com.munzo.storepoint.ui.components.HeroButton
 import com.munzo.storepoint.ui.components.HeroButtonVariant
 import com.munzo.storepoint.ui.components.HeroCard
@@ -55,6 +54,9 @@ import com.munzo.storepoint.ui.components.HeroInput
 import com.munzo.storepoint.ui.components.HeroSize
 import com.munzo.storepoint.ui.components.HeroTextButton
 import com.munzo.storepoint.ui.theme.ExpressivePillBadge
+import com.munzo.storepoint.ui.theme.ExpressiveSquiggleLinearProgress
+import com.munzo.storepoint.ui.theme.ExpressiveType
+import com.munzo.storepoint.ui.theme.tabular
 import java.util.Locale
 
 @Composable
@@ -100,11 +102,11 @@ fun AdminSukiCreditTab(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text("Suki Tab & Customer Credit", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text("Suki Tab & Customer Credit", style = ExpressiveType.titleLarge)
                 Text(
                     "Manage offline utang accounts, credit limits, and repayment ledgers",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.outline
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
             HeroButton(
@@ -169,19 +171,12 @@ fun AdminSukiCreditTab(
         }
 
         if (filtered.isEmpty()) {
-            Surface(
-                shape = RoundedCornerShape(16.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(
-                    text = if (customers.isEmpty()) "No Suki accounts created yet. Tap 'New Suki' to start tracking offline credit."
-                    else "No Suki accounts match the current search or filter.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(20.dp)
-                )
-            }
+            ExpressiveEmptyState(
+                icon = Icons.Default.AccountBalanceWallet,
+                title = if (customers.isEmpty()) "No Suki Accounts Yet" else "No Matching Accounts",
+                subtitle = if (customers.isEmpty()) "Tap 'New Suki' to start tracking offline credit and repayment ledgers."
+                else "No Suki accounts match the current search or filter."
+            )
         } else {
             LazyColumn(
                 modifier = Modifier
@@ -196,9 +191,8 @@ fun AdminSukiCreditTab(
 
                     HeroCard(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(18.dp),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+                        shape = RoundedCornerShape(20.dp),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
                     ) {
                         Column(
                             modifier = Modifier
@@ -261,11 +255,9 @@ fun AdminSukiCreditTab(
                                         fontWeight = FontWeight.SemiBold
                                     )
                                 }
-                                LinearProgressIndicator(
-                                    progress = { usage },
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(6.dp),
+                                ExpressiveSquiggleLinearProgress(
+                                    progress = usage,
+                                    modifier = Modifier.fillMaxWidth(),
                                     color = if (usage >= 0.9f) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
                                 )
                             }
@@ -285,27 +277,30 @@ fun AdminSukiCreditTab(
                                     enabled = customer.currentBalance > 0.01
                                 )
                                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    OutlinedIconButton(
+                                    FilledTonalIconButton(
                                         onClick = { historyTarget = customer },
-                                        modifier = Modifier.size(36.dp)
+                                        modifier = Modifier.size(48.dp)
                                     ) {
-                                        Icon(Icons.Default.History, "Ledger", modifier = Modifier.size(16.dp))
+                                        Icon(Icons.Default.History, "Ledger", modifier = Modifier.size(18.dp))
                                     }
-                                    OutlinedIconButton(
+                                    FilledTonalIconButton(
                                         onClick = {
                                             editingCustomer = customer
                                             showFormDialog = true
                                         },
-                                        modifier = Modifier.size(36.dp)
+                                        modifier = Modifier.size(48.dp)
                                     ) {
-                                        Icon(Icons.Default.Edit, "Edit", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
+                                        Icon(Icons.Default.Edit, "Edit", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
                                     }
-                                    OutlinedIconButton(
+                                    FilledTonalIconButton(
                                         onClick = { deleteTarget = customer },
-                                        modifier = Modifier.size(36.dp),
-                                        colors = IconButtonDefaults.outlinedIconButtonColors(contentColor = MaterialTheme.colorScheme.error)
+                                        modifier = Modifier.size(48.dp),
+                                        colors = IconButtonDefaults.filledTonalIconButtonColors(
+                                            containerColor = MaterialTheme.colorScheme.errorContainer,
+                                            contentColor = MaterialTheme.colorScheme.onErrorContainer
+                                        )
                                     ) {
-                                        Icon(Icons.Default.Delete, "Delete", tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(16.dp))
+                                        Icon(Icons.Default.Delete, "Delete", modifier = Modifier.size(18.dp))
                                     }
                                 }
                             }
@@ -349,9 +344,16 @@ fun AdminSukiCreditTab(
     }
 
     deleteTarget?.let { target ->
-        AlertDialog(
+        ExpressiveAlertDialog(
             onDismissRequest = { deleteTarget = null },
-            title = { Text("Delete Suki Account?", fontWeight = FontWeight.Bold) },
+            icon = {
+                Icon(
+                    imageVector = Icons.Default.Delete,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.error
+                )
+            },
+            title = { Text("Delete Suki Account?", style = ExpressiveType.headlineSmall) },
             text = {
                 Text(
                     if (target.currentBalance > 0.01) {
@@ -391,14 +393,13 @@ private fun SukiKpiMiniCard(
     modifier: Modifier = Modifier
 ) {
     Surface(
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(18.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
         modifier = modifier
     ) {
-        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold, color = accentColor, maxLines = 1)
+            Text(value, style = ExpressiveType.titleLarge.tabular, color = accentColor, maxLines = 1)
         }
     }
 }

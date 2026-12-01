@@ -27,7 +27,6 @@ import androidx.compose.material.icons.filled.TrendingUp
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -45,7 +44,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -54,9 +52,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.munzo.storepoint.data.CashierSession
+import com.munzo.storepoint.ui.theme.ExpressiveSquiggleLinearProgress
+import com.munzo.storepoint.ui.theme.ExpressiveType
 import com.munzo.storepoint.ui.theme.TactileHapticRole
 import com.munzo.storepoint.ui.theme.expressiveColors
 import com.munzo.storepoint.ui.theme.rememberTactileFeedback
+import com.munzo.storepoint.ui.theme.tabular
 import com.munzo.storepoint.util.DailySalesSummary
 import com.munzo.storepoint.util.HourlySalesBucket
 import com.munzo.storepoint.util.PaymentChannelTotal
@@ -185,8 +186,7 @@ internal fun DailySalesHeroCard(
                     ) {
                         Text(
                             text = formatDashboardCurrency(currencySymbol, sales.todayGrossSales),
-                            style = MaterialTheme.typography.displaySmall,
-                            fontWeight = FontWeight.ExtraBold,
+                            style = ExpressiveType.displaySmall.tabular,
                             color = colorScheme.onPrimaryContainer,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -332,8 +332,7 @@ private fun HeroMiniStatTile(
             }
             Text(
                 text = value,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
+                style = ExpressiveType.titleMedium.tabular,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -452,9 +451,9 @@ internal fun DailyPaymentBreakdownCard(
         modifier = Modifier
             .fillMaxWidth()
             .testTag("dashboard_payment_breakdown_card"),
-        shape = RoundedCornerShape(22.dp),
+        shape = RoundedCornerShape(24.dp),
         elevation = CardDefaults.elevatedCardElevation(defaultElevation = 1.dp),
-        colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surface)
+        colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
     ) {
         Column(
             modifier = Modifier
@@ -567,20 +566,15 @@ internal fun DailyPaymentBreakdownCard(
                             )
                             Text(
                                 text = formatDashboardCurrency(currencySymbol, item.amount),
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.Bold,
+                                style = ExpressiveType.labelLarge.tabular,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                         }
-                        LinearProgressIndicator(
-                            progress = { animatedShare },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(7.dp)
-                                .clip(CircleShape),
+                        ExpressiveSquiggleLinearProgress(
+                            progress = animatedShare,
+                            modifier = Modifier.fillMaxWidth(),
                             color = barColor,
-                            trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                            strokeCap = StrokeCap.Round
+                            trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
                         )
                     }
                 }

@@ -185,8 +185,7 @@ fun ExpressiveButtonGroup(
 
     Row(
         modifier = modifier
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(24.dp))
-            .background(MaterialTheme.colorScheme.surfaceContainer, RoundedCornerShape(24.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh, RoundedCornerShape(26.dp))
             .padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -198,7 +197,7 @@ fun ExpressiveButtonGroup(
 
             val cornerDp by animateDpAsState(
                 targetValue = when {
-                    isSelected -> 20.dp
+                    isSelected -> 22.dp
                     isPressed -> 12.dp
                     else -> 8.dp
                 },
@@ -209,8 +208,8 @@ fun ExpressiveButtonGroup(
                 RoundedCornerShape(cornerDp)
             } else {
                 when (index) {
-                    0 -> RoundedCornerShape(topStart = 20.dp, bottomStart = 20.dp, topEnd = cornerDp, bottomEnd = cornerDp)
-                    items.lastIndex -> RoundedCornerShape(topEnd = 20.dp, bottomEnd = 20.dp, topStart = cornerDp, bottomStart = cornerDp)
+                    0 -> RoundedCornerShape(topStart = 22.dp, bottomStart = 22.dp, topEnd = cornerDp, bottomEnd = cornerDp)
+                    items.lastIndex -> RoundedCornerShape(topEnd = 22.dp, bottomEnd = 22.dp, topStart = cornerDp, bottomStart = cornerDp)
                     else -> RoundedCornerShape(cornerDp)
                 }
             }
@@ -248,8 +247,7 @@ fun ExpressiveButtonGroup(
                 ) {
                     Text(
                         text = title,
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                        style = if (isSelected) ExpressiveType.labelLarge else MaterialTheme.typography.labelLarge,
                         maxLines = 1,
                         softWrap = false,
                         overflow = TextOverflow.Ellipsis
@@ -276,8 +274,7 @@ fun ExpressiveSegmentedTabs(
     Surface(
         modifier = modifier.height(54.dp),
         shape = CircleShape,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+        color = MaterialTheme.colorScheme.surfaceContainerHigh
     ) {
         Row(
             modifier = Modifier
@@ -332,8 +329,7 @@ fun ExpressiveSegmentedTabs(
                         }
                         Text(
                             text = item.first,
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                            style = if (isSelected) ExpressiveType.labelMedium else MaterialTheme.typography.labelMedium,
                             color = contentColor,
                             maxLines = 1,
                             softWrap = false,
@@ -363,8 +359,7 @@ fun ExpressiveScrollablePillTabs(
     Surface(
         modifier = modifier.fillMaxWidth(),
         color = MaterialTheme.colorScheme.surfaceContainer,
-        shape = RoundedCornerShape(28.dp),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+        shape = RoundedCornerShape(28.dp)
     ) {
         Row(
             modifier = Modifier
@@ -387,7 +382,7 @@ fun ExpressiveScrollablePillTabs(
                     targetValue = if (isSelected) {
                         MaterialTheme.colorScheme.primary
                     } else {
-                        MaterialTheme.colorScheme.surfaceContainerLowest
+                        MaterialTheme.colorScheme.surfaceContainerHigh
                     },
                     animationSpec = if (reduceMotion) snap() else ExpressiveMotion.defaultEffects(),
                     label = "ScrollTabBg"
@@ -409,17 +404,12 @@ fun ExpressiveScrollablePillTabs(
                     },
                     interactionSource = interactionSource,
                     modifier = Modifier
-                        .heightIn(min = 44.dp)
+                        .heightIn(min = 48.dp)
                         .minimumInteractiveComponentSize()
                         .testTag("tab_$id")
                         .springStretchPress(interactionSource),
                     shape = RoundedCornerShape(cornerDp),
                     color = bgColor,
-                    border = if (!isSelected) {
-                        BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
-                    } else {
-                        null
-                    },
                     shadowElevation = if (isSelected) 2.dp else 0.dp
                 ) {
                     Row(
@@ -436,8 +426,7 @@ fun ExpressiveScrollablePillTabs(
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
                             text = label,
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                            style = if (isSelected) ExpressiveType.labelMedium else MaterialTheme.typography.labelMedium,
                             color = contentColor,
                             maxLines = 1,
                             softWrap = false
@@ -482,8 +471,7 @@ fun ExpressivePillBadge(
             }
             Text(
                 text = text,
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = if (bold) FontWeight.Bold else FontWeight.Medium,
+                style = if (bold) ExpressiveType.labelSmall else MaterialTheme.typography.labelSmall,
                 color = contentColor,
                 maxLines = 1,
                 softWrap = false
@@ -517,8 +505,7 @@ fun ExpressiveSectionHeader(
         ) {
             Text(
                 text = title.uppercase(),
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.Bold,
+                style = ExpressiveType.labelLarge,
                 color = accentColor,
                 letterSpacing = 0.9.sp,
                 maxLines = 1,
@@ -544,17 +531,18 @@ fun ExpressiveSectionHeader(
 @Composable
 private fun ExpressiveSectionIndicator(icon: ImageVector?, accentColor: Color) {
     if (icon != null) {
+        val badgeShape = rememberExpressiveShape(ExpressiveShapeKind.SQUIRCLE)
         Surface(
-            shape = CircleShape,
+            shape = badgeShape,
             color = accentColor.copy(alpha = 0.14f),
-            modifier = Modifier.size(32.dp)
+            modifier = Modifier.size(34.dp)
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
                     tint = accentColor,
-                    modifier = Modifier.size(17.dp)
+                    modifier = Modifier.size(18.dp)
                 )
             }
         }
@@ -569,7 +557,8 @@ private fun ExpressiveSectionIndicator(icon: ImageVector?, accentColor: Color) {
 }
 
 /**
- * Material 3 Expressive 1.5.0 Metric Stat Card with tabular figures, elastic value pop, and adaptive padding.
+ * Material 3 Expressive 1.5.0 Metric Stat Card with tabular emphasized figures, geometric icon backdrop,
+ * elastic value pop, and borderless tonal surface-container hierarchy.
  */
 @Composable
 fun ExpressiveMetricCard(
@@ -581,22 +570,17 @@ fun ExpressiveMetricCard(
     accentColor: Color = MaterialTheme.colorScheme.primary
 ) {
     val metrics = LocalAdaptiveMetrics.current
+    val badgeShape = rememberExpressiveShape(ExpressiveShapeKind.CLOVER)
     HeroCard(
-        modifier = modifier
-            .tactileBounce()
-            .expressiveGlassCard(
-                cornerRadius = 24.dp,
-                accentGlow = accentColor.copy(alpha = 0.16f),
-                elevation = 2.dp
-            ),
-        shape = RoundedCornerShape(24.dp),
+        modifier = modifier.tactileBounce(),
+        shape = ExpressiveCardShape,
         backgroundColor = MaterialTheme.colorScheme.surfaceContainerLow
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(metrics.cardPadding),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -605,8 +589,7 @@ fun ExpressiveMetricCard(
             ) {
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.SemiBold,
+                    style = ExpressiveType.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     softWrap = false,
@@ -615,16 +598,16 @@ fun ExpressiveMetricCard(
                 )
                 if (icon != null) {
                     Surface(
-                        shape = CircleShape,
+                        shape = badgeShape,
                         color = accentColor.copy(alpha = 0.14f),
-                        modifier = Modifier.size(32.dp)
+                        modifier = Modifier.size(36.dp)
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
                                 imageVector = icon,
                                 contentDescription = null,
                                 tint = accentColor,
-                                modifier = Modifier.size(17.dp)
+                                modifier = Modifier.size(18.dp)
                             )
                         }
                     }
@@ -633,8 +616,7 @@ fun ExpressiveMetricCard(
 
             Text(
                 text = value,
-                style = MaterialTheme.typography.headlineSmall.tabular,
-                fontWeight = FontWeight.ExtraBold,
+                style = ExpressiveType.headlineSmall.tabular,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 softWrap = false,

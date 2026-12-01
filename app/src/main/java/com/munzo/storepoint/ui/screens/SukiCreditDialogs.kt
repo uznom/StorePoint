@@ -11,14 +11,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.History
@@ -26,13 +23,11 @@ import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.Payments
 import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -42,7 +37,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -53,6 +47,8 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.munzo.storepoint.data.CustomerAccount
 import com.munzo.storepoint.ui.StorePointViewModel
+import com.munzo.storepoint.ui.components.ExpressiveAlertDialog
+import com.munzo.storepoint.ui.components.ExpressiveEmptyState
 import com.munzo.storepoint.ui.components.HeroButton
 import com.munzo.storepoint.ui.components.HeroButtonVariant
 import com.munzo.storepoint.ui.components.HeroCard
@@ -63,10 +59,10 @@ import com.munzo.storepoint.ui.components.HeroDivider
 import com.munzo.storepoint.ui.components.HeroFilterChip
 import com.munzo.storepoint.ui.components.HeroInput
 import com.munzo.storepoint.ui.components.HeroSize
+import com.munzo.storepoint.ui.components.HeroSwitch
 import com.munzo.storepoint.ui.components.HeroTextButton
 import com.munzo.storepoint.ui.layout.LocalAdaptiveMetrics
 import com.munzo.storepoint.ui.theme.TactileHapticRole
-import com.munzo.storepoint.ui.theme.glassPanel
 import com.munzo.storepoint.ui.theme.rememberTactileFeedback
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -107,10 +103,9 @@ fun CashierSukiTabDialog(
                 .padding(horizontal = 16.dp, vertical = 12.dp)
                 .widthIn(max = metrics.dialogMaxWidth)
                 .heightIn(max = metrics.heightDp * metrics.dialogMaxHeightFraction)
-                .fillMaxWidth()
-                .glassPanel(cornerRadius = 24.dp),
-            shape = RoundedCornerShape(24.dp),
-            colors = CardDefaults.cardColors(containerColor = Color.Transparent)
+                .fillMaxWidth(),
+            shape = RoundedCornerShape(28.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)
         ) {
             Column(
                 modifier = Modifier
@@ -169,19 +164,12 @@ fun CashierSukiTabDialog(
                 }
 
                 if (filtered.isEmpty()) {
-                    Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerLow,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(
-                            text = if (customers.isEmpty()) "No Suki accounts yet. Tap 'New' to add a customer credit account."
-                            else "No Suki customer matches \"$searchQuery\".",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(16.dp)
-                        )
-                    }
+                    ExpressiveEmptyState(
+                        icon = Icons.Default.MenuBook,
+                        title = if (customers.isEmpty()) "No Suki Accounts Yet" else "No Matches Found",
+                        subtitle = if (customers.isEmpty()) "Tap 'New' to add a customer credit account."
+                        else "No Suki customer matches \"$searchQuery\"."
+                    )
                 } else {
                     LazyColumn(
                         modifier = Modifier
@@ -311,15 +299,13 @@ fun SukiCustomerFormDialog(
     var notes by remember(editingCustomer) { mutableStateOf(editingCustomer?.notes ?: "") }
     var errorMsg by remember { mutableStateOf<String?>(null) }
 
-    AlertDialog(
+    ExpressiveAlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (editingCustomer == null) "New Suki Credit Account" else "Edit Suki Account", fontWeight = FontWeight.Bold) },
+        adaptiveSheetOnCompact = true,
+        title = { Text(if (editingCustomer == null) "New Suki Credit Account" else "Edit Suki Account") },
         text = {
             Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .imePadding()
-                    .verticalScroll(rememberScrollState()),
+                modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 HeroInput(
@@ -418,15 +404,14 @@ fun SukiRepaymentDialog(
 
     val parsedAmount = amountStr.replace(',', '.').toDoubleOrNull() ?: 0.0
 
-    AlertDialog(
+    ExpressiveAlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Record Suki Payment", fontWeight = FontWeight.Bold) },
+        adaptiveSheetOnCompact = true,
+        icon = { Icon(Icons.Default.Payments, contentDescription = null) },
+        title = { Text("Record Suki Payment") },
         text = {
             Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .imePadding()
-                    .verticalScroll(rememberScrollState()),
+                modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Surface(
@@ -502,7 +487,7 @@ fun SukiRepaymentDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text("Print Thermal Repayment Slip", style = MaterialTheme.typography.bodySmall)
-                    Switch(checked = printSlip, onCheckedChange = { printSlip = it })
+                    HeroSwitch(checked = printSlip, onCheckedChange = { printSlip = it })
                 }
 
                 if (errorMsg != null) {
@@ -562,11 +547,14 @@ fun SukiLedgerHistoryDialog(
     }.collectAsState(initial = emptyList())
     val dateFmt = remember { SimpleDateFormat("MMM dd, HH:mm", Locale.getDefault()) }
 
-    AlertDialog(
+    ExpressiveAlertDialog(
         onDismissRequest = onDismiss,
+        adaptiveSheetOnCompact = true,
+        scrollable = false,
+        icon = { Icon(Icons.Default.History, contentDescription = null) },
         title = {
             Column {
-                Text("${customer.name} — Credit Ledger", fontWeight = FontWeight.Bold)
+                Text("${customer.name} — Credit Ledger")
                 Text(
                     "Balance: $curr${String.format(Locale.getDefault(), "%.2f", customer.currentBalance)} / Limit $curr${String.format(Locale.getDefault(), "%.2f", customer.creditLimit)}",
                     style = MaterialTheme.typography.labelSmall,
@@ -576,7 +564,11 @@ fun SukiLedgerHistoryDialog(
         },
         text = {
             if (entries.isEmpty()) {
-                Text("No credit charges or payments recorded yet.", style = MaterialTheme.typography.bodySmall)
+                ExpressiveEmptyState(
+                    icon = Icons.Default.History,
+                    title = "No Ledger Entries",
+                    subtitle = "No credit charges or payments recorded yet."
+                )
             } else {
                 LazyColumn(
                     modifier = Modifier

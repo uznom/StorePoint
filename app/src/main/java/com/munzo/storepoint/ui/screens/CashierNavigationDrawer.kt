@@ -94,8 +94,11 @@ internal fun CashierTopAppBar(
     onAbout: () -> Unit
 ) {
     val tactile = rememberTactileFeedback()
+    val brandBadgeShape = com.munzo.storepoint.ui.theme.rememberExpressiveShape(
+        com.munzo.storepoint.ui.theme.ExpressiveShapeKind.COOKIE
+    )
 
-    Column(modifier = Modifier.background(MaterialTheme.colorScheme.surface)) {
+    Column(modifier = Modifier.background(MaterialTheme.colorScheme.surfaceContainerLow)) {
         if (isKioskActive) {
             KioskStatusBar(viewModel = viewModel)
         }
@@ -119,15 +122,14 @@ internal fun CashierTopAppBar(
                 ) {
                     Surface(
                         modifier = Modifier.size(40.dp),
-                        shape = ExpressiveButtonShape,
-                        color = MaterialTheme.colorScheme.primary,
-                        shadowElevation = 2.dp
+                        shape = brandBadgeShape,
+                        color = MaterialTheme.colorScheme.primary
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Text(
                                 text = "SP",
                                 color = MaterialTheme.colorScheme.onPrimary,
-                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.ExtraBold)
+                                style = com.munzo.storepoint.ui.theme.ExpressiveType.titleSmall
                             )
                         }
                     }
@@ -135,14 +137,13 @@ internal fun CashierTopAppBar(
                     Column(modifier = Modifier.weight(1f, fill = false)) {
                         Text(
                             text = storeName,
-                            fontWeight = FontWeight.Bold,
-                            style = MaterialTheme.typography.titleMedium,
+                            style = com.munzo.storepoint.ui.theme.ExpressiveType.titleMedium,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
                             text = "Transacting: ${activeUser?.username ?: "Cashier"}",
-                            style = MaterialTheme.typography.labelSmall,
+                            style = com.munzo.storepoint.ui.theme.ExpressiveType.labelSmall,
                             color = MaterialTheme.colorScheme.primary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -264,7 +265,7 @@ internal fun CashierTopAppBar(
                 }
             },
             colors = TopAppBarDefaults.topAppBarColors(
-                containerColor = MaterialTheme.colorScheme.surface,
+                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
                 scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
                 titleContentColor = MaterialTheme.colorScheme.onSurface,
                 navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
@@ -298,17 +299,21 @@ internal fun CashierDrawerContent(
 ) {
     val context = LocalContext.current
 
+    val drawerBadgeShape = com.munzo.storepoint.ui.theme.rememberExpressiveShape(
+        com.munzo.storepoint.ui.theme.ExpressiveShapeKind.COOKIE
+    )
     ModalDrawerSheet(
+        drawerContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         modifier = Modifier
             .fillMaxWidth(0.85f)
-            .widthIn(max = 320.dp)
+            .widthIn(max = 328.dp)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+                .padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             // Drawer Header
             Row(
@@ -318,91 +323,86 @@ internal fun CashierDrawerContent(
             ) {
                 Surface(
                     modifier = Modifier.size(52.dp),
-                    shape = ExpressiveButtonShape,
-                    color = MaterialTheme.colorScheme.primary,
-                    shadowElevation = 3.dp
+                    shape = drawerBadgeShape,
+                    color = MaterialTheme.colorScheme.primary
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Text(
                             text = "SP",
                             color = MaterialTheme.colorScheme.onPrimary,
-                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold)
+                            style = com.munzo.storepoint.ui.theme.ExpressiveType.titleLarge
                         )
                     }
                 }
                 Column {
                     Text(
                         text = storeConfig?.storeName ?: "StorePoint POS",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
+                        style = com.munzo.storepoint.ui.theme.ExpressiveType.titleMedium,
                         letterSpacing = (-0.2).sp
                     )
                     Text(
                         text = "Secure Cashier Drawer",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.SemiBold
+                        style = com.munzo.storepoint.ui.theme.ExpressiveType.labelSmall,
+                        color = MaterialTheme.colorScheme.primary
                     )
                 }
             }
 
-            HeroDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
+            HeroDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
 
             Text(
                 text = "ACTIVE CASHIER PROFILE",
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.outline,
-                letterSpacing = 0.5.sp
+                style = com.munzo.storepoint.ui.theme.ExpressiveType.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                letterSpacing = 0.6.sp
             )
 
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .expressiveGlassCard(
-                        cornerRadius = 16.dp,
-                        elevation = 1.dp,
-                        accentGlow = MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)
-                    )
-                    .padding(14.dp)
+            Surface(
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(20.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                modifier = Modifier.fillMaxWidth()
             ) {
-                Surface(
-                    modifier = Modifier.size(42.dp),
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.primaryContainer
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(14.dp)
                 ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = Icons.Default.AccountCircle,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(28.dp)
+                    Surface(
+                        modifier = Modifier.size(42.dp),
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.primaryContainer
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Default.AccountCircle,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = Modifier.size(28.dp)
+                            )
+                        }
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = activeUser?.username ?: "Cashier",
+                            style = com.munzo.storepoint.ui.theme.ExpressiveType.titleSmall
+                        )
+                        Text(
+                            text = activeUser?.role ?: "CASHIER",
+                            style = com.munzo.storepoint.ui.theme.ExpressiveType.labelSmall,
+                            color = MaterialTheme.colorScheme.primary
                         )
                     }
-                }
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = activeUser?.username ?: "Cashier",
-                        style = MaterialTheme.typography.bodyLarge,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        text = activeUser?.role ?: "CASHIER",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
 
-                FilledTonalIconButton(
-                    onClick = onFastCashierSwitch,
-                    modifier = Modifier
-                        .size(48.dp)
-                        .testTag("switch_cashier_btn")
-                ) {
-                    Icon(Icons.Default.SwapHoriz, contentDescription = "Fast Cashier Switch", modifier = Modifier.size(20.dp))
+                    FilledTonalIconButton(
+                        onClick = onFastCashierSwitch,
+                        modifier = Modifier
+                            .size(48.dp)
+                            .testTag("switch_cashier_btn")
+                    ) {
+                        Icon(Icons.Default.SwapHoriz, contentDescription = "Fast Cashier Switch", modifier = Modifier.size(20.dp))
+                    }
                 }
             }
 

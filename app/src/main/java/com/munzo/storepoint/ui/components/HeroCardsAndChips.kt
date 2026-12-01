@@ -41,15 +41,20 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.munzo.storepoint.ui.layout.LocalAdaptiveMetrics
+import com.munzo.storepoint.ui.layout.WindowLayout
 import com.munzo.storepoint.ui.theme.ExpressiveMotion
+import com.munzo.storepoint.ui.theme.ExpressiveShapeKind
+import com.munzo.storepoint.ui.theme.ExpressiveType
 import com.munzo.storepoint.ui.theme.HeroUITheme
 import com.munzo.storepoint.ui.theme.LocalReduceMotion
 import com.munzo.storepoint.ui.theme.TactileHapticRole
+import com.munzo.storepoint.ui.theme.expressiveColors
+import com.munzo.storepoint.ui.theme.rememberExpressiveShape
 import com.munzo.storepoint.ui.theme.rememberTactileFeedback
 import com.munzo.storepoint.ui.theme.springStretchPress
 
@@ -63,7 +68,7 @@ fun HeroCard(
     shape: Shape = HeroUITheme.radius.xl,
     backgroundColor: Color = HeroUITheme.colors.surface,
     borderColor: Color = HeroUITheme.colors.border,
-    borderWidth: Dp = 1.dp,
+    borderWidth: Dp = 0.dp,
     elevation: Dp = 0.dp,
     colors: CardColors? = null,
     border: BorderStroke? = null,
@@ -92,7 +97,7 @@ fun HeroCard(
     }
 
     val finalBg = colors?.containerColor ?: backgroundColor
-    val finalBorder = border ?: BorderStroke(borderWidth, borderColor)
+    val finalBorder = border ?: if (borderWidth > 0.dp) BorderStroke(borderWidth, borderColor) else null
 
     Surface(
         modifier = cardModifier,
@@ -115,7 +120,7 @@ fun HeroCard(
     shape: Shape = HeroUITheme.radius.xl,
     backgroundColor: Color = HeroUITheme.colors.surface,
     borderColor: Color = HeroUITheme.colors.border,
-    borderWidth: Dp = 1.dp,
+    borderWidth: Dp = 0.dp,
     elevation: CardElevation,
     colors: CardColors? = null,
     border: BorderStroke? = null,
@@ -157,10 +162,11 @@ fun HeroCardHeader(
             modifier = Modifier.weight(1f, fill = false)
         ) {
             if (icon != null) {
+                val badgeShape = rememberExpressiveShape(ExpressiveShapeKind.SQUIRCLE)
                 Box(
                     modifier = Modifier
-                        .size(40.dp)
-                        .clip(HeroUITheme.radius.md)
+                        .size(42.dp)
+                        .clip(badgeShape)
                         .background(iconColor.copy(alpha = 0.14f)),
                     contentAlignment = Alignment.Center
                 ) {
@@ -176,8 +182,7 @@ fun HeroCardHeader(
             Column {
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
+                    style = ExpressiveType.titleMedium,
                     color = HeroUITheme.colors.foreground
                 )
                 if (!subtitle.isNullOrBlank()) {
@@ -242,6 +247,7 @@ fun HeroChip(
     onClick: (() -> Unit)? = null
 ) {
     val c = HeroUITheme.colors
+    val roles = expressiveColors()
     val reduceMotion = LocalReduceMotion.current
     val feedback = rememberTactileFeedback()
     val (bg, fg, border) = when (color) {
@@ -253,13 +259,13 @@ fun HeroChip(
         }
         HeroColor.Success -> when (variant) {
             HeroChipVariant.Solid -> Triple(c.success, c.successForeground, null)
-            HeroChipVariant.Flat -> Triple(c.success.copy(alpha = 0.16f), c.success, null)
+            HeroChipVariant.Flat -> Triple(roles.successContainer, roles.onSuccessContainer, null)
             HeroChipVariant.Bordered -> Triple(Color.Transparent, c.success, BorderStroke(1.dp, c.success))
             HeroChipVariant.Dot -> Triple(c.surfaceSecondary, c.foreground, null)
         }
         HeroColor.Warning -> when (variant) {
             HeroChipVariant.Solid -> Triple(c.warning, c.warningForeground, null)
-            HeroChipVariant.Flat -> Triple(c.warning.copy(alpha = 0.16f), c.warning, null)
+            HeroChipVariant.Flat -> Triple(roles.warningContainer, roles.onWarningContainer, null)
             HeroChipVariant.Bordered -> Triple(Color.Transparent, c.warning, BorderStroke(1.dp, c.warning))
             HeroChipVariant.Dot -> Triple(c.surfaceSecondary, c.foreground, null)
         }
@@ -271,7 +277,7 @@ fun HeroChip(
         }
         HeroColor.Default -> when (variant) {
             HeroChipVariant.Solid -> Triple(c.defaultBtn, c.defaultForeground, null)
-            HeroChipVariant.Flat -> Triple(c.surfaceSecondary, c.muted, null)
+            HeroChipVariant.Flat -> Triple(MaterialTheme.colorScheme.surfaceContainerHigh, MaterialTheme.colorScheme.onSurfaceVariant, null)
             HeroChipVariant.Bordered -> Triple(Color.Transparent, c.muted, BorderStroke(1.dp, c.border))
             HeroChipVariant.Dot -> Triple(c.surfaceSecondary, c.foreground, null)
         }
@@ -390,7 +396,7 @@ fun HeroFilterChip(
             HeroColor.Default -> Triple(c.defaultBtn, c.defaultForeground, null)
         }
     } else {
-        Triple(c.surfaceSecondary, c.muted, BorderStroke(1.dp, c.border))
+        Triple(MaterialTheme.colorScheme.surfaceContainerHigh, MaterialTheme.colorScheme.onSurfaceVariant, null)
     }
 
     val bg by animateColorAsState(
@@ -464,14 +470,12 @@ fun <T> HeroSegmentedTabs(
     modifier: Modifier = Modifier,
     iconProvider: ((T) -> ImageVector)? = null
 ) {
-    val c = HeroUITheme.colors
     val reduceMotion = LocalReduceMotion.current
     val feedback = rememberTactileFeedback()
     Surface(
         modifier = modifier,
         shape = HeroUITheme.radius.full,
-        color = c.surfaceSecondary,
-        border = BorderStroke(1.dp, c.border)
+        color = MaterialTheme.colorScheme.surfaceContainerHigh
     ) {
         Row(
             modifier = Modifier
@@ -479,16 +483,35 @@ fun <T> HeroSegmentedTabs(
                 .fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            items.forEach { item ->
+            items.forEachIndexed { index, item ->
                 val isSelected = item == selectedItem
                 val interactionSource = remember { MutableInteractionSource() }
+                val isPressed by interactionSource.collectIsPressedAsState()
+                val cornerDp by animateDpAsState(
+                    targetValue = when {
+                        isSelected -> 24.dp
+                        isPressed -> 12.dp
+                        else -> 8.dp
+                    },
+                    animationSpec = if (reduceMotion) snap() else ExpressiveMotion.fastSpatial(),
+                    label = "heroSegCorner"
+                )
+                val segShape = if (isSelected) {
+                    RoundedCornerShape(cornerDp)
+                } else {
+                    when (index) {
+                        0 -> RoundedCornerShape(topStart = 24.dp, bottomStart = 24.dp, topEnd = cornerDp, bottomEnd = cornerDp)
+                        items.lastIndex -> RoundedCornerShape(topEnd = 24.dp, bottomEnd = 24.dp, topStart = cornerDp, bottomStart = cornerDp)
+                        else -> RoundedCornerShape(cornerDp)
+                    }
+                }
                 val bg by animateColorAsState(
-                    targetValue = if (isSelected) c.surface else Color.Transparent,
+                    targetValue = if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent,
                     animationSpec = if (reduceMotion) snap() else ExpressiveMotion.defaultEffects(),
                     label = "tab_bg"
                 )
                 val fg by animateColorAsState(
-                    targetValue = if (isSelected) c.accent else c.muted,
+                    targetValue = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
                     animationSpec = if (reduceMotion) snap() else ExpressiveMotion.defaultEffects(),
                     label = "tab_fg"
                 )
@@ -499,12 +522,11 @@ fun <T> HeroSegmentedTabs(
                         onItemSelected(item)
                     },
                     interactionSource = interactionSource,
-                    shape = HeroUITheme.radius.full,
+                    shape = segShape,
                     color = bg,
-                    border = if (isSelected) BorderStroke(1.dp, c.border) else null,
                     modifier = Modifier
                         .weight(1f)
-                        .heightIn(min = 44.dp)
+                        .heightIn(min = 48.dp)
                         .springStretchPress(interactionSource = interactionSource)
                 ) {
                     Row(
@@ -524,8 +546,7 @@ fun <T> HeroSegmentedTabs(
                         Text(
                             text = labelProvider(item),
                             color = fg,
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                            style = if (isSelected) ExpressiveType.labelMedium else MaterialTheme.typography.labelMedium,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -537,7 +558,7 @@ fun <T> HeroSegmentedTabs(
 }
 
 // =========================================================================
-// 5. Responsive Screen Layout Classes
+// 5. Responsive Screen Layout Classes (Backed by LocalAdaptiveMetrics)
 // =========================================================================
 
 enum class HeroWindowSize {
@@ -548,13 +569,9 @@ enum class HeroWindowSize {
 
 @Composable
 fun rememberHeroWindowSize(): HeroWindowSize {
-    val config = LocalConfiguration.current
-    val widthDp = config.screenWidthDp
-    return remember(widthDp) {
-        when {
-            widthDp < 600 -> HeroWindowSize.Compact
-            widthDp < 840 -> HeroWindowSize.Medium
-            else -> HeroWindowSize.Expanded
-        }
+    return when (LocalAdaptiveMetrics.current.windowLayout) {
+        WindowLayout.Compact -> HeroWindowSize.Compact
+        WindowLayout.Medium -> HeroWindowSize.Medium
+        WindowLayout.Expanded -> HeroWindowSize.Expanded
     }
 }

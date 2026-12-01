@@ -9,7 +9,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -19,8 +18,10 @@ import com.munzo.storepoint.data.Transaction
 import com.munzo.storepoint.data.TransactionItem
 import com.munzo.storepoint.ui.StorePointViewModel
 import com.munzo.storepoint.ui.components.*
+import com.munzo.storepoint.ui.theme.ExpressiveType
 import com.munzo.storepoint.ui.theme.HeroUITheme
 import com.munzo.storepoint.ui.theme.celebratePulse
+import com.munzo.storepoint.ui.theme.tabular
 import com.munzo.storepoint.util.EscPosHelper
 import com.munzo.storepoint.util.PdfExportUtil
 import com.munzo.storepoint.util.PendingDigitalService
@@ -40,7 +41,7 @@ fun CashierReceiptDialog(
     val context = LocalContext.current
     val celebrateTrigger by remember { mutableIntStateOf(1) }
 
-    AlertDialog(
+    ExpressiveAlertDialog(
         onDismissRequest = {
             if (pendingDigitalServices.isNotEmpty()) {
                 onOpenDigitalServices()
@@ -48,6 +49,7 @@ fun CashierReceiptDialog(
                 onDismiss()
             }
         },
+        adaptiveSheetOnCompact = true,
         confirmButton = {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 val currentPrinterType by viewModel.printerType.collectAsState()
@@ -98,7 +100,7 @@ fun CashierReceiptDialog(
         text = {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Icon(
@@ -109,13 +111,53 @@ fun CashierReceiptDialog(
                         .size(56.dp)
                         .celebratePulse(celebrateTrigger)
                 )
-                Text("Transaction #STP-${transaction.id} registered offline.", fontWeight = FontWeight.Bold)
+                Text(
+                    "Transaction #STP-${transaction.id} registered offline.",
+                    style = ExpressiveType.titleSmall
+                )
                 if (transaction.customerName.isNotBlank()) {
-                    Text("Customer: ${transaction.customerName}", fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
+                    Text(
+                        "Customer: ${transaction.customerName}",
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
                 }
-                Text("Total Amount: $curr${String.format(Locale.getDefault(), "%.2f", transaction.totalAmount)}")
-                Text("Cash Paid: $curr${String.format(Locale.getDefault(), "%.2f", transaction.cashPaid)}")
-                Text("Change: $curr${String.format(Locale.getDefault(), "%.2f", transaction.changeAmount)}")
+
+                HeroCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                    shape = RoundedCornerShape(16.dp)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text("Total Amount", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(
+                                "$curr${String.format(Locale.getDefault(), "%.2f", transaction.totalAmount)}",
+                                style = ExpressiveType.titleSmall.tabular,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text("Cash Paid", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(
+                                "$curr${String.format(Locale.getDefault(), "%.2f", transaction.cashPaid)}",
+                                style = MaterialTheme.typography.bodyMedium.tabular,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text("Change", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(
+                                "$curr${String.format(Locale.getDefault(), "%.2f", transaction.changeAmount)}",
+                                style = ExpressiveType.titleSmall.tabular,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    }
+                }
 
                 // Prominent banner if pay-first digital service items need fulfillment
                 if (pendingDigitalServices.isNotEmpty()) {
@@ -124,7 +166,7 @@ fun CashierReceiptDialog(
                         colors = CardDefaults.cardColors(
                             containerColor = MaterialTheme.colorScheme.primaryContainer
                         ),
-                        shape = RoundedCornerShape(10.dp)
+                        shape = RoundedCornerShape(16.dp)
                     ) {
                         Column(
                             modifier = Modifier.padding(12.dp),
@@ -165,7 +207,11 @@ fun CashierReceiptDialog(
                 }
 
                 HeroDivider()
-                Text("You can export the printable invoice receipt immediately in PDF format above for standard thermal printer sizes.", style = MaterialTheme.typography.bodySmall, color = Color.Gray)
+                Text(
+                    "You can export the printable invoice receipt immediately in PDF format above for standard thermal printer sizes.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
     )
