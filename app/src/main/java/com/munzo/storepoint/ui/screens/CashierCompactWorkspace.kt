@@ -28,11 +28,10 @@ import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
 import androidx.compose.material3.TabRowDefaults
-import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -69,20 +68,18 @@ internal fun CashierCompactWorkspace(
     val selectedIndex = if (!showDigital && activePortraitTab == 2) 1 else activePortraitTab
 
     Column(modifier = Modifier.fillMaxSize()) {
-        TabRow(
+        PrimaryTabRow(
             selectedTabIndex = selectedIndex,
             modifier = Modifier
                 .fillMaxWidth()
                 .testTag("pos_portrait_tab_row"),
             containerColor = HeroUITheme.colors.surface,
             contentColor = HeroUITheme.colors.accent,
-            indicator = { tabPositions ->
-                if (selectedIndex < tabPositions.size) {
-                    TabRowDefaults.SecondaryIndicator(
-                        modifier = Modifier.tabIndicatorOffset(tabPositions[selectedIndex]),
-                        color = HeroUITheme.colors.accent
-                    )
-                }
+            indicator = {
+                TabRowDefaults.PrimaryIndicator(
+                    modifier = Modifier.tabIndicatorOffset(selectedIndex, matchContentSize = false),
+                    color = HeroUITheme.colors.accent
+                )
             }
         ) {
             Tab(

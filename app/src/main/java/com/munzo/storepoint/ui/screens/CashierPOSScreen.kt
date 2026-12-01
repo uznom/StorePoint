@@ -424,14 +424,14 @@ fun CashierPOSScreen(
                     onConfirmStart = {
                         viewModel.startCashierShift(initialCashInput.toDoubleOrNull() ?: 0.0)
                         if (storeConfig?.hasGCash == true) {
-                            viewModel.updateGCashBalance(initialGCashInput.toDoubleOrNull() ?: 0.0)
+                            viewModel.reconcileWalletBalance("GCash", initialGCashInput.toDoubleOrNull() ?: 0.0, notes = "Opening shift balance")
                         }
                         if (storeConfig?.hasMaya == true) {
-                            viewModel.updateMayaBalance(initialMayaInput.toDoubleOrNull() ?: 0.0)
+                            viewModel.reconcileWalletBalance("Maya", initialMayaInput.toDoubleOrNull() ?: 0.0, notes = "Opening shift balance")
                         }
                         if (storeConfig?.hasLoad == true) {
-                            viewModel.updateSmartLoadBalance(initialSmartLoadInput.toDoubleOrNull() ?: 0.0)
-                            viewModel.updateGlobeLoadBalance(initialGlobeLoadInput.toDoubleOrNull() ?: 0.0)
+                            viewModel.reconcileWalletBalance("Smart", initialSmartLoadInput.toDoubleOrNull() ?: 0.0, notes = "Opening shift balance")
+                            viewModel.reconcileWalletBalance("Globe", initialGlobeLoadInput.toDoubleOrNull() ?: 0.0, notes = "Opening shift balance")
                         }
                         showShiftStartDialog = false
                     }

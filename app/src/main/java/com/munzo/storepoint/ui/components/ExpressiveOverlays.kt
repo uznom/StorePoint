@@ -312,9 +312,9 @@ private data class AsymmetricCornerShape(
             moveTo(ts, 0f)
             lineTo(w, 0f)
             lineTo(w, h - be)
-            quadraticBezierTo(w, h, w - be, h)
+            quadraticTo(w, h, w - be, h)
             lineTo(ts, h)
-            quadraticBezierTo(0f, h, 0f, h - ts)
+            quadraticTo(0f, h, 0f, h - ts)
             close()
         }
         return Outline.Generic(path)

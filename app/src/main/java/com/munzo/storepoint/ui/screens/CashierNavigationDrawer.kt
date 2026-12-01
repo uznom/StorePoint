@@ -24,8 +24,8 @@ import androidx.compose.material.icons.filled.AdminPanelSettings
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.Assessment
 import androidx.compose.material.icons.filled.AssignmentReturn
+import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.filled.Dashboard
-import androidx.compose.material.icons.filled.ExitToApp
 import androidx.compose.material.icons.filled.HourglassEmpty
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Menu
@@ -623,7 +623,7 @@ internal fun CashierDrawerContent(
                     .fillMaxWidth()
                     .testTag("drawer_logout_btn"),
                 text = "Log Out Terminal",
-                icon = Icons.Default.ExitToApp,
+                icon = Icons.AutoMirrored.Filled.ExitToApp,
                 color = HeroColor.Default,
                 variant = HeroButtonVariant.Bordered,
                 size = HeroSize.Md

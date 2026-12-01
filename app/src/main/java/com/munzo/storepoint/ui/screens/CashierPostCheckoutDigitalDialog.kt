@@ -8,6 +8,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -166,7 +167,7 @@ fun CashierPostCheckoutDigitalDialog(
                                             },
                                             modifier = Modifier.fillMaxWidth()
                                         ) {
-                                            Icon(Icons.Default.Send, null, modifier = Modifier.size(14.dp))
+                                            Icon(Icons.AutoMirrored.Filled.Send, null, modifier = Modifier.size(14.dp))
                                             Spacer(modifier = Modifier.width(6.dp))
                                             Text("Direct SMS Confirmation", style = MaterialTheme.typography.labelSmall)
                                         }
@@ -194,7 +195,7 @@ fun CashierPostCheckoutDigitalDialog(
                                             },
                                             modifier = Modifier.fillMaxWidth()
                                         ) {
-                                            Icon(Icons.Default.Send, null, modifier = Modifier.size(14.dp))
+                                            Icon(Icons.AutoMirrored.Filled.Send, null, modifier = Modifier.size(14.dp))
                                             Spacer(modifier = Modifier.width(6.dp))
                                             Text("Direct SMS Confirmation", style = MaterialTheme.typography.labelSmall)
                                         }
@@ -236,7 +237,7 @@ fun CashierPostCheckoutDigitalDialog(
                                             },
                                             modifier = Modifier.fillMaxWidth()
                                         ) {
-                                            Icon(Icons.Default.Send, null, modifier = Modifier.size(14.dp))
+                                            Icon(Icons.AutoMirrored.Filled.Send, null, modifier = Modifier.size(14.dp))
                                             Spacer(modifier = Modifier.width(6.dp))
                                             Text("Direct SMS Trigger (${item.network})", style = MaterialTheme.typography.labelSmall)
                                         }

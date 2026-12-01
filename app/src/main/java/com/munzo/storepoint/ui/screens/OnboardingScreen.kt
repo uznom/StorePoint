@@ -123,7 +123,7 @@ object OnboardingTermsGate {
 }
 
 private data class WalkthroughPageModel(
-    @DrawableRes val illustrationRes: Int,
+    @param:DrawableRes val illustrationRes: Int,
     val contentDescription: String,
     val shapeKind: ExpressiveShapeKind,
     val badge: String,

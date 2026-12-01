@@ -67,7 +67,8 @@ class FinancialPrecisionTest {
         assertEquals(0.00, StorePointRepository.roundMoney(Double.POSITIVE_INFINITY), 0.0)
         assertEquals(0.00, StorePointRepository.roundMoney(Double.NEGATIVE_INFINITY), 0.0)
         // Zero division prevention test
-        val zeroDivide = 100.0 / 0.0
+        val zero = 0.0
+        val zeroDivide = 100.0 / zero
         assertEquals(0.00, StorePointRepository.roundMoney(zeroDivide), 0.0)
     }
 }

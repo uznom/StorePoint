@@ -209,7 +209,7 @@ class SetupAndOnboardingTest {
 
     @Test
     fun otaUpdates_downloadStateRepresentation() {
-        val idleState = UpdateDownloadState.Idle
+        val idleState: UpdateDownloadState = UpdateDownloadState.Idle
         assertTrue(idleState is UpdateDownloadState.Idle)
 
         val downloadingState = UpdateDownloadState.Downloading(

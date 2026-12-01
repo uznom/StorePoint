@@ -146,7 +146,7 @@ fun KioskStatusBar(
             // Bluetooth query
             try {
                 val bm = context.getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager
-                val adapter = bm?.adapter ?: BluetoothAdapter.getDefaultAdapter()
+                val adapter = bm?.adapter
                 isBluetoothEnabled = adapter?.isEnabled == true
             } catch (e: Exception) {
                 android.util.Log.w("KioskStatusBar", "Failed reading Bluetooth status: ${e.message}")

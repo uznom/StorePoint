@@ -99,7 +99,7 @@ internal fun CashierDrawerBalancesCard(
                 curr = curr,
                 isSensitiveDataVisible = isSensitiveDataVisible,
                 valueColor = MaterialTheme.colorScheme.tertiary,
-                onSave = { viewModel.updateGCashBalance(it) }
+                onSave = { viewModel.reconcileWalletBalance("GCash", it, notes = "Drawer balance adjustment") }
             )
         }
 
@@ -115,7 +115,7 @@ internal fun CashierDrawerBalancesCard(
                 curr = curr,
                 isSensitiveDataVisible = isSensitiveDataVisible,
                 valueColor = MayaColor,
-                onSave = { viewModel.updateMayaBalance(it) }
+                onSave = { viewModel.reconcileWalletBalance("Maya", it, notes = "Drawer balance adjustment") }
             )
         }
 
@@ -131,7 +131,7 @@ internal fun CashierDrawerBalancesCard(
                 curr = curr,
                 isSensitiveDataVisible = isSensitiveDataVisible,
                 valueColor = MaterialTheme.colorScheme.primary,
-                onSave = { viewModel.updateSmartLoadBalance(it) }
+                onSave = { viewModel.reconcileWalletBalance("Smart", it, notes = "Drawer balance adjustment") }
             )
 
             WalletBalanceRowWithAdjust(
@@ -145,7 +145,7 @@ internal fun CashierDrawerBalancesCard(
                 curr = curr,
                 isSensitiveDataVisible = isSensitiveDataVisible,
                 valueColor = MaterialTheme.colorScheme.secondary,
-                onSave = { viewModel.updateGlobeLoadBalance(it) }
+                onSave = { viewModel.reconcileWalletBalance("Globe", it, notes = "Drawer balance adjustment") }
             )
         }
     }

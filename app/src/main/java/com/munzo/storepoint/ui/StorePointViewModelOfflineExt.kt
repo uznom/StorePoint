@@ -37,7 +37,7 @@ internal suspend fun StorePointViewModel.offlineSendRawEscPosBytes(bytes: ByteAr
                 .map { "Printed via Network ESC/POS." }
         }
         EscPosHelper.PrinterType.BLUETOOTH_ESCPOS.name -> {
-            EscPosHelper.printOverBluetooth(printerBtMac.value, bytes)
+            EscPosHelper.printOverBluetooth(printerBtMac.value, bytes, context)
                 .map { "Printed via Bluetooth ESC/POS." }
         }
         EscPosHelper.PrinterType.USB_ESCPOS.name -> {

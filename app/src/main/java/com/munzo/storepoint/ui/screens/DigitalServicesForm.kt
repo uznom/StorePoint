@@ -16,6 +16,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -603,7 +604,7 @@ fun DigitalServicesForm(
                             AssistChip(
                                 onClick = { DigitalServicesHelper.launchSms(context, mobileNumber, smsCmd) },
                                 label = { Text("Direct SMS") },
-                                leadingIcon = { Icon(Icons.Default.Send, null, modifier = Modifier.size(14.dp)) }
+                                leadingIcon = { Icon(Icons.AutoMirrored.Filled.Send, null, modifier = Modifier.size(14.dp)) }
                             )
                         }
                     } else if (selectedService == "GCash") {
@@ -617,7 +618,7 @@ fun DigitalServicesForm(
                             AssistChip(
                                 onClick = { DigitalServicesHelper.launchSms(context, mobileNumber, smsMsg) },
                                 label = { Text("SMS Notice") },
-                                leadingIcon = { Icon(Icons.Default.Send, null, modifier = Modifier.size(14.dp)) }
+                                leadingIcon = { Icon(Icons.AutoMirrored.Filled.Send, null, modifier = Modifier.size(14.dp)) }
                             )
                         }
                     } else if (selectedService == "Maya") {
@@ -631,7 +632,7 @@ fun DigitalServicesForm(
                             AssistChip(
                                 onClick = { DigitalServicesHelper.launchSms(context, mobileNumber, smsMsg) },
                                 label = { Text("SMS Notice") },
-                                leadingIcon = { Icon(Icons.Default.Send, null, modifier = Modifier.size(14.dp)) }
+                                leadingIcon = { Icon(Icons.AutoMirrored.Filled.Send, null, modifier = Modifier.size(14.dp)) }
                             )
                         }
                     }

@@ -2,6 +2,7 @@ package com.munzo.storepoint.util
 
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothDevice
+import android.bluetooth.BluetoothManager
 import android.bluetooth.BluetoothSocket
 import android.content.Context
 import android.content.pm.PackageManager
@@ -206,7 +207,8 @@ object EscPosHelper {
                 return emptyList()
             }
         }
-        val adapter = BluetoothAdapter.getDefaultAdapter() ?: return emptyList()
+        val adapter = (context.getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager)?.adapter
+            ?: return emptyList()
         return try {
             adapter.bondedDevices.map { dev ->
                 val devName = dev.name ?: "Unknown Bluetooth Device"
@@ -240,7 +242,11 @@ object EscPosHelper {
             }
         }
 
-    suspend fun printOverBluetooth(macAddress: String, data: ByteArray): Result<Unit> =
+    suspend fun printOverBluetooth(
+        macAddress: String,
+        data: ByteArray,
+        context: Context? = null
+    ): Result<Unit> =
         withContext(Dispatchers.IO) {
             if (macAddress.isBlank()) {
                 return@withContext Result.failure(
@@ -248,7 +254,8 @@ object EscPosHelper {
                 )
             }
             try {
-                val adapter = BluetoothAdapter.getDefaultAdapter()
+                val adapter = (context?.getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager)?.adapter
+                    ?: @Suppress("DEPRECATION") BluetoothAdapter.getDefaultAdapter()
                     ?: return@withContext Result.failure(IllegalStateException("Bluetooth adapter not available on device"))
 
                 if (!adapter.isEnabled) {

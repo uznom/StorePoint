@@ -102,7 +102,7 @@ internal fun StorePointViewModel.hardwareTestPrinterImpl(onResult: (Boolean, Str
                 )
             }
             EscPosHelper.PrinterType.BLUETOOTH_ESCPOS.name -> {
-                val res = EscPosHelper.printOverBluetooth(printerBtMac.value, testBytes)
+                val res = EscPosHelper.printOverBluetooth(printerBtMac.value, testBytes, context)
                 res.fold(
                     onSuccess = { onResult(true, "Test ticket printed successfully (Bluetooth XP-58/Thermal).") },
                     onFailure = { onResult(false, "Bluetooth test failed: ${it.localizedMessage}") }
@@ -134,7 +134,7 @@ internal fun StorePointViewModel.hardwareKickCashDrawerImpl(onResult: (Boolean, 
                 )
             }
             EscPosHelper.PrinterType.BLUETOOTH_ESCPOS.name -> {
-                val res = EscPosHelper.printOverBluetooth(printerBtMac.value, kickBytes)
+                val res = EscPosHelper.printOverBluetooth(printerBtMac.value, kickBytes, context)
                 res.fold(
                     onSuccess = { onResult(true, "Cash drawer kick pulse sent (Bluetooth).") },
                     onFailure = { onResult(false, "Bluetooth drawer kick failed: ${it.localizedMessage}") }

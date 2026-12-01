@@ -10,8 +10,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Send
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -286,7 +286,7 @@ fun CreatePurchaseOrderDialog(
                         modifier = Modifier.fillMaxWidth().testTag("submit_po_btn"),
                         enabled = orderItems.isNotEmpty(),
                         text = "Place Purchase Order (Pending)",
-                        icon = Icons.Default.Send,
+                        icon = Icons.AutoMirrored.Filled.Send,
                         color = HeroColor.Primary,
                         variant = HeroButtonVariant.Solid,
                         size = HeroSize.Lg
