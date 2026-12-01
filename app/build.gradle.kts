@@ -14,7 +14,7 @@ android {
     applicationId = "com.aistudio.storepoint.pqwzb"
     minSdk = 24
     targetSdk = 36
-    versionCode = 2
+    versionCode = 100
     versionName = "0.0.2"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
