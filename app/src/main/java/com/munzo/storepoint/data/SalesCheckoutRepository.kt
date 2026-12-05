@@ -20,9 +20,19 @@ internal class SalesCheckoutRepository(private val db: AppDatabase) {
     val allTransactions: Flow<List<Transaction>> = transactionDao.getAllTransactions()
     val allTransactionItems: Flow<List<TransactionItem>> = transactionDao.getAllTransactionItems()
     val allTransactionsWithItems: Flow<List<TransactionWithItems>> = transactionDao.getAllTransactionsWithItems()
+    val latestTransaction: Flow<Transaction?> = transactionDao.getLatestTransaction()
 
     fun getTransactionsByCashier(cashier: String): Flow<List<Transaction>> =
         transactionDao.getTransactionsByCashier(cashier)
+
+    fun getTransactionsSince(startTime: Long): Flow<List<Transaction>> =
+        transactionDao.getTransactionsSince(startTime)
+
+    suspend fun getTransactionsSinceSync(startTime: Long): List<Transaction> =
+        transactionDao.getTransactionsSinceSync(startTime)
+
+    suspend fun getLatestTransactionSync(): Transaction? =
+        transactionDao.getLatestTransactionSync()
 
     fun getTransactionItems(transactionId: Int): Flow<List<TransactionItem>> =
         transactionDao.getTransactionItems(transactionId)
@@ -220,25 +230,61 @@ internal class SalesCheckoutRepository(private val db: AppDatabase) {
                     (item.selectedPrice - unitDiscount).coerceAtLeast(0.0)
                 )
                 val lineDiscountTotal = StorePointRepository.roundMoney(unitDiscount * item.quantity)
-                val normItemCost = StorePointRepository.roundMoney(product.cost * item.multiplier)
+                val resolvedVariant = resolveVariantForCheckout(product.id, item.variantId, uomName)
+                val resolvedVariantId = item.variantId ?: resolvedVariant?.id
+                val rawCostPerSelectedUnit = when {
+                    item.variantCost != null && item.variantCost > 0.0 -> item.variantCost
+                    resolvedVariant != null && resolvedVariant.cost > 0.0 -> resolvedVariant.cost
+                    else -> product.cost * item.multiplier
+                }
+                val normItemCost = StorePointRepository.roundMoney(rawCostPerSelectedUnit)
                 db.openHelper.writableDatabase.execSQL(
-                    "INSERT INTO transaction_items (transactionId, productId, productName, price, quantity, cost, uomName, discountAmount) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                    "INSERT INTO transaction_items (transactionId, productId, productName, price, quantity, cost, uomName, discountAmount, variantId) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
                     arrayOf<Any?>(
                         createdTransactionId, product.id, productName,
-                        normItemPrice, item.quantity, normItemCost, uomName, lineDiscountTotal
+                        normItemPrice, item.quantity, normItemCost, uomName, lineDiscountTotal, resolvedVariantId
                     )
                 )
                 if (product.id > 0 && product.trackInventory) {
-                    val effectiveQty = item.quantity * item.multiplier
-                    db.openHelper.writableDatabase.execSQL(
-                        "UPDATE products SET stockCount = stockCount - ? WHERE id = ? AND stockCount >= ?",
-                        arrayOf<Any?>(effectiveQty, product.id, effectiveQty)
-                    )
-                    if (queryChanges() == 0) {
-                        val currentStock = queryStock(product.id)
-                        throw IllegalStateException(
-                            "Insufficient stock for ${product.name}: requires $effectiveQty base units, only $currentStock available."
+                    if (resolvedVariant != null && resolvedVariant.stockCount > 0) {
+                        val variantStockBefore = resolvedVariant.stockCount
+                        db.openHelper.writableDatabase.execSQL(
+                            "UPDATE product_variants SET stockCount = stockCount - ? WHERE id = ? AND stockCount >= ?",
+                            arrayOf<Any?>(item.quantity, resolvedVariant.id, item.quantity)
                         )
+                        if (queryChanges() == 0) {
+                            val currentVarStock = queryVariantStock(resolvedVariant.id)
+                            throw IllegalStateException(
+                                "Insufficient variant stock for ${product.name} (${resolvedVariant.variantName}): requires ${item.quantity}, only $currentVarStock available."
+                            )
+                        }
+                        val variantStockAfter = queryVariantStock(resolvedVariant.id)
+                        db.inventoryMovementDao.insertMovementBlocking(
+                            InventoryMovementEntity(
+                                productId = product.id,
+                                productName = productName,
+                                timestamp = timestamp,
+                                actorUsername = cashierUsername,
+                                movementType = "VARIANT_SALE",
+                                quantityDelta = -item.quantity.toDouble(),
+                                stockBefore = variantStockBefore,
+                                stockAfter = variantStockAfter,
+                                reference = "TX-$createdTransactionId",
+                                notes = "variantId=${resolvedVariant.id}"
+                            )
+                        )
+                    } else {
+                        val effectiveQty = item.quantity * item.multiplier
+                        db.openHelper.writableDatabase.execSQL(
+                            "UPDATE products SET stockCount = stockCount - ? WHERE id = ? AND stockCount >= ?",
+                            arrayOf<Any?>(effectiveQty, product.id, effectiveQty)
+                        )
+                        if (queryChanges() == 0) {
+                            val currentStock = queryStock(product.id)
+                            throw IllegalStateException(
+                                "Insufficient stock for ${product.name}: requires $effectiveQty base units, only $currentStock available."
+                            )
+                        }
                     }
                 }
             }
@@ -393,10 +439,10 @@ internal class SalesCheckoutRepository(private val db: AppDatabase) {
                 val normPrice = StorePointRepository.roundMoney(item.selectedPrice)
                 val normDiscount = StorePointRepository.roundMoney(item.discountPerUnit.coerceAtLeast(0.0))
                 db.openHelper.writableDatabase.execSQL(
-                    "INSERT INTO parked_transaction_items (parkedTransactionId, productId, productName, price, quantity, uomName, uomMultiplier, discountAmount) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                    "INSERT INTO parked_transaction_items (parkedTransactionId, productId, productName, price, quantity, uomName, uomMultiplier, discountAmount, variantId) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
                     arrayOf<Any?>(
                         parkedId, product.id, product.name, normPrice, item.quantity,
-                        item.uomName, item.multiplier.coerceAtLeast(1), normDiscount
+                        item.uomName, item.multiplier.coerceAtLeast(1), normDiscount, item.variantId
                     )
                 )
             }
@@ -530,38 +576,72 @@ internal class SalesCheckoutRepository(private val db: AppDatabase) {
             for (item in items) {
                 val normUnitPrice = StorePointRepository.roundMoney(item.unitPrice)
                 val normRefundAmt = StorePointRepository.roundMoney(item.refundAmount)
+                val resolvedVariantId = item.variantId
+                    ?: origItems.firstOrNull {
+                        it.productId == item.productId && it.uomName.equals(item.uomName, ignoreCase = true)
+                    }?.variantId
                 db.openHelper.writableDatabase.execSQL(
-                    "INSERT INTO return_items (returnTransactionId, productId, productName, quantity, unitPrice, refundAmount, uomName, restockToInventory) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                    "INSERT INTO return_items (returnTransactionId, productId, productName, quantity, unitPrice, refundAmount, uomName, restockToInventory, variantId) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
                     arrayOf<Any?>(
                         createdReturnId, item.productId, item.productName, item.quantity,
                         normUnitPrice, normRefundAmt, item.uomName,
-                        if (item.restockToInventory) 1 else 0
+                        if (item.restockToInventory) 1 else 0,
+                        resolvedVariantId
                     )
                 )
                 if (item.restockToInventory && item.productId > 0) {
-                    val uomMultiplier = resolveUomMultiplier(item.productId, item.uomName)
-                    val baseUnitsToRestock = item.quantity * uomMultiplier
-                    val stockBefore = queryStock(item.productId)
-                    db.openHelper.writableDatabase.execSQL(
-                        "UPDATE products SET stockCount = stockCount + ? WHERE id = ?",
-                        arrayOf<Any?>(baseUnitsToRestock, item.productId)
-                    )
-                    if (queryChanges() > 0) {
-                        val stockAfter = queryStock(item.productId)
-                        db.inventoryMovementDao.insertMovementBlocking(
-                            InventoryMovementEntity(
-                                productId = item.productId,
-                                productName = item.productName,
-                                timestamp = returnTx.timestamp,
-                                actorUsername = returnTx.cashierUsername,
-                                movementType = "RETURN_RESTOCK",
-                                quantityDelta = baseUnitsToRestock.toDouble(),
-                                stockBefore = stockBefore,
-                                stockAfter = stockAfter,
-                                reference = "RET-$createdReturnId",
-                                notes = "Customer return restock from Tx #${origTx.id}"
-                            )
+                    val shouldRestockVariant = resolvedVariantId != null && (
+                        wasVariantStockDeductedInTx(origTx.id, resolvedVariantId) ||
+                            queryVariantStock(resolvedVariantId) > 0
                         )
+                    if (shouldRestockVariant && resolvedVariantId != null) {
+                        val variantStockBefore = queryVariantStock(resolvedVariantId)
+                        db.openHelper.writableDatabase.execSQL(
+                            "UPDATE product_variants SET stockCount = stockCount + ? WHERE id = ?",
+                            arrayOf<Any?>(item.quantity, resolvedVariantId)
+                        )
+                        if (queryChanges() > 0) {
+                            val variantStockAfter = queryVariantStock(resolvedVariantId)
+                            db.inventoryMovementDao.insertMovementBlocking(
+                                InventoryMovementEntity(
+                                    productId = item.productId,
+                                    productName = item.productName,
+                                    timestamp = returnTx.timestamp,
+                                    actorUsername = returnTx.cashierUsername,
+                                    movementType = "RETURN_VARIANT_RESTOCK",
+                                    quantityDelta = item.quantity.toDouble(),
+                                    stockBefore = variantStockBefore,
+                                    stockAfter = variantStockAfter,
+                                    reference = "RET-$createdReturnId",
+                                    notes = "Variant #$resolvedVariantId return restock from Tx #${origTx.id}"
+                                )
+                            )
+                        }
+                    } else {
+                        val uomMultiplier = resolveUomMultiplier(item.productId, item.uomName)
+                        val baseUnitsToRestock = item.quantity * uomMultiplier
+                        val stockBefore = queryStock(item.productId)
+                        db.openHelper.writableDatabase.execSQL(
+                            "UPDATE products SET stockCount = stockCount + ? WHERE id = ?",
+                            arrayOf<Any?>(baseUnitsToRestock, item.productId)
+                        )
+                        if (queryChanges() > 0) {
+                            val stockAfter = queryStock(item.productId)
+                            db.inventoryMovementDao.insertMovementBlocking(
+                                InventoryMovementEntity(
+                                    productId = item.productId,
+                                    productName = item.productName,
+                                    timestamp = returnTx.timestamp,
+                                    actorUsername = returnTx.cashierUsername,
+                                    movementType = "RETURN_RESTOCK",
+                                    quantityDelta = baseUnitsToRestock.toDouble(),
+                                    stockBefore = stockBefore,
+                                    stockAfter = stockAfter,
+                                    reference = "RET-$createdReturnId",
+                                    notes = "Customer return restock from Tx #${origTx.id}"
+                                )
+                            )
+                        }
                     }
                 }
             }
@@ -574,6 +654,49 @@ internal class SalesCheckoutRepository(private val db: AppDatabase) {
                         -normTotalRefund, "PAYOUT",
                         "Refund Return #$createdReturnId (Tx #${returnTx.originalTransactionId})"
                     )
+                )
+            }
+
+            // Digital Wallet Refunds (GCash / Maya): validate float balance & record atomic REFUND ledger entry
+            if (returnTx.refundMethod.equals("GCASH", ignoreCase = true)) {
+                val balance = queryGcashBalance()
+                if (StorePointRepository.roundMoney(balance - normTotalRefund) < 0.0) {
+                    throw IllegalStateException(
+                        "Insufficient GCash wallet balance for refund (available: $balance, required: $normTotalRefund)."
+                    )
+                }
+                db.openHelper.writableDatabase.execSQL(
+                    "UPDATE store_config SET gcashBalance = ROUND(gcashBalance - ?, 2) WHERE id = 1",
+                    arrayOf<Any?>(normTotalRefund)
+                )
+                logWalletConsumptionSync(
+                    walletType = StorePointRepository.WalletType.GCASH,
+                    delta = -normTotalRefund,
+                    cashierUsername = returnTx.cashierUsername,
+                    transactionId = origTx.id,
+                    customNotes = "Refund Return #$createdReturnId (Tx #${origTx.id})",
+                    customType = StorePointRepository.WalletEntryType.REFUND,
+                    customReference = "RET-$createdReturnId"
+                )
+            } else if (returnTx.refundMethod.equals("MAYA", ignoreCase = true)) {
+                val balance = queryMayaBalance()
+                if (StorePointRepository.roundMoney(balance - normTotalRefund) < 0.0) {
+                    throw IllegalStateException(
+                        "Insufficient Maya wallet balance for refund (available: $balance, required: $normTotalRefund)."
+                    )
+                }
+                db.openHelper.writableDatabase.execSQL(
+                    "UPDATE store_config SET mayaBalance = ROUND(mayaBalance - ?, 2) WHERE id = 1",
+                    arrayOf<Any?>(normTotalRefund)
+                )
+                logWalletConsumptionSync(
+                    walletType = StorePointRepository.WalletType.MAYA,
+                    delta = -normTotalRefund,
+                    cashierUsername = returnTx.cashierUsername,
+                    transactionId = origTx.id,
+                    customNotes = "Refund Return #$createdReturnId (Tx #${origTx.id})",
+                    customType = StorePointRepository.WalletEntryType.REFUND,
+                    customReference = "RET-$createdReturnId"
                 )
             }
 
@@ -664,6 +787,68 @@ internal class SalesCheckoutRepository(private val db: AppDatabase) {
         return cursor.use {
             if (it.moveToNext()) it.getInt(it.getColumnIndexOrThrow("s")) else 0
         }
+    }
+
+    private fun queryVariantStock(variantId: Int): Int {
+        val cursor = db.query("SELECT stockCount AS s FROM product_variants WHERE id = ?", arrayOf<Any?>(variantId))
+        return cursor.use {
+            if (it.moveToNext()) it.getInt(it.getColumnIndexOrThrow("s")) else 0
+        }
+    }
+
+    private data class CheckoutVariantInfo(
+        val id: Int,
+        val variantName: String,
+        val stockCount: Int,
+        val cost: Double
+    )
+
+    private fun resolveVariantForCheckout(productId: Int, variantId: Int?, uomName: String): CheckoutVariantInfo? {
+        if (variantId != null && variantId > 0) {
+            val c = db.query(
+                "SELECT id, variantName, stockCount, cost FROM product_variants WHERE id = ? LIMIT 1",
+                arrayOf<Any?>(variantId)
+            )
+            c.use {
+                if (it.moveToNext()) {
+                    return CheckoutVariantInfo(
+                        id = it.getInt(0),
+                        variantName = it.getString(1),
+                        stockCount = it.getInt(2),
+                        cost = it.getDouble(3)
+                    )
+                }
+            }
+        }
+        if (productId > 0 && uomName.isNotBlank() &&
+            !uomName.equals("Base Unit", ignoreCase = true) &&
+            !uomName.equals("pc", ignoreCase = true) &&
+            !uomName.equals("Piece", ignoreCase = true)
+        ) {
+            val c = db.query(
+                "SELECT id, variantName, stockCount, cost FROM product_variants WHERE productId = ? AND variantName = ? LIMIT 1",
+                arrayOf<Any?>(productId, uomName)
+            )
+            c.use {
+                if (it.moveToNext()) {
+                    return CheckoutVariantInfo(
+                        id = it.getInt(0),
+                        variantName = it.getString(1),
+                        stockCount = it.getInt(2),
+                        cost = it.getDouble(3)
+                    )
+                }
+            }
+        }
+        return null
+    }
+
+    private fun wasVariantStockDeductedInTx(originalTxId: Int, variantId: Int): Boolean {
+        val cursor = db.query(
+            "SELECT 1 FROM inventory_movements WHERE movementType = 'VARIANT_SALE' AND reference = ? AND notes = ? LIMIT 1",
+            arrayOf<Any?>("TX-$originalTxId", "variantId=$variantId")
+        )
+        return cursor.use { it.moveToFirst() }
     }
 
     private fun queryGcashBalance(): Double {
@@ -757,7 +942,8 @@ internal class SalesCheckoutRepository(private val db: AppDatabase) {
         cashierUsername: String,
         transactionId: Int,
         customNotes: String? = null,
-        customType: String? = null
+        customType: String? = null,
+        customReference: String? = null
     ) {
         val balanceColumn = when (walletType) {
             StorePointRepository.WalletType.GCASH -> "gcashBalance"
@@ -789,7 +975,7 @@ internal class SalesCheckoutRepository(private val db: AppDatabase) {
                 type = resolvedType,
                 delta = StorePointRepository.roundMoney(delta),
                 balanceAfter = StorePointRepository.roundMoney(balanceAfter),
-                reference = "TX-$transactionId",
+                reference = customReference ?: "TX-$transactionId",
                 notes = resolvedNotes
             )
         )

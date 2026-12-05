@@ -188,7 +188,7 @@ fun AdminCsvImportDialog(
                     Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("2. Import & Upsert CSV", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                         Text(
-                            "Matches existing items by barcode or product name. Missing categories are created automatically.",
+                            "Matches existing items by barcode or product name (including Size/Variant column). Blank prices default to 0.00 and missing categories are created automatically.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -225,6 +225,13 @@ fun AdminCsvImportDialog(
                             )
                             Text("• New products to insert: ${p.rowsToInsert.size}", style = MaterialTheme.typography.bodySmall)
                             Text("• Existing products to update: ${p.rowsToUpdate.size}", style = MaterialTheme.typography.bodySmall)
+                            if (p.blankPriceCount > 0) {
+                                Text(
+                                    "• Blank prices defaulted to 0.00: ${p.blankPriceCount} (editable later)",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
                             Text(
                                 "• Skipped invalid rows: ${p.skippedRows.size}",
                                 style = MaterialTheme.typography.bodySmall,

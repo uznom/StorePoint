@@ -48,6 +48,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.munzo.storepoint.ui.theme.ExpressiveOtpPinInput
 import com.munzo.storepoint.ui.theme.ExpressiveType
 import com.munzo.storepoint.ui.theme.PinPadEntry
@@ -72,10 +73,10 @@ fun KioskStatusBar(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    val storeConfig by viewModel.storeConfig.collectAsState()
-    val activeUser by viewModel.activeUser.collectAsState()
-    val isKioskActive by viewModel.isKioskModeActive.collectAsState()
-    val isKioskDegraded by viewModel.isKioskLockdownDegraded.collectAsState()
+    val storeConfig by viewModel.storeConfig.collectAsStateWithLifecycle()
+    val activeUser by viewModel.activeUser.collectAsStateWithLifecycle()
+    val isKioskActive by viewModel.isKioskModeActive.collectAsStateWithLifecycle()
+    val isKioskDegraded by viewModel.isKioskLockdownDegraded.collectAsStateWithLifecycle()
     val isAdmin = activeUser?.role.equals("ADMIN", ignoreCase = true)
 
     var timeString by remember { mutableStateOf("") }

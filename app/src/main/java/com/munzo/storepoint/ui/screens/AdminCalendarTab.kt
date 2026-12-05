@@ -27,6 +27,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.munzo.storepoint.ui.StorePointViewModel
 import com.munzo.storepoint.ui.components.*
 import com.munzo.storepoint.ui.layout.LocalAdaptiveMetrics
@@ -38,8 +39,8 @@ import java.util.Locale
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CalendarTab(viewModel: StorePointViewModel) {
-    val items by viewModel.allPaymentSchedules.collectAsState()
-    val config by viewModel.storeConfig.collectAsState()
+    val items by viewModel.allPaymentSchedules.collectAsStateWithLifecycle()
+    val config by viewModel.storeConfig.collectAsStateWithLifecycle()
     val curr = config?.currencySymbol ?: "₱"
 
     val todayCalendar = java.util.Calendar.getInstance()

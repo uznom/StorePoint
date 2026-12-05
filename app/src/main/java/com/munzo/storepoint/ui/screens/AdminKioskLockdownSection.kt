@@ -19,6 +19,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.munzo.storepoint.KioskLockdownCapability
 import com.munzo.storepoint.LockdownStrength
 import com.munzo.storepoint.ui.StorePointViewModel
@@ -64,8 +65,8 @@ fun AdminKioskLockdownSection(viewModel: StorePointViewModel) {
         }
     }
 
-    val isKioskActive by viewModel.isKioskModeActive.collectAsState()
-    val savedKioskPin by viewModel.kioskPin.collectAsState()
+    val isKioskActive by viewModel.isKioskModeActive.collectAsStateWithLifecycle()
+    val savedKioskPin by viewModel.kioskPin.collectAsStateWithLifecycle()
 
     var showKioskPinSetupDialog by remember { mutableStateOf(false) }
     var showKioskPinVerifyDialog by remember { mutableStateOf(false) }

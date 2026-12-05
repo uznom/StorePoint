@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.munzo.storepoint.data.ReturnTransaction
 import com.munzo.storepoint.data.ReturnItem
 import com.munzo.storepoint.data.Transaction
@@ -45,33 +46,36 @@ fun ReturnRefundDialog(
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
-    val storeConfig by viewModel.storeConfig.collectAsState()
-    val allTransactions by viewModel.allTransactions.collectAsState()
+    val storeConfig by viewModel.storeConfig.collectAsStateWithLifecycle()
+    val allTransactions by viewModel.allTransactions.collectAsStateWithLifecycle()
     val curr = storeConfig?.currencySymbol ?: "₱"
 
     var selectedTransactionId by remember { mutableStateOf<Int?>(null) }
     var transactionSearchQuery by remember { mutableStateOf("") }
+    val debouncedTxSearchQuery = rememberDebouncedQuery(transactionSearchQuery)
     var loadedTx by remember { mutableStateOf<Transaction?>(null) }
     var loadedItems by remember { mutableStateOf<List<TransactionItem>>(emptyList()) }
     var isLoadingTx by remember { mutableStateOf(false) }
+    var isSubmittingReturn by remember { mutableStateOf(false) }
+    val submitTapGuard = rememberActionTapGuard(700L)
 
     // Return selection state: item.id -> (returnQuantity, restock)
     val returnSelections = remember { mutableStateMapOf<Int, Pair<Int, Boolean>>() }
     var returnReason by remember { mutableStateOf("Defective / Spoiled") }
-    var refundMethod by remember { mutableStateOf("CASH") } // "CASH", "STORE_CREDIT", "EXCHANGE"
+    var refundMethod by remember { mutableStateOf("CASH") } // "CASH", "GCASH", "MAYA", "STORE_CREDIT", "EXCHANGE"
     var customerName by remember { mutableStateOf("") }
     var returnNotes by remember { mutableStateOf("") }
     var completedReturnTx by remember { mutableStateOf<ReturnTransaction?>(null) }
     var completedReturnItems by remember { mutableStateOf<List<ReturnItem>>(emptyList()) }
 
-    val recentTransactions = remember(allTransactions, transactionSearchQuery) {
-        if (transactionSearchQuery.isBlank()) {
+    val recentTransactions = remember(allTransactions, debouncedTxSearchQuery) {
+        if (debouncedTxSearchQuery.isBlank()) {
             allTransactions.take(15)
         } else {
             allTransactions.filter {
-                it.id.toString().contains(transactionSearchQuery) ||
-                it.cashierUsername.contains(transactionSearchQuery, ignoreCase = true) ||
-                it.paymentMethod.contains(transactionSearchQuery, ignoreCase = true)
+                it.id.toString().contains(debouncedTxSearchQuery) ||
+                it.cashierUsername.contains(debouncedTxSearchQuery, ignoreCase = true) ||
+                it.paymentMethod.contains(debouncedTxSearchQuery, ignoreCase = true)
             }.take(15)
         }
     }
@@ -496,7 +500,17 @@ fun ReturnRefundDialog(
                                         val reasons = listOf("Defective / Spoiled", "Expired Product", "Wrong Item Given", "Customer Changed Mind", "Size / Exchange")
                                         var reasonExpanded by remember { mutableStateOf(false) }
 
-                                        val methods = listOf("CASH" to "Cash Drawer", "STORE_CREDIT" to "Store Credit", "EXCHANGE" to "Item Exchange")
+                                        val methods = buildList {
+                                            add("CASH" to "Cash Drawer")
+                                            if (storeConfig?.hasGCash == true) {
+                                                add("GCASH" to "GCash Wallet")
+                                            }
+                                            if (storeConfig?.hasMaya == true) {
+                                                add("MAYA" to "Maya Wallet")
+                                            }
+                                            add("STORE_CREDIT" to "Store Credit")
+                                            add("EXCHANGE" to "Item Exchange")
+                                        }
                                         var methodExpanded by remember { mutableStateOf(false) }
 
                                         if (isCompact) {
@@ -607,6 +621,7 @@ fun ReturnRefundDialog(
 
                                         HeroButton(
                                             onClick = {
+                                                if (isSubmittingReturn || !submitTapGuard.tryAcquire()) return@HeroButton
                                                 if (returnSelections.isEmpty()) {
                                                     Toast.makeText(context, "Please select at least 1 item to return", Toast.LENGTH_SHORT).show()
                                                     return@HeroButton
@@ -623,6 +638,7 @@ fun ReturnRefundDialog(
                                                     } else null
                                                 }
 
+                                                isSubmittingReturn = true
                                                 viewModel.processReturn(
                                                     originalTransactionId = loadedTx!!.id,
                                                     returnedItems = drafts,
@@ -631,6 +647,7 @@ fun ReturnRefundDialog(
                                                     customerName = customerName,
                                                     notes = returnNotes,
                                                     onSuccess = { ret ->
+                                                        isSubmittingReturn = false
                                                         completedReturnItems = drafts.map { draft ->
                                                             ReturnItem(
                                                                 returnTransactionId = ret.id,
@@ -640,20 +657,26 @@ fun ReturnRefundDialog(
                                                                 unitPrice = draft.unitRefundPrice,
                                                                 refundAmount = draft.returnQuantity * draft.unitRefundPrice,
                                                                 uomName = draft.originalItem.uomName,
-                                                                restockToInventory = draft.restockToInventory
+                                                                restockToInventory = draft.restockToInventory,
+                                                                variantId = draft.originalItem.variantId
                                                             )
                                                         }
                                                         completedReturnTx = ret
                                                         Toast.makeText(context, "Return #${ret.id} processed successfully!", Toast.LENGTH_LONG).show()
                                                     },
                                                     onFailure = { err ->
+                                                        isSubmittingReturn = false
                                                         Toast.makeText(context, err, Toast.LENGTH_LONG).show()
                                                     }
                                                 )
                                             },
-                                            text = "Complete Return ($curr${String.format(Locale.getDefault(), "%.2f", totalRefundAmount)})",
+                                            text = if (isSubmittingReturn) {
+                                                "Processing Return..."
+                                            } else {
+                                                "Complete Return ($curr${String.format(Locale.getDefault(), "%.2f", totalRefundAmount)})"
+                                            },
                                             icon = Icons.Default.AssignmentReturn,
-                                            enabled = returnSelections.isNotEmpty(),
+                                            enabled = returnSelections.isNotEmpty() && !isSubmittingReturn,
                                             color = HeroColor.Primary,
                                             modifier = Modifier.fillMaxWidth().testTag("process_return_submit_btn")
                                         )

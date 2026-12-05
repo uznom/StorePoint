@@ -1,7 +1,6 @@
 package com.munzo.storepoint.ui
 
 import android.content.Context
-import android.widget.Toast
 import androidx.lifecycle.viewModelScope
 import com.munzo.storepoint.data.AppDatabase
 import com.munzo.storepoint.data.StoreConfig
@@ -76,6 +75,6 @@ internal fun StorePointViewModel.setupCompleteInitialSetupImpl(
         
         // Automatically log in active administrator
         activeUser.value = user
-        Toast.makeText(context, "Initial Store Setup Completed Successfully!", Toast.LENGTH_SHORT).show()
+        emitUiMessage("Initial Store Setup Completed Successfully!", UiMessageSeverity.SUCCESS)
     }
 }

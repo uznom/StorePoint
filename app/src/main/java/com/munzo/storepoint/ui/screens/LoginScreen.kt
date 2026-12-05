@@ -30,8 +30,8 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -75,7 +75,7 @@ fun LoginScreen(
     val tactile = rememberTactileFeedback()
     val metrics = LocalAdaptiveMetrics.current
     val reduceMotion = LocalReduceMotion.current
-    val storeConfig by viewModel.storeConfig.collectAsState()
+    val storeConfig by viewModel.storeConfig.collectAsStateWithLifecycle()
 
     var currentStage by remember { mutableStateOf(LoginStage.USERNAME) }
     var username by remember { mutableStateOf("") }
@@ -102,8 +102,8 @@ fun LoginScreen(
     var successPulseTrigger by remember { mutableIntStateOf(0) }
 
     val isExpanded = metrics.isExpandedWidth
-    val isBiometricEnabled by viewModel.isBiometricEnabled.collectAsState()
-    val pendingResetUsers by viewModel.usersPendingPinReset.collectAsState()
+    val isBiometricEnabled by viewModel.isBiometricEnabled.collectAsStateWithLifecycle()
+    val pendingResetUsers by viewModel.usersPendingPinReset.collectAsStateWithLifecycle()
 
     val fragmentActivity = context as? FragmentActivity
     val biometricAvailability = remember(context) { BiometricAuthHelper.checkAvailability(context) }

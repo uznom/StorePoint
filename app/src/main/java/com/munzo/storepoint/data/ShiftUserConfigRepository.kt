@@ -126,6 +126,12 @@ internal class ShiftUserConfigRepository(private val db: AppDatabase) {
     // --- Wallet Ledger ---
     val allWalletLedger: Flow<List<WalletLedgerEntry>> = walletLedgerDao.getAllWalletLedger()
 
+    fun getWalletEntriesSince(startTime: Long): Flow<List<WalletLedgerEntry>> =
+        walletLedgerDao.getEntriesSince(startTime)
+
+    suspend fun getWalletEntriesSinceSync(startTime: Long): List<WalletLedgerEntry> =
+        walletLedgerDao.getEntriesSinceSync(startTime)
+
     fun getRecentWalletEntries(walletType: String, limit: Int = 50): Flow<List<WalletLedgerEntry>> =
         walletLedgerDao.getRecentForWallet(walletType, limit)
 

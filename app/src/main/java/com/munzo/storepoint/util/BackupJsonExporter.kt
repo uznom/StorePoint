@@ -216,6 +216,8 @@ internal object BackupJsonExporter {
                         put("uomName", if (uomIdx != -1) c.getString(uomIdx) else "pc")
                         val discIdx = c.getColumnIndex("discountAmount")
                         put("discountAmount", if (discIdx != -1) c.getDouble(discIdx) else 0.0)
+                        val varIdx = c.getColumnIndex("variantId")
+                        if (varIdx != -1 && !c.isNull(varIdx)) put("variantId", c.getInt(varIdx))
                     })
                 }
                 tables.put("transaction_items", arr)
@@ -333,6 +335,8 @@ internal object BackupJsonExporter {
                         put("refundAmount", c.getDouble(c.getColumnIndexOrThrow("refundAmount")))
                         put("uomName", c.getString(c.getColumnIndexOrThrow("uomName")))
                         put("restockToInventory", c.getInt(c.getColumnIndexOrThrow("restockToInventory")) == 1)
+                        val varIdx = c.getColumnIndex("variantId")
+                        if (varIdx != -1 && !c.isNull(varIdx)) put("variantId", c.getInt(varIdx))
                     })
                 }
                 tables.put("return_items", arr)
@@ -438,6 +442,8 @@ internal object BackupJsonExporter {
                         put("uomMultiplier", if (multIdx != -1) c.getInt(multIdx) else 1)
                         val discIdx = c.getColumnIndex("discountAmount")
                         put("discountAmount", if (discIdx != -1) c.getDouble(discIdx) else 0.0)
+                        val varIdx = c.getColumnIndex("variantId")
+                        if (varIdx != -1 && !c.isNull(varIdx)) put("variantId", c.getInt(varIdx))
                     })
                 }
                 tables.put("parked_transaction_items", arr)

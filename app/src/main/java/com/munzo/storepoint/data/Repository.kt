@@ -25,6 +25,7 @@ class StorePointRepository(private val db: AppDatabase) {
         const val OUTFLOW = "OUTFLOW"
         const val RECONCILE = "RECONCILE"
         const val OPENING_BALANCE = "OPENING_BALANCE"
+        const val REFUND = "REFUND"
     }
 
     data class PurchaseOrderReceiveLine(
@@ -98,6 +99,7 @@ class StorePointRepository(private val db: AppDatabase) {
     // --- Products ---
     val allProducts: Flow<List<Product>> = catalog.allProducts
     val archivedProducts: Flow<List<Product>> = catalog.archivedProducts
+    suspend fun getAllProductsSync(): List<Product> = catalog.getAllProductsSync()
     fun getProductById(id: Int): Flow<Product?> = catalog.getProductById(id)
     suspend fun getProductByBarcode(barcode: String): Product? = catalog.getProductByBarcode(barcode)
     suspend fun saveProduct(product: Product) = catalog.saveProduct(product)
@@ -139,6 +141,10 @@ class StorePointRepository(private val db: AppDatabase) {
     // --- Transactions & Checkout ---
     val allTransactions: Flow<List<Transaction>> = sales.allTransactions
     val allTransactionItems: Flow<List<TransactionItem>> = sales.allTransactionItems
+    val latestTransaction: Flow<Transaction?> = sales.latestTransaction
+    fun getTransactionsSince(startTime: Long): Flow<List<Transaction>> = sales.getTransactionsSince(startTime)
+    suspend fun getTransactionsSinceSync(startTime: Long): List<Transaction> = sales.getTransactionsSinceSync(startTime)
+    suspend fun getLatestTransactionSync(): Transaction? = sales.getLatestTransactionSync()
     fun getTransactionsByCashier(cashier: String): Flow<List<Transaction>> =
         sales.getTransactionsByCashier(cashier)
     fun getTransactionItems(transactionId: Int): Flow<List<TransactionItem>> =
@@ -197,6 +203,10 @@ class StorePointRepository(private val db: AppDatabase) {
 
     // --- Wallet Ledger ---
     val allWalletLedger: Flow<List<WalletLedgerEntry>> = shifts.allWalletLedger
+    fun getWalletEntriesSince(startTime: Long): Flow<List<WalletLedgerEntry>> =
+        shifts.getWalletEntriesSince(startTime)
+    suspend fun getWalletEntriesSinceSync(startTime: Long): List<WalletLedgerEntry> =
+        shifts.getWalletEntriesSinceSync(startTime)
     fun getRecentWalletEntries(walletType: String, limit: Int = 50): Flow<List<WalletLedgerEntry>> =
         shifts.getRecentWalletEntries(walletType, limit)
     suspend fun getRecentWalletEntriesSync(walletType: String, limit: Int = 50): List<WalletLedgerEntry> =
@@ -257,6 +267,8 @@ class StorePointRepository(private val db: AppDatabase) {
     suspend fun getVariantsForProductSync(productId: Int): List<ProductVariant> =
         catalog.getVariantsForProductSync(productId)
     val allProductVariants: Flow<List<ProductVariant>> = catalog.allProductVariants
+    suspend fun getAllVariantsSync(): List<ProductVariant> = catalog.getAllVariantsSync()
+    suspend fun getVariantByIdSync(id: Int): ProductVariant? = catalog.getVariantByIdSync(id)
     suspend fun getVariantByBarcode(barcode: String): ProductVariant? = catalog.getVariantByBarcode(barcode)
     suspend fun saveProductVariant(variant: ProductVariant): Long = catalog.saveProductVariant(variant)
     suspend fun updateVariantStock(id: Int, newStock: Int) = catalog.updateVariantStock(id, newStock)

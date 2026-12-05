@@ -582,7 +582,7 @@ private fun TermsAndConditionsSlide(
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
-                        text = "Version $APP_VERSION · Effective November 2026",
+                        text = "Version v$APP_VERSION · Effective November 2026",
                         style = MaterialTheme.typography.labelSmall.tabular,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

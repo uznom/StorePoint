@@ -29,6 +29,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.munzo.storepoint.data.Product
 import com.munzo.storepoint.data.ProductVariant
 import com.munzo.storepoint.ui.BarcodeScannerDialog
@@ -46,8 +47,8 @@ fun ProductVariantsDialog(
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
-    val storeConfig by viewModel.storeConfig.collectAsState()
-    val allVariants by viewModel.allProductVariants.collectAsState()
+    val storeConfig by viewModel.storeConfig.collectAsStateWithLifecycle()
+    val allVariants by viewModel.allProductVariants.collectAsStateWithLifecycle()
     val curr = storeConfig?.currencySymbol ?: "₱"
 
     val productVariants = remember(allVariants, product.id) {

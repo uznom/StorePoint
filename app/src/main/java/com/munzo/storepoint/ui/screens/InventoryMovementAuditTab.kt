@@ -24,8 +24,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -101,13 +101,23 @@ fun InventoryMovementAuditTab(
     modifier: Modifier = Modifier
 ) {
     val tactile = rememberTactileFeedback()
-    val movements by viewModel.allInventoryMovements.collectAsState()
+    val movements by viewModel.allInventoryMovements.collectAsStateWithLifecycle()
     var searchQuery by remember { mutableStateOf("") }
     var selectedFilter by remember { mutableStateOf(StockMovementFilter.ALL) }
 
-    val filtered = remember(movements, searchQuery, selectedFilter) {
-        StockMovementAuditFilter.filter(movements, searchQuery, selectedFilter)
+    val filtered = com.munzo.storepoint.ui.components.rememberOffThreadFilteredList(
+        source = movements,
+        query = searchQuery,
+        selectedFilter
+    ) { list, q ->
+        StockMovementAuditFilter.filter(list, q, selectedFilter)
     }
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    val paginatedWindow = com.munzo.storepoint.ui.components.rememberPaginatedList(
+        items = filtered,
+        listState = listState,
+        resetKey = Pair(searchQuery, selectedFilter)
+    )
 
     Column(
         modifier = modifier
@@ -201,14 +211,28 @@ fun InventoryMovementAuditTab(
             }
         } else {
             LazyColumn(
+                state = listState,
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
                 contentPadding = PaddingValues(bottom = 16.dp)
             ) {
-                items(filtered, key = { it.id }) { mv ->
+                items(
+                    items = paginatedWindow.visibleItems,
+                    key = { it.id },
+                    contentType = { "stock_movement_row" }
+                ) { mv ->
                     StockMovementRowCard(movement = mv)
+                }
+                if (paginatedWindow.hasMore) {
+                    item(key = "stock_movement_pagination_footer", contentType = "pagination_footer") {
+                        com.munzo.storepoint.ui.components.LazyPaginationFooter(
+                            shownCount = paginatedWindow.visibleItems.size,
+                            totalCount = paginatedWindow.totalCount,
+                            onLoadMore = paginatedWindow.onLoadMore
+                        )
+                    }
                 }
             }
         }

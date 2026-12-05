@@ -23,8 +23,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -53,9 +53,9 @@ import com.munzo.storepoint.ui.theme.tabular
 @Composable
 fun AdminAppearanceSettingsSection(viewModel: StorePointViewModel) {
     val tactile = rememberTactileFeedback()
-    val themeMode by viewModel.appThemeMode.collectAsState()
-    val lowStockThreshold by viewModel.lowStockThreshold.collectAsState()
-    val expiryWarningDays by viewModel.expiryWarningDays.collectAsState()
+    val themeMode by viewModel.appThemeMode.collectAsStateWithLifecycle()
+    val lowStockThreshold by viewModel.lowStockThreshold.collectAsStateWithLifecycle()
+    val expiryWarningDays by viewModel.expiryWarningDays.collectAsStateWithLifecycle()
 
     HeroCard(
         modifier = Modifier

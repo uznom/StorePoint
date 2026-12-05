@@ -14,8 +14,23 @@ android {
     applicationId = "com.aistudio.storepoint.pqwzb"
     minSdk = 24
     targetSdk = 36
-    versionCode = 100
-    versionName = "0.0.2"
+    val resolvedVersionName = (
+      (project.findProperty("versionName") as? String)?.trim()?.takeIf { it.isNotEmpty() }
+        ?: System.getenv("RELEASE_VERSION_NAME")?.trim()?.takeIf { it.isNotEmpty() }
+        ?: "1.0.2.6"
+    ).removePrefix("v").removePrefix("V")
+    val resolvedVersionCode = (project.findProperty("versionCode") as? String)?.toIntOrNull()
+      ?: System.getenv("RELEASE_VERSION_CODE")?.toIntOrNull()
+      ?: run {
+        val parts = resolvedVersionName.split('.').mapNotNull { it.filter(Char::isDigit).toIntOrNull() }
+        val major = parts.getOrElse(0) { 1 }
+        val minor = parts.getOrElse(1) { 0 }
+        val patch = parts.getOrElse(2) { 0 }
+        val sub = parts.getOrElse(3) { 0 }
+        (major * 1000000 + minor * 10000 + patch * 100 + sub).coerceAtLeast(100)
+      }
+    versionCode = resolvedVersionCode
+    versionName = resolvedVersionName
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
@@ -59,6 +74,13 @@ android {
     unitTests {
       isIncludeAndroidResources = true
       isReturnDefaultValues = true
+      all { testTask ->
+        val cachedSdkDir = file("/home/appuser/.m2/repository/org/robolectric/android-all-instrumented/16-robolectric-13921718-i7")
+        if (cachedSdkDir.exists()) {
+          testTask.systemProperty("robolectric.offline", "true")
+          testTask.systemProperty("robolectric.dependency.dir", cachedSdkDir.absolutePath)
+        }
+      }
     }
   }
 }
@@ -112,12 +134,12 @@ dependencies {
   // implementation(libs.okhttp)
   // implementation(libs.play.services.location)
   // implementation(libs.retrofit)
-  // testImplementation(libs.androidx.compose.ui.test.junit4)
-  // testImplementation(libs.androidx.core)
+  testImplementation(libs.androidx.compose.ui.test.junit4)
+  testImplementation(libs.androidx.core)
   testImplementation(libs.junit)
   testImplementation(libs.kotlinx.coroutines.test)
   testImplementation(libs.org.json)
-  // testImplementation(libs.robolectric)
+  testImplementation(libs.robolectric)
   // testImplementation(libs.roborazzi)
   // testImplementation(libs.roborazzi.compose)
   // testImplementation(libs.roborazzi.junit.rule)

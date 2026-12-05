@@ -168,10 +168,12 @@ fun HeroInput(
     shape: Shape = HeroUITheme.radius.lg
 ) {
     val c = HeroUITheme.colors
-    val containerBg = when (variant) {
-        HeroInputVariant.Bordered -> c.surface
-        HeroInputVariant.Flat -> c.surfaceSecondary
-        HeroInputVariant.Faded -> c.surfaceSecondary.copy(alpha = 0.6f)
+    val containerBg = when {
+        label != null -> Color.Transparent
+        variant == HeroInputVariant.Bordered -> Color.Transparent
+        variant == HeroInputVariant.Flat -> c.surfaceSecondary
+        variant == HeroInputVariant.Faded -> c.surfaceSecondary.copy(alpha = 0.6f)
+        else -> Color.Transparent
     }
 
     OutlinedTextField(
@@ -197,10 +199,13 @@ fun HeroInput(
         colors = OutlinedTextFieldDefaults.colors(
             focusedContainerColor = containerBg,
             unfocusedContainerColor = containerBg,
-            disabledContainerColor = containerBg.copy(alpha = 0.45f),
+            disabledContainerColor = if (containerBg == Color.Transparent) Color.Transparent else containerBg.copy(alpha = 0.45f),
+            errorContainerColor = containerBg,
             focusedBorderColor = if (isError) c.danger else c.accent,
             unfocusedBorderColor = if (isError) c.danger else c.fieldBorder,
             errorBorderColor = c.danger,
+            focusedLabelColor = if (isError) c.danger else c.accent,
+            unfocusedLabelColor = if (isError) c.danger else c.muted,
             focusedTextColor = c.foreground,
             unfocusedTextColor = c.foreground,
             cursorColor = c.accent
@@ -331,7 +336,7 @@ fun HeroCheckbox(
     ) {
         Checkbox(
             checked = checked,
-            onCheckedChange = wrappedToggle,
+            onCheckedChange = null,
             enabled = enabled,
             colors = CheckboxDefaults.colors(
                 checkedColor = activeColor,

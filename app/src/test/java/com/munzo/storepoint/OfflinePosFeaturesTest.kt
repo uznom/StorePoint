@@ -12,6 +12,7 @@ import com.munzo.storepoint.util.CatalogCsvCodec
 import com.munzo.storepoint.util.EscPosXReadingFormatter
 import com.munzo.storepoint.util.HidBarcodeScannerBuffer
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -154,6 +155,106 @@ class OfflinePosFeaturesTest {
     }
 
     @Test
+    fun catalogCsvCodec_supportsSizeColumnAndBlankPlaceholderPrices() {
+        val csv = """
+            Name,Size,Price
+            RAM Green Peas,,
+            Super Q,1Kl,
+            Super Q,.5kl,
+            Star Margarine,Sweet Blend 100g,38.25
+            Star Margarine,Classic 100g,36.25
+            SPAM 340g,Original,
+            Bad Row,100g,not_a_price
+        """.trimIndent()
+
+        val preview = CatalogCsvCodec.parseAndPreview(csv, emptyList())
+        assertEquals(6, preview.rowsToInsert.size)
+        assertEquals(0, preview.rowsToUpdate.size)
+        assertEquals(4, preview.blankPriceCount)
+        assertEquals(1, preview.skippedRows.size)
+
+        val names = preview.rowsToInsert.map { it.name }
+        assertEquals(
+            listOf(
+                "RAM Green Peas",
+                "Super Q - 1Kl",
+                "Super Q - .5kl",
+                "Star Margarine - Sweet Blend 100g",
+                "Star Margarine - Classic 100g",
+                "SPAM 340g - Original"
+            ),
+            names
+        )
+        assertEquals(0.0, preview.rowsToInsert[0].price, 0.001)
+        assertFalse(preview.rowsToInsert[0].hasExplicitPrice)
+        assertEquals(38.25, preview.rowsToInsert[3].price, 0.001)
+        assertTrue(preview.rowsToInsert[3].hasExplicitPrice)
+    }
+
+    @Test
+    fun barcodeConflictHelper_detectsBaseAndUomDuplicatesAndExcludesSelf() {
+        val products = listOf(
+            Product(
+                id = 1,
+                name = "Lucky Me Pancit Canton",
+                barcode = "4807770270017",
+                categoryId = 1,
+                price = 16.0,
+                stockCount = 20,
+                hasCustomUom = true,
+                customUomName = "Box of 12",
+                customUomMultiplier = 12,
+                customUomPrice = 185.0,
+                barcodeCustomUom = "4807770270099"
+            ),
+            Product(
+                id = 2,
+                name = "Star Margarine 100g",
+                barcode = "",
+                categoryId = 1,
+                price = 38.25,
+                stockCount = 10
+            )
+        )
+
+        // Base barcode collision on another product
+        val baseConflict = com.munzo.storepoint.util.BarcodeConflictHelper.findConflict(
+            candidateBarcode = "4807770270017",
+            products = products,
+            excludingProductId = 2
+        )
+        assertNotNull(baseConflict)
+        assertEquals("Lucky Me Pancit Canton", baseConflict!!.conflictingProduct.name)
+        assertEquals("Base Barcode", baseConflict.matchedFieldLabel)
+
+        // Multi-UOM barcode collision on another product
+        val uomConflict = com.munzo.storepoint.util.BarcodeConflictHelper.findConflict(
+            candidateBarcode = "4807770270099",
+            products = products,
+            excludingProductId = 2
+        )
+        assertNotNull(uomConflict)
+        assertEquals("Lucky Me Pancit Canton", uomConflict!!.conflictingProduct.name)
+        assertEquals("Box of 12 Barcode", uomConflict.matchedFieldLabel)
+
+        // Editing the owner itself should not trigger a conflict
+        val selfCheck = com.munzo.storepoint.util.BarcodeConflictHelper.findConflict(
+            candidateBarcode = "4807770270017",
+            products = products,
+            excludingProductId = 1
+        )
+        assertNull(selfCheck)
+
+        // Unique barcode should have no conflict
+        val uniqueCheck = com.munzo.storepoint.util.BarcodeConflictHelper.findConflict(
+            candidateBarcode = "4809998887771",
+            products = products,
+            excludingProductId = 2
+        )
+        assertNull(uniqueCheck)
+    }
+
+    @Test
     fun escPosXReadingAndSukiSlip_formatSanitizedThermalOutput() {
         val config = StoreConfig(
             id = 1,
@@ -239,5 +340,85 @@ class OfflinePosFeaturesTest {
         )
         assertEquals(85.50, txItem.price, 0.001)
         assertEquals(9.00, txItem.discountAmount, 0.001)
+    }
+
+    @Test
+    fun lazyPaginationEngine_slicesWindowsAndExpandsCorrectly() {
+        val allItems = (1..125).toList()
+        val firstWindow = com.munzo.storepoint.ui.components.LazyPaginationEngine.sliceWindow(allItems, currentLimit = 40)
+        assertEquals(40, firstWindow.size)
+        assertEquals(1, firstWindow.first())
+        assertEquals(40, firstWindow.last())
+
+        // Near bottom of first 40-item window triggers load more
+        assertTrue(
+            com.munzo.storepoint.ui.components.LazyPaginationEngine.shouldLoadMore(
+                lastVisibleIndex = 32,
+                currentWindowSize = 40,
+                totalItemCount = 125,
+                prefetchThreshold = 10
+            )
+        )
+        // Far from bottom does not trigger load more
+        org.junit.Assert.assertFalse(
+            com.munzo.storepoint.ui.components.LazyPaginationEngine.shouldLoadMore(
+                lastVisibleIndex = 12,
+                currentWindowSize = 40,
+                totalItemCount = 125,
+                prefetchThreshold = 10
+            )
+        )
+
+        val secondLimit = com.munzo.storepoint.ui.components.LazyPaginationEngine.nextWindowLimit(
+            currentLimit = 40,
+            totalItemCount = 125,
+            pageSize = 40
+        )
+        assertEquals(80, secondLimit)
+
+        val finalLimit = com.munzo.storepoint.ui.components.LazyPaginationEngine.nextWindowLimit(
+            currentLimit = 120,
+            totalItemCount = 125,
+            pageSize = 40
+        )
+        assertEquals(125, finalLimit)
+    }
+
+    @Test
+    fun barcodeConflictHelper_o1MultiIndexFindsBaseAndUomBarcodes() {
+        val products = listOf(
+            Product(
+                id = 10,
+                name = "555 Sardines Hot & Spicy",
+                categoryId = 1,
+                price = 25.0,
+                stockCount = 48,
+                barcode = "4800555001",
+                hasCustomUom = true,
+                customUomName = "Case (48s)",
+                customUomMultiplier = 48,
+                customUomPrice = 1150.0,
+                barcodeCustomUom = "4800555999"
+            ),
+            Product(
+                id = 11,
+                name = "Alpine Evaporada 360ml",
+                categoryId = 1,
+                price = 45.0,
+                stockCount = 20,
+                barcode = "4800111222"
+            )
+        )
+
+        val map = com.munzo.storepoint.util.BarcodeConflictHelper.buildProductBarcodeMap(products)
+        assertEquals(10, map["4800555001"]?.id)
+        assertEquals(10, map["4800555999"]?.id)
+        assertEquals(11, map["4800111222"]?.id)
+
+        val uomEntry = com.munzo.storepoint.util.BarcodeConflictHelper.findEntryByAnyBarcode("4800555999", products)
+        org.junit.Assert.assertNotNull(uomEntry)
+        assertEquals(10, uomEntry?.product?.id)
+        assertEquals("Case (48s)", uomEntry?.matchedUom?.name)
+        assertEquals(48, uomEntry?.matchedUom?.multiplier)
     }
 }

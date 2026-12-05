@@ -14,7 +14,8 @@ data class CatalogCsvRow(
     val stockCount: Int,
     val baseUom: String,
     val expirationDate: String?,
-    val isQuickSellPinned: Boolean
+    val isQuickSellPinned: Boolean,
+    val hasExplicitPrice: Boolean = true
 )
 
 data class CatalogCsvSkippedRow(
@@ -26,7 +27,8 @@ data class CatalogCsvSkippedRow(
 data class CatalogCsvImportPreview(
     val rowsToInsert: List<CatalogCsvRow>,
     val rowsToUpdate: List<CatalogCsvRow>,
-    val skippedRows: List<CatalogCsvSkippedRow>
+    val skippedRows: List<CatalogCsvSkippedRow>,
+    val blankPriceCount: Int = 0
 ) {
     val validRows: List<CatalogCsvRow> get() = rowsToInsert + rowsToUpdate
     val totalProcessed: Int get() = rowsToInsert.size + rowsToUpdate.size + skippedRows.size
@@ -87,6 +89,9 @@ object CatalogCsvCodec {
 
         val headerRow = records.first().map { normalizeHeader(it) }
         val nameIdx = headerRow.indexOfFirst { it in setOf("name", "productname", "product", "item", "itemname") }
+        val sizeIdx = headerRow.indexOfFirst {
+            it in setOf("size", "variant", "packsize", "weight", "volume", "flavor", "option", "spec", "specification")
+        }
         val barcodeIdx = headerRow.indexOfFirst { it in setOf("barcode", "sku", "ean", "upc", "code") }
         val categoryIdx = headerRow.indexOfFirst { it in setOf("category", "categoryname", "group", "department") }
         val priceIdx = headerRow.indexOfFirst { it in setOf("price", "sellingprice", "retailprice", "unitprice") }
@@ -100,6 +105,7 @@ object CatalogCsvCodec {
         val startIndex = if (hasHeader) 1 else 0
 
         val resolvedNameIdx = if (hasHeader) nameIdx else 0
+        val resolvedSizeIdx = if (hasHeader) sizeIdx else -1
         val resolvedBarcodeIdx = if (hasHeader) barcodeIdx else 1
         val resolvedCategoryIdx = if (hasHeader) categoryIdx else 2
         val resolvedPriceIdx = if (hasHeader) priceIdx else 3
@@ -122,13 +128,21 @@ object CatalogCsvCodec {
         val skipped = mutableListOf<CatalogCsvSkippedRow>()
         val seenNamesInFile = mutableSetOf<String>()
         val seenBarcodesInFile = mutableSetOf<String>()
+        var blankPriceCount = 0
 
         for (i in startIndex until records.size) {
             val cols = records[i]
             val rowNum = i + 1
             if (cols.all { it.isBlank() }) continue
 
-            val name = cols.getOrNull(resolvedNameIdx)?.trim().orEmpty()
+            val rawName = cols.getOrNull(resolvedNameIdx)?.trim().orEmpty()
+            val sizeLabel = cols.getOrNull(resolvedSizeIdx)?.trim().orEmpty()
+            val name = when {
+                rawName.isBlank() -> ""
+                sizeLabel.isBlank() -> rawName
+                rawName.endsWith(sizeLabel, ignoreCase = true) -> rawName
+                else -> "$rawName - $sizeLabel"
+            }
             val barcode = cols.getOrNull(resolvedBarcodeIdx)?.trim().orEmpty()
             val category = cols.getOrNull(resolvedCategoryIdx)?.trim().orEmpty().ifBlank { "General" }
             val priceStr = cols.getOrNull(resolvedPriceIdx)?.trim().orEmpty()
@@ -142,10 +156,14 @@ object CatalogCsvCodec {
                 skipped.add(CatalogCsvSkippedRow(rowNum, cols.joinToString(",").take(60), "Missing product name"))
                 continue
             }
-            val price = parseNumeric(priceStr)
+            val hasExplicitPrice = priceStr.isNotBlank()
+            val price = if (!hasExplicitPrice) 0.0 else parseNumeric(priceStr)
             if (price == null || price < 0.0) {
                 skipped.add(CatalogCsvSkippedRow(rowNum, name, "Invalid price '$priceStr'"))
                 continue
+            }
+            if (!hasExplicitPrice) {
+                blankPriceCount++
             }
             val cost = if (costStr.isBlank()) 0.0 else parseNumeric(costStr)
             if (cost == null || cost < 0.0) {
@@ -172,7 +190,8 @@ object CatalogCsvCodec {
                 stockCount = stock,
                 baseUom = baseUom,
                 expirationDate = expiry,
-                isQuickSellPinned = isPinned
+                isQuickSellPinned = isPinned,
+                hasExplicitPrice = hasExplicitPrice
             )
 
             val barcodeKey = barcode.lowercase()
@@ -194,7 +213,8 @@ object CatalogCsvCodec {
         return CatalogCsvImportPreview(
             rowsToInsert = toInsert,
             rowsToUpdate = toUpdate,
-            skippedRows = skipped
+            skippedRows = skipped,
+            blankPriceCount = blankPriceCount
         )
     }
 

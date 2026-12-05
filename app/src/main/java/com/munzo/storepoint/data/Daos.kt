@@ -15,7 +15,7 @@ interface StoreConfigDao {
     @Query("SELECT * FROM store_config WHERE id = 1")
     fun getStoreConfigBlocking(): StoreConfig?
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     suspend fun insertStoreConfig(config: StoreConfig)
 
     /**
@@ -23,7 +23,7 @@ interface StoreConfigDao {
      * synchronous transaction lambda cannot await a suspending DAO call. The caller
      * is already off the main thread.
      */
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     fun insertStoreConfigBlocking(config: StoreConfig)
 }
 
@@ -41,7 +41,7 @@ interface UserDao {
     @Query("SELECT * FROM user_accounts WHERE barcodeId = :barcodeId")
     suspend fun getUserByBarcodeSync(barcodeId: String): User?
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     suspend fun insertUser(user: User)
 
     @Query("UPDATE user_accounts SET biometricEnrolled = :enrolled WHERE username = :username")
@@ -75,7 +75,7 @@ interface CategoryDao {
     @Query("SELECT * FROM categories WHERE isArchived = 0 ORDER BY name ASC")
     fun getCategoriesWithProducts(): Flow<List<CategoryWithProducts>>
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     suspend fun insertCategory(category: Category)
 
     @Update
@@ -119,11 +119,16 @@ interface ProductDao {
     @Query("SELECT * FROM products WHERE barcode = :barcode AND isArchived = 0")
     suspend fun getProductByBarcode(barcode: String): Product?
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     suspend fun insertProduct(product: Product)
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertProductReturningId(product: Product): Long
+    @Upsert
+    suspend fun upsertProductReturningIdRaw(product: Product): Long
+
+    suspend fun insertProductReturningId(product: Product): Long {
+        val rowId = upsertProductReturningIdRaw(product)
+        return if (rowId == -1L && product.id > 0) product.id.toLong() else rowId
+    }
 
     @Update
     suspend fun updateProduct(product: Product)
@@ -172,7 +177,7 @@ interface CashierSessionDao {
     @Query("SELECT * FROM cashier_sessions ORDER BY startTime DESC")
     fun getAllSessionsWithDrawers(): Flow<List<CashierSessionWithDrawers>>
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     suspend fun insertSession(session: CashierSession)
 
     @Update
@@ -195,11 +200,28 @@ interface TransactionDao {
     @Query("SELECT * FROM transactions ORDER BY timestamp DESC")
     fun getAllTransactionsWithItems(): Flow<List<TransactionWithItems>>
 
+    @Query("SELECT * FROM transactions ORDER BY timestamp DESC LIMIT 1")
+    fun getLatestTransaction(): Flow<Transaction?>
+
+    @Query("SELECT * FROM transactions ORDER BY timestamp DESC LIMIT 1")
+    suspend fun getLatestTransactionSync(): Transaction?
+
+    @Query("SELECT * FROM transactions WHERE timestamp >= :startTime ORDER BY timestamp DESC")
+    fun getTransactionsSince(startTime: Long): Flow<List<Transaction>>
+
+    @Query("SELECT * FROM transactions WHERE timestamp >= :startTime ORDER BY timestamp DESC")
+    suspend fun getTransactionsSinceSync(startTime: Long): List<Transaction>
+
     @Query("SELECT * FROM transactions WHERE cashierUsername = :cashier ORDER BY timestamp DESC")
     fun getTransactionsByCashier(cashier: String): Flow<List<Transaction>>
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertTransaction(transaction: Transaction): Long
+    @Upsert
+    suspend fun upsertTransactionRaw(transaction: Transaction): Long
+
+    suspend fun insertTransaction(transaction: Transaction): Long {
+        val rowId = upsertTransactionRaw(transaction)
+        return if (rowId == -1L && transaction.id > 0) transaction.id.toLong() else rowId
+    }
 
     @Query("UPDATE transactions SET status = :status WHERE id = :id")
     suspend fun updateTransactionStatus(id: Int, status: String)
@@ -226,8 +248,13 @@ interface ParkedTransactionDao {
     @Query("SELECT * FROM parked_transactions ORDER BY timestamp DESC")
     fun getAllParkedWithItems(): Flow<List<ParkedTransactionWithItems>>
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertParkedTransaction(parked: ParkedTransaction): Long
+    @Upsert
+    suspend fun upsertParkedTransactionRaw(parked: ParkedTransaction): Long
+
+    suspend fun insertParkedTransaction(parked: ParkedTransaction): Long {
+        val rowId = upsertParkedTransactionRaw(parked)
+        return if (rowId == -1L && parked.id > 0) parked.id.toLong() else rowId
+    }
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertParkedItem(item: ParkedTransactionItem)
@@ -270,6 +297,12 @@ interface WalletLedgerDao {
 
     @Query("SELECT * FROM wallet_ledger WHERE timestamp BETWEEN :from AND :to ORDER BY timestamp DESC")
     suspend fun getEntriesBetweenSync(from: Long, to: Long): List<WalletLedgerEntry>
+
+    @Query("SELECT * FROM wallet_ledger WHERE timestamp >= :startTime ORDER BY timestamp DESC")
+    fun getEntriesSince(startTime: Long): Flow<List<WalletLedgerEntry>>
+
+    @Query("SELECT * FROM wallet_ledger WHERE timestamp >= :startTime ORDER BY timestamp DESC")
+    suspend fun getEntriesSinceSync(startTime: Long): List<WalletLedgerEntry>
 
     /**
      * System-derived balance: the sum of every recorded movement for a wallet.
@@ -325,17 +358,28 @@ interface ProductVariantDao {
     @Query("SELECT * FROM product_variants")
     suspend fun getAllVariantsSync(): List<ProductVariant>
 
+    @Query("SELECT * FROM product_variants WHERE id = :id LIMIT 1")
+    suspend fun getVariantByIdSync(id: Int): ProductVariant?
+
     @Query("SELECT * FROM product_variants WHERE barcode = :barcode LIMIT 1")
     suspend fun getVariantByBarcode(barcode: String): ProductVariant?
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertVariant(variant: ProductVariant): Long
+    @Upsert
+    suspend fun upsertVariantRaw(variant: ProductVariant): Long
+
+    suspend fun insertVariant(variant: ProductVariant): Long {
+        val rowId = upsertVariantRaw(variant)
+        return if (rowId == -1L && variant.id > 0) variant.id.toLong() else rowId
+    }
 
     @Update
     suspend fun updateVariant(variant: ProductVariant)
 
     @Query("UPDATE product_variants SET stockCount = :newStock WHERE id = :id")
     suspend fun updateVariantStock(id: Int, newStock: Int)
+
+    @Query("UPDATE product_variants SET stockCount = stockCount + :delta WHERE id = :id")
+    suspend fun incrementVariantStock(id: Int, delta: Int)
 
     @Query("DELETE FROM product_variants WHERE id = :id")
     suspend fun deleteVariant(id: Int)
@@ -363,8 +407,13 @@ interface ReturnDao {
     @Query("SELECT * FROM return_transactions WHERE originalTransactionId = :originalTxId ORDER BY timestamp DESC")
     fun getReturnsForTransaction(originalTxId: Int): Flow<List<ReturnTransaction>>
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertReturnTransaction(returnTx: ReturnTransaction): Long
+    @Upsert
+    suspend fun upsertReturnTransactionRaw(returnTx: ReturnTransaction): Long
+
+    suspend fun insertReturnTransaction(returnTx: ReturnTransaction): Long {
+        val rowId = upsertReturnTransactionRaw(returnTx)
+        return if (rowId == -1L && returnTx.id > 0) returnTx.id.toLong() else rowId
+    }
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertReturnItem(item: ReturnItem)
@@ -394,8 +443,13 @@ interface SupplierDao {
     @Query("SELECT * FROM suppliers ORDER BY name ASC")
     fun getAllSuppliersWithOrders(): Flow<List<SupplierWithPurchaseOrders>>
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertSupplier(supplier: Supplier): Long
+    @Upsert
+    suspend fun upsertSupplierRaw(supplier: Supplier): Long
+
+    suspend fun insertSupplier(supplier: Supplier): Long {
+        val rowId = upsertSupplierRaw(supplier)
+        return if (rowId == -1L && supplier.id > 0) supplier.id.toLong() else rowId
+    }
 
     @Update
     suspend fun updateSupplier(supplier: Supplier)
@@ -423,8 +477,13 @@ interface PurchaseOrderDao {
     @Query("SELECT * FROM purchase_orders ORDER BY orderDate DESC")
     fun getAllPurchaseOrdersWithItems(): Flow<List<PurchaseOrderWithItems>>
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertPurchaseOrder(po: PurchaseOrder): Long
+    @Upsert
+    suspend fun upsertPurchaseOrderRaw(po: PurchaseOrder): Long
+
+    suspend fun insertPurchaseOrder(po: PurchaseOrder): Long {
+        val rowId = upsertPurchaseOrderRaw(po)
+        return if (rowId == -1L && po.id > 0) po.id.toLong() else rowId
+    }
 
     @Update
     suspend fun updatePurchaseOrder(po: PurchaseOrder)

@@ -225,17 +225,29 @@ internal class OfflineExtensionRepository(private val db: AppDatabase) {
         var otherDigitalSales = 0.0
 
         sdb.query(
-            "SELECT totalAmount, taxAmount, paymentMethod FROM transactions WHERE timestamp >= ? AND status NOT IN ('VOIDED', 'CANCELLED')",
+            "SELECT totalAmount, taxAmount, paymentMethod, cashPaid FROM transactions WHERE timestamp >= ? AND status NOT IN ('VOIDED', 'CANCELLED')",
             arrayOf<Any>(session.startTime)
         ).use { cursor ->
             while (cursor.moveToNext()) {
                 val total = cursor.getDouble(0)
                 val tax = cursor.getDouble(1)
                 val method = cursor.getString(2).uppercase()
+                val cashPaid = cursor.getDouble(3)
                 txCount++
                 grossSales += total
                 totalTax += tax
                 when {
+                    method.startsWith("SPLIT") -> {
+                        val cashPortion = cashPaid.coerceIn(0.0, total)
+                        val digitalPortion = (total - cashPortion).coerceAtLeast(0.0)
+                        cashSales += cashPortion
+                        when {
+                            method.contains("GCASH") -> gcashSales += digitalPortion
+                            method.contains("MAYA") -> mayaSales += digitalPortion
+                            method.contains("CARD") -> cardSales += digitalPortion
+                            else -> otherDigitalSales += digitalPortion
+                        }
+                    }
                     method == "CASH" -> cashSales += total
                     method == "SUKI_CREDIT" -> sukiCreditSales += total
                     method.contains("GCASH") -> gcashSales += total
@@ -344,10 +356,15 @@ internal class OfflineExtensionRepository(private val db: AppDatabase) {
                         ?: existingByName[nameKey]
 
                     if (matched != null) {
+                        val updatedPrice = if (row.hasExplicitPrice) {
+                            StorePointRepository.roundMoney(row.price.coerceAtLeast(0.0))
+                        } else {
+                            matched.price
+                        }
                         val updated = matched.copy(
                             name = row.name.trim(),
                             categoryId = category.id,
-                            price = StorePointRepository.roundMoney(row.price.coerceAtLeast(0.0)),
+                            price = updatedPrice,
                             cost = StorePointRepository.roundMoney(row.cost.coerceAtLeast(0.0)),
                             stockCount = row.stockCount.coerceAtLeast(0),
                             barcode = row.barcode.trim().ifBlank { matched.barcode },

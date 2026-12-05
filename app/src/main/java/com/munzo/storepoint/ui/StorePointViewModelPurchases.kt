@@ -1,6 +1,5 @@
 package com.munzo.storepoint.ui
 
-import android.widget.Toast
 import androidx.lifecycle.viewModelScope
 import com.munzo.storepoint.data.*
 import java.text.SimpleDateFormat
@@ -101,7 +100,11 @@ internal fun StorePointViewModel.purchasesReceivePurchaseOrderImpl(
             )
             onSuccess()
         } catch (e: Exception) {
-            Toast.makeText(context, e.localizedMessage ?: "Failed to receive purchase order.", Toast.LENGTH_LONG).show()
+            emitUiMessage(
+                e.localizedMessage ?: "Failed to receive purchase order.",
+                UiMessageSeverity.ERROR,
+                longDuration = true
+            )
         }
     }
 }

@@ -48,6 +48,7 @@ import com.munzo.storepoint.ui.components.HeroColor
 import com.munzo.storepoint.ui.components.HeroFilterChip
 import com.munzo.storepoint.ui.components.HeroInput
 import com.munzo.storepoint.ui.components.HeroSize
+import com.munzo.storepoint.ui.components.rememberDebouncedQuery
 import com.munzo.storepoint.ui.theme.GCashColor
 import com.munzo.storepoint.ui.theme.MayaColor
 import com.munzo.storepoint.ui.theme.elasticValuePop
@@ -380,8 +381,9 @@ internal fun SukiCreditPaymentPanel(
     onSelectCustomer: (CustomerAccount) -> Unit,
     onRequestQuickAdd: () -> Unit
 ) {
-    val filteredSuki = remember(activeSukiCustomers, sukiSearchQuery) {
-        val q = sukiSearchQuery.trim()
+    val debouncedSukiQuery = rememberDebouncedQuery(sukiSearchQuery)
+    val filteredSuki = remember(activeSukiCustomers, debouncedSukiQuery) {
+        val q = debouncedSukiQuery.trim()
         if (q.isEmpty()) activeSukiCustomers
         else activeSukiCustomers.filter {
             it.name.contains(q, ignoreCase = true) || it.phone.contains(q, ignoreCase = true)
@@ -437,7 +439,9 @@ internal fun SukiCreditPaymentPanel(
                             color = if (isChosen) MaterialTheme.colorScheme.primary
                             else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
                         ),
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("suki_customer_option_${acct.id}")
                     ) {
                         Row(
                             modifier = Modifier

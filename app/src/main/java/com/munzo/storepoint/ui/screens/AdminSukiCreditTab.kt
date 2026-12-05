@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountBalanceWallet
@@ -29,8 +30,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -53,6 +54,9 @@ import com.munzo.storepoint.ui.components.HeroFilterChip
 import com.munzo.storepoint.ui.components.HeroInput
 import com.munzo.storepoint.ui.components.HeroSize
 import com.munzo.storepoint.ui.components.HeroTextButton
+import com.munzo.storepoint.ui.components.LazyPaginationFooter
+import com.munzo.storepoint.ui.components.rememberOffThreadFilteredList
+import com.munzo.storepoint.ui.components.rememberPaginatedList
 import com.munzo.storepoint.ui.theme.ExpressivePillBadge
 import com.munzo.storepoint.ui.theme.ExpressiveSquiggleLinearProgress
 import com.munzo.storepoint.ui.theme.ExpressiveType
@@ -65,7 +69,7 @@ fun AdminSukiCreditTab(
     curr: String
 ) {
     val context = LocalContext.current
-    val customers by viewModel.allCustomers.collectAsState()
+    val customers by viewModel.allCustomers.collectAsStateWithLifecycle()
     var searchQuery by remember { mutableStateOf("") }
     var withBalanceOnly by remember { mutableStateOf(false) }
 
@@ -78,9 +82,13 @@ fun AdminSukiCreditTab(
     val totalReceivables = remember(customers) { customers.sumOf { it.currentBalance } }
     val unpaidAccountsCount = remember(customers) { customers.count { it.currentBalance > 0.01 } }
 
-    val filtered = remember(customers, searchQuery, withBalanceOnly) {
-        val q = searchQuery.trim()
-        customers.filter { acct ->
+    val filtered = rememberOffThreadFilteredList(
+        customers,
+        searchQuery,
+        withBalanceOnly
+    ) { list, rawQuery ->
+        val q = rawQuery.trim()
+        list.filter { acct ->
             val matchesBal = !withBalanceOnly || acct.currentBalance > 0.01
             val matchesQuery = q.isEmpty() ||
                 acct.name.contains(q, ignoreCase = true) ||
@@ -89,6 +97,12 @@ fun AdminSukiCreditTab(
             matchesBal && matchesQuery
         }
     }
+    val listState = rememberLazyListState()
+    val paginatedCustomers = rememberPaginatedList(
+        items = filtered,
+        listState = listState,
+        resetKey = searchQuery to withBalanceOnly
+    )
 
     Column(
         modifier = Modifier
@@ -179,12 +193,17 @@ fun AdminSukiCreditTab(
             )
         } else {
             LazyColumn(
+                state = listState,
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                items(filtered, key = { it.id }) { customer ->
+                items(
+                    items = paginatedCustomers.visibleItems,
+                    key = { it.id },
+                    contentType = { "suki_customer_card" }
+                ) { customer ->
                     val usage = if (customer.creditLimit > 0.0) {
                         (customer.currentBalance / customer.creditLimit).toFloat().coerceIn(0f, 1f)
                     } else if (customer.currentBalance > 0.0) 1f else 0f
@@ -305,6 +324,11 @@ fun AdminSukiCreditTab(
                                 }
                             }
                         }
+                    }
+                }
+                if (paginatedCustomers.hasMore) {
+                    item(key = "suki_customers_pagination_footer", contentType = "pagination_footer") {
+                        LazyPaginationFooter(window = paginatedCustomers, itemLabel = "Suki accounts")
                     }
                 }
             }

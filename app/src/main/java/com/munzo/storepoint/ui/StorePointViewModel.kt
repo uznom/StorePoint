@@ -2,14 +2,20 @@ package com.munzo.storepoint.ui
 
 import android.app.Application
 import android.content.Context
-import android.widget.Toast
+import androidx.annotation.Keep
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.munzo.storepoint.data.*
+import com.munzo.storepoint.domain.CartDraftCoordinator
+import com.munzo.storepoint.domain.ShiftCloseSummary
+import com.munzo.storepoint.domain.ShiftWalletCoordinator
 import com.munzo.storepoint.ui.theme.AppThemeMode
 import com.munzo.storepoint.ui.theme.StoreAlertPreferences
 import com.munzo.storepoint.util.APP_VERSION
 import com.munzo.storepoint.util.AppUpdateInfo
+import com.munzo.storepoint.util.BarcodeConflictHelper
+import com.munzo.storepoint.util.BarcodeScanCooldownGuard
 import com.munzo.storepoint.util.BiometricAuthHelper
 import com.munzo.storepoint.util.CrashDiagnosticsManager
 import com.munzo.storepoint.util.DatabaseBackupManager
@@ -20,13 +26,24 @@ import com.munzo.storepoint.util.SecurityHelper
 import com.munzo.storepoint.util.SessionStateCache
 import com.munzo.storepoint.util.UpdateDownloadState
 import java.io.File
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
-class StorePointViewModel(application: Application) : AndroidViewModel(application) {
+@Keep
+open class StorePointViewModel @Keep constructor(
+    application: Application
+) : AndroidViewModel(application) {
 
-    internal val context = application.applicationContext
+    @Keep
+    constructor(
+        application: Application,
+        @Suppress("UNUSED_PARAMETER") savedStateHandle: SavedStateHandle
+    ) : this(application)
+
+    internal val context: Context = application.applicationContext ?: application
     internal val db = AppDatabase.getDatabase(context)
     val repository = StorePointRepository(db)
 
@@ -36,12 +53,9 @@ class StorePointViewModel(application: Application) : AndroidViewModel(applicati
     val updateErrorMessage = MutableStateFlow<String?>(null)
     val updateDownloadState = MutableStateFlow<UpdateDownloadState>(UpdateDownloadState.Idle)
 
-    // --- Configurations & Users ---
+    // --- Core POS Configurations & Catalog Flows ---
     val storeConfig: StateFlow<StoreConfig?> = repository.storeConfig
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
-
-    val allUsers: StateFlow<List<User>> = repository.allUsers
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     val allCategories: StateFlow<List<Category>> = repository.allCategories
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
@@ -49,84 +63,202 @@ class StorePointViewModel(application: Application) : AndroidViewModel(applicati
     val allProducts: StateFlow<List<Product>> = repository.allProducts
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    val allTransactions: StateFlow<List<Transaction>> = repository.allTransactions
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
-
-    val allTransactionItems: StateFlow<List<TransactionItem>> = repository.allTransactionItems
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
-
-    val parkedTransactions: StateFlow<List<ParkedTransaction>> = repository.allParkedTransactions
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
-
     val activeSession: StateFlow<CashierSession?> = repository.activeSession
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
-    val allCashierSessions: StateFlow<List<CashierSession>> = repository.allCashierSessions
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    /**
+     * Reactive O(1) normalized barcode lookup map across base and multi-UOM barcodes,
+     * computed off the main thread whenever the product catalog changes.
+     */
+    val productBarcodeIndex: StateFlow<Map<String, Product>> by lazy {
+        allProducts
+            .map { products -> BarcodeConflictHelper.buildProductBarcodeMap(products) }
+            .flowOn(Dispatchers.Default)
+            .stateIn(viewModelScope, SharingStarted.Lazily, emptyMap())
+    }
 
-    val allDrawerTransactions: StateFlow<List<DrawerTransaction>> = repository.allDrawerTransactions
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    /**
+     * Reactive O(1) normalized barcode lookup map across dynamic [ProductVariant] barcodes,
+     * computed off the main thread whenever product variants change.
+     */
+    val variantBarcodeIndex: StateFlow<Map<String, ProductVariant>> by lazy {
+        allProductVariants
+            .map { variants ->
+                buildMap(variants.size) {
+                    for (variant in variants) {
+                        val norm = variant.barcode.trim().lowercase()
+                        if (norm.isNotEmpty() && !containsKey(norm)) {
+                            put(norm, variant)
+                        }
+                    }
+                }
+            }
+            .flowOn(Dispatchers.Default)
+            .stateIn(viewModelScope, SharingStarted.Lazily, emptyMap())
+    }
 
-    val allPaymentSchedules: StateFlow<List<PaymentSchedule>> = repository.allPaymentSchedules
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    /**
+     * Lightweight single-row StateFlow for the latest transaction so Print Queue & Reprint
+     * surfaces never need to subscribe to the unbounded [allTransactions] history table.
+     */
+    val latestTransaction: StateFlow<Transaction?> by lazy {
+        repository.latestTransaction
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+    }
 
-    val allReturns: StateFlow<List<ReturnTransaction>> = repository.allReturns
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    // --- One-Shot Reactive UI Event Stream (replaces imperative ViewModel Toast calls) ---
+    private val _uiEvents = MutableSharedFlow<StorePointUiEvent>(extraBufferCapacity = 32)
+    val uiEvents: SharedFlow<StorePointUiEvent> = _uiEvents.asSharedFlow()
 
-    val allProductVariants: StateFlow<List<ProductVariant>> = repository.allProductVariants
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    fun emitUiEvent(event: StorePointUiEvent) {
+        _uiEvents.tryEmit(event)
+    }
 
-    val allSuppliers: StateFlow<List<Supplier>> = repository.allSuppliers
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    fun emitUiMessage(
+        message: String,
+        severity: UiMessageSeverity = UiMessageSeverity.INFO,
+        longDuration: Boolean = false
+    ) {
+        if (message.isNotBlank()) {
+            _uiEvents.tryEmit(StorePointUiEvent.ShowMessage(message, severity, longDuration))
+        }
+    }
 
-    val allPurchaseOrders: StateFlow<List<PurchaseOrder>> = repository.allPurchaseOrders
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    // --- Cohesive Domain Coordinators ---
+    internal val cartDraftCoordinator by lazy { CartDraftCoordinator(repository, sessionCache) }
+    internal val shiftWalletCoordinator by lazy { ShiftWalletCoordinator(repository) }
 
-    val allShiftReconciliations: StateFlow<List<ShiftReconciliation>> = repository.allShiftReconciliations
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    // --- Lazy-Initialized Tab & Feature StateFlows (subscribed only when first accessed) ---
+    val allUsers: StateFlow<List<User>> by lazy {
+        repository.allUsers
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    }
 
-    val allWalletLedger: StateFlow<List<WalletLedgerEntry>> = repository.allWalletLedger
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val allTransactions: StateFlow<List<Transaction>> by lazy {
+        repository.allTransactions
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    }
 
-    val allProductionRuns: StateFlow<List<ProductionLogEntity>> = repository.allProductionRuns
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val allTransactionItems: StateFlow<List<TransactionItem>> by lazy {
+        repository.allTransactionItems
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    }
 
-    val allBOMs: StateFlow<List<BillOfMaterials>> = repository.allBOMs
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val parkedTransactions: StateFlow<List<ParkedTransaction>> by lazy {
+        repository.allParkedTransactions
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    }
 
-    val allInventoryMovements: StateFlow<List<InventoryMovementEntity>> = repository.allInventoryMovements
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val allCashierSessions: StateFlow<List<CashierSession>> by lazy {
+        repository.allCashierSessions
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    }
 
-    val allActiveCustomers: StateFlow<List<CustomerAccount>> = repository.allActiveCustomers
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val allDrawerTransactions: StateFlow<List<DrawerTransaction>> by lazy {
+        repository.allDrawerTransactions
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    }
 
-    val allCustomers: StateFlow<List<CustomerAccount>> = repository.allCustomers
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val allPaymentSchedules: StateFlow<List<PaymentSchedule>> by lazy {
+        repository.allPaymentSchedules
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    }
 
-    val pendingPrintJobs: StateFlow<List<PendingPrintJob>> = repository.allPendingPrintJobs
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val allReturns: StateFlow<List<ReturnTransaction>> by lazy {
+        repository.allReturns
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    }
 
-    // --- Relational StateFlows (@Relation) ---
-    val allCategoriesWithProducts: StateFlow<List<CategoryWithProducts>> = repository.allCategoriesWithProducts
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val allProductVariants: StateFlow<List<ProductVariant>> by lazy {
+        repository.allProductVariants
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    }
 
-    val allProductsWithVariants: StateFlow<List<ProductWithVariants>> = repository.allProductsWithVariants
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val allSuppliers: StateFlow<List<Supplier>> by lazy {
+        repository.allSuppliers
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    }
 
-    val allTransactionsWithItems: StateFlow<List<TransactionWithItems>> = repository.allTransactionsWithItems
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val allPurchaseOrders: StateFlow<List<PurchaseOrder>> by lazy {
+        repository.allPurchaseOrders
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    }
 
-    val allParkedWithItems: StateFlow<List<ParkedTransactionWithItems>> = repository.allParkedWithItems
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val allShiftReconciliations: StateFlow<List<ShiftReconciliation>> by lazy {
+        repository.allShiftReconciliations
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    }
 
-    val allReturnsWithItems: StateFlow<List<ReturnTransactionWithItems>> = repository.allReturnsWithItems
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val allWalletLedger: StateFlow<List<WalletLedgerEntry>> by lazy {
+        repository.allWalletLedger
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    }
 
-    val allSuppliersWithOrders: StateFlow<List<SupplierWithPurchaseOrders>> = repository.allSuppliersWithOrders
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val allProductionRuns: StateFlow<List<ProductionLogEntity>> by lazy {
+        repository.allProductionRuns
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    }
 
-    val allPurchaseOrdersWithItems: StateFlow<List<PurchaseOrderWithItems>> = repository.allPurchaseOrdersWithItems
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val allBOMs: StateFlow<List<BillOfMaterials>> by lazy {
+        repository.allBOMs
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    }
+
+    val allInventoryMovements: StateFlow<List<InventoryMovementEntity>> by lazy {
+        repository.allInventoryMovements
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    }
+
+    val allActiveCustomers: StateFlow<List<CustomerAccount>> by lazy {
+        repository.allActiveCustomers
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    }
+
+    val allCustomers: StateFlow<List<CustomerAccount>> by lazy {
+        repository.allCustomers
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    }
+
+    val pendingPrintJobs: StateFlow<List<PendingPrintJob>> by lazy {
+        repository.allPendingPrintJobs
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    }
+
+    // --- Lazy Relational StateFlows (@Relation) ---
+    val allCategoriesWithProducts: StateFlow<List<CategoryWithProducts>> by lazy {
+        repository.allCategoriesWithProducts
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    }
+
+    val allProductsWithVariants: StateFlow<List<ProductWithVariants>> by lazy {
+        repository.allProductsWithVariants
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    }
+
+    val allTransactionsWithItems: StateFlow<List<TransactionWithItems>> by lazy {
+        repository.allTransactionsWithItems
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    }
+
+    val allParkedWithItems: StateFlow<List<ParkedTransactionWithItems>> by lazy {
+        repository.allParkedWithItems
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    }
+
+    val allReturnsWithItems: StateFlow<List<ReturnTransactionWithItems>> by lazy {
+        repository.allReturnsWithItems
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    }
+
+    val allSuppliersWithOrders: StateFlow<List<SupplierWithPurchaseOrders>> by lazy {
+        repository.allSuppliersWithOrders
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    }
+
+    val allPurchaseOrdersWithItems: StateFlow<List<PurchaseOrderWithItems>> by lazy {
+        repository.allPurchaseOrdersWithItems
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    }
 
     // --- UI/UX Interactive state ---
     val isDatabaseReady = MutableStateFlow(false)
@@ -135,9 +267,9 @@ class StorePointViewModel(application: Application) : AndroidViewModel(applicati
     
     // --- System & SharedPreferences preferences ---
     internal val prefs = context.getSharedPreferences("storepoint_sys_prefs", Context.MODE_PRIVATE)
-    val isAlwaysOnEnabled = MutableStateFlow(prefs.getBoolean("always_on_screen", false))
-    val kioskPin = MutableStateFlow(prefs.getString("system_kiosk_pin", ""))
-    val isOnboardingCompleted = MutableStateFlow(prefs.getBoolean("onboarding_completed", false))
+    val isAlwaysOnEnabled = MutableStateFlow(runCatching { prefs.getBoolean("always_on_screen", false) }.getOrDefault(false))
+    val kioskPin = MutableStateFlow(runCatching { prefs.getString("system_kiosk_pin", "") }.getOrDefault(""))
+    val isOnboardingCompleted = MutableStateFlow(runCatching { prefs.getBoolean("onboarding_completed", false) }.getOrDefault(false))
 
     fun setOnboardingCompleted(completed: Boolean) {
         prefs.edit().putBoolean("onboarding_completed", completed).apply()
@@ -175,8 +307,8 @@ class StorePointViewModel(application: Application) : AndroidViewModel(applicati
     val RADIO_TOGGLE_BUDGET: String = RADIO_TOGGLE_LOCKOUT_KEY
 
     internal val kioskPinLockout = KioskLockout(
-        readFailCount = { prefs.getInt(KIOSK_PIN_FAIL_COUNT, 0) },
-        readLockedUntil = { prefs.getLong(KIOSK_PIN_LOCKED_UNTIL, 0L) },
+        readFailCount = { runCatching { prefs.getInt(KIOSK_PIN_FAIL_COUNT, 0) }.getOrDefault(0) },
+        readLockedUntil = { runCatching { prefs.getLong(KIOSK_PIN_LOCKED_UNTIL, 0L) }.getOrDefault(0L) },
         writeState = { _, fails, lockedUntil ->
             prefs.edit().putInt(KIOSK_PIN_FAIL_COUNT, fails)
                 .putLong(KIOSK_PIN_LOCKED_UNTIL, lockedUntil).apply()
@@ -184,8 +316,8 @@ class StorePointViewModel(application: Application) : AndroidViewModel(applicati
     )
 
     internal val adminUnlockLockout = KioskLockout(
-        readFailCount = { key -> prefs.getInt("${key}_fail_count", 0) },
-        readLockedUntil = { key -> prefs.getLong("${key}_locked_until", 0L) },
+        readFailCount = { key -> runCatching { prefs.getInt("${key}_fail_count", 0) }.getOrDefault(0) },
+        readLockedUntil = { key -> runCatching { prefs.getLong("${key}_locked_until", 0L) }.getOrDefault(0L) },
         writeState = { key, fails, lockedUntil ->
             prefs.edit()
                 .putInt("${key}_fail_count", fails)
@@ -286,12 +418,22 @@ class StorePointViewModel(application: Application) : AndroidViewModel(applicati
     val sessionCache = SessionStateCache(context)
 
     /**
-     * Number of lines recovered by the most recent [restoreCartDraft] call.
+     * Reactive count of lines recovered by the most recent [restoreCartDraft] call.
      *
-     * Exposed to the POS screen so it can show a "Restored your basket" notice.
+     * Exposed as both [restoredCartLineCountFlow] (for reactive Compose collection) and
+     * [restoredCartLineCount] (for backward-compatible synchronous access).
      */
-    var restoredCartLineCount: Int = 0
-        internal set
+    private val _restoredCartLineCount = MutableStateFlow(0)
+    val restoredCartLineCountFlow: StateFlow<Int> = _restoredCartLineCount.asStateFlow()
+
+    var restoredCartLineCount: Int
+        get() = _restoredCartLineCount.value
+        internal set(value) {
+            _restoredCartLineCount.value = value
+        }
+
+    /** Gates cart autosave until initial draft restore completes so cold launch never wipes saved drafts. */
+    internal val isCartRestoreReady = MutableStateFlow(false)
 
     /** Clears the "basket restored" acknowledgement once the POS screen has shown it. */
     fun acknowledgeCartRestore() {
@@ -300,50 +442,35 @@ class StorePointViewModel(application: Application) : AndroidViewModel(applicati
     }
 
     /**
-     * Re-populates the cart from the persisted draft.
+     * Re-populates the cart from the persisted draft against live Room products and variants.
      *
      * Called after authentication. Lines whose product no longer exists, or whose
      * quantity now exceeds available stock, are dropped rather than restored at an
-     * invalid value — a silently-wrong basket is worse than a missing line.
+     * invalid value — while preserving selected variants and per-unit discounts.
      */
     fun restoreCartDraft() {
         viewModelScope.launch {
-            val draft = sessionCache.loadCartDraft() ?: return@launch
-            val catalogue = allProducts.value.associateBy { it.id }
-            if (catalogue.isEmpty()) return@launch
-
-            val restoredCart = mutableMapOf<Int, Pair<Product, Int>>()
-            val restoredUoms = mutableMapOf<Int, UomOption>()
-            var dropped = 0
-
-            draft.forEach { line ->
-                val product = catalogue[line.productId]
-                if (product == null) {
-                    dropped++
-                    return@forEach
+            try {
+                val restored = cartDraftCoordinator.restoreAgainstLiveCatalog()
+                if (restored != null) {
+                    if (restored.cartMap.isNotEmpty()) {
+                        _cartMap.value = restored.cartMap
+                        _selectedCartUoms.value = restored.selectedUoms
+                        _cartItemDiscounts.value = restored.itemDiscounts
+                    }
+                    if (restored.droppedLineCount > 0) {
+                        android.util.Log.i(
+                            "StorePointViewModel",
+                            "Cart restore dropped ${restored.droppedLineCount} unavailable line(s)"
+                        )
+                    }
+                    restoredCartLineCount = restored.cartMap.size
                 }
-                val uom = line.uomName?.let { name ->
-                    UomOption(name, line.uomMultiplier.coerceAtLeast(1), line.uomPrice)
-                }
-                // Respect the same stock ceiling the live add-to-cart path enforces.
-                val effective = line.quantity * (uom?.multiplier ?: 1)
-                if (line.quantity <= 0 || effective > product.stockCount) {
-                    dropped++
-                    return@forEach
-                }
-                restoredCart[product.id] = Pair(product, line.quantity)
-                if (uom != null) restoredUoms[product.id] = uom
+            } catch (e: Exception) {
+                android.util.Log.w("StorePointViewModel", "Cart draft restore failed: ${e.message}")
+            } finally {
+                isCartRestoreReady.value = true
             }
-
-            if (restoredCart.isNotEmpty()) {
-                _cartMap.value = restoredCart
-                _selectedCartUoms.value = restoredUoms
-            }
-            if (dropped > 0) {
-                android.util.Log.i("StorePointViewModel", "Cart restore dropped $dropped unavailable line(s)")
-            }
-            // Reflect the outcome so the POS screen can acknowledge the restore.
-            restoredCartLineCount = restoredCart.size
         }
     }
 
@@ -365,48 +492,61 @@ class StorePointViewModel(application: Application) : AndroidViewModel(applicati
     // --- Disaster Recovery & Database Backup ---
     val backupSnapshots = MutableStateFlow<List<File>>(emptyList())
 
-    val printerType = MutableStateFlow(prefs.getString("printer_type", EscPosHelper.PrinterType.SYSTEM_SPOOLER.name) ?: EscPosHelper.PrinterType.SYSTEM_SPOOLER.name)
-    val printerIpAddress = MutableStateFlow(prefs.getString("printer_ip", "192.168.1.100") ?: "192.168.1.100")
-    val printerPort = MutableStateFlow(prefs.getInt("printer_port", 9100))
-    val printerBtMac = MutableStateFlow(prefs.getString("printer_bt_mac", "") ?: "")
-    val printerDeviceName = MutableStateFlow(prefs.getString("printer_device_name", "") ?: "")
-    val printerUsbIdentifier = MutableStateFlow(prefs.getString("printer_usb_id", "") ?: "")
-    val isAutoKickDrawerEnabled = MutableStateFlow(prefs.getBoolean("auto_kick_drawer", true))
-    val is80mmThermal = MutableStateFlow(prefs.getBoolean("is_80mm_thermal", false))
-    val printerHasAutoCutter = MutableStateFlow(prefs.getBoolean("printer_has_cutter", false))
-    val storeTin = MutableStateFlow(prefs.getString("store_tin", "VAT Reg. TIN: 000-123-456-000") ?: "VAT Reg. TIN: 000-123-456-000")
-    val storeAddress = MutableStateFlow(prefs.getString("store_address", "") ?: "")
-    val receiptHeader = MutableStateFlow(prefs.getString("receipt_header", "") ?: "")
-    val receiptFooter = MutableStateFlow(prefs.getString("receipt_footer", "Thank you for your business! Please come again.") ?: "Thank you for your business! Please come again.")
-    val printReceiptBarcode = MutableStateFlow(prefs.getBoolean("print_receipt_barcode", true))
+    val printerType = MutableStateFlow(runCatching { prefs.getString("printer_type", EscPosHelper.PrinterType.SYSTEM_SPOOLER.name) }.getOrNull() ?: EscPosHelper.PrinterType.SYSTEM_SPOOLER.name)
+    val printerIpAddress = MutableStateFlow(runCatching { prefs.getString("printer_ip", "192.168.1.100") }.getOrNull() ?: "192.168.1.100")
+    val printerPort = MutableStateFlow(runCatching { prefs.getInt("printer_port", 9100) }.getOrDefault(9100))
+    val printerBtMac = MutableStateFlow(runCatching { prefs.getString("printer_bt_mac", "") }.getOrNull() ?: "")
+    val printerDeviceName = MutableStateFlow(runCatching { prefs.getString("printer_device_name", "") }.getOrNull() ?: "")
+    val printerUsbIdentifier = MutableStateFlow(runCatching { prefs.getString("printer_usb_id", "") }.getOrNull() ?: "")
+    val isAutoKickDrawerEnabled = MutableStateFlow(runCatching { prefs.getBoolean("auto_kick_drawer", true) }.getOrDefault(true))
+    val is80mmThermal = MutableStateFlow(runCatching { prefs.getBoolean("is_80mm_thermal", false) }.getOrDefault(false))
+    val printerHasAutoCutter = MutableStateFlow(runCatching { prefs.getBoolean("printer_has_cutter", false) }.getOrDefault(false))
+    val storeTin = MutableStateFlow(runCatching { prefs.getString("store_tin", "VAT Reg. TIN: 000-123-456-000") }.getOrNull() ?: "VAT Reg. TIN: 000-123-456-000")
+    val storeAddress = MutableStateFlow(runCatching { prefs.getString("store_address", "") }.getOrNull() ?: "")
+    val receiptHeader = MutableStateFlow(runCatching { prefs.getString("receipt_header", "") }.getOrNull() ?: "")
+    val receiptFooter = MutableStateFlow(runCatching { prefs.getString("receipt_footer", "Thank you for your business! Please come again.") }.getOrNull() ?: "Thank you for your business! Please come again.")
+    val printReceiptBarcode = MutableStateFlow(runCatching { prefs.getBoolean("print_receipt_barcode", true) }.getOrDefault(true))
 
     // --- Appearance & Alert Threshold Preferences (SharedPreferences-backed; zero DB migration) ---
     val appThemeMode = MutableStateFlow(
-        AppThemeMode.fromPreference(prefs.getString("app_theme_mode", AppThemeMode.SYSTEM.name))
+        AppThemeMode.fromPreference(runCatching { prefs.getString("app_theme_mode", AppThemeMode.SYSTEM.name) }.getOrNull())
     )
     val lowStockThreshold = MutableStateFlow(
         StoreAlertPreferences.clampLowStockThreshold(
-            prefs.getInt("low_stock_threshold", StoreAlertPreferences.DEFAULT_LOW_STOCK_THRESHOLD)
+            runCatching { prefs.getInt("low_stock_threshold", StoreAlertPreferences.DEFAULT_LOW_STOCK_THRESHOLD) }
+                .getOrDefault(StoreAlertPreferences.DEFAULT_LOW_STOCK_THRESHOLD)
         )
     )
     val expiryWarningDays = MutableStateFlow(
         StoreAlertPreferences.clampExpiryWarningDays(
-            prefs.getInt("expiry_warning_days", StoreAlertPreferences.DEFAULT_EXPIRY_WARNING_DAYS)
+            runCatching { prefs.getInt("expiry_warning_days", StoreAlertPreferences.DEFAULT_EXPIRY_WARNING_DAYS) }
+                .getOrDefault(StoreAlertPreferences.DEFAULT_EXPIRY_WARNING_DAYS)
         )
     )
 
     // --- Authentication & Terminal State (declared BEFORE init blocks to avoid Main.immediate races) ---
-    val isKioskModeActive = MutableStateFlow(prefs.getBoolean("is_kiosk_mode_active", false))
+    val isKioskModeActive = MutableStateFlow(runCatching { prefs.getBoolean("is_kiosk_mode_active", false) }.getOrDefault(false))
     val isKioskLockdownDegraded = MutableStateFlow(false)
-    val isBiometricEnabled = MutableStateFlow(prefs.getBoolean("is_biometric_enabled", true))
+    val isBiometricEnabled = MutableStateFlow(runCatching { prefs.getBoolean("is_biometric_enabled", true) }.getOrDefault(true))
     val lastPrintedReceipt = MutableStateFlow<LastPrintedReceiptPayload?>(null)
     val hidScannerSuppressed = MutableStateFlow(false)
+    internal val hidScanCooldownGuard = BarcodeScanCooldownGuard()
+    internal val posScanCooldownGuard = BarcodeScanCooldownGuard()
     private val _hidBarcodeScans = MutableSharedFlow<String>(extraBufferCapacity = 16)
     val hidBarcodeScans: SharedFlow<String> = _hidBarcodeScans.asSharedFlow()
-    fun emitHidBarcodeScan(barcode: String) { _hidBarcodeScans.tryEmit(barcode) }
-    val lastLoggedInUser = MutableStateFlow(prefs.getString("last_logged_in_user", null))
+    fun emitHidBarcodeScan(barcode: String) {
+        val trimmed = barcode.trim()
+        if (trimmed.isEmpty()) return
+        if (!hidScanCooldownGuard.shouldProcess(trimmed)) return
+        _hidBarcodeScans.tryEmit(trimmed)
+    }
+    val lastLoggedInUser = MutableStateFlow(runCatching { prefs.getString("last_logged_in_user", null) }.getOrNull())
     val allowedTerminalApps = MutableStateFlow<Set<String>>(
-        DigitalServicesHelper.getAllowedApps(context.getSharedPreferences(DigitalServicesHelper.PREFS_NAME, Context.MODE_PRIVATE))
+        runCatching {
+            DigitalServicesHelper.getAllowedApps(
+                context.getSharedPreferences(DigitalServicesHelper.PREFS_NAME, Context.MODE_PRIVATE)
+            )
+        }.getOrDefault(DigitalServicesHelper.DEFAULT_ALLOWED_APPS)
     )
     val usersPendingPinReset: StateFlow<List<User>> = repository.usersPendingPinReset
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
@@ -414,10 +554,17 @@ class StorePointViewModel(application: Application) : AndroidViewModel(applicati
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     init {
-        // Mirror every cart/UOM change to the draft via async SharedPreferences apply().
+        // Mirror cart, UOM, and line-discount changes to the draft without wiping pre-existing
+        // drafts during cold launch before restoreCartDraft() has run.
         viewModelScope.launch {
-            combine(_cartMap, _selectedCartUoms) { cart, uoms -> cart to uoms }
-                .collect { (cart, uoms) -> sessionCache.saveCartDraft(cart, uoms) }
+            combine(_cartMap, _selectedCartUoms, _cartItemDiscounts) { cart, uoms, discounts ->
+                Triple(cart, uoms, discounts)
+            }
+                .drop(1)
+                .collect { (cart, uoms, discounts) ->
+                    if (!isCartRestoreReady.value && cart.isEmpty()) return@collect
+                    runCatching { cartDraftCoordinator.persistDraft(cart, uoms, discounts) }
+                }
         }
         // Pre-populate core default accounts and product folders asynchronously.
         viewModelScope.launch {
@@ -436,11 +583,26 @@ class StorePointViewModel(application: Application) : AndroidViewModel(applicati
                 checkDatabaseHealth()
             }
         }
-        refreshCrashLogs()
-        refreshBackupSnapshots()
+        runCatching { refreshCrashLogs() }
+        runCatching { refreshBackupSnapshots() }
     }
 
     fun checkDatabaseHealth() = setupCheckDatabaseHealthImpl()
+
+    fun runWalCheckpoint(onResult: (Boolean, String) -> Unit = { _, _ -> }) {
+        viewModelScope.launch {
+            val ok = withContext(Dispatchers.IO) { AppDatabase.runWalCheckpoint(context) }
+            val report = withContext(Dispatchers.IO) { AppDatabase.checkConnectionHealth(context) }
+            databaseHealth.value = report
+            val msg = if (ok) {
+                "SQLite WAL compacted (${report.walSizeKb} KB remaining)."
+            } else {
+                "WAL checkpoint could not run right now."
+            }
+            emitUiMessage(msg, if (ok) UiMessageSeverity.SUCCESS else UiMessageSeverity.WARNING)
+            onResult(ok, msg)
+        }
+    }
 
     fun completeInitialSetup(
         storeName: String,
@@ -524,15 +686,33 @@ class StorePointViewModel(application: Application) : AndroidViewModel(applicati
     fun startCashierShift(
         startingCash: Double,
         startingSmartLoad: Double? = null,
-        startingGlobeLoad: Double? = null
-    ) = shiftStartCashierShiftImpl(startingCash, startingSmartLoad, startingGlobeLoad)
+        startingGlobeLoad: Double? = null,
+        startingGCash: Double? = null,
+        startingMaya: Double? = null
+    ) = shiftStartCashierShiftImpl(
+        startingCash = startingCash,
+        startingSmartLoad = startingSmartLoad,
+        startingGlobeLoad = startingGlobeLoad,
+        startingGCash = startingGCash,
+        startingMaya = startingMaya
+    )
 
     fun closeCashierShift(
         endingCash: Double,
         endingGCash: Double? = null,
         endingSmartLoad: Double? = null,
-        endingGlobeLoad: Double? = null
-    ) = shiftCloseCashierShiftImpl(endingCash, endingGCash, endingSmartLoad, endingGlobeLoad)
+        endingGlobeLoad: Double? = null,
+        endingMaya: Double? = null
+    ) = shiftCloseCashierShiftImpl(
+        endingCash = endingCash,
+        endingGCash = endingGCash,
+        endingSmartLoad = endingSmartLoad,
+        endingGlobeLoad = endingGlobeLoad,
+        endingMaya = endingMaya
+    )
+
+    suspend fun computeShiftCloseSummary(session: CashierSession): ShiftCloseSummary =
+        shiftWalletCoordinator.computeShiftCloseSummary(session, storeConfig.value)
 
     fun reloadWallet(
         walletLabel: String,
@@ -611,7 +791,8 @@ class StorePointViewModel(application: Application) : AndroidViewModel(applicati
     fun updateCartQuantity(product: Product, quantity: Int) = cartUpdateQuantityImpl(product, quantity)
     fun removeFromCart(product: Product) = cartRemoveFromCartImpl(product)
     fun clearCart() = cartClearCartImpl()
-    fun handleBarcodeScan(barcode: String, quantity: Int = 1) = cartHandleBarcodeScanImpl(barcode, quantity)
+    fun handleBarcodeScan(barcode: String, quantity: Int = 1, applyCooldown: Boolean = false) =
+        cartHandleBarcodeScanImpl(barcode, quantity, applyCooldown)
     fun parkActiveTransaction(note: String) = cartParkActiveTransactionImpl(note)
     fun resumeParkedTransaction(parkedId: Int, onComplete: () -> Unit = {}) = cartResumeParkedTransactionImpl(parkedId, onComplete)
     fun deleteParkedTransaction(parkedId: Int) = cartDeleteParkedTransactionImpl(parkedId)

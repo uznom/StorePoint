@@ -15,6 +15,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.munzo.storepoint.ui.StorePointViewModel
 import com.munzo.storepoint.ui.components.*
 import com.munzo.storepoint.util.BiometricAuthHelper
@@ -22,13 +23,13 @@ import com.munzo.storepoint.util.BiometricAuthHelper
 @Composable
 fun AdminStaffSecuritySection(viewModel: StorePointViewModel) {
     val context = LocalContext.current
-    val activeUser by viewModel.activeUser.collectAsState()
+    val activeUser by viewModel.activeUser.collectAsStateWithLifecycle()
     var adminResetCurrentPin by remember { mutableStateOf("") }
     var adminResetNewPin by remember { mutableStateOf("") }
     var adminResetConfirmPin by remember { mutableStateOf("") }
     var adminResetError by remember { mutableStateOf<String?>(null) }
 
-    val isBiometricEnabled by viewModel.isBiometricEnabled.collectAsState()
+    val isBiometricEnabled by viewModel.isBiometricEnabled.collectAsStateWithLifecycle()
     val isBiometricSupported = remember(context) { BiometricAuthHelper.isBiometricSupported(context) }
 
         // --- ADMIN SECURITY & PIN RESET MECHANISM ---

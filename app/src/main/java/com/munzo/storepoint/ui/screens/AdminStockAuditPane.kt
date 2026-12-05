@@ -24,6 +24,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Inventory
 import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Remove
@@ -39,7 +40,9 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -53,6 +56,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.munzo.storepoint.data.Category
 import com.munzo.storepoint.data.Product
 import com.munzo.storepoint.ui.BarcodeScannerDialog
 import com.munzo.storepoint.ui.StorePointViewModel
@@ -70,6 +74,7 @@ import com.munzo.storepoint.ui.theme.TactileHapticRole
 import com.munzo.storepoint.ui.theme.elasticValuePop
 import com.munzo.storepoint.ui.theme.glassPanel
 import com.munzo.storepoint.ui.theme.rememberTactileFeedback
+import com.munzo.storepoint.util.BarcodeConflictHelper
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -79,21 +84,73 @@ internal fun AdminStockAuditPane(
     products: List<Product>,
     auditedItems: SnapshotStateMap<Int, Int>,
     viewModel: StorePointViewModel,
+    categories: List<Category>? = null,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
     val tactile = rememberTactileFeedback()
+    val liveCategories by viewModel.allCategories.collectAsStateWithLifecycle()
+    val effectiveCategories = categories ?: liveCategories
+    val auditEditState = rememberAuditBarcodeEditState()
+
     var showScannerDialog by remember { mutableStateOf(false) }
+    var forceEditNextScan by remember { mutableStateOf(false) }
     var manualAuditInput by remember { mutableStateOf("") }
     var isDropdownExpanded by remember { mutableStateOf(false) }
 
+    val handleScannedBarcode: (String, Boolean) -> Unit = { rawCode, openEditOnMatch ->
+        val trimmed = rawCode.trim()
+        if (trimmed.isNotEmpty()) {
+            val matched = BarcodeConflictHelper.findProductByAnyBarcode(trimmed, products)
+            if (matched != null) {
+                tactile.perform(TactileHapticRole.ScanSuccess)
+                viewModel.playBeep()
+                if (openEditOnMatch || auditEditState.scanActionMode == AuditScanActionMode.SCAN_TO_EDIT) {
+                    // Open edit sheet immediately without changing physical audit count
+                    auditEditState.openEditForProduct(matched)
+                } else {
+                    val currentQty = auditedItems[matched.id] ?: 0
+                    auditedItems[matched.id] = currentQty + 1
+                    Toast.makeText(context, "Matched: ${matched.name}. Prepped in Worksheet.", Toast.LENGTH_SHORT).show()
+                }
+            } else {
+                tactile.perform(TactileHapticRole.WarningReject)
+                auditEditState.unrecognizedScannedBarcode = trimmed
+            }
+        }
+    }
+
+    // Listen to USB / Bluetooth HID barcode scans while in Admin Stock Audit Mode
+    LaunchedEffect(products, auditEditState.scanActionMode, auditEditState.showEditModal, auditEditState.quickScanBarcodeForProduct) {
+        viewModel.hidBarcodeScans.collect { code ->
+            val quickTarget = auditEditState.quickScanBarcodeForProduct
+            if (quickTarget != null) {
+                val trimmed = code.trim()
+                auditEditState.quickScanBarcodeForProduct = null
+                val conflict = BarcodeConflictHelper.findConflict(trimmed, products, quickTarget.id)
+                if (conflict != null) {
+                    tactile.perform(TactileHapticRole.WarningReject)
+                    auditEditState.duplicateTargetProduct = quickTarget
+                    auditEditState.duplicateConflict = conflict
+                } else if (trimmed.isNotEmpty()) {
+                    viewModel.saveProduct(quickTarget.copy(barcode = trimmed))
+                    tactile.perform(TactileHapticRole.ScanSuccess)
+                    viewModel.playBeep()
+                }
+            } else if (!auditEditState.showEditModal) {
+                handleScannedBarcode(code, false)
+            }
+        }
+    }
+
+    val productById = remember(products) { products.associateBy { it.id } }
     val shareAuditReport = {
         shareStocktakeAuditReport(context, products, auditedItems)
     }
     val syncAllAudited = {
         var syncedCount = 0
         auditedItems.forEach { (id, checkedCount) ->
-            val p = products.find { it.id == id }
+            val p = productById[id]
             if (p != null && p.stockCount != checkedCount) {
                 viewModel.saveProduct(p.copy(stockCount = checkedCount))
                 syncedCount++
@@ -204,6 +261,15 @@ internal fun AdminStockAuditPane(
                     }
                 }
 
+                // Scan Mode Selector (Count Mode vs Scan & Edit Mode + direct Scan to Edit button)
+                AuditScanModeSelectorRow(
+                    state = auditEditState,
+                    onLaunchScanToEdit = {
+                        forceEditNextScan = true
+                        showScannerDialog = true
+                    }
+                )
+
                 // Scanner & Manual Input Row
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -218,7 +284,7 @@ internal fun AdminStockAuditPane(
                                 products.filter { p ->
                                     p.name.contains(manualAuditInput, ignoreCase = true) ||
                                         p.barcode.contains(manualAuditInput, ignoreCase = true)
-                                }.take(5)
+                                }.take(6)
                             }
                         }
 
@@ -235,7 +301,12 @@ internal fun AdminStockAuditPane(
                                 .testTag("audit_barcode_field"),
                             singleLine = true,
                             trailingIcon = {
-                                IconButton(onClick = { showScannerDialog = true }) {
+                                IconButton(
+                                    onClick = {
+                                        forceEditNextScan = false
+                                        showScannerDialog = true
+                                    }
+                                ) {
                                     Icon(Icons.Default.QrCodeScanner, "Launch Audit Scanner", tint = MaterialTheme.colorScheme.primary)
                                 }
                             }
@@ -245,27 +316,75 @@ internal fun AdminStockAuditPane(
                             DropdownMenu(
                                 expanded = isDropdownExpanded,
                                 onDismissRequest = { isDropdownExpanded = false },
-                                modifier = Modifier.fillMaxWidth(0.9f)
+                                modifier = Modifier.fillMaxWidth(0.92f)
                             ) {
                                 matchedSuggestions.forEach { prod ->
                                     DropdownMenuItem(
                                         text = {
-                                            Column {
-                                                Text(prod.name, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
-                                                Text(
-                                                    "Barcode: ${prod.barcode.ifEmpty { "None" }} • Stock: ${prod.stockCount}",
-                                                    style = MaterialTheme.typography.labelSmall
-                                                )
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                Column(modifier = Modifier.weight(1f)) {
+                                                    Text(prod.name, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
+                                                    Text(
+                                                        "Barcode: ${prod.barcode.ifEmpty { "None" }} • Stock: ${prod.stockCount}",
+                                                        style = MaterialTheme.typography.labelSmall
+                                                    )
+                                                }
+                                                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                                    IconButton(
+                                                        onClick = {
+                                                            isDropdownExpanded = false
+                                                            manualAuditInput = ""
+                                                            auditEditState.openQuickBarcodeScanFor(prod)
+                                                        },
+                                                        modifier = Modifier
+                                                            .size(36.dp)
+                                                            .testTag("audit_search_scan_barcode_btn_${prod.id}")
+                                                    ) {
+                                                        Icon(
+                                                            Icons.Default.QrCodeScanner,
+                                                            contentDescription = "Scan Barcode for ${prod.name}",
+                                                            tint = MaterialTheme.colorScheme.primary,
+                                                            modifier = Modifier.size(18.dp)
+                                                        )
+                                                    }
+                                                    IconButton(
+                                                        onClick = {
+                                                            isDropdownExpanded = false
+                                                            manualAuditInput = ""
+                                                            auditEditState.openEditForProduct(prod)
+                                                        },
+                                                        modifier = Modifier
+                                                            .size(36.dp)
+                                                            .testTag("audit_search_edit_item_btn_${prod.id}")
+                                                    ) {
+                                                        Icon(
+                                                            Icons.Default.Edit,
+                                                            contentDescription = "Edit Details for ${prod.name}",
+                                                            tint = MaterialTheme.colorScheme.secondary,
+                                                            modifier = Modifier.size(18.dp)
+                                                        )
+                                                    }
+                                                }
                                             }
                                         },
                                         onClick = {
-                                            val current = auditedItems[prod.id] ?: 0
-                                            auditedItems[prod.id] = current + 1
-                                            tactile.perform(TactileHapticRole.ScanSuccess)
-                                            viewModel.playBeep()
-                                            manualAuditInput = ""
-                                            isDropdownExpanded = false
-                                            Toast.makeText(context, "${prod.name} registered (+1)", Toast.LENGTH_SHORT).show()
+                                            if (auditEditState.scanActionMode == AuditScanActionMode.SCAN_TO_EDIT) {
+                                                manualAuditInput = ""
+                                                isDropdownExpanded = false
+                                                auditEditState.openEditForProduct(prod)
+                                            } else {
+                                                val current = auditedItems[prod.id] ?: 0
+                                                auditedItems[prod.id] = current + 1
+                                                tactile.perform(TactileHapticRole.ScanSuccess)
+                                                viewModel.playBeep()
+                                                manualAuditInput = ""
+                                                isDropdownExpanded = false
+                                                Toast.makeText(context, "${prod.name} registered (+1)", Toast.LENGTH_SHORT).show()
+                                            }
                                         }
                                     )
                                 }
@@ -276,29 +395,43 @@ internal fun AdminStockAuditPane(
                     IconButton(
                         onClick = {
                             if (manualAuditInput.isNotBlank()) {
-                                val match = products.find {
-                                    it.barcode.equals(manualAuditInput.trim(), ignoreCase = true) ||
-                                        it.name.contains(manualAuditInput, ignoreCase = true)
-                                }
+                                val trimmedQuery = manualAuditInput.trim()
+                                val match = BarcodeConflictHelper.findProductByAnyBarcode(trimmedQuery, products)
+                                    ?: products.find { it.name.contains(trimmedQuery, ignoreCase = true) }
                                 if (match != null) {
-                                    val current = auditedItems[match.id] ?: 0
-                                    auditedItems[match.id] = current + 1
-                                    tactile.perform(TactileHapticRole.ScanSuccess)
-                                    viewModel.playBeep()
                                     manualAuditInput = ""
-                                    Toast.makeText(context, "Added ${match.name} to audit sheet (+1)", Toast.LENGTH_SHORT).show()
+                                    isDropdownExpanded = false
+                                    if (auditEditState.scanActionMode == AuditScanActionMode.SCAN_TO_EDIT) {
+                                        auditEditState.openEditForProduct(match)
+                                    } else {
+                                        val current = auditedItems[match.id] ?: 0
+                                        auditedItems[match.id] = current + 1
+                                        tactile.perform(TactileHapticRole.ScanSuccess)
+                                        viewModel.playBeep()
+                                        Toast.makeText(context, "Added ${match.name} to audit sheet (+1)", Toast.LENGTH_SHORT).show()
+                                    }
                                 } else {
                                     tactile.perform(TactileHapticRole.WarningReject)
-                                    Toast.makeText(context, "No matching product SKU or name found.", Toast.LENGTH_SHORT).show()
+                                    if (trimmedQuery.all { it.isDigit() || it == '-' } && trimmedQuery.length >= 4) {
+                                        manualAuditInput = ""
+                                        isDropdownExpanded = false
+                                        auditEditState.unrecognizedScannedBarcode = trimmedQuery
+                                    } else {
+                                        Toast.makeText(context, "No matching product SKU or name found.", Toast.LENGTH_SHORT).show()
+                                    }
                                 }
                             }
                         },
                         modifier = Modifier
                             .size(48.dp)
-                            .background(MaterialTheme.colorScheme.primary, RoundedCornerShape(12.dp)),
+                            .background(MaterialTheme.colorScheme.primary, RoundedCornerShape(12.dp))
+                            .testTag("audit_manual_submit_btn"),
                         colors = IconButtonDefaults.iconButtonColors(contentColor = MaterialTheme.colorScheme.onPrimary)
                     ) {
-                        Icon(Icons.Default.Add, "Search & Add to Worksheet")
+                        Icon(
+                            if (auditEditState.scanActionMode == AuditScanActionMode.SCAN_TO_EDIT) Icons.Default.Edit else Icons.Default.Add,
+                            "Search & Process Item"
+                        )
                     }
                 }
 
@@ -309,7 +442,7 @@ internal fun AdminStockAuditPane(
                 ) {
                     val totalCheckedSize = auditedItems.size
                     val perfectMatchSize = auditedItems.count { (id, checkedQty) ->
-                        products.find { it.id == id }?.stockCount == checkedQty
+                        productById[id]?.stockCount == checkedQty
                     }
                     val discrepancySize = totalCheckedSize - perfectMatchSize
 
@@ -352,7 +485,7 @@ internal fun AdminStockAuditPane(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             if (auditedItems.isEmpty()) {
-                item {
+                item(key = "admin_audit_empty_placeholder", contentType = "empty_state") {
                     HeroCard(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -369,7 +502,7 @@ internal fun AdminStockAuditPane(
                             Icon(Icons.Default.QrCodeScanner, null, modifier = Modifier.size(48.dp), tint = MaterialTheme.colorScheme.primary)
                             Text("Empty Audit Worksheet", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                             Text(
-                                "Scan a product's barcode with the camera or search using the text-field above to begin matching physical inventory stocks.",
+                                "Scan a product's barcode to count or edit its details, or search an item above to assign a barcode.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 textAlign = TextAlign.Center
@@ -378,8 +511,12 @@ internal fun AdminStockAuditPane(
                     }
                 }
             } else {
-                items(auditedItems.keys.toList(), key = { it }) { productId ->
-                    val item = products.find { it.id == productId }
+                items(
+                    items = auditedItems.keys.toList(),
+                    key = { it },
+                    contentType = { "admin_audit_worksheet_row" }
+                ) { productId ->
+                    val item = productById[productId]
                     val physicalQty = auditedItems[productId] ?: 0
                     if (item != null) {
                         AuditWorksheetRow(
@@ -394,6 +531,12 @@ internal fun AdminStockAuditPane(
                             onIncrement = {
                                 tactile.perform(TactileHapticRole.CartAdjust)
                                 auditedItems[productId] = physicalQty + 1
+                            },
+                            onEditDetails = {
+                                auditEditState.openEditForProduct(item)
+                            },
+                            onQuickScanBarcode = {
+                                auditEditState.openQuickBarcodeScanFor(item)
                             },
                             onCorrect = {
                                 tactile.perform(TactileHapticRole.ConfirmSuccess)
@@ -412,27 +555,34 @@ internal fun AdminStockAuditPane(
     }
 
     if (showScannerDialog) {
+        val editOnScan = forceEditNextScan || auditEditState.scanActionMode == AuditScanActionMode.SCAN_TO_EDIT
         BarcodeScannerDialog(
             products = products,
-            title = "Inventory Audit Scanner",
-            instruction = "Scan product barcodes to check if physical stacks match digital store stock counts.",
-            onBarcodeScanned = { barcode ->
-                val matched = products.find { it.barcode.trim().equals(barcode.trim(), ignoreCase = true) }
-                if (matched != null) {
-                    val currentQty = auditedItems[matched.id] ?: 0
-                    auditedItems[matched.id] = currentQty + 1
-                    tactile.perform(TactileHapticRole.ScanSuccess)
-                    viewModel.playBeep()
-                    Toast.makeText(context, "Matched: ${matched.name}. Prepped in Worksheet.", Toast.LENGTH_SHORT).show()
-                } else {
-                    tactile.perform(TactileHapticRole.WarningReject)
-                    Toast.makeText(context, "Opps! No catalog item found with barcode '$barcode'", Toast.LENGTH_LONG).show()
-                }
-                showScannerDialog = false
+            title = if (editOnScan) "Scan Item to Edit Details" else "Inventory Audit Scanner",
+            instruction = if (editOnScan) {
+                "Scan an item's barcode to immediately edit its details without changing its physical audit count."
+            } else {
+                "Scan product barcodes to check if physical stacks match digital store stock counts."
             },
-            onDismiss = { showScannerDialog = false }
+            onBarcodeScanned = { barcode ->
+                showScannerDialog = false
+                val shouldEdit = forceEditNextScan
+                forceEditNextScan = false
+                handleScannedBarcode(barcode, shouldEdit)
+            },
+            onDismiss = {
+                showScannerDialog = false
+                forceEditNextScan = false
+            }
         )
     }
+
+    AuditBarcodeEditOverlays(
+        state = auditEditState,
+        products = products,
+        categories = effectiveCategories,
+        viewModel = viewModel
+    )
 }
 
 @Composable
@@ -467,6 +617,8 @@ private fun AuditWorksheetRow(
     physicalQty: Int,
     onDecrement: () -> Unit,
     onIncrement: () -> Unit,
+    onEditDetails: () -> Unit,
+    onQuickScanBarcode: () -> Unit,
     onCorrect: () -> Unit,
     onRemove: () -> Unit
 ) {
@@ -487,12 +639,16 @@ private fun AuditWorksheetRow(
             modifier = Modifier
                 .padding(14.dp)
                 .fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(item.name, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
-                Text("System Registered Stock: $systemQty", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+                Text(
+                    "System Stock: $systemQty • Barcode: ${item.barcode.ifBlank { "None" }}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.outline
+                )
 
                 val badgeBg = when {
                     isMatch -> MaterialTheme.colorScheme.primaryContainer
@@ -504,35 +660,68 @@ private fun AuditWorksheetRow(
                     variance > 0 -> MaterialTheme.colorScheme.onSecondaryContainer
                     else -> MaterialTheme.colorScheme.onErrorContainer
                 }
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(badgeBg)
-                        .padding(horizontal = 8.dp, vertical = 2.dp)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(badgeBg)
+                            .padding(horizontal = 8.dp, vertical = 2.dp)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Icon(
+                                imageVector = when {
+                                    isMatch -> Icons.Default.CheckCircle
+                                    variance > 0 -> Icons.Default.ArrowUpward
+                                    else -> Icons.Default.Warning
+                                },
+                                contentDescription = null,
+                                modifier = Modifier.size(12.dp),
+                                tint = badgeFg
+                            )
+                            Text(
+                                text = when {
+                                    isMatch -> "DB Match"
+                                    variance > 0 -> "Surplus (+$variance)"
+                                    else -> "Shortage ($variance)"
+                                },
+                                color = badgeFg,
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+
+                    IconButton(
+                        onClick = onQuickScanBarcode,
+                        modifier = Modifier
+                            .size(32.dp)
+                            .testTag("audit_row_scan_barcode_btn_${item.id}")
                     ) {
                         Icon(
-                            imageVector = when {
-                                isMatch -> Icons.Default.CheckCircle
-                                variance > 0 -> Icons.Default.ArrowUpward
-                                else -> Icons.Default.Warning
-                            },
-                            contentDescription = null,
-                            modifier = Modifier.size(12.dp),
-                            tint = badgeFg
+                            Icons.Default.QrCodeScanner,
+                            contentDescription = "Scan Barcode for ${item.name}",
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(16.dp)
                         )
-                        Text(
-                            text = when {
-                                isMatch -> "DB Match"
-                                variance > 0 -> "Surplus (+$variance)"
-                                else -> "Shortage ($variance)"
-                            },
-                            color = badgeFg,
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold
+                    }
+
+                    IconButton(
+                        onClick = onEditDetails,
+                        modifier = Modifier
+                            .size(32.dp)
+                            .testTag("audit_row_edit_btn_${item.id}")
+                    ) {
+                        Icon(
+                            Icons.Default.Edit,
+                            contentDescription = "Edit Details for ${item.name}",
+                            tint = MaterialTheme.colorScheme.secondary,
+                            modifier = Modifier.size(16.dp)
                         )
                     }
                 }

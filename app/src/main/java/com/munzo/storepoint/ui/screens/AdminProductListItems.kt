@@ -69,7 +69,9 @@ internal fun AdminProductCatalogList(
     modifier: Modifier = Modifier
 ) {
     val metrics = LocalAdaptiveMetrics.current
-    val categoryNameById = categories.associate { it.id to it.name }
+    val categoryNameById = androidx.compose.runtime.remember(categories) {
+        categories.associate { it.id to it.name }
+    }
 
     if (products.isEmpty()) {
         ExpressiveEmptyState(
@@ -81,6 +83,13 @@ internal fun AdminProductCatalogList(
         return
     }
 
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    val paginatedWindow = com.munzo.storepoint.ui.components.rememberPaginatedList(
+        items = products,
+        listState = listState,
+        resetKey = products.firstOrNull()?.id to products.size
+    )
+
     if (metrics.useTabularProductList) {
         Surface(
             modifier = modifier.fillMaxWidth(),
@@ -91,8 +100,15 @@ internal fun AdminProductCatalogList(
             Column(modifier = Modifier.fillMaxWidth()) {
                 AdminProductTableHeader()
                 HeroDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
-                LazyColumn(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                    itemsIndexed(products, key = { _, item -> item.id }) { index, item ->
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier.weight(1f).fillMaxWidth()
+                ) {
+                    itemsIndexed(
+                        items = paginatedWindow.visibleItems,
+                        key = { _, item -> item.id },
+                        contentType = { _, _ -> "admin_product_table_row" }
+                    ) { index, item ->
                         AdminProductTableRow(
                             item = item,
                             categoryName = categoryNameById[item.categoryId] ?: "Uncategorized",
@@ -106,15 +122,33 @@ internal fun AdminProductCatalogList(
                         )
                         HeroDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
                     }
+                    if (paginatedWindow.hasMore) {
+                        item(
+                            key = "admin_table_pagination_footer",
+                            contentType = "pagination_footer"
+                        ) {
+                            com.munzo.storepoint.ui.components.LazyPaginationFooter(
+                                shownCount = paginatedWindow.visibleItems.size,
+                                totalCount = paginatedWindow.totalCount,
+                                onLoadMore = paginatedWindow.onLoadMore,
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                            )
+                        }
+                    }
                 }
             }
         }
     } else {
         LazyColumn(
+            state = listState,
             modifier = modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            items(products, key = { it.id }) { item ->
+            items(
+                items = paginatedWindow.visibleItems,
+                key = { it.id },
+                contentType = { "admin_product_card" }
+            ) { item ->
                 AdminProductCardItem(
                     item = item,
                     categoryName = categoryNameById[item.categoryId] ?: "No Category",
@@ -125,6 +159,18 @@ internal fun AdminProductCatalogList(
                     onVariantsClick = onVariantsClick,
                     onToggleQuickSellPin = onToggleQuickSellPin
                 )
+            }
+            if (paginatedWindow.hasMore) {
+                item(
+                    key = "admin_card_pagination_footer",
+                    contentType = "pagination_footer"
+                ) {
+                    com.munzo.storepoint.ui.components.LazyPaginationFooter(
+                        shownCount = paginatedWindow.visibleItems.size,
+                        totalCount = paginatedWindow.totalCount,
+                        onLoadMore = paginatedWindow.onLoadMore
+                    )
+                }
             }
         }
     }

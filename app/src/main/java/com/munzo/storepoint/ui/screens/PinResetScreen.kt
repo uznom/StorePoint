@@ -36,8 +36,8 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -146,7 +146,7 @@ fun PinResetScreen(
     viewModel: StorePointViewModel,
     onCompleted: () -> Unit
 ) {
-    val pendingUsers by viewModel.usersPendingPinReset.collectAsState()
+    val pendingUsers by viewModel.usersPendingPinReset.collectAsStateWithLifecycle()
 
     // Default to the last user when they are a candidate, or the sole candidate.
     // Otherwise the user picks (Recognition over Recall: show the options rather than

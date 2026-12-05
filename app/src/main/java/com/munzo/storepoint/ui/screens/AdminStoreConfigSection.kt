@@ -26,8 +26,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -62,7 +62,7 @@ import java.util.Locale
 fun AdminStoreConfigSection(viewModel: StorePointViewModel) {
     val context = LocalContext.current
     val tactile = rememberTactileFeedback()
-    val storeConfig by viewModel.storeConfig.collectAsState()
+    val storeConfig by viewModel.storeConfig.collectAsStateWithLifecycle()
 
     var storeName by remember { mutableStateOf(storeConfig?.storeName ?: "") }
     var currencySymbol by remember { mutableStateOf(storeConfig?.currencySymbol ?: "₱") }

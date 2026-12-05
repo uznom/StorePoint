@@ -62,13 +62,16 @@ jobs:
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD || '' }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD || '' }}
         run: |
+          TAG="${{ github.event.inputs.tag_name || github.ref_name }}"
+          CLEAN_VERSION="${TAG#v}"
+          CLEAN_VERSION="${CLEAN_VERSION#V}"
           # Build debug APK (pre-signed and immediately installable on any Android device)
-          ./gradlew assembleDebug --stacktrace
+          ./gradlew assembleDebug -PversionName="${CLEAN_VERSION}" --stacktrace
 
           # If release signing credentials exist, also build signed release APK
           if [ -f "my-upload-key.jks" ] && [ -n "${{ secrets.STORE_PASSWORD }}" ]; then
             echo "Building signed production release APK..."
-            ./gradlew assembleRelease --stacktrace || echo "Release build skipped"
+            ./gradlew assembleRelease -PversionName="${CLEAN_VERSION}" --stacktrace || echo "Release build skipped"
           fi
 
       - name: Prepare Release Assets

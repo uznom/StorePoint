@@ -22,6 +22,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.munzo.storepoint.ui.StorePointViewModel
 import com.munzo.storepoint.ui.theme.*
 import com.munzo.storepoint.ui.components.*
@@ -30,20 +31,20 @@ import com.munzo.storepoint.util.*
 @Composable
 fun AdminHardwareSection(viewModel: StorePointViewModel) {
     val context = LocalContext.current
-    val printerType by viewModel.printerType.collectAsState()
-    val printerIp by viewModel.printerIpAddress.collectAsState()
-    val printerPort by viewModel.printerPort.collectAsState()
-    val printerMac by viewModel.printerBtMac.collectAsState()
-    val printerDeviceName by viewModel.printerDeviceName.collectAsState()
-    val printerUsbIdentifier by viewModel.printerUsbIdentifier.collectAsState()
-    val is80mm by viewModel.is80mmThermal.collectAsState()
-    val isAutoKick by viewModel.isAutoKickDrawerEnabled.collectAsState()
-    val printerHasCutter by viewModel.printerHasAutoCutter.collectAsState()
-    val storeTin by viewModel.storeTin.collectAsState()
-    val storeAddress by viewModel.storeAddress.collectAsState()
-    val receiptHeader by viewModel.receiptHeader.collectAsState()
-    val receiptFooter by viewModel.receiptFooter.collectAsState()
-    val printReceiptBarcode by viewModel.printReceiptBarcode.collectAsState()
+    val printerType by viewModel.printerType.collectAsStateWithLifecycle()
+    val printerIp by viewModel.printerIpAddress.collectAsStateWithLifecycle()
+    val printerPort by viewModel.printerPort.collectAsStateWithLifecycle()
+    val printerMac by viewModel.printerBtMac.collectAsStateWithLifecycle()
+    val printerDeviceName by viewModel.printerDeviceName.collectAsStateWithLifecycle()
+    val printerUsbIdentifier by viewModel.printerUsbIdentifier.collectAsStateWithLifecycle()
+    val is80mm by viewModel.is80mmThermal.collectAsStateWithLifecycle()
+    val isAutoKick by viewModel.isAutoKickDrawerEnabled.collectAsStateWithLifecycle()
+    val printerHasCutter by viewModel.printerHasAutoCutter.collectAsStateWithLifecycle()
+    val storeTin by viewModel.storeTin.collectAsStateWithLifecycle()
+    val storeAddress by viewModel.storeAddress.collectAsStateWithLifecycle()
+    val receiptHeader by viewModel.receiptHeader.collectAsStateWithLifecycle()
+    val receiptFooter by viewModel.receiptFooter.collectAsStateWithLifecycle()
+    val printReceiptBarcode by viewModel.printReceiptBarcode.collectAsStateWithLifecycle()
 
     var editPrinterIp by remember(printerIp) { mutableStateOf(printerIp) }
     var editPrinterPort by remember(printerPort) { mutableStateOf(printerPort.toString()) }
@@ -115,7 +116,7 @@ fun AdminHardwareSection(viewModel: StorePointViewModel) {
                             selected = isSelected,
                             onClick = { viewModel.setPrinterType(type.name) },
                             label = label,
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f).testTag("printer_mode_${type.name}")
                         )
                     }
                 }
@@ -235,7 +236,7 @@ fun AdminHardwareSection(viewModel: StorePointViewModel) {
                             },
                             label = { Text("Printer IP Address") },
                             placeholder = { Text("192.168.1.100") },
-                            modifier = Modifier.weight(2f),
+                            modifier = Modifier.weight(2f).testTag("printer_ip_input"),
                             singleLine = true
                         )
                         HeroInput(
@@ -246,7 +247,7 @@ fun AdminHardwareSection(viewModel: StorePointViewModel) {
                             },
                             label = { Text("Port") },
                             placeholder = { Text("9100") },
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.weight(1f).testTag("printer_port_input"),
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
                         )

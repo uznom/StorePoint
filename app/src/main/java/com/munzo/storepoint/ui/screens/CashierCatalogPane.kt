@@ -35,8 +35,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -92,7 +92,7 @@ internal fun CashierCatalogPane(
 ) {
     val metrics = LocalAdaptiveMetrics.current
     val tactile = rememberTactileFeedback()
-    val allProductVariants by viewModel.allProductVariants.collectAsState()
+    val allProductVariants by viewModel.allProductVariants.collectAsStateWithLifecycle()
     val variantsByProductId = remember(allProductVariants) {
         allProductVariants.groupBy { it.productId }
     }
@@ -268,8 +268,13 @@ internal fun CashierCatalogPane(
                     onSelectProductForVariantPicker = onSelectProductForVariantPicker
                 )
             }
-            val filteredProducts = remember(products, categoryNameById, selectedCategory, effectiveQuery) {
-                products.filter { p ->
+            val filteredProducts = com.munzo.storepoint.ui.components.rememberOffThreadFilteredList(
+                source = products,
+                query = effectiveQuery,
+                categoryNameById,
+                selectedCategory?.id
+            ) { list, q ->
+                list.filter { p ->
                     val categoryName = categoryNameById[p.categoryId] ?: ""
                     val isOldDigital = p.name.contains("GCash Cash-In", ignoreCase = true) ||
                         p.name.contains("GCash Cash-Out", ignoreCase = true) ||
@@ -278,10 +283,10 @@ internal fun CashierCatalogPane(
 
                     !isOldDigital &&
                         (selectedCategory == null || p.categoryId == selectedCategory.id) &&
-                        (effectiveQuery.isBlank() ||
-                            p.name.contains(effectiveQuery, ignoreCase = true) ||
-                            p.barcode.contains(effectiveQuery, ignoreCase = true) ||
-                            categoryName.contains(effectiveQuery, ignoreCase = true))
+                        (q.isBlank() ||
+                            p.name.contains(q, ignoreCase = true) ||
+                            p.barcode.contains(q, ignoreCase = true) ||
+                            categoryName.contains(q, ignoreCase = true))
                 }
             }
 
@@ -368,14 +373,21 @@ internal fun CashierCatalogPane(
                     }
                 }
                 else -> {
+                    val gridState = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
+                    val paginatedWindow = com.munzo.storepoint.ui.components.rememberPaginatedGrid(
+                        items = filteredProducts,
+                        gridState = gridState,
+                        resetKey = Pair(selectedCategory?.id, effectiveQuery)
+                    )
                     LazyVerticalGrid(
+                        state = gridState,
                         columns = GridCells.Adaptive(minSize = metrics.catalogMinCellWidth),
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                         modifier = Modifier.weight(1f)
                     ) {
                         items(
-                            items = filteredProducts,
+                            items = paginatedWindow.visibleItems,
                             key = { it.id },
                             contentType = { "product" }
                         ) { item ->
@@ -387,6 +399,19 @@ internal fun CashierCatalogPane(
                                 viewModel = viewModel,
                                 onSelectForVariantPicker = { onSelectProductForVariantPicker(item) }
                             )
+                        }
+                        if (paginatedWindow.hasMore) {
+                            item(
+                                key = "pos_grid_pagination_footer",
+                                span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) },
+                                contentType = "pagination_footer"
+                            ) {
+                                com.munzo.storepoint.ui.components.LazyPaginationFooter(
+                                    shownCount = paginatedWindow.visibleItems.size,
+                                    totalCount = paginatedWindow.totalCount,
+                                    onLoadMore = paginatedWindow.onLoadMore
+                                )
+                            }
                         }
                     }
                 }

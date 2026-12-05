@@ -58,24 +58,35 @@ fun InventoryPriceCheckerTab(
     val lowStockCount = remember(products) { products.count { it.stockCount in 1..5 } }
     val inStockCount = remember(products) { products.count { it.stockCount > 5 } }
 
-    val filteredProducts = remember(query, selectedStockFilter, products) {
-        val searched = if (query.isBlank()) products else products.filter {
-            it.name.contains(query, ignoreCase = true) ||
-            it.barcode.contains(query, ignoreCase = true) ||
-            it.barcode10s.contains(query, ignoreCase = true) ||
-            it.barcode20s.contains(query, ignoreCase = true) ||
-            it.barcodeReam.contains(query, ignoreCase = true) ||
-            it.barcodeMasterCase.contains(query, ignoreCase = true) ||
-            it.barcodeCustomUom.contains(query, ignoreCase = true)
+    val filteredProducts = rememberOffThreadFilteredList(
+        source = products,
+        query = query,
+        selectedStockFilter
+    ) { list, q ->
+        val trimmed = q.trim()
+        val searched = if (trimmed.isEmpty()) list else list.filter {
+            it.name.contains(trimmed, ignoreCase = true) ||
+                it.barcode.contains(trimmed, ignoreCase = true) ||
+                it.barcode10s.contains(trimmed, ignoreCase = true) ||
+                it.barcode20s.contains(trimmed, ignoreCase = true) ||
+                it.barcodeReam.contains(trimmed, ignoreCase = true) ||
+                it.barcodeMasterCase.contains(trimmed, ignoreCase = true) ||
+                it.barcodeCustomUom.contains(trimmed, ignoreCase = true)
         }
-        val baseList = when (selectedStockFilter) {
+        when (selectedStockFilter) {
             "OUT_OF_STOCK" -> searched.filter { it.stockCount <= 0 }
             "LOW_STOCK" -> searched.filter { it.stockCount in 1..5 }
             "IN_STOCK" -> searched.filter { it.stockCount > 5 }
             else -> searched
         }
-        if (query.isBlank() && selectedStockFilter == "ALL") baseList.take(25) else baseList
     }
+
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    val paginatedWindow = rememberPaginatedList(
+        items = filteredProducts,
+        listState = listState,
+        resetKey = Pair(query, selectedStockFilter)
+    )
 
     Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         // Search & Scanner Bar. The copy degrades with the width actually available to
@@ -128,14 +139,10 @@ fun InventoryPriceCheckerTab(
                 title = "Price Checker Scanner",
                 instruction = "Scan any product barcode or shelf label to verify current pricing.",
                 onBarcodeScanned = { scannedCode ->
-                    val matched = products.find { p ->
-                        p.barcode.equals(scannedCode.trim(), ignoreCase = true) ||
-                        p.barcode10s.equals(scannedCode.trim(), ignoreCase = true) ||
-                        p.barcode20s.equals(scannedCode.trim(), ignoreCase = true) ||
-                        p.barcodeReam.equals(scannedCode.trim(), ignoreCase = true) ||
-                        p.barcodeMasterCase.equals(scannedCode.trim(), ignoreCase = true) ||
-                        p.barcodeCustomUom.equals(scannedCode.trim(), ignoreCase = true)
-                    }
+                    val matched = com.munzo.storepoint.util.BarcodeConflictHelper.findProductByAnyBarcode(
+                        scannedCode,
+                        products
+                    )
                     if (matched != null) {
                         selectedProduct = matched
                         query = matched.name
@@ -309,10 +316,15 @@ fun InventoryPriceCheckerTab(
         )
 
         LazyColumn(
+            state = listState,
             modifier = Modifier.weight(1f).fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            items(filteredProducts) { item ->
+            items(
+                items = paginatedWindow.visibleItems,
+                key = { it.id },
+                contentType = { "price_check_product" }
+            ) { item ->
                 HeroCard(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -376,6 +388,15 @@ fun InventoryPriceCheckerTab(
                             Text("Tap to inspect", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
                         }
                     }
+                }
+            }
+            if (paginatedWindow.hasMore) {
+                item(key = "price_check_pagination_footer", contentType = "pagination_footer") {
+                    LazyPaginationFooter(
+                        shownCount = paginatedWindow.visibleItems.size,
+                        totalCount = paginatedWindow.totalCount,
+                        onLoadMore = paginatedWindow.onLoadMore
+                    )
                 }
             }
         }

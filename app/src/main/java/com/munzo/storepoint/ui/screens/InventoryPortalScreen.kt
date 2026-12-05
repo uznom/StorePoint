@@ -27,6 +27,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.munzo.storepoint.data.Category
 import com.munzo.storepoint.data.Product
 import com.munzo.storepoint.ui.BarcodeScannerDialog
@@ -50,10 +51,10 @@ fun InventoryPortalScreen(
     onBack: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
-    val storeConfig by viewModel.storeConfig.collectAsState()
-    val activeUser by viewModel.activeUser.collectAsState()
-    val products by viewModel.allProducts.collectAsState()
-    val categories by viewModel.allCategories.collectAsState()
+    val storeConfig by viewModel.storeConfig.collectAsStateWithLifecycle()
+    val activeUser by viewModel.activeUser.collectAsStateWithLifecycle()
+    val products by viewModel.allProducts.collectAsStateWithLifecycle()
+    val categories by viewModel.allCategories.collectAsStateWithLifecycle()
 
     val curr = storeConfig?.currencySymbol ?: "₱"
     var selectedPortalTab by remember { mutableStateOf(0) } // 0: Price Checker, 1: Stocktake Audit, 2: Quick Share
@@ -357,13 +358,28 @@ fun InventoryPortalScreen(
 
     if (showProductPickerForReceive) {
         var pickerQuery by remember { mutableStateOf("") }
-        val pickerFiltered = remember(pickerQuery, products) {
-            if (pickerQuery.isBlank()) products.take(30)
-            else products.filter {
-                it.name.contains(pickerQuery, ignoreCase = true) ||
-                it.barcode.contains(pickerQuery, ignoreCase = true)
+        val pickerFiltered = rememberOffThreadFilteredList(
+            source = products,
+            query = pickerQuery
+        ) { list, q ->
+            val trimmed = q.trim()
+            if (trimmed.isEmpty()) list
+            else list.filter {
+                it.name.contains(trimmed, ignoreCase = true) ||
+                    it.barcode.contains(trimmed, ignoreCase = true) ||
+                    it.barcode10s.contains(trimmed, ignoreCase = true) ||
+                    it.barcode20s.contains(trimmed, ignoreCase = true) ||
+                    it.barcodeReam.contains(trimmed, ignoreCase = true) ||
+                    it.barcodeMasterCase.contains(trimmed, ignoreCase = true) ||
+                    it.barcodeCustomUom.contains(trimmed, ignoreCase = true)
             }
         }
+        val pickerListState = androidx.compose.foundation.lazy.rememberLazyListState()
+        val pickerWindow = rememberPaginatedList(
+            items = pickerFiltered,
+            listState = pickerListState,
+            resetKey = pickerQuery
+        )
         ExpressiveAlertDialog(
             onDismissRequest = { showProductPickerForReceive = false },
             adaptiveSheetOnCompact = true,
@@ -380,8 +396,16 @@ fun InventoryPortalScreen(
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth().testTag("receive_picker_search_input")
                     )
-                    LazyColumn(modifier = Modifier.fillMaxWidth().weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        items(pickerFiltered) { item ->
+                    LazyColumn(
+                        state = pickerListState,
+                        modifier = Modifier.fillMaxWidth().weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        items(
+                            items = pickerWindow.visibleItems,
+                            key = { it.id },
+                            contentType = { "receive_picker_product" }
+                        ) { item ->
                             HeroCard(
                                 onClick = {
                                     showProductPickerForReceive = false
@@ -401,6 +425,15 @@ fun InventoryPortalScreen(
                                     }
                                     Icon(Icons.Default.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
+                            }
+                        }
+                        if (pickerWindow.hasMore) {
+                            item(key = "receive_picker_footer", contentType = "pagination_footer") {
+                                LazyPaginationFooter(
+                                    shownCount = pickerWindow.visibleItems.size,
+                                    totalCount = pickerWindow.totalCount,
+                                    onLoadMore = pickerWindow.onLoadMore
+                                )
                             }
                         }
                     }

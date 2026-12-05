@@ -122,7 +122,8 @@ data class Product(
     ],
     indices = [
         Index(value = ["productId"]),
-        Index(value = ["barcode"])
+        Index(value = ["barcode"]),
+        Index(value = ["productId", "barcode"])
     ]
 )
 data class ProductVariant(
@@ -149,7 +150,8 @@ data class ProductVariant(
         )
     ],
     indices = [
-        Index(value = ["sessionId"])
+        Index(value = ["sessionId"]),
+        Index(value = ["sessionId", "timestamp"])
     ]
 )
 data class DrawerTransaction(
@@ -189,7 +191,8 @@ data class DrawerTransaction(
     tableName = "wallet_ledger",
     indices = [
         Index(value = ["walletType"]),
-        Index(value = ["timestamp"])
+        Index(value = ["timestamp"]),
+        Index(value = ["walletType", "timestamp"])
     ]
 )
 data class WalletLedgerEntry(
@@ -216,16 +219,26 @@ data class CartItemDetails(
     val uomName: String,
     val multiplier: Int,
     val selectedPrice: Double,
-    val discountPerUnit: Double = 0.0
+    val discountPerUnit: Double = 0.0,
+    val variantId: Int? = null,
+    val variantCost: Double? = null
 )
 
 data class UomOption(
     val name: String,
     val multiplier: Int,
-    val price: Double
+    val price: Double,
+    val variantId: Int? = null,
+    val variantCost: Double? = null,
+    val variantStock: Int? = null
 )
 
-@Entity(tableName = "cashier_sessions")
+@Entity(
+    tableName = "cashier_sessions",
+    indices = [
+        Index(value = ["status", "startTime"])
+    ]
+)
 data class CashierSession(
     @PrimaryKey(autoGenerate = true) val id: Int = 0,
     val cashierUsername: String,
@@ -284,7 +297,8 @@ data class Transaction(
         // Covers the top-sellers report, which joins this table to a timestamp range
         // on `transactions` and then groups by product. The composite form lets SQLite
         // satisfy the grouping from the index instead of sorting every line item.
-        Index(value = ["productId", "transactionId"])
+        Index(value = ["productId", "transactionId"]),
+        Index(value = ["variantId"])
     ]
 )
 data class TransactionItem(
@@ -296,7 +310,8 @@ data class TransactionItem(
     val quantity: Int,
     val cost: Double = 0.0,
     val uomName: String = "pc",
-    val discountAmount: Double = 0.0
+    val discountAmount: Double = 0.0,
+    val variantId: Int? = null
 )
 
 @Entity(
@@ -310,7 +325,8 @@ data class TransactionItem(
         )
     ],
     indices = [
-        Index(value = ["originalTransactionId"])
+        Index(value = ["originalTransactionId"]),
+        Index(value = ["originalTransactionId", "timestamp"])
     ]
 )
 data class ReturnTransaction(
@@ -319,7 +335,7 @@ data class ReturnTransaction(
     val timestamp: Long,
     val cashierUsername: String,
     val totalRefundAmount: Double,
-    val refundMethod: String = "CASH", // "CASH", "STORE_CREDIT", "EXCHANGE"
+    val refundMethod: String = "CASH", // "CASH", "GCASH", "MAYA", "STORE_CREDIT", "EXCHANGE", "SUKI_CREDIT"
     val returnReason: String = "Defective / Spoiled", // "Defective / Spoiled", "Expired", "Wrong Item", "Customer Changed Mind"
     val customerName: String = "",
     val notes: String = ""
@@ -349,7 +365,8 @@ data class ReturnItem(
     val unitPrice: Double,
     val refundAmount: Double,
     val uomName: String = "pc",
-    val restockToInventory: Boolean = true
+    val restockToInventory: Boolean = true,
+    val variantId: Int? = null
 )
 
 @Entity(tableName = "suppliers")
@@ -451,7 +468,8 @@ data class ParkedTransactionItem(
     val quantity: Int,
     val uomName: String = "Base Unit",
     val uomMultiplier: Int = 1,
-    val discountAmount: Double = 0.0
+    val discountAmount: Double = 0.0,
+    val variantId: Int? = null
 )
 
 @Entity(tableName = "payment_schedules")
@@ -663,7 +681,8 @@ data class ProductionLogEntity(
     tableName = "inventory_movements",
     indices = [
         Index(value = ["productId"]),
-        Index(value = ["timestamp"])
+        Index(value = ["timestamp"]),
+        Index(value = ["productId", "timestamp"])
     ]
 )
 data class InventoryMovementEntity(

@@ -43,6 +43,8 @@ internal class CatalogInventoryRepository(private val db: AppDatabase) {
     val allProducts: Flow<List<Product>> = productDao.getAllProducts()
     val archivedProducts: Flow<List<Product>> = productDao.getArchivedProducts()
 
+    suspend fun getAllProductsSync(): List<Product> = productDao.getAllProductsSync()
+
     fun getProductById(id: Int): Flow<Product?> = productDao.getProductById(id)
 
     suspend fun getProductByBarcode(barcode: String): Product? = productDao.getProductByBarcode(barcode)
@@ -153,6 +155,10 @@ internal class CatalogInventoryRepository(private val db: AppDatabase) {
         productVariantDao.getVariantsForProductSync(productId)
 
     val allProductVariants: Flow<List<ProductVariant>> = productVariantDao.getAllVariants()
+
+    suspend fun getAllVariantsSync(): List<ProductVariant> = productVariantDao.getAllVariantsSync()
+
+    suspend fun getVariantByIdSync(id: Int): ProductVariant? = productVariantDao.getVariantByIdSync(id)
 
     suspend fun getVariantByBarcode(barcode: String): ProductVariant? =
         productVariantDao.getVariantByBarcode(barcode)

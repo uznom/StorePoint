@@ -1,8 +1,8 @@
 package com.munzo.storepoint.ui
 
-import android.widget.Toast
 import androidx.lifecycle.viewModelScope
 import com.munzo.storepoint.data.*
+import com.munzo.storepoint.util.BarcodeConflictHelper
 import com.munzo.storepoint.util.DatabaseBackupManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.firstOrNull
@@ -14,51 +14,68 @@ internal fun StorePointViewModel.cartEffectiveUnits(productId: Int, quantity: In
     return quantity * multiplier
 }
 
+/**
+ * Validates stock availability for [product] with optional [uom] at [targetQty].
+ * When [uom] tracks its own variant stock (`variantStock > 0`), checks against variant stock;
+ * otherwise validates against the shared base `product.stockCount` pool.
+ * Returns null if valid, or a user-facing error message if insufficient stock.
+ */
+internal fun cartStockLimitError(
+    product: Product,
+    uom: UomOption?,
+    targetQty: Int
+): String? {
+    if (!product.trackInventory) return null
+    val variantStock = uom?.variantStock
+    if (variantStock != null && variantStock > 0) {
+        if (targetQty > variantStock) {
+            return "Cannot add $targetQty x ${uom.name}: only $variantStock left in variant stock."
+        }
+        return null
+    }
+    val safeMult = uom?.multiplier?.coerceAtLeast(1) ?: 1
+    val requiredUnits = targetQty * safeMult
+    if (product.stockCount <= 0) {
+        return "${product.name} is out of stock!"
+    }
+    if (requiredUnits > product.stockCount) {
+        val label = uom?.name ?: "this unit"
+        return "Cannot add $targetQty x $label: requires $requiredUnits base units but only ${product.stockCount} in stock."
+    }
+    return null
+}
+
 internal fun StorePointViewModel.cartSelectUomImpl(productId: Int, uom: UomOption) {
     val safeMult = uom.multiplier.coerceAtLeast(1)
+    val normalizedUom = uom.copy(multiplier = safeMult)
     val existing = _cartMap.value[productId]
     if (existing != null) {
         val (product, qty) = existing
-        val requiredUnits = qty * safeMult
-        if (product.trackInventory && requiredUnits > product.stockCount) {
-            Toast.makeText(
-                context,
-                "Cannot switch to ${uom.name}: requires $requiredUnits base units but only ${product.stockCount} in stock.",
-                Toast.LENGTH_SHORT
-            ).show()
+        val err = cartStockLimitError(product, normalizedUom, qty)
+        if (err != null) {
+            emitUiMessage(err, UiMessageSeverity.WARNING)
             return
         }
     }
     val currentMap = _selectedCartUoms.value.toMutableMap()
-    currentMap[productId] = uom.copy(multiplier = safeMult)
+    currentMap[productId] = normalizedUom
     _selectedCartUoms.value = currentMap
 }
 
 internal fun StorePointViewModel.cartAddToCartImpl(product: Product, quantity: Int = 1) {
-    if (product.stockCount <= 0) {
-        Toast.makeText(context, "${product.name} is out of stock!", Toast.LENGTH_SHORT).show()
+    val safeQty = quantity.coerceAtLeast(1)
+    val selectedUom = _selectedCartUoms.value[product.id]
+    val currentMap = _cartMap.value.toMutableMap()
+    val existing = currentMap[product.id]
+    val targetQty = (existing?.second ?: 0) + safeQty
+
+    val err = cartStockLimitError(product, selectedUom, targetQty)
+    if (err != null) {
+        emitUiMessage(err, UiMessageSeverity.WARNING)
         return
     }
 
-    val currentMap = _cartMap.value.toMutableMap()
-    val existing = currentMap[product.id]
-
-    if (existing != null) {
-        val targetQty = existing.second + quantity
-        if (cartEffectiveUnits(product.id, targetQty) > product.stockCount) {
-            Toast.makeText(context, "Cannot add more. Limit of ${product.stockCount} base units reached for the selected pack size.", Toast.LENGTH_SHORT).show()
-            return
-        }
-        currentMap[product.id] = existing.copy(second = targetQty)
-    } else {
-        val effectiveUnits = cartEffectiveUnits(product.id, quantity)
-        if (effectiveUnits > product.stockCount) {
-            val uomLabel = _selectedCartUoms.value[product.id]?.name ?: "this unit"
-            Toast.makeText(context, "Cannot add $quantity x ${uomLabel}: requires $effectiveUnits base units but only ${product.stockCount} in stock.", Toast.LENGTH_SHORT).show()
-            return
-        }
-        currentMap[product.id] = Pair(product, quantity)
-    }
+    currentMap[product.id] = Pair(product, targetQty)
     _cartMap.value = currentMap
 }
 
@@ -67,8 +84,10 @@ internal fun StorePointViewModel.cartUpdateQuantityImpl(product: Product, quanti
         cartRemoveFromCartImpl(product)
         return
     }
-    if (cartEffectiveUnits(product.id, quantity) > product.stockCount) {
-        Toast.makeText(context, "Limit of ${product.stockCount} base units reached for the selected pack size.", Toast.LENGTH_SHORT).show()
+    val selectedUom = _selectedCartUoms.value[product.id]
+    val err = cartStockLimitError(product, selectedUom, quantity)
+    if (err != null) {
+        emitUiMessage(err, UiMessageSeverity.WARNING)
         return
     }
 
@@ -97,65 +116,76 @@ internal fun StorePointViewModel.cartClearCartImpl() {
     _cartItemDiscounts.value = emptyMap()
     // An explicit clear discards the draft too, otherwise the autosave collector would
     // immediately re-persist the now-empty map as a "restorable" (but empty) basket.
-    sessionCache.clearCartDraft()
+    cartDraftCoordinator.clearDraft()
     restoredCartLineCount = 0
 }
 
-internal fun StorePointViewModel.cartHandleBarcodeScanImpl(barcode: String, quantity: Int = 1) {
+internal fun StorePointViewModel.cartHandleBarcodeScanImpl(
+    barcode: String,
+    quantity: Int = 1,
+    applyCooldown: Boolean = false
+) {
+    val trimmedBarcode = barcode.trim()
+    if (trimmedBarcode.isEmpty()) return
+    if (applyCooldown && !posScanCooldownGuard.shouldProcess(trimmedBarcode)) return
+
     viewModelScope.launch {
         var product: Product? = null
         var matchedUom: UomOption? = null
-        
-        val trimmedBarcode = barcode.trim()
-        if (trimmedBarcode.isNotEmpty()) {
-            for (p in allProducts.value) {
-                if (p.barcode.equals(trimmedBarcode, ignoreCase = true)) {
-                    product = p
-                    break
-                }
-                if (p.hasStick10s && p.barcode10s.isNotBlank() && p.barcode10s.equals(trimmedBarcode, ignoreCase = true)) {
-                    product = p
-                    matchedUom = UomOption("10s Pack", 10, p.priceStick10s)
-                    break
-                }
-                if (p.hasStick20s && p.barcode20s.isNotBlank() && p.barcode20s.equals(trimmedBarcode, ignoreCase = true)) {
-                    product = p
-                    matchedUom = UomOption("20s Pack", 20, p.priceStick20s)
-                    break
-                }
-                if (p.hasReam && p.barcodeReam.isNotBlank() && p.barcodeReam.equals(trimmedBarcode, ignoreCase = true)) {
-                    product = p
-                    matchedUom = UomOption("Ream", 200, p.priceReam)
-                    break
-                }
-                if (p.hasMasterCase && p.barcodeMasterCase.isNotBlank() && p.barcodeMasterCase.equals(trimmedBarcode, ignoreCase = true)) {
-                    product = p
-                    matchedUom = UomOption("Master Case", 10000, p.priceMasterCase)
-                    break
-                }
-                if (p.hasCustomUom && p.barcodeCustomUom.isNotBlank() && p.barcodeCustomUom.equals(trimmedBarcode, ignoreCase = true)) {
-                    product = p
-                    matchedUom = UomOption(p.customUomName, p.customUomMultiplier, p.customUomPrice)
-                    break
-                }
+        val normalized = trimmedBarcode.lowercase()
+
+        // 1. O(1) reactive variant barcode lookup (covers per-variant pack/flavor SKUs)
+        val indexedVariant = variantBarcodeIndex.value[normalized]
+        if (indexedVariant != null) {
+            product = allProducts.value.find { it.id == indexedVariant.productId }
+                ?: repository.getProductById(indexedVariant.productId).firstOrNull()
+            if (product != null) {
+                matchedUom = UomOption(
+                    name = indexedVariant.variantName,
+                    multiplier = indexedVariant.multiplier.coerceAtLeast(1),
+                    price = indexedVariant.price,
+                    variantId = indexedVariant.id,
+                    variantCost = indexedVariant.cost.takeIf { it > 0.0 },
+                    variantStock = indexedVariant.stockCount.takeIf { it > 0 }
+                )
             }
         }
-        
-        if (product == null && trimmedBarcode.isNotEmpty()) {
+
+        // 2. O(1) reactive base & multi-UOM barcode lookup
+        if (product == null) {
+            val indexedEntry = BarcodeConflictHelper.findEntryByAnyBarcode(trimmedBarcode, allProducts.value)
+            if (indexedEntry != null) {
+                product = indexedEntry.product
+                matchedUom = indexedEntry.matchedUom
+            }
+        }
+
+        // 3. Direct indexed Room fallback for variants (in case variant flow hasn't emitted yet)
+        if (product == null) {
             val variant = repository.getVariantByBarcode(trimmedBarcode)
             if (variant != null) {
-                product = allProducts.value.find { it.id == variant.productId } ?: repository.getProductById(variant.productId).firstOrNull()
+                product = allProducts.value.find { it.id == variant.productId }
+                    ?: repository.getProductById(variant.productId).firstOrNull()
                 if (product != null) {
-                    matchedUom = UomOption(variant.variantName, variant.multiplier, variant.price)
+                    matchedUom = UomOption(
+                        name = variant.variantName,
+                        multiplier = variant.multiplier.coerceAtLeast(1),
+                        price = variant.price,
+                        variantId = variant.id,
+                        variantCost = variant.cost.takeIf { it > 0.0 },
+                        variantStock = variant.stockCount.takeIf { it > 0 }
+                    )
                 }
             }
         }
 
-        if (product == null && trimmedBarcode.isNotEmpty()) {
+        // 4. Direct indexed Room fallback for base products
+        if (product == null) {
             product = repository.getProductByBarcode(trimmedBarcode)
         }
-        
-        if (product == null && trimmedBarcode.isNotEmpty()) {
+
+        // 5. Name substring fallback for manual SKU typing
+        if (product == null) {
             product = allProducts.value.find { prod ->
                 prod.name.contains(trimmedBarcode, ignoreCase = true)
             }
@@ -165,18 +195,14 @@ internal fun StorePointViewModel.cartHandleBarcodeScanImpl(barcode: String, quan
             val safeQty = quantity.coerceAtLeast(1)
             val prevQty = _cartMap.value[product.id]?.second ?: 0
             if (matchedUom != null) {
-                val safeMult = matchedUom.multiplier.coerceAtLeast(1)
-                val requiredUnits = (prevQty + safeQty) * safeMult
-                if (product.trackInventory && requiredUnits > product.stockCount) {
-                    Toast.makeText(
-                        context,
-                        "Cannot add $safeQty x ${matchedUom.name}: requires $requiredUnits base units but only ${product.stockCount} in stock.",
-                        Toast.LENGTH_SHORT
-                    ).show()
+                val safeUom = matchedUom.copy(multiplier = matchedUom.multiplier.coerceAtLeast(1))
+                val err = cartStockLimitError(product, safeUom, prevQty + safeQty)
+                if (err != null) {
+                    emitUiMessage(err, UiMessageSeverity.WARNING)
                     return@launch
                 }
                 val uomMap = _selectedCartUoms.value.toMutableMap()
-                uomMap[product.id] = matchedUom.copy(multiplier = safeMult)
+                uomMap[product.id] = safeUom
                 _selectedCartUoms.value = uomMap
             }
             cartAddToCartImpl(product, safeQty)
@@ -184,17 +210,17 @@ internal fun StorePointViewModel.cartHandleBarcodeScanImpl(barcode: String, quan
             if (newQty > prevQty) {
                 playBeep()
                 val tagStr = if (matchedUom != null) " (${matchedUom.name})" else ""
-                Toast.makeText(context, "Added: $safeQty x ${product.name}$tagStr", Toast.LENGTH_SHORT).show()
+                emitUiMessage("Added: $safeQty x ${product.name}$tagStr", UiMessageSeverity.SUCCESS)
             }
         } else {
-            Toast.makeText(context, "No product matches scan query '$barcode'.", Toast.LENGTH_LONG).show()
+            emitUiMessage("No product matches scan query '$barcode'.", UiMessageSeverity.WARNING, longDuration = true)
         }
     }
 }
 
 internal fun StorePointViewModel.cartParkActiveTransactionImpl(note: String) {
     if (_cartMap.value.isEmpty()) {
-        Toast.makeText(context, "Cannot park an empty cart.", Toast.LENGTH_SHORT).show()
+        emitUiMessage("Cannot park an empty cart.", UiMessageSeverity.WARNING)
         return
     }
     viewModelScope.launch {
@@ -209,18 +235,21 @@ internal fun StorePointViewModel.cartParkActiveTransactionImpl(note: String) {
                 uomName = uom.name,
                 multiplier = uom.multiplier,
                 selectedPrice = uom.price,
-                discountPerUnit = discount
+                discountPerUnit = discount,
+                variantId = uom.variantId,
+                variantCost = uom.variantCost
             )
         }
         repository.parkTransactionWithDetails(note, detailedItems)
         cartClearCartImpl()
-        Toast.makeText(context, "Transaction successfully parked ($note)", Toast.LENGTH_SHORT).show()
+        emitUiMessage("Transaction successfully parked ($note)", UiMessageSeverity.SUCCESS)
     }
 }
 
 internal fun StorePointViewModel.cartResumeParkedTransactionImpl(parkedId: Int, onComplete: () -> Unit = {}) {
     viewModelScope.launch {
         val items = repository.getParkedItems(parkedId)
+        val liveVariantsById = repository.getAllVariantsSync().associateBy { it.id }
         val resumedCartItems = mutableListOf<Pair<Product, Int>>()
         val restoredUoms = mutableMapOf<Int, UomOption>()
         val restoredDiscounts = mutableMapOf<Int, Double>()
@@ -236,11 +265,22 @@ internal fun StorePointViewModel.cartResumeParkedTransactionImpl(parkedId: Int, 
                 barcode = ""
             )
             resumedCartItems.add(Pair(resolvedProduct, item.quantity))
-            if (item.uomMultiplier > 1 || !item.uomName.equals("Base Unit", ignoreCase = true)) {
+            val liveVariant = item.variantId?.let { liveVariantsById[it] }
+            if (liveVariant != null) {
+                restoredUoms[resolvedProduct.id] = UomOption(
+                    name = liveVariant.variantName,
+                    multiplier = liveVariant.multiplier.coerceAtLeast(1),
+                    price = item.price,
+                    variantId = liveVariant.id,
+                    variantCost = liveVariant.cost.takeIf { it > 0.0 },
+                    variantStock = liveVariant.stockCount.takeIf { it > 0 }
+                )
+            } else if (item.uomMultiplier > 1 || !item.uomName.equals("Base Unit", ignoreCase = true) || item.variantId != null) {
                 restoredUoms[resolvedProduct.id] = UomOption(
                     name = item.uomName,
                     multiplier = item.uomMultiplier.coerceAtLeast(1),
-                    price = item.price
+                    price = item.price,
+                    variantId = item.variantId
                 )
             }
             if (item.discountAmount > 0.0) {
@@ -253,14 +293,14 @@ internal fun StorePointViewModel.cartResumeParkedTransactionImpl(parkedId: Int, 
         _cartItemDiscounts.value = restoredDiscounts
         repository.deleteParkedTransaction(parkedId)
         onComplete()
-        Toast.makeText(context, "Parked transaction resumed successfully.", Toast.LENGTH_SHORT).show()
+        emitUiMessage("Parked transaction resumed successfully.", UiMessageSeverity.SUCCESS)
     }
 }
 
 internal fun StorePointViewModel.cartDeleteParkedTransactionImpl(parkedId: Int) {
     viewModelScope.launch {
         repository.deleteParkedTransaction(parkedId)
-        Toast.makeText(context, "Parked transaction cleared.", Toast.LENGTH_SHORT).show()
+        emitUiMessage("Parked transaction cleared.", UiMessageSeverity.INFO)
     }
 }
 
@@ -279,14 +319,14 @@ internal fun StorePointViewModel.cartExecuteCheckoutImpl(
     val itemsToProcess = checkoutItems ?: _cartMap.value.values.toList()
     if (itemsToProcess.isEmpty()) {
         val errorMsg = "Shopping cart is empty."
-        Toast.makeText(context, errorMsg, Toast.LENGTH_SHORT).show()
+        emitUiMessage(errorMsg, UiMessageSeverity.WARNING)
         onError(errorMsg)
         return
     }
 
     viewModelScope.launch {
         val cashier = activeUser.value?.username ?: "system_user"
-        
+
         val mappedItemsForCheckout = itemsToProcess.map { item ->
             val prod = item.first
             val qty = item.second
@@ -298,7 +338,9 @@ internal fun StorePointViewModel.cartExecuteCheckoutImpl(
                 uomName = uom.name,
                 multiplier = uom.multiplier,
                 selectedPrice = uom.price,
-                discountPerUnit = discount
+                discountPerUnit = discount,
+                variantId = uom.variantId,
+                variantCost = uom.variantCost
             )
         }
 
@@ -310,12 +352,12 @@ internal fun StorePointViewModel.cartExecuteCheckoutImpl(
         for (item in mappedItemsForCheckout) {
             val prod = item.product
             val qty = item.quantity
-            
+
             val isCashIn = prod.name.contains("Cash In", ignoreCase = true) || prod.name.contains("Cash-In", ignoreCase = true)
             val isCashOut = prod.name.contains("Cash Out", ignoreCase = true) || prod.name.contains("Cash-Out", ignoreCase = true)
             val isLoad = prod.name.contains("Load", ignoreCase = true)
             val isMayaService = prod.name.contains("Maya", ignoreCase = true)
-            
+
             val amtMatch = """(?:Amt|Amount):\s*([\d.]+)""".toRegex(RegexOption.IGNORE_CASE).find(prod.name)
             val amt = amtMatch?.groupValues?.get(1)?.toDoubleOrNull() ?: 0.0
 
@@ -324,7 +366,7 @@ internal fun StorePointViewModel.cartExecuteCheckoutImpl(
 
             val bankFeeMatch = """BankFee:\s*([\d.]+)""".toRegex(RegexOption.IGNORE_CASE).find(prod.name)
             val bankFee = bankFeeMatch?.groupValues?.get(1)?.toDoubleOrNull() ?: 0.0
-            
+
             if (isLoad) {
                 // Retailer load wallet cost has 2% rebate: e.g. load 20 costs retailer 19.60
                 val loadAmt = if (amt > 0.0) amt else (item.selectedPrice - parsedFee).coerceAtLeast(0.0)
@@ -400,7 +442,7 @@ internal fun StorePointViewModel.cartExecuteCheckoutImpl(
             }
         } catch (e: Exception) {
             val msg = e.localizedMessage ?: "Checkout failed."
-            Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
+            emitUiMessage(msg, UiMessageSeverity.ERROR, longDuration = true)
             onError(msg)
         }
     }

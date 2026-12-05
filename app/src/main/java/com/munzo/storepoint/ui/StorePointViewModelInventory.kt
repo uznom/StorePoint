@@ -1,6 +1,5 @@
 package com.munzo.storepoint.ui
 
-import android.widget.Toast
 import androidx.lifecycle.viewModelScope
 import com.munzo.storepoint.data.*
 import kotlinx.coroutines.Dispatchers
@@ -86,7 +85,7 @@ internal fun StorePointViewModel.inventoryShareViaQuickShareImpl(context: androi
     try {
         val payload = inventoryExportPackageImpl()
         if (payload.isEmpty()) {
-            Toast.makeText(context, "No inventory data found to share.", Toast.LENGTH_SHORT).show()
+            emitUiMessage("No inventory data found to share.", UiMessageSeverity.WARNING)
             return
         }
         val fileName = "storepoint_inventory_${System.currentTimeMillis()}.spinventory"
@@ -113,7 +112,7 @@ internal fun StorePointViewModel.inventoryShareViaQuickShareImpl(context: androi
         context.startActivity(chooser)
     } catch (e: Exception) {
         android.util.Log.e("StorePointViewModel", "Quick Share dispatch failed", e)
-        Toast.makeText(context, "Quick Share failed: ${e.localizedMessage}", Toast.LENGTH_LONG).show()
+        emitUiMessage("Quick Share failed: ${e.localizedMessage}", UiMessageSeverity.ERROR, longDuration = true)
     }
 }
 
@@ -162,7 +161,7 @@ internal fun StorePointViewModel.inventoryShareStockSheetCsvImpl(context: androi
         context.startActivity(chooser)
     } catch (e: Exception) {
         android.util.Log.e("StorePointViewModel", "CSV share failed", e)
-        Toast.makeText(context, "Share Stock Sheet failed: ${e.localizedMessage}", Toast.LENGTH_LONG).show()
+        emitUiMessage("Share Stock Sheet failed: ${e.localizedMessage}", UiMessageSeverity.ERROR, longDuration = true)
     }
 }
 
@@ -333,28 +332,28 @@ internal fun StorePointViewModel.inventoryImportPackageDetailedImpl(
 internal fun StorePointViewModel.inventorySaveCategoryImpl(category: Category) {
     viewModelScope.launch {
         repository.saveCategory(category)
-        Toast.makeText(context, "Category saved successfully.", Toast.LENGTH_SHORT).show()
+        emitUiMessage("Category saved successfully.", UiMessageSeverity.SUCCESS)
     }
 }
 
 internal fun StorePointViewModel.inventoryDeleteCategoryImpl(id: Int) {
     viewModelScope.launch {
         repository.deleteCategory(id)
-        Toast.makeText(context, "Category removed.", Toast.LENGTH_SHORT).show()
+        emitUiMessage("Category removed.", UiMessageSeverity.INFO)
     }
 }
 
 internal fun StorePointViewModel.inventorySaveProductImpl(product: Product) {
     viewModelScope.launch {
         repository.saveProduct(product)
-        Toast.makeText(context, "Product inventory registry updated.", Toast.LENGTH_SHORT).show()
+        emitUiMessage("Product inventory registry updated.", UiMessageSeverity.SUCCESS)
     }
 }
 
 internal fun StorePointViewModel.inventoryDeleteProductImpl(id: Int) {
     viewModelScope.launch {
         repository.deleteProduct(id)
-        Toast.makeText(context, "Product removed from database.", Toast.LENGTH_SHORT).show()
+        emitUiMessage("Product removed from database.", UiMessageSeverity.INFO)
     }
 }
 
@@ -438,7 +437,7 @@ internal fun StorePointViewModel.inventoryRestockProductWithUomImpl(
                 costStr != null -> "Received $baseUnitsAdded base units of ${product.name}! Updated unit cost to $costStr"
                 else -> "Received $baseUnitsAdded base units of ${product.name}!"
             }
-            Toast.makeText(context, toastMsg, Toast.LENGTH_LONG).show()
+            emitUiMessage(toastMsg, UiMessageSeverity.SUCCESS, longDuration = true)
         } catch (e: Exception) {
             onPayoutError(e.localizedMessage ?: "Restock failed.")
         }
@@ -454,10 +453,19 @@ internal fun StorePointViewModel.inventoryGetActiveUomsForProductImpl(product: P
     val baseName = if (isCigarette) "Stick" else if (product.baseUom.isNotBlank()) product.baseUom else "Piece"
     list.add(UomOption(baseName, 1, product.price))
     
-    // Add dynamic product variants / pack sizes
+    // Add dynamic product variants / pack sizes with full variant metadata
     val variants = allProductVariants.value.filter { it.productId == product.id }
     for (v in variants) {
-        list.add(UomOption(v.variantName, v.multiplier, v.price))
+        list.add(
+            UomOption(
+                name = v.variantName,
+                multiplier = v.multiplier.coerceAtLeast(1),
+                price = v.price,
+                variantId = v.id,
+                variantCost = v.cost.takeIf { it > 0.0 },
+                variantStock = v.stockCount.takeIf { it > 0 }
+            )
+        )
     }
 
     if (isCigarette) {

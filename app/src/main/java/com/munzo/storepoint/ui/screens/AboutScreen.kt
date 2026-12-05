@@ -53,6 +53,7 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.munzo.storepoint.ui.StorePointViewModel
 import com.munzo.storepoint.util.AppUpdateInfo
 import com.munzo.storepoint.util.UpdateDownloadState
@@ -106,10 +107,10 @@ fun AboutScreenContent(
     val scrollState = rememberScrollState()
 
     // Updater states
-    val isCheckingUpdate = viewModel?.updateCheckInProgress?.collectAsState()?.value ?: false
-    val updateInfo = viewModel?.updateInfo?.collectAsState()?.value
-    val updateError = viewModel?.updateErrorMessage?.collectAsState()?.value
-    val downloadState = viewModel?.updateDownloadState?.collectAsState()?.value ?: UpdateDownloadState.Idle
+    val isCheckingUpdate = viewModel?.updateCheckInProgress?.collectAsStateWithLifecycle()?.value ?: false
+    val updateInfo = viewModel?.updateInfo?.collectAsStateWithLifecycle()?.value
+    val updateError = viewModel?.updateErrorMessage?.collectAsStateWithLifecycle()?.value
+    val downloadState = viewModel?.updateDownloadState?.collectAsStateWithLifecycle()?.value ?: UpdateDownloadState.Idle
 
     var showUpdateDialog by remember { mutableStateOf(false) }
     var currentVersion = APP_VERSION
@@ -181,7 +182,7 @@ fun AboutScreenContent(
                     // sets android:largeHeap="true", which only *requests* a larger heap
                     // from Android - the OS still caps the app. Describing it as
                     // "Max Uncapped RAM" overstated what the build actually does.
-                    text = "Version $currentVersion",
+                    text = "Version v${currentVersion.removePrefix("v").removePrefix("V")}",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

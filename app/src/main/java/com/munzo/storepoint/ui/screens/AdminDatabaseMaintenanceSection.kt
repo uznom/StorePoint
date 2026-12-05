@@ -21,6 +21,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.munzo.storepoint.ui.StorePointViewModel
 import com.munzo.storepoint.ui.theme.*
 import com.munzo.storepoint.ui.components.*
@@ -33,8 +34,11 @@ import kotlinx.coroutines.launch
 fun AdminDatabaseMaintenanceSection(viewModel: StorePointViewModel) {
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
-    val dbHealth by viewModel.databaseHealth.collectAsState()
+    val dbHealth by viewModel.databaseHealth.collectAsStateWithLifecycle()
+    val pendingPrintJobs by viewModel.pendingPrintJobs.collectAsStateWithLifecycle()
     var isCheckingDbHealth by remember { mutableStateOf(false) }
+    var isCompactingWal by remember { mutableStateOf(false) }
+    val maintenanceTapGuard = rememberActionTapGuard(700L)
 
     // Admin Verification for Inventory Import (.spinventory & JSON)
     var showImportInventoryPinDialog by remember { mutableStateOf(false) }
@@ -43,7 +47,7 @@ fun AdminDatabaseMaintenanceSection(viewModel: StorePointViewModel) {
     var importInventoryPinError by remember { mutableStateOf("") }
 
     // Backup & Restore states
-    val backupSnapshots by viewModel.backupSnapshots.collectAsState()
+    val backupSnapshots by viewModel.backupSnapshots.collectAsStateWithLifecycle()
     var showRestoreConfirmDialog by remember { mutableStateOf(false) }
     var pendingRestoreJson by remember { mutableStateOf("") }
     var restoreAdminPinInput by remember { mutableStateOf("") }
@@ -200,6 +204,37 @@ fun AdminDatabaseMaintenanceSection(viewModel: StorePointViewModel) {
                         }
                     }
 
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Surface(
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(12.dp),
+                            color = MaterialTheme.colorScheme.surface
+                        ) {
+                            Column(modifier = Modifier.padding(10.dp)) {
+                                Text("WAL Journal", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+                                Text("${health.walSizeKb} KB", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
+                            }
+                        }
+                        Surface(
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(12.dp),
+                            color = MaterialTheme.colorScheme.surface
+                        ) {
+                            Column(modifier = Modifier.padding(10.dp)) {
+                                Text("Print Queue", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+                                Text(
+                                    text = if (pendingPrintJobs.isEmpty()) "Clear (0)" else "${pendingPrintJobs.size} Pending",
+                                    fontWeight = FontWeight.Bold,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = if (pendingPrintJobs.isEmpty()) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.tertiary
+                                )
+                            }
+                        }
+                    }
+
                     Text(
                         text = health.message,
                         style = MaterialTheme.typography.labelSmall,
@@ -207,19 +242,38 @@ fun AdminDatabaseMaintenanceSection(viewModel: StorePointViewModel) {
                     )
                 }
 
-                HeroFilledTonalButton(
-                    onClick = {
-                        isCheckingDbHealth = true
-                        viewModel.checkDatabaseHealth()
-                        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
-                            isCheckingDbHealth = false
-                            Toast.makeText(context, "Database connection verified: Peak throughput active", Toast.LENGTH_SHORT).show()
-                        }, 500)
-                    },
-                    modifier = Modifier.fillMaxWidth().testTag("audit_db_connections_btn"),
-                    icon = Icons.Default.Speed,
-                    text = "Verify Database Connections & Performance"
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    HeroFilledTonalButton(
+                        onClick = {
+                            if (isCheckingDbHealth || !maintenanceTapGuard.tryAcquire()) return@HeroFilledTonalButton
+                            isCheckingDbHealth = true
+                            viewModel.checkDatabaseHealth()
+                            android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+                                isCheckingDbHealth = false
+                                Toast.makeText(context, "Database connection verified: Peak throughput active", Toast.LENGTH_SHORT).show()
+                            }, 500)
+                        },
+                        modifier = Modifier.weight(1f).testTag("audit_db_connections_btn"),
+                        icon = Icons.Default.Speed,
+                        text = "Verify Engine"
+                    )
+                    HeroFilledTonalButton(
+                        onClick = {
+                            if (isCompactingWal || !maintenanceTapGuard.tryAcquire()) return@HeroFilledTonalButton
+                            isCompactingWal = true
+                            viewModel.runWalCheckpoint { _, _ ->
+                                isCompactingWal = false
+                            }
+                        },
+                        enabled = !isCompactingWal,
+                        modifier = Modifier.weight(1f).testTag("admin_compact_wal_btn"),
+                        icon = Icons.Default.CleaningServices,
+                        text = if (isCompactingWal) "Compacting..." else "Compact WAL"
+                    )
+                }
             }
         }
 

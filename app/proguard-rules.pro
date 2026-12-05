@@ -15,6 +15,12 @@
 -keep class * extends androidx.lifecycle.ViewModel {
     public <init>(...);
 }
+-keep class com.munzo.storepoint.ui.StorePointViewModel {
+    public <init>(...);
+}
+-keep class com.example.ui.StorePointViewModel {
+    public <init>(...);
+}
 -dontwarn androidx.room.paging.**
 
 # 3. Data Models & Entities (prevent stripping of SQLite reflection/columns)

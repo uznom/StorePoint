@@ -26,7 +26,7 @@ internal fun StorePointViewModel.returnsGetReturnItemsForReturnTxImpl(returnTxId
 internal fun StorePointViewModel.returnsProcessReturnImpl(
     originalTransactionId: Int,
     returnedItems: List<StorePointViewModel.ReturnItemDraft>,
-    refundMethod: String, // "CASH", "STORE_CREDIT", "EXCHANGE"
+    refundMethod: String, // "CASH", "GCASH", "MAYA", "STORE_CREDIT", "EXCHANGE"
     returnReason: String,
     customerName: String,
     notes: String,
@@ -51,7 +51,8 @@ internal fun StorePointViewModel.returnsProcessReturnImpl(
                     unitPrice = draft.unitRefundPrice,
                     refundAmount = draft.returnQuantity * draft.unitRefundPrice,
                     uomName = draft.originalItem.uomName,
-                    restockToInventory = draft.restockToInventory
+                    restockToInventory = draft.restockToInventory,
+                    variantId = draft.originalItem.variantId
                 )
             }
 

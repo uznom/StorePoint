@@ -36,6 +36,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.munzo.storepoint.KioskLockdownCapability
 import com.munzo.storepoint.LockdownStrength
 import com.munzo.storepoint.StorePointDeviceAdminReceiver
@@ -55,12 +56,12 @@ fun SecurityTab(viewModel: StorePointViewModel) {
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
 
-    val isAlwaysOn by viewModel.isAlwaysOnEnabled.collectAsState()
-    val activeUser by viewModel.activeUser.collectAsState()
-    val storeConfig by viewModel.storeConfig.collectAsState()
+    val isAlwaysOn by viewModel.isAlwaysOnEnabled.collectAsStateWithLifecycle()
+    val activeUser by viewModel.activeUser.collectAsStateWithLifecycle()
+    val storeConfig by viewModel.storeConfig.collectAsStateWithLifecycle()
 
     // Kiosk App Whitelisting & Admin PIN Reset states
-    val allowedTerminalApps by viewModel.allowedTerminalApps.collectAsState()
+    val allowedTerminalApps by viewModel.allowedTerminalApps.collectAsStateWithLifecycle()
     var newAllowedPackage by remember { mutableStateOf("") }
     // Admin Contact & Assistance Phone
     val adminPrefs = remember { context.getSharedPreferences("storepoint_admin_prefs", Context.MODE_PRIVATE) }

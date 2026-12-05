@@ -57,7 +57,9 @@ class AppUpdateManagerTest {
         // release tag against BuildConfig.VERSION_NAME. If versionName drifts below the
         // shipped tag, a terminal that already installed the latest APK is prompted to
         // update forever. Bump this in lockstep with app/build.gradle.kts and the tag.
-        org.junit.Assert.assertEquals("0.0.2", com.munzo.storepoint.util.APP_VERSION)
+        org.junit.Assert.assertEquals("1.0.2.6", com.munzo.storepoint.util.APP_VERSION)
+        org.junit.Assert.assertEquals("v1.0.2.6", com.munzo.storepoint.util.APP_VERSION_TAG)
+        org.junit.Assert.assertEquals("Version v1.0.2.6", com.munzo.storepoint.util.APP_VERSION_DISPLAY)
     }
 
     @Test

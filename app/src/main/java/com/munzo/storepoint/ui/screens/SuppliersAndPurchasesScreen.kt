@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.munzo.storepoint.data.*
 import com.munzo.storepoint.ui.StorePointViewModel
 import com.munzo.storepoint.ui.components.ExpressiveButton
@@ -50,10 +51,10 @@ fun SuppliersAndPurchasesTab(
     viewModel: StorePointViewModel
 ) {
     val context = LocalContext.current
-    val storeConfig by viewModel.storeConfig.collectAsState()
-    val suppliers by viewModel.allSuppliers.collectAsState()
-    val purchaseOrders by viewModel.allPurchaseOrders.collectAsState()
-    val products by viewModel.allProducts.collectAsState()
+    val storeConfig by viewModel.storeConfig.collectAsStateWithLifecycle()
+    val suppliers by viewModel.allSuppliers.collectAsStateWithLifecycle()
+    val purchaseOrders by viewModel.allPurchaseOrders.collectAsStateWithLifecycle()
+    val products by viewModel.allProducts.collectAsStateWithLifecycle()
     val curr = storeConfig?.currencySymbol ?: "₱"
 
     var subTab by remember { mutableStateOf(0) } // 0 = Suppliers, 1 = Purchase Orders

@@ -13,6 +13,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.munzo.storepoint.data.StoreConfig
 import com.munzo.storepoint.data.Transaction
 import com.munzo.storepoint.data.TransactionItem
@@ -52,7 +53,7 @@ fun CashierReceiptDialog(
         adaptiveSheetOnCompact = true,
         confirmButton = {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                val currentPrinterType by viewModel.printerType.collectAsState()
+                val currentPrinterType by viewModel.printerType.collectAsStateWithLifecycle()
                 if (currentPrinterType != EscPosHelper.PrinterType.SYSTEM_SPOOLER.name) {
                     HeroFilledTonalButton(
                         onClick = {

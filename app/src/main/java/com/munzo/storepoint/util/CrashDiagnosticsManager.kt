@@ -179,6 +179,7 @@ object CrashDiagnosticsManager {
 
         // Hardware & OS
         sb.append("--- HARDWARE & OS ---\n")
+        sb.append("StorePoint Version: $APP_VERSION_TAG\n")
         sb.append("Device: $deviceManufacturer $deviceModel ($deviceCode)\n")
         sb.append("Android Version: $androidRelease (API $apiLevel)\n")
         sb.append("Build Fingerprint: $fingerprint\n\n")

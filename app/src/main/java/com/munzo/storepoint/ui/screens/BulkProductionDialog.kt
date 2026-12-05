@@ -25,6 +25,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.munzo.storepoint.data.BillOfMaterials
 import com.munzo.storepoint.data.Product
 import com.munzo.storepoint.data.StorePointRepository
@@ -57,11 +58,11 @@ fun BulkProductionDialog(
     preselectedRawProduct: Product? = null
 ) {
     val context = LocalContext.current
-    val allProducts by viewModel.allProducts.collectAsState()
-    val allBoms by viewModel.allBOMs.collectAsState()
-    val allProductionRuns by viewModel.allProductionRuns.collectAsState()
-    val allMovements by viewModel.allInventoryMovements.collectAsState()
-    val storeConfig by viewModel.storeConfig.collectAsState()
+    val allProducts by viewModel.allProducts.collectAsStateWithLifecycle()
+    val allBoms by viewModel.allBOMs.collectAsStateWithLifecycle()
+    val allProductionRuns by viewModel.allProductionRuns.collectAsStateWithLifecycle()
+    val allMovements by viewModel.allInventoryMovements.collectAsStateWithLifecycle()
+    val storeConfig by viewModel.storeConfig.collectAsStateWithLifecycle()
     val curr = storeConfig?.currencySymbol ?: "₱"
 
     var selectedTabIndex by remember { mutableIntStateOf(0) }
@@ -314,7 +315,10 @@ fun BulkProductionDialog(
                                             readOnly = true,
                                             label = { Text("Raw Bulk Stock SKU") },
                                             trailingIcon = {
-                                                IconButton(onClick = { rawDropdownExpanded = true }) {
+                                                IconButton(
+                                                    onClick = { rawDropdownExpanded = true },
+                                                    modifier = Modifier.testTag("bom_raw_product_dropdown")
+                                                ) {
                                                     Icon(Icons.Default.ArrowDropDown, contentDescription = null)
                                                 }
                                             },
@@ -384,7 +388,10 @@ fun BulkProductionDialog(
                                             readOnly = true,
                                             label = { Text("Target Retail Product") },
                                             trailingIcon = {
-                                                IconButton(onClick = { targetDropdownExpanded = true }) {
+                                                IconButton(
+                                                    onClick = { targetDropdownExpanded = true },
+                                                    modifier = Modifier.testTag("bom_target_product_dropdown")
+                                                ) {
                                                     Icon(Icons.Default.ArrowDropDown, contentDescription = null)
                                                 }
                                             },

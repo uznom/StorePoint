@@ -35,7 +35,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         CustomerCreditEntry::class,
         PendingPrintJob::class
     ],
-    version = 21,
+    version = 22,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -84,6 +84,7 @@ abstract class AppDatabase : RoomDatabase() {
         val MIGRATION_18_19 get() = DatabaseMigrations.MIGRATION_18_19
         val MIGRATION_19_20 get() = DatabaseMigrationsV20.MIGRATION_19_20
         val MIGRATION_20_21 get() = DatabaseMigrationsV21.MIGRATION_20_21
+        val MIGRATION_21_22 get() = DatabaseMigrationsV22.MIGRATION_21_22
 
         const val DATABASE_NAME = "storepoint_pos_db"
 
@@ -162,8 +163,9 @@ abstract class AppDatabase : RoomDatabase() {
         fun getDatabase(context: Context): AppDatabase {
             return INSTANCE ?: synchronized(this) {
                 INSTANCE ?: run {
+                    val appContext = context.applicationContext ?: context
                     val instance = Room.databaseBuilder(
-                        context.applicationContext,
+                        appContext,
                         AppDatabase::class.java,
                         DATABASE_NAME
                     )
@@ -258,6 +260,27 @@ abstract class AppDatabase : RoomDatabase() {
                 )
             }
         }
+
+        /**
+         * Executes a manual `PRAGMA wal_checkpoint(TRUNCATE)` so operators can compact the
+         * SQLite Write-Ahead Log directly from the Offline Diagnostics & Print Queue hub.
+         */
+        fun runWalCheckpoint(context: Context): Boolean {
+            return try {
+                val db = getDatabase(context)
+                val sdb = db.openHelper.writableDatabase
+                if (!sdb.isOpen) return false
+                sdb.query("PRAGMA wal_checkpoint(TRUNCATE)").use { cursor ->
+                    cursor.moveToFirst()
+                }
+                true
+            } catch (e: Throwable) {
+                try {
+                    android.util.Log.w("AppDatabase", "WAL checkpoint failed: ${e.message}")
+                } catch (_: Throwable) {}
+                false
+            }
+        }
     }
 }
 
@@ -269,7 +292,9 @@ data class DatabaseHealthReport(
     val cacheSizeKb: Long,
     val walSizeBytes: Long,
     val message: String
-)
+) {
+    val walSizeKb: Long get() = walSizeBytes / 1024L
+}
 
 /**
  * SQLite OpenHelper Factory that intercepts the Android framework `onConfigure` lifecycle hook.

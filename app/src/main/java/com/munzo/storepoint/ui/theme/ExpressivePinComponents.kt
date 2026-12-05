@@ -42,6 +42,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -100,6 +101,7 @@ fun ExpressiveOtpPinInput(
             singleLine = true,
             modifier = Modifier
                 .fillMaxWidth()
+                .testTag("otp_pin_text_field")
                 .then(
                     if (enableSoftKeyboard) {
                         Modifier.focusRequester(focusRequester)
@@ -265,7 +267,9 @@ fun ExpressivePinPad(
             ) {
                 row.forEach { digit ->
                     PinPadKey(
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("pin_key_$digit"),
                         height = keyHeight,
                         onClick = { onDigit(digit.first()) },
                         enabled = isEnabled,
@@ -287,7 +291,9 @@ fun ExpressivePinPad(
             horizontalArrangement = Arrangement.spacedBy(keyGap)
         ) {
             PinPadKey(
-                modifier = Modifier.weight(1f),
+                modifier = Modifier
+                    .weight(1f)
+                    .testTag("pin_key_clear"),
                 height = keyHeight,
                 onClick = onClear,
                 enabled = isEnabled,
@@ -303,7 +309,9 @@ fun ExpressivePinPad(
             }
 
             PinPadKey(
-                modifier = Modifier.weight(1f),
+                modifier = Modifier
+                    .weight(1f)
+                    .testTag("pin_key_0"),
                 height = keyHeight,
                 onClick = { onDigit('0') },
                 enabled = isEnabled,
@@ -318,7 +326,9 @@ fun ExpressivePinPad(
             }
 
             PinPadKey(
-                modifier = Modifier.weight(1f),
+                modifier = Modifier
+                    .weight(1f)
+                    .testTag("pin_key_backspace"),
                 height = keyHeight,
                 onClick = onBackspace,
                 enabled = isEnabled,

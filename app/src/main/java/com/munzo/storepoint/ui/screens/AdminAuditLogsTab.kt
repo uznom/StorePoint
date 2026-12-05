@@ -30,8 +30,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -76,10 +76,10 @@ fun AdminAuditLogsTab(
 ) {
     val context = LocalContext.current
     val tactile = rememberTactileFeedback()
-    val reconciliations by viewModel.allShiftReconciliations.collectAsState()
-    val sessions by viewModel.allCashierSessions.collectAsState()
-    val returnsWithItems by viewModel.allReturnsWithItems.collectAsState()
-    val storeConfig by viewModel.storeConfig.collectAsState()
+    val reconciliations by viewModel.allShiftReconciliations.collectAsStateWithLifecycle()
+    val sessions by viewModel.allCashierSessions.collectAsStateWithLifecycle()
+    val returnsWithItems by viewModel.allReturnsWithItems.collectAsStateWithLifecycle()
+    val storeConfig by viewModel.storeConfig.collectAsStateWithLifecycle()
 
     val shiftsTabLabel = stringResource(R.string.audit_tab_shifts)
     val returnsTabLabel = stringResource(R.string.audit_tab_returns)
@@ -93,15 +93,23 @@ fun AdminAuditLogsTab(
     var returnFilter by remember { mutableStateOf(ReturnMethodFilter.ALL) }
 
     val sessionsById = remember(sessions) { sessions.associateBy { it.id } }
-    val filteredShifts = remember(reconciliations, shiftQuery, shiftFilter) {
-        AuditHistoryFilter.filterShifts(reconciliations, shiftQuery, shiftFilter)
+    val filteredShifts = com.munzo.storepoint.ui.components.rememberOffThreadFilteredList(
+        source = reconciliations,
+        query = shiftQuery,
+        shiftFilter
+    ) { list, q ->
+        AuditHistoryFilter.filterShifts(list, q, shiftFilter)
     }
     val shiftSummary = remember(filteredShifts) {
         AuditHistoryFilter.summarizeShifts(filteredShifts)
     }
 
-    val filteredReturns = remember(returnsWithItems, returnQuery, returnFilter) {
-        AuditHistoryFilter.filterReturns(returnsWithItems, returnQuery, returnFilter)
+    val filteredReturns = com.munzo.storepoint.ui.components.rememberOffThreadFilteredList(
+        source = returnsWithItems,
+        query = returnQuery,
+        returnFilter
+    ) { list, q ->
+        AuditHistoryFilter.filterReturns(list, q, returnFilter)
     }
     val returnSummary = remember(filteredReturns) {
         AuditHistoryFilter.summarizeReturns(filteredReturns)
@@ -164,6 +172,13 @@ fun AdminAuditLogsTab(
         )
 
         if (activeSegment == "SHIFTS") {
+            val shiftListState = androidx.compose.foundation.lazy.rememberLazyListState()
+            val shiftWindow = com.munzo.storepoint.ui.components.rememberPaginatedList(
+                items = filteredShifts,
+                listState = shiftListState,
+                resetKey = Pair(shiftQuery, shiftFilter)
+            )
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -231,11 +246,16 @@ fun AdminAuditLogsTab(
                 )
             } else {
                 LazyColumn(
+                    state = shiftListState,
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                     contentPadding = PaddingValues(bottom = 16.dp)
                 ) {
-                    items(filteredShifts, key = { "shift_${it.id}" }) { rec ->
+                    items(
+                        items = shiftWindow.visibleItems,
+                        key = { "shift_${it.id}" },
+                        contentType = { "shift_reconciliation_card" }
+                    ) { rec ->
                         val isExpanded = expandedShiftId == rec.id
                         val sessionStart = sessionsById[rec.sessionId]?.startTime ?: rec.timestamp
                         ShiftReconciliationHistoryCard(
@@ -260,9 +280,25 @@ fun AdminAuditLogsTab(
                             }
                         )
                     }
+                    if (shiftWindow.hasMore) {
+                        item(key = "shift_audit_pagination_footer", contentType = "pagination_footer") {
+                            com.munzo.storepoint.ui.components.LazyPaginationFooter(
+                                shownCount = shiftWindow.visibleItems.size,
+                                totalCount = shiftWindow.totalCount,
+                                onLoadMore = shiftWindow.onLoadMore
+                            )
+                        }
+                    }
                 }
             }
         } else {
+            val returnListState = androidx.compose.foundation.lazy.rememberLazyListState()
+            val returnWindow = com.munzo.storepoint.ui.components.rememberPaginatedList(
+                items = filteredReturns,
+                listState = returnListState,
+                resetKey = Pair(returnQuery, returnFilter)
+            )
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -329,11 +365,16 @@ fun AdminAuditLogsTab(
                 )
             } else {
                 LazyColumn(
+                    state = returnListState,
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                     contentPadding = PaddingValues(bottom = 16.dp)
                 ) {
-                    items(filteredReturns, key = { "ret_${it.returnTransaction.id}" }) { entry ->
+                    items(
+                        items = returnWindow.visibleItems,
+                        key = { "ret_${it.returnTransaction.id}" },
+                        contentType = { "return_history_card" }
+                    ) { entry ->
                         ReturnHistoryCard(
                             entry = entry,
                             curr = curr,
@@ -348,6 +389,15 @@ fun AdminAuditLogsTab(
                                 }
                             }
                         )
+                    }
+                    if (returnWindow.hasMore) {
+                        item(key = "return_audit_pagination_footer", contentType = "pagination_footer") {
+                            com.munzo.storepoint.ui.components.LazyPaginationFooter(
+                                shownCount = returnWindow.visibleItems.size,
+                                totalCount = returnWindow.totalCount,
+                                onLoadMore = returnWindow.onLoadMore
+                            )
+                        }
                     }
                 }
             }

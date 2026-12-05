@@ -32,6 +32,7 @@ import com.munzo.storepoint.data.Product
 import com.munzo.storepoint.ui.components.*
 import com.munzo.storepoint.ui.theme.ExpressiveType
 import com.munzo.storepoint.ui.theme.expressiveColors
+import com.munzo.storepoint.util.BarcodeScanCooldownGuard
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -191,8 +192,7 @@ fun CameraPreview(
     val context = LocalContext.current
     val cameraProviderFuture = remember { ProcessCameraProvider.getInstance(context) }
     var isSuccessScanned by remember { mutableStateOf(false) }
-    var lastScannedTime by remember { mutableLongStateOf(0L) }
-    var lastScannedValue by remember { mutableStateOf<String?>(null) }
+    val scanCooldownGuard = remember(debounceMs) { BarcodeScanCooldownGuard(cooldownMs = debounceMs) }
 
     DisposableEffect(Unit) {
         onDispose {
@@ -243,11 +243,7 @@ fun CameraPreview(
                                     val rawValue = barcode.rawValue
                                     if (!rawValue.isNullOrEmpty()) {
                                         if (continuous) {
-                                            val now = System.currentTimeMillis()
-                                            val delayRequired = if (rawValue == lastScannedValue) debounceMs else 750L
-                                            if (now - lastScannedTime >= delayRequired) {
-                                                lastScannedTime = now
-                                                lastScannedValue = rawValue
+                                            if (scanCooldownGuard.shouldProcess(rawValue)) {
                                                 onBarcodeScanned(rawValue)
                                             }
                                         } else if (!isSuccessScanned) {

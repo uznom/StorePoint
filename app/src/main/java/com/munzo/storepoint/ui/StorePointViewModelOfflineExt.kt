@@ -1,7 +1,6 @@
 package com.munzo.storepoint.ui
 
 import android.util.Base64
-import android.widget.Toast
 import androidx.lifecycle.viewModelScope
 import com.munzo.storepoint.data.CsvCatalogImportResult
 import com.munzo.storepoint.data.CustomerAccount
@@ -155,6 +154,27 @@ internal fun StorePointViewModel.offlineReprintLastReceiptImpl(
     onCompleted: (Boolean, String) -> Unit
 ) {
     viewModelScope.launch {
+        // When Android System Print Spooler is selected, route directly to PDF/System Print
+        // instead of failing inside thermal ESC/POS dispatch.
+        if (printerType.value == EscPosHelper.PrinterType.SYSTEM_SPOOLER.name) {
+            val latestTx = repository.getLatestTransactionSync()
+            val cfg = storeConfig.value ?: repository.getStoreConfigSync()
+            if (latestTx == null || cfg == null) {
+                onCompleted(false, "No recent receipt available to reprint.")
+                return@launch
+            }
+            val items = repository.getTransactionItemsSync(latestTx.id)
+            emitUiEvent(
+                StorePointUiEvent.OpenSystemPrintFallback(
+                    transaction = latestTx,
+                    items = items,
+                    storeConfig = cfg
+                )
+            )
+            onCompleted(true, "Opened Receipt #TX-${latestTx.id} in Android System Print.")
+            return@launch
+        }
+
         val cached = lastPrintedReceipt.value
         if (cached != null) {
             offlineDispatchEscPosOrQueueImpl(
@@ -166,9 +186,10 @@ internal fun StorePointViewModel.offlineReprintLastReceiptImpl(
             )
             return@launch
         }
-        // Fallback: rebuild ESC/POS bytes from the most recent completed transaction in SQLite
-        val latestTx = allTransactions.value.firstOrNull()
-        val cfg = storeConfig.value
+        // Cold-start fallback: query the most recent transaction directly from SQLite so reprint
+        // never depends on whether the lazy allTransactions StateFlow has an active collector.
+        val latestTx = repository.getLatestTransactionSync()
+        val cfg = storeConfig.value ?: repository.getStoreConfigSync()
         if (latestTx == null || cfg == null) {
             onCompleted(false, "No recent receipt available to reprint.")
             return@launch
@@ -334,7 +355,7 @@ internal fun StorePointViewModel.offlineSetProductQuickSellPinnedImpl(
     viewModelScope.launch {
         repository.updateQuickSellPinned(productId, pinned)
         val msg = if (pinned) "Pinned to Quick-Sell bar" else "Removed from Quick-Sell bar"
-        Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+        emitUiMessage(msg, UiMessageSeverity.INFO)
     }
 }
 
@@ -346,8 +367,9 @@ internal fun StorePointViewModel.offlinePreviewCatalogCsvImpl(
     onResult: (CatalogCsvImportPreview) -> Unit
 ) {
     viewModelScope.launch {
-        val preview = withContext(Dispatchers.Default) {
-            CatalogCsvCodec.parseAndPreview(csvContent, allProducts.value)
+        val preview = withContext(Dispatchers.IO) {
+            val existing = db.productDao.getAllProductsIncludingArchivedSync()
+            CatalogCsvCodec.parseAndPreview(csvContent, existing)
         }
         onResult(preview)
     }

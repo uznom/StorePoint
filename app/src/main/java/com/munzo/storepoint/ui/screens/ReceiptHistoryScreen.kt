@@ -38,8 +38,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -99,9 +99,9 @@ fun ReceiptHistoryContent(
 ) {
     val context = LocalContext.current
     val tactile = rememberTactileFeedback()
-    val transactions by viewModel.allTransactions.collectAsState()
-    val allItems by viewModel.allTransactionItems.collectAsState()
-    val storeConfig by viewModel.storeConfig.collectAsState()
+    val transactions by viewModel.allTransactions.collectAsStateWithLifecycle()
+    val allItems by viewModel.allTransactionItems.collectAsStateWithLifecycle()
+    val storeConfig by viewModel.storeConfig.collectAsStateWithLifecycle()
 
     var searchQuery by remember { mutableStateOf("") }
     var dateRange by remember { mutableStateOf(ReceiptDateRange.LAST_7_DAYS) }
@@ -110,10 +110,18 @@ fun ReceiptHistoryContent(
     var isPrinting by remember { mutableStateOf(false) }
 
     val itemsByTxId = remember(allItems) { allItems.groupBy { it.transactionId } }
-    val filteredTransactions = remember(transactions, searchQuery, dateRange, statusFilter) {
+    val itemCountByTxId = remember(itemsByTxId) {
+        itemsByTxId.mapValues { (_, list) -> list.sumOf { it.quantity } }
+    }
+    val filteredTransactions = com.munzo.storepoint.ui.components.rememberOffThreadFilteredList(
+        source = transactions,
+        query = searchQuery,
+        dateRange,
+        statusFilter
+    ) { list, q ->
         ReceiptHistoryFilter.filter(
-            transactions = transactions,
-            query = searchQuery,
+            transactions = list,
+            query = q,
             dateRange = dateRange,
             statusFilter = statusFilter
         )
@@ -125,6 +133,12 @@ fun ReceiptHistoryContent(
                 .sumOf { it.totalAmount }
         )
     }
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    val paginatedWindow = com.munzo.storepoint.ui.components.rememberPaginatedList(
+        items = filteredTransactions,
+        listState = listState,
+        resetKey = Triple(searchQuery, dateRange, statusFilter)
+    )
 
     Column(
         modifier = modifier
@@ -237,23 +251,36 @@ fun ReceiptHistoryContent(
             }
         } else {
             LazyColumn(
+                state = listState,
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
                 contentPadding = PaddingValues(bottom = 16.dp)
             ) {
-                items(filteredTransactions, key = { it.id }) { tx ->
-                    val lineItems = itemsByTxId[tx.id].orEmpty()
+                items(
+                    items = paginatedWindow.visibleItems,
+                    key = { it.id },
+                    contentType = { "receipt_history_row" }
+                ) { tx ->
                     ReceiptHistoryRowCard(
                         transaction = tx,
-                        itemCount = lineItems.sumOf { it.quantity },
+                        itemCount = itemCountByTxId[tx.id] ?: 0,
                         curr = curr,
                         onClick = {
                             tactile.perform(TactileHapticRole.Tap)
                             selectedTransaction = tx
                         }
                     )
+                }
+                if (paginatedWindow.hasMore) {
+                    item(key = "receipt_history_pagination_footer", contentType = "pagination_footer") {
+                        com.munzo.storepoint.ui.components.LazyPaginationFooter(
+                            shownCount = paginatedWindow.visibleItems.size,
+                            totalCount = paginatedWindow.totalCount,
+                            onLoadMore = paginatedWindow.onLoadMore
+                        )
+                    }
                 }
             }
         }

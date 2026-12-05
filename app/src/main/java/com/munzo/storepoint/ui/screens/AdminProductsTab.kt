@@ -75,17 +75,27 @@ fun ProductsTab(
     val lowStockCount = remember(products) { products.count { it.stockCount in 1..5 } }
     val outOfStockCount = remember(products) { products.count { it.stockCount <= 0 } }
 
-    val filteredProducts = remember(products, searchQuery, stockFilter) {
-        products.filter { item ->
+    val filteredProducts = com.munzo.storepoint.ui.components.rememberOffThreadFilteredList(
+        source = products,
+        query = searchQuery,
+        stockFilter
+    ) { list, q ->
+        val trimmed = q.trim()
+        list.filter { item ->
             val matchesStock = when (stockFilter) {
                 CatalogStockFilter.All -> true
                 CatalogStockFilter.LowStock -> item.stockCount in 1..5
                 CatalogStockFilter.OutOfStock -> item.stockCount <= 0
             }
-            val matchesSearch = searchQuery.isBlank() ||
-                item.name.contains(searchQuery, ignoreCase = true) ||
-                item.barcode.contains(searchQuery, ignoreCase = true) ||
-                item.id.toString() == searchQuery.trim()
+            val matchesSearch = trimmed.isEmpty() ||
+                item.name.contains(trimmed, ignoreCase = true) ||
+                item.barcode.contains(trimmed, ignoreCase = true) ||
+                item.barcode10s.contains(trimmed, ignoreCase = true) ||
+                item.barcode20s.contains(trimmed, ignoreCase = true) ||
+                item.barcodeReam.contains(trimmed, ignoreCase = true) ||
+                item.barcodeMasterCase.contains(trimmed, ignoreCase = true) ||
+                item.barcodeCustomUom.contains(trimmed, ignoreCase = true) ||
+                item.id.toString() == trimmed
             matchesStock && matchesSearch
         }
     }
@@ -217,6 +227,7 @@ fun ProductsTab(
                 products = products,
                 auditedItems = auditedItems,
                 viewModel = viewModel,
+                categories = categories,
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()

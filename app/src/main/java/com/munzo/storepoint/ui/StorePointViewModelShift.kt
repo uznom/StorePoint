@@ -1,8 +1,6 @@
 package com.munzo.storepoint.ui
 
-import android.widget.Toast
 import androidx.lifecycle.viewModelScope
-import com.munzo.storepoint.data.StoreConfig
 import com.munzo.storepoint.data.StorePointRepository
 import com.munzo.storepoint.data.WalletLedgerEntry
 import kotlinx.coroutines.launch
@@ -12,36 +10,36 @@ import kotlinx.coroutines.launch
 internal fun StorePointViewModel.shiftStartCashierShiftImpl(
     startingCash: Double,
     startingSmartLoad: Double? = null,
-    startingGlobeLoad: Double? = null
+    startingGlobeLoad: Double? = null,
+    startingGCash: Double? = null,
+    startingMaya: Double? = null
 ) {
     viewModelScope.launch {
         if (!startingCash.isFinite() || startingCash < 0.0) {
-            Toast.makeText(context, "Starting cash must be zero or greater.", Toast.LENGTH_SHORT).show()
+            emitUiMessage("Starting cash must be zero or greater.", UiMessageSeverity.WARNING)
             return@launch
         }
         val username = activeUser.value?.username ?: "system_user"
         val normCash = StorePointRepository.roundMoney(startingCash)
-        val started = repository.startSession(username, normCash)
+        val started = shiftWalletCoordinator.startShiftWithWallets(
+            username = username,
+            startingCash = normCash,
+            startingGCash = startingGCash,
+            startingMaya = startingMaya,
+            startingSmartLoad = startingSmartLoad,
+            startingGlobeLoad = startingGlobeLoad
+        )
         if (started) {
-            if (startingSmartLoad != null && startingSmartLoad.isFinite() && startingSmartLoad >= 0.0) {
-                repository.reconcileWallet(
-                    walletType = StorePointRepository.WalletType.SMART,
-                    countedBalance = StorePointRepository.roundMoney(startingSmartLoad),
-                    actorUsername = username,
-                    notes = "Shift start float verification"
-                )
-            }
-            if (startingGlobeLoad != null && startingGlobeLoad.isFinite() && startingGlobeLoad >= 0.0) {
-                repository.reconcileWallet(
-                    walletType = StorePointRepository.WalletType.GLOBE,
-                    countedBalance = StorePointRepository.roundMoney(startingGlobeLoad),
-                    actorUsername = username,
-                    notes = "Shift start float verification"
-                )
-            }
-            Toast.makeText(context, "Shift session started with ${storeConfig.value?.currencySymbol}$normCash starting cash drawer.", Toast.LENGTH_SHORT).show()
+            emitUiMessage(
+                "Shift session started with ${storeConfig.value?.currencySymbol ?: ""}$normCash starting cash drawer.",
+                UiMessageSeverity.SUCCESS
+            )
         } else {
-            Toast.makeText(context, "Cannot start shift: an active session is already running. End it first.", Toast.LENGTH_LONG).show()
+            emitUiMessage(
+                "Cannot start shift: an active session is already running. End it first.",
+                UiMessageSeverity.WARNING,
+                longDuration = true
+            )
         }
     }
 }
@@ -50,42 +48,25 @@ internal fun StorePointViewModel.shiftCloseCashierShiftImpl(
     endingCash: Double,
     endingGCash: Double? = null,
     endingSmartLoad: Double? = null,
-    endingGlobeLoad: Double? = null
+    endingGlobeLoad: Double? = null,
+    endingMaya: Double? = null
 ) {
     viewModelScope.launch {
         if (!endingCash.isFinite() || endingCash < 0.0) {
-            Toast.makeText(context, "Ending cash must be zero or greater.", Toast.LENGTH_SHORT).show()
+            emitUiMessage("Ending cash must be zero or greater.", UiMessageSeverity.WARNING)
             return@launch
         }
         val actor = activeUser.value?.username ?: "shift-close"
-        val normEndingCash = StorePointRepository.roundMoney(endingCash)
-        repository.endActiveSession(normEndingCash)
-        if (endingGCash != null && endingGCash.isFinite() && endingGCash >= 0.0) {
-            repository.reconcileWallet(
-                walletType = StorePointRepository.WalletType.GCASH,
-                countedBalance = StorePointRepository.roundMoney(endingGCash),
-                actorUsername = actor,
-                notes = "Shift close reconciliation"
-            )
-        }
-        if (endingSmartLoad != null && endingSmartLoad.isFinite() && endingSmartLoad >= 0.0) {
-            repository.reconcileWallet(
-                walletType = StorePointRepository.WalletType.SMART,
-                countedBalance = StorePointRepository.roundMoney(endingSmartLoad),
-                actorUsername = actor,
-                notes = "Shift close reconciliation"
-            )
-        }
-        if (endingGlobeLoad != null && endingGlobeLoad.isFinite() && endingGlobeLoad >= 0.0) {
-            repository.reconcileWallet(
-                walletType = StorePointRepository.WalletType.GLOBE,
-                countedBalance = StorePointRepository.roundMoney(endingGlobeLoad),
-                actorUsername = actor,
-                notes = "Shift close reconciliation"
-            )
-        }
+        shiftWalletCoordinator.closeShiftWithWallets(
+            actorUsername = actor,
+            endingCash = endingCash,
+            endingGCash = endingGCash,
+            endingMaya = endingMaya,
+            endingSmartLoad = endingSmartLoad,
+            endingGlobeLoad = endingGlobeLoad
+        )
         clearCart()
-        Toast.makeText(context, "Shift session closed. Drawer totals updated offline.", Toast.LENGTH_SHORT).show()
+        emitUiMessage("Shift session closed. Drawer and wallet totals updated offline.", UiMessageSeverity.SUCCESS)
     }
 }
 
@@ -101,11 +82,11 @@ internal fun StorePointViewModel.shiftGetCurrentDrawerCashImpl(): Double {
     val sales = allTransactions.value.filter {
         it.timestamp >= session.startTime && it.paymentMethod == "CASH" && it.status != "VOIDED" && it.status != "CANCELLED"
     }.sumOf { it.totalAmount }
-    
+
     val payouts = allDrawerTransactions.value.filter {
         it.sessionId == session.id
     }.sumOf { it.amount }
-    
+
     return StorePointRepository.roundMoney(session.startingCash + sales + payouts)
 }
 
@@ -140,11 +121,10 @@ internal fun StorePointViewModel.shiftReloadWalletImpl(
         if (newBalance == null) {
             onFailure("Could not reload the wallet. Check the amount and try again.")
         } else {
-            Toast.makeText(
-                context,
+            emitUiMessage(
                 "${StorePointRepository.canonicalWalletType(walletLabel)} reloaded: ${StorePointRepository.roundMoney(newBalance)}",
-                Toast.LENGTH_SHORT
-            ).show()
+                UiMessageSeverity.SUCCESS
+            )
             onSuccess(newBalance)
         }
     }
@@ -209,7 +189,7 @@ internal fun StorePointViewModel.shiftUpdateDigitalServiceFeesImpl(
                 mayaBankFee = StorePointRepository.roundMoney(mayaBankFee)
             )
             repository.saveStoreConfig(updated)
-            Toast.makeText(context, "Digital services service charges updated!", Toast.LENGTH_SHORT).show()
+            emitUiMessage("Digital services service charges updated!", UiMessageSeverity.SUCCESS)
         }
     }
 }
@@ -252,7 +232,7 @@ internal fun StorePointViewModel.shiftUpdateStoreProfileAndModulesImpl(
             hasLoad = hasLoad
         )
         repository.saveStoreConfig(updated)
-        Toast.makeText(context, "Store profile and module settings saved.", Toast.LENGTH_SHORT).show()
+        emitUiMessage("Store profile and module settings saved.", UiMessageSeverity.SUCCESS)
         onResult(true, "Store profile updated successfully.")
     }
 }

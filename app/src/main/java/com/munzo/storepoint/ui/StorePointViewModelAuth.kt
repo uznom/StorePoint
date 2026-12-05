@@ -1,7 +1,6 @@
 package com.munzo.storepoint.ui
 
 import android.content.Context
-import android.widget.Toast
 import androidx.lifecycle.viewModelScope
 import com.munzo.storepoint.data.User
 import com.munzo.storepoint.util.BiometricAuthHelper
@@ -499,6 +498,6 @@ internal fun StorePointViewModel.authResetUserPinImpl(
 internal fun StorePointViewModel.authDeleteUserImpl(username: String) {
     viewModelScope.launch {
         repository.deleteUser(username)
-        Toast.makeText(context, "User profile removed.", Toast.LENGTH_SHORT).show()
+        emitUiMessage("User profile removed.", UiMessageSeverity.INFO)
     }
 }

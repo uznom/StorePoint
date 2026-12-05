@@ -12,7 +12,10 @@ internal data class CachedCartLine(
     val quantity: Int,
     val uomName: String?,
     val uomMultiplier: Int,
-    val uomPrice: Double
+    val uomPrice: Double,
+    val discountPerUnit: Double = 0.0,
+    val variantId: Int? = null,
+    val variantCost: Double? = null
 )
 
 /**
@@ -34,7 +37,7 @@ internal data class CachedCartLine(
  */
 class SessionStateCache(context: Context) {
 
-    private val prefs = context.applicationContext
+    private val prefs = (context.applicationContext ?: context)
         .getSharedPreferences("storepoint_session_state", Context.MODE_PRIVATE)
 
     // --- Last-used payment method (Hick's Law: removes a repeated choice) ---
@@ -75,7 +78,8 @@ class SessionStateCache(context: Context) {
      */
     fun saveCartDraft(
         lines: Map<Int, Pair<Product, Int>>,
-        uoms: Map<Int, UomOption>
+        uoms: Map<Int, UomOption>,
+        discounts: Map<Int, Double> = emptyMap()
     ) {
         if (lines.isEmpty()) {
             clearCartDraft()
@@ -85,6 +89,7 @@ class SessionStateCache(context: Context) {
             val array = JSONArray()
             lines.forEach { (productId, pair) ->
                 val uom = uoms[productId]
+                val discount = discounts[productId] ?: 0.0
                 array.put(
                     JSONObject().apply {
                         put("id", productId)
@@ -93,6 +98,9 @@ class SessionStateCache(context: Context) {
                         put("uomName", uom?.name ?: "")
                         put("uomMult", uom?.multiplier ?: 1)
                         put("uomPrice", uom?.price ?: pair.first.price)
+                        if (discount > 0.0) put("discount", discount)
+                        uom?.variantId?.let { put("variantId", it) }
+                        uom?.variantCost?.let { put("variantCost", it) }
                     }
                 )
             }
@@ -125,7 +133,10 @@ class SessionStateCache(context: Context) {
                     quantity = obj.optInt("qty", 0),
                     uomName = obj.optString("uomName").takeIf { it.isNotBlank() },
                     uomMultiplier = obj.optInt("uomMult", 1),
-                    uomPrice = obj.optDouble("uomPrice", 0.0)
+                    uomPrice = obj.optDouble("uomPrice", 0.0),
+                    discountPerUnit = obj.optDouble("discount", 0.0).takeIf { it.isFinite() && it > 0.0 } ?: 0.0,
+                    variantId = if (obj.has("variantId") && !obj.isNull("variantId")) obj.optInt("variantId").takeIf { it > 0 } else null,
+                    variantCost = if (obj.has("variantCost") && !obj.isNull("variantCost")) obj.optDouble("variantCost").takeIf { it.isFinite() && it > 0.0 } else null
                 )
             }
             if (lines.isEmpty()) {
@@ -144,11 +155,15 @@ class SessionStateCache(context: Context) {
 
     /** Removes the draft. Called after a successful checkout or an explicit clear. */
     fun clearCartDraft() {
-        prefs.edit()
-            .remove(KEY_CART_DRAFT)
-            .remove(KEY_CART_SAVED_AT)
-            .putBoolean(KEY_DID_RESTORE, false)
-            .apply()
+        try {
+            prefs.edit()
+                .remove(KEY_CART_DRAFT)
+                .remove(KEY_CART_SAVED_AT)
+                .putBoolean(KEY_DID_RESTORE, false)
+                .apply()
+        } catch (e: Exception) {
+            android.util.Log.w("SessionStateCache", "Cart draft clear skipped: ${e.message}")
+        }
     }
 
     /** Wipes all session state. Used on explicit logout and backup restore. */

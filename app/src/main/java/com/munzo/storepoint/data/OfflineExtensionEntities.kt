@@ -45,7 +45,8 @@ data class CustomerAccount(
     ],
     indices = [
         Index(value = ["customerId"]),
-        Index(value = ["timestamp"])
+        Index(value = ["timestamp"]),
+        Index(value = ["transactionId", "type"])
     ]
 )
 data class CustomerCreditEntry(

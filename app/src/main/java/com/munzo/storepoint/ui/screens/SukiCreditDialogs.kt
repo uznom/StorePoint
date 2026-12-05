@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -30,8 +31,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -61,6 +62,9 @@ import com.munzo.storepoint.ui.components.HeroInput
 import com.munzo.storepoint.ui.components.HeroSize
 import com.munzo.storepoint.ui.components.HeroSwitch
 import com.munzo.storepoint.ui.components.HeroTextButton
+import com.munzo.storepoint.ui.components.LazyPaginationFooter
+import com.munzo.storepoint.ui.components.rememberOffThreadFilteredList
+import com.munzo.storepoint.ui.components.rememberPaginatedList
 import com.munzo.storepoint.ui.layout.LocalAdaptiveMetrics
 import com.munzo.storepoint.ui.theme.TactileHapticRole
 import com.munzo.storepoint.ui.theme.rememberTactileFeedback
@@ -79,19 +83,28 @@ fun CashierSukiTabDialog(
     onDismiss: () -> Unit
 ) {
     val metrics = LocalAdaptiveMetrics.current
-    val customers by viewModel.allActiveCustomers.collectAsState()
+    val customers by viewModel.allActiveCustomers.collectAsStateWithLifecycle()
     var searchQuery by remember { mutableStateOf("") }
     var showAddCustomer by remember { mutableStateOf(false) }
     var repayTarget by remember { mutableStateOf<CustomerAccount?>(null) }
     var historyTarget by remember { mutableStateOf<CustomerAccount?>(null) }
 
-    val filtered = remember(customers, searchQuery) {
-        val q = searchQuery.trim()
-        if (q.isEmpty()) customers
-        else customers.filter {
+    val filtered = rememberOffThreadFilteredList(
+        source = customers,
+        query = searchQuery
+    ) { list, rawQuery ->
+        val q = rawQuery.trim()
+        if (q.isEmpty()) list
+        else list.filter {
             it.name.contains(q, ignoreCase = true) || it.phone.contains(q, ignoreCase = true)
         }
     }
+    val listState = rememberLazyListState()
+    val paginatedCustomers = rememberPaginatedList(
+        items = filtered,
+        listState = listState,
+        resetKey = searchQuery
+    )
     val totalOutstanding = remember(customers) { customers.sumOf { it.currentBalance } }
 
     Dialog(
@@ -172,18 +185,28 @@ fun CashierSukiTabDialog(
                     )
                 } else {
                     LazyColumn(
+                        state = listState,
                         modifier = Modifier
                             .fillMaxWidth()
                             .weight(1f, fill = false),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        items(filtered, key = { it.id }) { customer ->
+                        items(
+                            items = paginatedCustomers.visibleItems,
+                            key = { it.id },
+                            contentType = { "suki_compact_row" }
+                        ) { customer ->
                             SukiCustomerCompactRow(
                                 customer = customer,
                                 curr = curr,
                                 onRepay = { repayTarget = customer },
                                 onHistory = { historyTarget = customer }
                             )
+                        }
+                        if (paginatedCustomers.hasMore) {
+                            item(key = "suki_dialog_pagination_footer", contentType = "pagination_footer") {
+                                LazyPaginationFooter(window = paginatedCustomers, itemLabel = "Suki accounts")
+                            }
                         }
                     }
                 }
@@ -276,7 +299,8 @@ private fun SukiCustomerCompactRow(
                     color = HeroColor.Primary,
                     variant = HeroButtonVariant.Solid,
                     size = HeroSize.Sm,
-                    enabled = customer.currentBalance > 0.01
+                    enabled = customer.currentBalance > 0.01,
+                    modifier = Modifier.testTag("suki_repay_btn_${customer.id}")
                 )
             }
         }
@@ -313,7 +337,7 @@ fun SukiCustomerFormDialog(
                     onValueChange = { name = it; errorMsg = null },
                     label = { Text("Customer Name *") },
                     singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth().testTag("suki_form_name_input")
                 )
                 HeroInput(
                     value = phone,
@@ -321,7 +345,7 @@ fun SukiCustomerFormDialog(
                     label = { Text("Phone Number (Optional)") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                     singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth().testTag("suki_form_phone_input")
                 )
                 HeroInput(
                     value = creditLimit,
@@ -329,7 +353,7 @@ fun SukiCustomerFormDialog(
                     label = { Text("Credit Limit ($curr)") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth().testTag("suki_form_limit_input")
                 )
                 HeroInput(
                     value = address,
@@ -375,7 +399,8 @@ fun SukiCustomerFormDialog(
                 },
                 text = "Save Account",
                 color = HeroColor.Primary,
-                variant = HeroButtonVariant.Solid
+                variant = HeroButtonVariant.Solid,
+                modifier = Modifier.testTag("suki_form_save_btn")
             )
         },
         dismissButton = {
@@ -452,7 +477,7 @@ fun SukiRepaymentDialog(
                     label = { Text("Repayment Amount ($curr)") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth().testTag("suki_repay_amount_input")
                 )
 
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -526,7 +551,8 @@ fun SukiRepaymentDialog(
                 enabled = !isSubmitting,
                 text = if (isSubmitting) "Saving..." else "Confirm Payment",
                 color = HeroColor.Primary,
-                variant = HeroButtonVariant.Solid
+                variant = HeroButtonVariant.Solid,
+                modifier = Modifier.testTag("suki_repay_submit_btn")
             )
         },
         dismissButton = {
@@ -544,8 +570,14 @@ fun SukiLedgerHistoryDialog(
 ) {
     val entries by remember(customer.id) {
         viewModel.getCustomerCreditLedger(customer.id)
-    }.collectAsState(initial = emptyList())
+    }.collectAsStateWithLifecycle(initialValue = emptyList())
     val dateFmt = remember { SimpleDateFormat("MMM dd, HH:mm", Locale.getDefault()) }
+    val ledgerListState = rememberLazyListState()
+    val paginatedEntries = rememberPaginatedList(
+        items = entries,
+        listState = ledgerListState,
+        resetKey = customer.id
+    )
 
     ExpressiveAlertDialog(
         onDismissRequest = onDismiss,
@@ -571,12 +603,17 @@ fun SukiLedgerHistoryDialog(
                 )
             } else {
                 LazyColumn(
+                    state = ledgerListState,
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(max = 360.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    items(entries, key = { it.id }) { entry ->
+                    items(
+                        items = paginatedEntries.visibleItems,
+                        key = { it.id },
+                        contentType = { "suki_ledger_entry" }
+                    ) { entry ->
                         val isCharge = entry.type.equals("CHARGE", ignoreCase = true)
                         Column(modifier = Modifier.fillMaxWidth()) {
                             Row(
@@ -621,6 +658,11 @@ fun SukiLedgerHistoryDialog(
                             }
                             Spacer(Modifier.height(4.dp))
                             HeroDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+                        }
+                    }
+                    if (paginatedEntries.hasMore) {
+                        item(key = "suki_ledger_pagination_footer", contentType = "pagination_footer") {
+                            LazyPaginationFooter(window = paginatedEntries, itemLabel = "ledger entries")
                         }
                     }
                 }

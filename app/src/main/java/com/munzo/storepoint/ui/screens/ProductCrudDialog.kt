@@ -28,6 +28,9 @@ import com.munzo.storepoint.ui.components.*
 fun ProductCrudDialog(
     editingProduct: Product?,
     categories: List<Category>,
+    allProducts: List<Product> = emptyList(),
+    initialBarcode: String = "",
+    onSwitchEditingProduct: ((Product) -> Unit)? = null,
     onDismiss: () -> Unit,
     onSubmit: (
         name: String,
@@ -58,46 +61,87 @@ fun ProductCrudDialog(
         trackInventory: Boolean
     ) -> Unit
 ) {
-    var pName by remember { mutableStateOf(editingProduct?.name ?: "") }
-    var pBaseUom by remember { mutableStateOf(editingProduct?.baseUom ?: "pc") }
-    var pPriceStr by remember { mutableStateOf(editingProduct?.price?.toString() ?: "") }
-    var pStockStr by remember { mutableStateOf(editingProduct?.stockCount?.toString() ?: "") }
-    var pTrackInventory by remember { mutableStateOf(editingProduct?.trackInventory ?: true) }
-    var pBarcode by remember { mutableStateOf(editingProduct?.barcode ?: "") }
-    var pExpirationDate by remember { mutableStateOf(editingProduct?.expirationDate ?: "") }
-    var pCostStr by remember { mutableStateOf(editingProduct?.cost?.toString() ?: "") }
+    var activeEditingProduct by remember(editingProduct) { mutableStateOf(editingProduct) }
+    val seedBarcode = remember(activeEditingProduct, initialBarcode) {
+        activeEditingProduct?.barcode?.ifBlank { initialBarcode } ?: initialBarcode
+    }
+
+    var pName by remember(activeEditingProduct) { mutableStateOf(activeEditingProduct?.name ?: "") }
+    var pBaseUom by remember(activeEditingProduct) { mutableStateOf(activeEditingProduct?.baseUom ?: "pc") }
+    var pPriceStr by remember(activeEditingProduct) { mutableStateOf(activeEditingProduct?.price?.toString() ?: "") }
+    var pStockStr by remember(activeEditingProduct) { mutableStateOf(activeEditingProduct?.stockCount?.toString() ?: "") }
+    var pTrackInventory by remember(activeEditingProduct) { mutableStateOf(activeEditingProduct?.trackInventory ?: true) }
+    var pBarcode by remember(activeEditingProduct, seedBarcode) { mutableStateOf(seedBarcode) }
+    var pExpirationDate by remember(activeEditingProduct) { mutableStateOf(activeEditingProduct?.expirationDate ?: "") }
+    var pCostStr by remember(activeEditingProduct) { mutableStateOf(activeEditingProduct?.cost?.toString() ?: "") }
     
-    var barcode10s by remember { mutableStateOf(editingProduct?.barcode10s ?: "") }
-    var barcode20s by remember { mutableStateOf(editingProduct?.barcode20s ?: "") }
-    var barcodeReam by remember { mutableStateOf(editingProduct?.barcodeReam ?: "") }
-    var barcodeMasterCase by remember { mutableStateOf(editingProduct?.barcodeMasterCase ?: "") }
-    var barcodeCustomUom by remember { mutableStateOf(editingProduct?.barcodeCustomUom ?: "") }
+    var barcode10s by remember(activeEditingProduct) { mutableStateOf(activeEditingProduct?.barcode10s ?: "") }
+    var barcode20s by remember(activeEditingProduct) { mutableStateOf(activeEditingProduct?.barcode20s ?: "") }
+    var barcodeReam by remember(activeEditingProduct) { mutableStateOf(activeEditingProduct?.barcodeReam ?: "") }
+    var barcodeMasterCase by remember(activeEditingProduct) { mutableStateOf(activeEditingProduct?.barcodeMasterCase ?: "") }
+    var barcodeCustomUom by remember(activeEditingProduct) { mutableStateOf(activeEditingProduct?.barcodeCustomUom ?: "") }
     
     var activeScanningTarget by remember { mutableStateOf<String?>(null) } // null, "base", "10s", "20s", "ream", "master", "custom"
 
-    var pCategoryId by remember { mutableStateOf(editingProduct?.categoryId ?: (categories.firstOrNull()?.id ?: 0)) }
+    var pCategoryId by remember(activeEditingProduct, categories) {
+        mutableStateOf(activeEditingProduct?.categoryId ?: (categories.firstOrNull()?.id ?: 0))
+    }
     var categoriesExpanded by remember { mutableStateOf(false) }
 
     val categoryName = categories.find { it.id == pCategoryId }?.name ?: ""
     val isPerishableByDefault = categoryName.equals("Groceries", ignoreCase = true) || categoryName.contains("Food", ignoreCase = true)
-    var hasExpiration by remember(pCategoryId) { mutableStateOf(isPerishableByDefault || pExpirationDate.isNotBlank()) }
+    var hasExpiration by remember(activeEditingProduct, pCategoryId) {
+        mutableStateOf(isPerishableByDefault || pExpirationDate.isNotBlank())
+    }
 
-    var hasStick10s by remember { mutableStateOf(editingProduct?.hasStick10s ?: false) }
-    var priceStick10sStr by remember { mutableStateOf(editingProduct?.priceStick10s?.toString() ?: "") }
+    var hasStick10s by remember(activeEditingProduct) { mutableStateOf(activeEditingProduct?.hasStick10s ?: false) }
+    var priceStick10sStr by remember(activeEditingProduct) { mutableStateOf(activeEditingProduct?.priceStick10s?.toString() ?: "") }
     
-    var hasStick20s by remember { mutableStateOf(editingProduct?.hasStick20s ?: false) }
-    var priceStick20sStr by remember { mutableStateOf(editingProduct?.priceStick20s?.toString() ?: "") }
+    var hasStick20s by remember(activeEditingProduct) { mutableStateOf(activeEditingProduct?.hasStick20s ?: false) }
+    var priceStick20sStr by remember(activeEditingProduct) { mutableStateOf(activeEditingProduct?.priceStick20s?.toString() ?: "") }
     
-    var hasReam by remember { mutableStateOf(editingProduct?.hasReam ?: false) }
-    var priceReamStr by remember { mutableStateOf(editingProduct?.priceReam?.toString() ?: "") }
+    var hasReam by remember(activeEditingProduct) { mutableStateOf(activeEditingProduct?.hasReam ?: false) }
+    var priceReamStr by remember(activeEditingProduct) { mutableStateOf(activeEditingProduct?.priceReam?.toString() ?: "") }
     
-    var hasMasterCase by remember { mutableStateOf(editingProduct?.hasMasterCase ?: false) }
-    var priceMasterCaseStr by remember { mutableStateOf(editingProduct?.priceMasterCase?.toString() ?: "") }
+    var hasMasterCase by remember(activeEditingProduct) { mutableStateOf(activeEditingProduct?.hasMasterCase ?: false) }
+    var priceMasterCaseStr by remember(activeEditingProduct) { mutableStateOf(activeEditingProduct?.priceMasterCase?.toString() ?: "") }
     
-    var hasCustomUom by remember { mutableStateOf(editingProduct?.hasCustomUom ?: false) }
-    var customUomName by remember { mutableStateOf(editingProduct?.customUomName ?: "Pack") }
-    var customUomMultiplierStr by remember { mutableStateOf(editingProduct?.customUomMultiplier?.toString() ?: "1") }
-    var customUomPriceStr by remember { mutableStateOf(editingProduct?.customUomPrice?.toString() ?: "") }
+    var hasCustomUom by remember(activeEditingProduct) { mutableStateOf(activeEditingProduct?.hasCustomUom ?: false) }
+    var customUomName by remember(activeEditingProduct) { mutableStateOf(activeEditingProduct?.customUomName ?: "Pack") }
+    var customUomMultiplierStr by remember(activeEditingProduct) { mutableStateOf(activeEditingProduct?.customUomMultiplier?.toString() ?: "1") }
+    var customUomPriceStr by remember(activeEditingProduct) { mutableStateOf(activeEditingProduct?.customUomPrice?.toString() ?: "") }
+
+    val activeBarcodesWithLabels = remember(
+        pBarcode,
+        hasStick10s, barcode10s,
+        hasStick20s, barcode20s,
+        hasReam, barcodeReam,
+        hasMasterCase, barcodeMasterCase,
+        hasCustomUom, barcodeCustomUom, customUomName
+    ) {
+        buildList {
+            add(pBarcode to "Base Barcode")
+            if (hasStick10s) add(barcode10s to "10s Pack Barcode")
+            if (hasStick20s) add(barcode20s to "20s Pack Barcode")
+            if (hasReam) add(barcodeReam to "Ream Barcode")
+            if (hasMasterCase) add(barcodeMasterCase to "Master Case Barcode")
+            if (hasCustomUom) add(barcodeCustomUom to "${customUomName.ifBlank { "Custom UOM" }} Barcode")
+        }
+    }
+
+    val barcodeConflict = remember(activeBarcodesWithLabels, allProducts, activeEditingProduct) {
+        com.munzo.storepoint.util.BarcodeConflictHelper.findFirstConflictForProductBarcodes(
+            barcodesWithLabels = activeBarcodesWithLabels,
+            products = allProducts,
+            excludingProductId = activeEditingProduct?.id ?: 0
+        )
+    }
+
+    val selfBarcodeCollision = remember(activeBarcodesWithLabels) {
+        com.munzo.storepoint.util.BarcodeConflictHelper.findSelfCollision(activeBarcodesWithLabels)
+    }
+
+    val hasAnyBarcodeError = barcodeConflict != null || selfBarcodeCollision != null
 
     ExpressiveAlertDialog(
         onDismissRequest = onDismiss,
@@ -105,6 +149,7 @@ fun ProductCrudDialog(
         confirmButton = {
             HeroButton(
                 onClick = {
+                    if (hasAnyBarcodeError) return@HeroButton
                     val price = pPriceStr.toDoubleOrNull() ?: 0.0
                     val stock = pStockStr.toIntOrNull() ?: 0
                     val cost = pCostStr.toDoubleOrNull() ?: 0.0
@@ -141,13 +186,16 @@ fun ProductCrudDialog(
                 },
                 text = "Save Item",
                 modifier = Modifier.testTag("product_submit_button"),
-                enabled = pName.isNotBlank() && pPriceStr.toDoubleOrNull() != null && pStockStr.toIntOrNull() != null
+                enabled = pName.isNotBlank() &&
+                    pPriceStr.toDoubleOrNull() != null &&
+                    pStockStr.toIntOrNull() != null &&
+                    !hasAnyBarcodeError
             )
         },
         dismissButton = {
             HeroTextButton(onClick = onDismiss) { Text("Cancel") }
         },
-        title = { Text(if (editingProduct == null) "Create Store Product Registry" else "Modify Product Details") },
+        title = { Text(if (activeEditingProduct == null) "Create Store Product Registry" else "Modify Product Details") },
         text = {
             Column(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -292,6 +340,7 @@ fun ProductCrudDialog(
                         value = pBarcode,
                         onValueChange = { pBarcode = it },
                         label = { Text("SKU / Barcode Lookup") },
+                        isError = hasAnyBarcodeError,
                         modifier = Modifier.weight(1f).testTag("add_pbarcode_input"),
                         singleLine = true,
                         placeholder = { Text("e.g. 123456") },
@@ -311,6 +360,63 @@ fun ProductCrudDialog(
                         modifier = Modifier.size(56.dp).testTag("add_pbarcode_scan_button")
                     ) {
                         Icon(Icons.Default.QrCodeScanner, contentDescription = "Scan with Camera")
+                    }
+                }
+
+                // Duplicate Barcode Conflict Card (shows conflicting item name + View/Edit action)
+                androidx.compose.animation.AnimatedVisibility(visible = barcodeConflict != null || selfBarcodeCollision != null) {
+                    val conflict = barcodeConflict
+                    HeroCard(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("duplicate_barcode_conflict_card"),
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.errorContainer
+                        ),
+                        shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp)
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Text(
+                                text = if (conflict != null) {
+                                    "Duplicate Barcode Detected"
+                                } else {
+                                    "Duplicate Pack Barcode"
+                                },
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onErrorContainer
+                            )
+                            Text(
+                                text = if (conflict != null) {
+                                    "Barcode '${conflict.candidateBarcode}' is already assigned to '${conflict.conflictingProduct.name}' (${conflict.matchedFieldLabel}, Price: ${String.format(java.util.Locale.US, "%.2f", conflict.conflictingProduct.price)}, Stock: ${conflict.conflictingProduct.stockCount})."
+                                } else {
+                                    selfBarcodeCollision.orEmpty()
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onErrorContainer
+                            )
+                            if (conflict != null) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.End
+                                ) {
+                                    HeroButton(
+                                        onClick = {
+                                            activeEditingProduct = conflict.conflictingProduct
+                                            onSwitchEditingProduct?.invoke(conflict.conflictingProduct)
+                                        },
+                                        text = "View / Edit '${conflict.conflictingProduct.name}'",
+                                        color = HeroColor.Danger,
+                                        variant = HeroButtonVariant.Solid,
+                                        size = HeroSize.Sm,
+                                        modifier = Modifier.testTag("edit_conflicting_product_btn")
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
 

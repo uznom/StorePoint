@@ -16,7 +16,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -26,11 +25,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.munzo.storepoint.data.DatabaseRecoveryManager
 import com.munzo.storepoint.ui.StorePointViewModel
+import com.munzo.storepoint.ui.components.StorePointUiEventHost
 import com.munzo.storepoint.ui.screens.AboutScreen
 import com.munzo.storepoint.ui.screens.AdminDashboardScreen
 import com.munzo.storepoint.ui.screens.CashierPOSScreen
@@ -121,7 +122,23 @@ class MainActivity : FragmentActivity() {
 
                     val vm = ViewModelProvider(
                         this@MainActivity,
-                        ViewModelProvider.AndroidViewModelFactory.getInstance(application)
+                        object : ViewModelProvider.Factory {
+                            @Suppress("UNCHECKED_CAST")
+                            override fun <T : androidx.lifecycle.ViewModel> create(modelClass: Class<T>): T {
+                                if (modelClass.isAssignableFrom(StorePointViewModel::class.java)) {
+                                    return StorePointViewModel(application) as T
+                                }
+                                if (modelClass.isAssignableFrom(com.example.ui.StorePointViewModel::class.java)) {
+                                    return com.example.ui.StorePointViewModel(application) as T
+                                }
+                                throw IllegalArgumentException("Unknown ViewModel class: ${modelClass.name}")
+                            }
+
+                            override fun <T : androidx.lifecycle.ViewModel> create(
+                                modelClass: Class<T>,
+                                extras: androidx.lifecycle.viewmodel.CreationExtras
+                            ): T = create(modelClass)
+                        }
                     )[StorePointViewModel::class.java]
                     activeViewModel = vm
                     startupStage = StartupStage.Ready(
@@ -129,12 +146,15 @@ class MainActivity : FragmentActivity() {
                         recoveryPrompt = effectivePrompt
                     )
                 } catch (fatal: Throwable) {
-                    android.util.Log.e("MainActivity", "Fatal startup error intercepted by boot guard", fatal)
-                    CrashDiagnosticsManager.logException(applicationContext, fatal)
+                    val rootCause = (fatal as? java.lang.reflect.InvocationTargetException)?.targetException
+                        ?: fatal.cause
+                        ?: fatal
+                    android.util.Log.e("MainActivity", "Fatal startup error intercepted by boot guard", rootCause)
+                    CrashDiagnosticsManager.logException(applicationContext, rootCause)
                     StartupBootGuard.recordUncaughtCrash(
                         context = applicationContext,
                         threadName = Thread.currentThread().name,
-                        throwable = fatal,
+                        throwable = rootCause,
                         forceSafeMode = true
                     )
                     activeViewModel = null
@@ -196,7 +216,7 @@ class MainActivity : FragmentActivity() {
 
                 is StartupStage.Ready -> {
                     var activeRecoveryPrompt by remember(stage) { mutableStateOf(stage.recoveryPrompt) }
-                    val themeMode by stage.viewModel.appThemeMode.collectAsState()
+                    val themeMode by stage.viewModel.appThemeMode.collectAsStateWithLifecycle()
                     val resolvedDarkTheme = when (themeMode) {
                         AppThemeMode.SYSTEM -> isSystemInDarkTheme()
                         AppThemeMode.LIGHT -> false
@@ -207,18 +227,21 @@ class MainActivity : FragmentActivity() {
                             modifier = Modifier.fillMaxSize(),
                             color = MaterialTheme.colorScheme.background
                         ) {
-                            if (activeRecoveryPrompt != null) {
-                                LaunchedEffect(Unit) {
-                                    StartupBootGuard.markBootHealthy(applicationContext)
+                            Box(modifier = Modifier.fillMaxSize()) {
+                                if (activeRecoveryPrompt != null) {
+                                    LaunchedEffect(Unit) {
+                                        StartupBootGuard.markBootHealthy(applicationContext)
+                                    }
+                                    DatabaseRecoveryPromptScreen(
+                                        prompt = activeRecoveryPrompt!!,
+                                        viewModel = stage.viewModel,
+                                        onContinueFresh = { activeRecoveryPrompt = null },
+                                        onRestoreSucceeded = { activeRecoveryPrompt = null }
+                                    )
+                                } else {
+                                    StorePointPrimaryApp(viewModel = stage.viewModel)
                                 }
-                                DatabaseRecoveryPromptScreen(
-                                    prompt = activeRecoveryPrompt!!,
-                                    viewModel = stage.viewModel,
-                                    onContinueFresh = { activeRecoveryPrompt = null },
-                                    onRestoreSucceeded = { activeRecoveryPrompt = null }
-                                )
-                            } else {
-                                StorePointPrimaryApp(viewModel = stage.viewModel)
+                                StorePointUiEventHost(viewModel = stage.viewModel)
                             }
                         }
                     }
@@ -229,10 +252,10 @@ class MainActivity : FragmentActivity() {
 
     @Composable
     private fun StorePointPrimaryApp(viewModel: StorePointViewModel) {
-        val isDatabaseReady by viewModel.isDatabaseReady.collectAsState()
-        val storeConfig by viewModel.storeConfig.collectAsState()
-        val isKioskActive by viewModel.isKioskModeActive.collectAsState()
-        val isAlwaysOnEnabled by viewModel.isAlwaysOnEnabled.collectAsState()
+        val isDatabaseReady by viewModel.isDatabaseReady.collectAsStateWithLifecycle()
+        val storeConfig by viewModel.storeConfig.collectAsStateWithLifecycle()
+        val isKioskActive by viewModel.isKioskModeActive.collectAsStateWithLifecycle()
+        val isAlwaysOnEnabled by viewModel.isAlwaysOnEnabled.collectAsStateWithLifecycle()
 
         // Mark boot healthy once DB initialization completes and primary Compose UI is live.
         LaunchedEffect(isDatabaseReady) {
@@ -341,7 +364,7 @@ class MainActivity : FragmentActivity() {
         }
 
         val navController = rememberNavController()
-        val isOnboardingCompleted by viewModel.isOnboardingCompleted.collectAsState()
+        val isOnboardingCompleted by viewModel.isOnboardingCompleted.collectAsStateWithLifecycle()
 
         if (!isDatabaseReady) {
             Box(
@@ -367,7 +390,7 @@ class MainActivity : FragmentActivity() {
                 modifier = Modifier.fillMaxSize()
             ) {
                 composable("login") {
-                    val activeUserState by viewModel.activeUser.collectAsState()
+                    val activeUserState by viewModel.activeUser.collectAsStateWithLifecycle()
                     LaunchedEffect(activeUserState) {
                         if (activeUserState != null) {
                             val dest = if (activeUserState?.role == "INVENTORY") "inventory_portal" else "cashier_pos"

@@ -23,6 +23,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.munzo.storepoint.data.StorePointRepository
 import com.munzo.storepoint.ui.StorePointViewModel
 import com.munzo.storepoint.ui.components.*
@@ -40,10 +41,10 @@ fun DrawerCashInOutDialog(
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
-    val storeConfig by viewModel.storeConfig.collectAsState()
-    val activeSession by viewModel.activeSession.collectAsState()
-    val activeUser by viewModel.activeUser.collectAsState()
-    val allDrawerTransactions by viewModel.allDrawerTransactions.collectAsState()
+    val storeConfig by viewModel.storeConfig.collectAsStateWithLifecycle()
+    val activeSession by viewModel.activeSession.collectAsStateWithLifecycle()
+    val activeUser by viewModel.activeUser.collectAsStateWithLifecycle()
+    val allDrawerTransactions by viewModel.allDrawerTransactions.collectAsStateWithLifecycle()
 
     val curr = storeConfig?.currencySymbol ?: "₱"
     val currentDrawerCash = viewModel.getCurrentDrawerCash()

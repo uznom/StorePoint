@@ -25,9 +25,11 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -40,9 +42,9 @@ import com.munzo.storepoint.data.CashierSession
 import com.munzo.storepoint.data.ParkedTransaction
 import com.munzo.storepoint.data.Product
 import com.munzo.storepoint.data.StoreConfig
-import com.munzo.storepoint.data.StorePointRepository
 import com.munzo.storepoint.data.UomOption
 import com.munzo.storepoint.data.User
+import com.munzo.storepoint.domain.ShiftCloseSummary
 import com.munzo.storepoint.ui.StorePointViewModel
 import com.munzo.storepoint.ui.components.ExpressiveAlertDialog
 import com.munzo.storepoint.ui.components.ExpressiveButton
@@ -57,6 +59,8 @@ import com.munzo.storepoint.ui.components.HeroDivider
 import com.munzo.storepoint.ui.components.HeroInput
 import com.munzo.storepoint.ui.components.HeroSize
 import com.munzo.storepoint.ui.components.HeroTextButton
+import com.munzo.storepoint.ui.components.rememberActionTapGuard
+import com.munzo.storepoint.ui.theme.ExpressiveMorphingLoader
 import com.munzo.storepoint.ui.theme.TactileHapticRole
 import com.munzo.storepoint.ui.theme.rememberTactileFeedback
 import com.munzo.storepoint.ui.theme.tactileBounce
@@ -81,14 +85,17 @@ internal fun CashierShiftStartDialog(
     onConfirmStart: () -> Unit
 ) {
     val tactile = rememberTactileFeedback()
+    val startTapGuard = rememberActionTapGuard(700L)
 
     ExpressiveAlertDialog(
         onDismissRequest = {},
         confirmButton = {
             HeroButton(
                 onClick = {
-                    tactile.perform(TactileHapticRole.ConfirmSuccess)
-                    onConfirmStart()
+                    startTapGuard.runGuarded {
+                        tactile.perform(TactileHapticRole.ConfirmSuccess)
+                        onConfirmStart()
+                    }
                 },
                 modifier = Modifier.testTag("shift_start_confirm"),
                 text = "Register Drawer Start",
@@ -189,90 +196,60 @@ internal fun CashierShiftCloseCoordinator(
     onDismiss: () -> Unit,
     onShiftClosed: () -> Unit
 ) {
-    val transactionsList by viewModel.allTransactions.collectAsState()
-    val drawerPayoutsList by viewModel.allDrawerTransactions.collectAsState()
-    val allWalletEntries by viewModel.allWalletLedger.collectAsState()
+    // Targeted session-scoped SQLite queries via ShiftWalletCoordinator — never loads full
+    // lifetime transactions, drawer logs, or wallet ledger tables into UI memory.
+    var summary by remember(session.id) { mutableStateOf<ShiftCloseSummary?>(null) }
 
-    val sessionTransactions = remember(transactionsList, session) {
-        transactionsList.filter { it.timestamp >= session.startTime }
+    LaunchedEffect(session.id, storeConfig) {
+        summary = viewModel.computeShiftCloseSummary(session)
     }
-    val startingFloat = session.startingCash
-    val cashSalesInSession = remember(sessionTransactions) {
-        sessionTransactions.sumOf {
-            when {
-                it.paymentMethod == "CASH" -> it.totalAmount
-                it.paymentMethod.startsWith("SPLIT") -> it.cashPaid
-                else -> 0.0
+
+    val resolved = summary
+    if (resolved == null) {
+        ExpressiveAlertDialog(
+            onDismissRequest = onDismiss,
+            title = { Text("Calculating Shift Totals") },
+            text = {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 12.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    ExpressiveMorphingLoader(label = "Summarizing drawer & wallet ledgers...")
+                }
+            },
+            confirmButton = {},
+            dismissButton = {
+                HeroTextButton(onClick = onDismiss, text = "Cancel")
             }
-        }
+        )
+        return
     }
-    val sessionDrawerTx = remember(drawerPayoutsList, session) {
-        drawerPayoutsList.filter { it.sessionId == session.id }
-    }
-    val cashIn = remember(sessionDrawerTx) {
-        sessionDrawerTx.filter { it.amount > 0 }.sumOf { it.amount }
-    }
-    val cashOut = remember(sessionDrawerTx) {
-        sessionDrawerTx.filter { it.amount < 0 && !it.reason.startsWith("Refund") && it.type != "REFUND" }.sumOf { -it.amount }
-    }
-    val cashRefunds = remember(sessionDrawerTx) {
-        sessionDrawerTx.filter { it.amount < 0 && (it.reason.startsWith("Refund") || it.type == "REFUND") }.sumOf { -it.amount }
-    }
-    val expectedCash = StorePointRepository.roundMoney(startingFloat + cashSalesInSession + cashIn - cashOut - cashRefunds)
-
-    val sessionGcashEntries = remember(allWalletEntries, session) {
-        allWalletEntries.filter { it.walletType == "GCASH" && it.timestamp >= session.startTime }
-    }
-    val gcashInflow = remember(sessionGcashEntries) { sessionGcashEntries.filter { it.delta > 0 }.sumOf { it.delta } }
-    val gcashDisbursed = remember(sessionGcashEntries) { sessionGcashEntries.filter { it.delta < 0 }.sumOf { -it.delta } }
-    val expectedGCash = storeConfig?.gcashBalance ?: 0.0
-    val gcashStartingBalance = StorePointRepository.roundMoney(expectedGCash - gcashInflow + gcashDisbursed)
-
-    val sessionMayaEntries = remember(allWalletEntries, session) {
-        allWalletEntries.filter { it.walletType == "MAYA" && it.timestamp >= session.startTime }
-    }
-    val mayaInflow = remember(sessionMayaEntries) { sessionMayaEntries.filter { it.delta > 0 }.sumOf { it.delta } }
-    val mayaDisbursed = remember(sessionMayaEntries) { sessionMayaEntries.filter { it.delta < 0 }.sumOf { -it.delta } }
-    val expectedMaya = storeConfig?.mayaBalance ?: 0.0
-    val mayaStartingBalance = StorePointRepository.roundMoney(expectedMaya - mayaInflow + mayaDisbursed)
-
-    val sessionSmartEntries = remember(allWalletEntries, session) {
-        allWalletEntries.filter { it.walletType == "SMART" && it.timestamp >= session.startTime }
-    }
-    val smartReloadSales = remember(sessionSmartEntries) { sessionSmartEntries.filter { it.delta < 0 }.sumOf { -it.delta } }
-    val expectedSmartLoad = storeConfig?.smartLoadBalance ?: 0.0
-    val smartStartingBalance = StorePointRepository.roundMoney(expectedSmartLoad + smartReloadSales)
-
-    val sessionGlobeEntries = remember(allWalletEntries, session) {
-        allWalletEntries.filter { it.walletType == "GLOBE" && it.timestamp >= session.startTime }
-    }
-    val globeReloadSales = remember(sessionGlobeEntries) { sessionGlobeEntries.filter { it.delta < 0 }.sumOf { -it.delta } }
-    val expectedGlobeLoad = storeConfig?.globeLoadBalance ?: 0.0
-    val globeStartingBalance = StorePointRepository.roundMoney(expectedGlobeLoad + globeReloadSales)
 
     ShiftReconciliationDialog(
         session = session,
         viewModel = viewModel,
-        expectedCash = expectedCash,
-        startingFloat = startingFloat,
-        cashSales = cashSalesInSession,
-        cashIn = cashIn,
-        cashOut = cashOut,
-        cashRefunds = cashRefunds,
-        expectedGCash = expectedGCash,
-        gcashStartingBalance = gcashStartingBalance,
-        gcashInflow = gcashInflow,
-        gcashDisbursed = gcashDisbursed,
-        expectedMaya = expectedMaya,
-        mayaStartingBalance = mayaStartingBalance,
-        mayaInflow = mayaInflow,
-        mayaDisbursed = mayaDisbursed,
-        expectedSmartLoad = expectedSmartLoad,
-        smartStartingBalance = smartStartingBalance,
-        smartReloadSales = smartReloadSales,
-        expectedGlobeLoad = expectedGlobeLoad,
-        globeStartingBalance = globeStartingBalance,
-        globeReloadSales = globeReloadSales,
+        expectedCash = resolved.expectedCash,
+        startingFloat = resolved.startingFloat,
+        cashSales = resolved.cashSales,
+        cashIn = resolved.cashIn,
+        cashOut = resolved.cashOut,
+        cashRefunds = resolved.cashRefunds,
+        expectedGCash = resolved.expectedGCash,
+        gcashStartingBalance = resolved.gcashStartingBalance,
+        gcashInflow = resolved.gcashInflow,
+        gcashDisbursed = resolved.gcashDisbursed,
+        expectedMaya = resolved.expectedMaya,
+        mayaStartingBalance = resolved.mayaStartingBalance,
+        mayaInflow = resolved.mayaInflow,
+        mayaDisbursed = resolved.mayaDisbursed,
+        expectedSmartLoad = resolved.expectedSmartLoad,
+        smartStartingBalance = resolved.smartStartingBalance,
+        smartReloadSales = resolved.smartReloadSales,
+        expectedGlobeLoad = resolved.expectedGlobeLoad,
+        globeStartingBalance = resolved.globeStartingBalance,
+        globeReloadSales = resolved.globeReloadSales,
         onDismiss = onDismiss,
         onShiftClosed = { _ -> onShiftClosed() }
     )
@@ -333,6 +310,7 @@ internal fun ParkSaleDialog(
     onDismiss: () -> Unit
 ) {
     val tactile = rememberTactileFeedback()
+    val parkTapGuard = rememberActionTapGuard(700L)
 
     ExpressiveAlertDialog(
         onDismissRequest = onDismiss,
@@ -341,8 +319,10 @@ internal fun ParkSaleDialog(
             ExpressiveButton(
                 onClick = {
                     if (parkNoteInput.isNotBlank()) {
-                        tactile.perform(TactileHapticRole.ConfirmSuccess)
-                        onConfirmPark()
+                        parkTapGuard.runGuarded {
+                            tactile.perform(TactileHapticRole.ConfirmSuccess)
+                            onConfirmPark()
+                        }
                     }
                 },
                 modifier = Modifier.testTag("park_submit_button"),

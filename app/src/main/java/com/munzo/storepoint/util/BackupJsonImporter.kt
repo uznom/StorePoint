@@ -286,7 +286,7 @@ internal object BackupJsonImporter {
         for (i in 0 until itemArr.length()) {
             val item = itemArr.getJSONObject(i)
             sqlDb.execSQL(
-                "INSERT OR REPLACE INTO transaction_items (id, transactionId, productId, productName, price, quantity, cost, uomName, discountAmount) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                "INSERT OR REPLACE INTO transaction_items (id, transactionId, productId, productName, price, quantity, cost, uomName, discountAmount, variantId) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 arrayOf<Any?>(
                     item.getInt("id"),
                     item.getInt("transactionId"),
@@ -296,7 +296,8 @@ internal object BackupJsonImporter {
                     item.getInt("quantity"),
                     item.optDouble("cost", 0.0),
                     item.optString("uomName", "pc"),
-                    item.optDouble("discountAmount", 0.0)
+                    item.optDouble("discountAmount", 0.0),
+                    if (item.has("variantId") && !item.isNull("variantId")) item.getInt("variantId") else null
                 )
             )
         }
@@ -393,7 +394,7 @@ internal object BackupJsonImporter {
             for (i in 0 until retItemArr.length()) {
                 val ri = retItemArr.getJSONObject(i)
                 sqlDb.execSQL(
-                    "INSERT OR REPLACE INTO return_items (id, returnTransactionId, productId, productName, quantity, unitPrice, refundAmount, uomName, restockToInventory) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    "INSERT OR REPLACE INTO return_items (id, returnTransactionId, productId, productName, quantity, unitPrice, refundAmount, uomName, restockToInventory, variantId) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                     arrayOf<Any?>(
                         ri.getInt("id"),
                         ri.getInt("returnTransactionId"),
@@ -403,7 +404,8 @@ internal object BackupJsonImporter {
                         ri.getDouble("unitPrice"),
                         ri.getDouble("refundAmount"),
                         ri.optString("uomName", "pc"),
-                        if (ri.optBoolean("restockToInventory", true)) 1 else 0
+                        if (ri.optBoolean("restockToInventory", true)) 1 else 0,
+                        if (ri.has("variantId") && !ri.isNull("variantId")) ri.getInt("variantId") else null
                     )
                 )
             }
@@ -494,7 +496,7 @@ internal object BackupJsonImporter {
             for (i in 0 until pItemArr.length()) {
                 val pi = pItemArr.getJSONObject(i)
                 sqlDb.execSQL(
-                    "INSERT OR REPLACE INTO parked_transaction_items (id, parkedTransactionId, productId, productName, price, quantity, uomName, uomMultiplier, discountAmount) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    "INSERT OR REPLACE INTO parked_transaction_items (id, parkedTransactionId, productId, productName, price, quantity, uomName, uomMultiplier, discountAmount, variantId) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                     arrayOf<Any?>(
                         pi.getInt("id"),
                         pi.getInt("parkedTransactionId"),
@@ -504,7 +506,8 @@ internal object BackupJsonImporter {
                         pi.getInt("quantity"),
                         pi.optString("uomName", "Base Unit"),
                         pi.optInt("uomMultiplier", 1),
-                        pi.optDouble("discountAmount", 0.0)
+                        pi.optDouble("discountAmount", 0.0),
+                        if (pi.has("variantId") && !pi.isNull("variantId")) pi.getInt("variantId") else null
                     )
                 )
             }

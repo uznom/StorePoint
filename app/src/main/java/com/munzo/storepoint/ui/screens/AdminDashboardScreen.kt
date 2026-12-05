@@ -10,8 +10,8 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -36,18 +36,14 @@ fun AdminDashboardScreen(
 ) {
     val context = LocalContext.current
     val metrics = LocalAdaptiveMetrics.current
-    val storeConfig by viewModel.storeConfig.collectAsState()
-    val isKioskActive by viewModel.isKioskModeActive.collectAsState()
+    val storeConfig by viewModel.storeConfig.collectAsStateWithLifecycle()
+    val isKioskActive by viewModel.isKioskModeActive.collectAsStateWithLifecycle()
 
-    val categories by viewModel.allCategories.collectAsState()
-    val products by viewModel.allProducts.collectAsState()
-    val transactions by viewModel.allTransactions.collectAsState()
-    val transactionItems by viewModel.allTransactionItems.collectAsState()
-    val sessions by viewModel.allCashierSessions.collectAsState()
-    val activeSession by viewModel.activeSession.collectAsState()
-    val users by viewModel.allUsers.collectAsState()
-    val lowStockThreshold by viewModel.lowStockThreshold.collectAsState()
-    val expiryWarningDays by viewModel.expiryWarningDays.collectAsState()
+    val categories by viewModel.allCategories.collectAsStateWithLifecycle()
+    val products by viewModel.allProducts.collectAsStateWithLifecycle()
+    val activeSession by viewModel.activeSession.collectAsStateWithLifecycle()
+    val lowStockThreshold by viewModel.lowStockThreshold.collectAsStateWithLifecycle()
+    val expiryWarningDays by viewModel.expiryWarningDays.collectAsStateWithLifecycle()
 
     val lowStockAlertCount = remember(products, lowStockThreshold) {
         products.count {
@@ -92,7 +88,12 @@ fun AdminDashboardScreen(
                 onOpenBulkProduction = { showBulkProductionDialog = true },
                 onExportReportPdf = {
                     storeConfig?.let { config ->
-                        PdfExportUtil.exportSalesAndInventoryReportPdf(context, config, transactions, products)
+                        PdfExportUtil.exportSalesAndInventoryReportPdf(
+                            context,
+                            config,
+                            viewModel.allTransactions.value,
+                            products
+                        )
                     }
                 }
             )
@@ -132,36 +133,45 @@ fun AdminDashboardScreen(
                     .padding(metrics.screenPadding)
             ) {
                 when (activeTab) {
-                    "dashboard" -> MainDashboardTab(
-                        storeConfig = storeConfig,
-                        transactions = transactions,
-                        transactionItems = transactionItems,
-                        products = products,
-                        categories = categories,
-                        activeSession = activeSession,
-                        currencySymbol = curr,
-                        lowStockThreshold = lowStockThreshold,
-                        expiryWarningDays = expiryWarningDays,
-                        onRestockProduct = { productToRestock = it },
-                        onEditProduct = {
-                            editingProduct = it
-                            showProductDialog = true
-                        },
-                        onNavigateTab = { activeTab = it },
-                        onOpenPosRegister = onBackToPOS
-                    )
-                    "analytics" -> AnalyticsTab(
-                        transactions = transactions,
-                        transactionItems = transactionItems,
-                        sessions = sessions,
-                        products = products,
-                        curr = curr,
-                        gcashBalance = storeConfig?.gcashBalance ?: 0.0,
-                        smartLoadBalance = storeConfig?.smartLoadBalance ?: 0.0,
-                        globeLoadBalance = storeConfig?.globeLoadBalance ?: 0.0,
-                        storeConfig = storeConfig,
-                        viewModel = viewModel
-                    )
+                    "dashboard" -> {
+                        val transactions by viewModel.allTransactions.collectAsStateWithLifecycle()
+                        val transactionItems by viewModel.allTransactionItems.collectAsStateWithLifecycle()
+                        MainDashboardTab(
+                            storeConfig = storeConfig,
+                            transactions = transactions,
+                            transactionItems = transactionItems,
+                            products = products,
+                            categories = categories,
+                            activeSession = activeSession,
+                            currencySymbol = curr,
+                            lowStockThreshold = lowStockThreshold,
+                            expiryWarningDays = expiryWarningDays,
+                            onRestockProduct = { productToRestock = it },
+                            onEditProduct = {
+                                editingProduct = it
+                                showProductDialog = true
+                            },
+                            onNavigateTab = { activeTab = it },
+                            onOpenPosRegister = onBackToPOS
+                        )
+                    }
+                    "analytics" -> {
+                        val transactions by viewModel.allTransactions.collectAsStateWithLifecycle()
+                        val transactionItems by viewModel.allTransactionItems.collectAsStateWithLifecycle()
+                        val sessions by viewModel.allCashierSessions.collectAsStateWithLifecycle()
+                        AnalyticsTab(
+                            transactions = transactions,
+                            transactionItems = transactionItems,
+                            sessions = sessions,
+                            products = products,
+                            curr = curr,
+                            gcashBalance = storeConfig?.gcashBalance ?: 0.0,
+                            smartLoadBalance = storeConfig?.smartLoadBalance ?: 0.0,
+                            globeLoadBalance = storeConfig?.globeLoadBalance ?: 0.0,
+                            storeConfig = storeConfig,
+                            viewModel = viewModel
+                        )
+                    }
                     "products" -> ProductsTab(
                         products = products,
                         categories = categories,
@@ -214,38 +224,41 @@ fun AdminDashboardScreen(
                             showCategoryDialog = true
                         }
                     )
-                    "users" -> UsersTab(
-                        users = users,
-                        onDelete = { name ->
-                            deleteConfirmName = name
-                            deleteConfirmId = name
-                            deleteConfirmType = "user"
-                        },
-                        onAddClick = {
-                            editingUser = null
-                            showUserDialog = true
-                        },
-                        onEdit = { usr ->
-                            editingUser = usr
-                            showUserDialog = true
-                        },
-                        onPrintBadge = { usr ->
-                            val config = storeConfig ?: StoreConfig(
-                                id = 1,
-                                storeName = "StorePoint POS",
-                                currencySymbol = "₱",
-                                taxPercentage = 12.0
-                            )
-                            PdfExportUtil.exportCashierBadgePdf(
-                                context = context,
-                                storeConfig = config,
-                                username = usr.username,
-                                role = usr.role,
-                                barcodeId = usr.barcodeId
-                            )
-                        },
-                        viewModel = viewModel
-                    )
+                    "users" -> {
+                        val users by viewModel.allUsers.collectAsStateWithLifecycle()
+                        UsersTab(
+                            users = users,
+                            onDelete = { name ->
+                                deleteConfirmName = name
+                                deleteConfirmId = name
+                                deleteConfirmType = "user"
+                            },
+                            onAddClick = {
+                                editingUser = null
+                                showUserDialog = true
+                            },
+                            onEdit = { usr ->
+                                editingUser = usr
+                                showUserDialog = true
+                            },
+                            onPrintBadge = { usr ->
+                                val config = storeConfig ?: StoreConfig(
+                                    id = 1,
+                                    storeName = "StorePoint POS",
+                                    currencySymbol = "₱",
+                                    taxPercentage = 12.0
+                                )
+                                PdfExportUtil.exportCashierBadgePdf(
+                                    context = context,
+                                    storeConfig = config,
+                                    username = usr.username,
+                                    role = usr.role,
+                                    barcodeId = usr.barcodeId
+                                )
+                            },
+                            viewModel = viewModel
+                        )
+                    }
                     "calendar" -> CalendarTab(viewModel = viewModel)
                     "security" -> SecurityTab(viewModel)
                     "about" -> AboutScreenContent(viewModel = viewModel, modifier = Modifier.fillMaxSize())
@@ -282,6 +295,8 @@ fun AdminDashboardScreen(
             ProductCrudDialog(
                 editingProduct = editingProduct,
                 categories = categories,
+                allProducts = products,
+                onSwitchEditingProduct = { switched -> editingProduct = switched },
                 onDismiss = { showProductDialog = false },
                 onSubmit = { name, categoryId, price, stock, barcode, expirationDate,
                              hasStick10s, priceStick10s, hasStick20s, priceStick20s, hasReam, priceReam, hasMasterCase, priceMasterCase,

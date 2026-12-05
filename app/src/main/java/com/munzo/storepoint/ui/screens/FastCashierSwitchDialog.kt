@@ -41,8 +41,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -111,9 +111,9 @@ fun FastCashierSwitchDialog(
     val metrics = LocalAdaptiveMetrics.current
     val reduceMotion = LocalReduceMotion.current
 
-    val allUsers by viewModel.allUsers.collectAsState()
-    val activeUser by viewModel.activeUser.collectAsState()
-    val isBiometricEnabled by viewModel.isBiometricEnabled.collectAsState()
+    val allUsers by viewModel.allUsers.collectAsStateWithLifecycle()
+    val activeUser by viewModel.activeUser.collectAsStateWithLifecycle()
+    val isBiometricEnabled by viewModel.isBiometricEnabled.collectAsStateWithLifecycle()
 
     var currentStage by remember { mutableStateOf(LoginStage.USERNAME) }
     var usernameInput by remember { mutableStateOf("") }

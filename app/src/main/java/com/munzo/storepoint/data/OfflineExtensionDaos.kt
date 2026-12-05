@@ -5,6 +5,7 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Update
+import androidx.room.Upsert
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -21,8 +22,13 @@ interface CustomerCreditDao {
     @Query("SELECT * FROM customer_accounts WHERE id = :id")
     suspend fun getCustomerByIdSync(id: Int): CustomerAccount?
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertCustomer(customer: CustomerAccount): Long
+    @Upsert
+    suspend fun upsertCustomerRaw(customer: CustomerAccount): Long
+
+    suspend fun insertCustomer(customer: CustomerAccount): Long {
+        val rowId = upsertCustomerRaw(customer)
+        return if (rowId == -1L && customer.id > 0) customer.id.toLong() else rowId
+    }
 
     @Update
     suspend fun updateCustomer(customer: CustomerAccount)

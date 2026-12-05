@@ -613,6 +613,10 @@ fun AnalyticsTab(
         }
 
         // Shifts history audit log list
+        var visibleShiftCount by remember(sessions.size) { mutableIntStateOf(6) }
+        val visibleSessions = remember(sessions, visibleShiftCount) {
+            sessions.take(visibleShiftCount)
+        }
         Text("Staff Register Shift Sessions Log (${sessions.size})", style = ExpressiveType.titleMedium)
         HeroCard(
             modifier = Modifier.fillMaxWidth(),
@@ -623,7 +627,7 @@ fun AnalyticsTab(
                 if (sessions.isEmpty()) {
                     Text("No shifts recorded in local database yet.", color = MaterialTheme.colorScheme.outline, modifier = Modifier.padding(12.dp))
                 } else {
-                    sessions.take(6).forEach { session ->
+                    visibleSessions.forEach { session ->
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -652,6 +656,14 @@ fun AnalyticsTab(
                             }
                         }
                         HeroDivider(color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f))
+                    }
+                    if (visibleSessions.size < sessions.size) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        HeroTextButton(
+                            onClick = { visibleShiftCount = (visibleShiftCount + 20).coerceAtMost(sessions.size) },
+                            text = "Load More Shift Sessions (${visibleSessions.size} / ${sessions.size})",
+                            modifier = Modifier.align(Alignment.CenterHorizontally)
+                        )
                     }
                 }
             }

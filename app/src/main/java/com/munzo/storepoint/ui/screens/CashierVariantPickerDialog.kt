@@ -19,7 +19,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
@@ -30,6 +29,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.R
 import com.munzo.storepoint.data.Product
 import com.munzo.storepoint.ui.StorePointViewModel
@@ -52,7 +52,7 @@ fun CashierVariantPickerDialog(
     onDismiss: () -> Unit
 ) {
     val tactile = rememberTactileFeedback()
-    val allProductVariants by viewModel.allProductVariants.collectAsState()
+    val allProductVariants by viewModel.allProductVariants.collectAsStateWithLifecycle()
     val productVariants = remember(allProductVariants, product.id) {
         allProductVariants.filter { it.productId == product.id }
     }
@@ -158,11 +158,19 @@ fun CashierVariantPickerDialog(
 
                 // Variant / UOM Option Cards
                 for (opt in uomOptions) {
-                    val matchedVariant = productVariants.find {
+                    val matchedVariant = opt.variantId?.let { id ->
+                        productVariants.find { it.id == id }
+                    } ?: productVariants.find {
                         it.variantName == opt.name && it.multiplier == opt.multiplier
                     }
+                    val tracksOwnStock = (opt.variantStock ?: matchedVariant?.stockCount ?: 0) > 0
+                    val variantStockAvailable = opt.variantStock ?: matchedVariant?.stockCount ?: 0
                     val neededBaseUnits = opt.multiplier * selectedQty
-                    val hasEnoughStock = !product.trackInventory || product.stockCount >= neededBaseUnits
+                    val hasEnoughStock = !product.trackInventory || if (tracksOwnStock) {
+                        variantStockAvailable >= selectedQty
+                    } else {
+                        product.stockCount >= neededBaseUnits
+                    }
                     val totalLinePrice = opt.price * selectedQty
 
                     HeroCard(
@@ -224,8 +232,21 @@ fun CashierVariantPickerDialog(
                                             variant = HeroChipVariant.Flat
                                         )
                                     }
+                                    if (tracksOwnStock) {
+                                        HeroChip(
+                                            text = "Stock: $variantStockAvailable",
+                                            color = if (hasEnoughStock) HeroColor.Success else HeroColor.Danger,
+                                            variant = HeroChipVariant.Flat
+                                        )
+                                    }
                                 }
-                                if (opt.multiplier > 1 || selectedQty > 1) {
+                                if (tracksOwnStock) {
+                                    Text(
+                                        text = "Deducts $selectedQty from variant stock ($variantStockAvailable available)",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                } else if (opt.multiplier > 1 || selectedQty > 1) {
                                     Text(
                                         text = "Deducts $neededBaseUnits $baseUnitLabel (${opt.multiplier}x × $selectedQty)",
                                         style = MaterialTheme.typography.labelSmall,
@@ -241,7 +262,11 @@ fun CashierVariantPickerDialog(
                                 }
                                 if (!hasEnoughStock) {
                                     Text(
-                                        text = "Insufficient stock (needs $neededBaseUnits $baseUnitLabel)",
+                                        text = if (tracksOwnStock) {
+                                            "Insufficient variant stock (needs $selectedQty, have $variantStockAvailable)"
+                                        } else {
+                                            "Insufficient stock (needs $neededBaseUnits $baseUnitLabel)"
+                                        },
                                         style = MaterialTheme.typography.labelSmall,
                                         fontWeight = FontWeight.SemiBold,
                                         color = MaterialTheme.colorScheme.error

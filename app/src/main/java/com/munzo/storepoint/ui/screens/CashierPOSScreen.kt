@@ -1,6 +1,5 @@
 package com.munzo.storepoint.ui.screens
 
-import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -18,7 +17,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -33,8 +31,8 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.munzo.storepoint.data.Category
 import com.munzo.storepoint.data.Product
 import com.munzo.storepoint.data.StorePointRepository
@@ -43,6 +41,8 @@ import com.munzo.storepoint.data.TransactionItem
 import com.munzo.storepoint.data.UomOption
 import com.munzo.storepoint.ui.BarcodeScannerDialog
 import com.munzo.storepoint.ui.StorePointViewModel
+import com.munzo.storepoint.ui.UiMessageSeverity
+import com.munzo.storepoint.ui.components.rememberDebouncedQuery
 import com.munzo.storepoint.ui.layout.LocalAdaptiveMetrics
 import com.munzo.storepoint.ui.theme.TactileHapticRole
 import com.munzo.storepoint.ui.theme.rememberTactileFeedback
@@ -61,42 +61,39 @@ fun CashierPOSScreen(
     onAdminDashboardNavigate: () -> Unit,
     onLogout: () -> Unit
 ) {
-    val context = LocalContext.current
     val tactile = rememberTactileFeedback()
     val metrics = LocalAdaptiveMetrics.current
     val coroutineScope = rememberCoroutineScope()
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
 
-    val storeConfig by viewModel.storeConfig.collectAsState()
-    val activeUser by viewModel.activeUser.collectAsState()
-    val activeSession by viewModel.activeSession.collectAsState()
-    val categories by viewModel.allCategories.collectAsState()
-    val products by viewModel.allProducts.collectAsState()
-    val cartItems by viewModel.cart.collectAsState()
-    val parkedList by viewModel.parkedTransactions.collectAsState()
-    val pendingPrintJobs by viewModel.pendingPrintJobs.collectAsState()
-    val isScannerOpen by viewModel.isScannerOpen.collectAsState()
-    val isKioskActive by viewModel.isKioskModeActive.collectAsState()
-    val selectedCartUoms by viewModel.selectedCartUoms.collectAsState()
-    val cartItemDiscounts by viewModel.cartItemDiscounts.collectAsState()
-    val lowStockThreshold by viewModel.lowStockThreshold.collectAsState()
+    val storeConfig by viewModel.storeConfig.collectAsStateWithLifecycle()
+    val activeUser by viewModel.activeUser.collectAsStateWithLifecycle()
+    val activeSession by viewModel.activeSession.collectAsStateWithLifecycle()
+    val categories by viewModel.allCategories.collectAsStateWithLifecycle()
+    val products by viewModel.allProducts.collectAsStateWithLifecycle()
+    val cartItems by viewModel.cart.collectAsStateWithLifecycle()
+    val parkedList by viewModel.parkedTransactions.collectAsStateWithLifecycle()
+    val pendingPrintJobs by viewModel.pendingPrintJobs.collectAsStateWithLifecycle()
+    val isScannerOpen by viewModel.isScannerOpen.collectAsStateWithLifecycle()
+    val isKioskActive by viewModel.isKioskModeActive.collectAsStateWithLifecycle()
+    val selectedCartUoms by viewModel.selectedCartUoms.collectAsStateWithLifecycle()
+    val cartItemDiscounts by viewModel.cartItemDiscounts.collectAsStateWithLifecycle()
+    val lowStockThreshold by viewModel.lowStockThreshold.collectAsStateWithLifecycle()
+    val restoredLineCount by viewModel.restoredCartLineCountFlow.collectAsStateWithLifecycle()
 
     var searchQuery by remember { mutableStateOf("") }
-    var debouncedSearchQuery by remember { mutableStateOf("") }
-    LaunchedEffect(searchQuery) {
-        delay(140)
-        debouncedSearchQuery = searchQuery
-    }
+    val debouncedSearchQuery = rememberDebouncedQuery(searchQuery)
     var selectedCategory by remember { mutableStateOf<Category?>(null) }
     val categoryNameById = remember(categories) { categories.associate { it.id to it.name } }
     var activePortraitTab by remember { mutableIntStateOf(0) }
     var activeCatalogSection by remember { mutableIntStateOf(0) }
 
-    // Restored-basket notice
-    val restoredLineCount = viewModel.restoredCartLineCount
+    // Reactive restored-basket notice
     var showRestoredNotice by remember { mutableStateOf(false) }
+    var displayedRestoredCount by remember { mutableIntStateOf(0) }
     LaunchedEffect(restoredLineCount) {
         if (restoredLineCount > 0) {
+            displayedRestoredCount = restoredLineCount
             showRestoredNotice = true
             viewModel.acknowledgeCartRestore()
         }
@@ -187,7 +184,7 @@ fun CashierPOSScreen(
         viewModel.hidBarcodeScans.collect { scannedBarcode ->
             if (activeSession != null && !showPaymentDialog && !showShiftStartDialog && !showShiftCloseDialog) {
                 tactile.perform(TactileHapticRole.ScanSuccess)
-                viewModel.handleBarcodeScan(scannedBarcode)
+                viewModel.handleBarcodeScan(scannedBarcode, applyCooldown = true)
             }
         }
     }
@@ -200,7 +197,7 @@ fun CashierPOSScreen(
                         parkNoteInput = "Parked at ${SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())}"
                         showParkDialog = true
                     } else {
-                        Toast.makeText(context, "Nothing to park. Cart is empty.", Toast.LENGTH_SHORT).show()
+                        viewModel.emitUiMessage("Nothing to park. Cart is empty.", UiMessageSeverity.WARNING)
                     }
                     true
                 }
@@ -208,9 +205,9 @@ fun CashierPOSScreen(
                     if (activeCartItems.isNotEmpty() && activeSession != null) {
                         showPaymentDialog = true
                     } else if (activeSession == null) {
-                        Toast.makeText(context, "Shift session must be active to pay.", Toast.LENGTH_SHORT).show()
+                        viewModel.emitUiMessage("Shift session must be active to pay.", UiMessageSeverity.WARNING)
                     } else {
-                        Toast.makeText(context, "No checked items in cart to checkout.", Toast.LENGTH_SHORT).show()
+                        viewModel.emitUiMessage("No checked items in cart to checkout.", UiMessageSeverity.WARNING)
                     }
                     true
                 }
@@ -422,17 +419,13 @@ fun CashierPOSScreen(
                     initialGlobeLoadInput = initialGlobeLoadInput,
                     onInitialGlobeLoadChange = { initialGlobeLoadInput = it },
                     onConfirmStart = {
-                        viewModel.startCashierShift(initialCashInput.toDoubleOrNull() ?: 0.0)
-                        if (storeConfig?.hasGCash == true) {
-                            viewModel.reconcileWalletBalance("GCash", initialGCashInput.toDoubleOrNull() ?: 0.0, notes = "Opening shift balance")
-                        }
-                        if (storeConfig?.hasMaya == true) {
-                            viewModel.reconcileWalletBalance("Maya", initialMayaInput.toDoubleOrNull() ?: 0.0, notes = "Opening shift balance")
-                        }
-                        if (storeConfig?.hasLoad == true) {
-                            viewModel.reconcileWalletBalance("Smart", initialSmartLoadInput.toDoubleOrNull() ?: 0.0, notes = "Opening shift balance")
-                            viewModel.reconcileWalletBalance("Globe", initialGlobeLoadInput.toDoubleOrNull() ?: 0.0, notes = "Opening shift balance")
-                        }
+                        viewModel.startCashierShift(
+                            startingCash = initialCashInput.toDoubleOrNull() ?: 0.0,
+                            startingGCash = if (storeConfig?.hasGCash == true) initialGCashInput.toDoubleOrNull() ?: 0.0 else null,
+                            startingMaya = if (storeConfig?.hasMaya == true) initialMayaInput.toDoubleOrNull() ?: 0.0 else null,
+                            startingSmartLoad = if (storeConfig?.hasLoad == true) initialSmartLoadInput.toDoubleOrNull() ?: 0.0 else null,
+                            startingGlobeLoad = if (storeConfig?.hasLoad == true) initialGlobeLoadInput.toDoubleOrNull() ?: 0.0 else null
+                        )
                         showShiftStartDialog = false
                     }
                 )
@@ -449,7 +442,7 @@ fun CashierPOSScreen(
                         onShiftClosed = {
                             showShiftCloseDialog = false
                             tactile.perform(TactileHapticRole.ConfirmSuccess)
-                            Toast.makeText(context, "Shift closed and reconciled successfully.", Toast.LENGTH_SHORT).show()
+                            viewModel.emitUiMessage("Shift closed and reconciled successfully.", UiMessageSeverity.SUCCESS)
                         }
                     )
                 } else {
@@ -482,14 +475,24 @@ fun CashierPOSScreen(
                     continuous = true,
                     lastScannedBarcode = lastScannedBarcodeFeedback,
                     onBarcodeScanned = { barcode ->
-                        val match = products.find {
-                            it.barcode.equals(barcode.trim(), ignoreCase = true) ||
-                                (it.hasStick10s && it.barcode10s.equals(barcode.trim(), ignoreCase = true)) ||
-                                (it.hasStick20s && it.barcode20s.equals(barcode.trim(), ignoreCase = true))
+                        val norm = barcode.trim().lowercase()
+                        val variantMatch = viewModel.variantBarcodeIndex.value[norm]
+                        val match = if (variantMatch != null) {
+                            products.find { it.id == variantMatch.productId }
+                        } else {
+                            products.find {
+                                it.barcode.equals(barcode.trim(), ignoreCase = true) ||
+                                    (it.hasStick10s && it.barcode10s.equals(barcode.trim(), ignoreCase = true)) ||
+                                    (it.hasStick20s && it.barcode20s.equals(barcode.trim(), ignoreCase = true))
+                            }
                         }
-                        lastScannedBarcodeFeedback = if (match != null) "${match.name} (+1)" else barcode
+                        lastScannedBarcodeFeedback = when {
+                            match != null && variantMatch != null -> "${match.name} (${variantMatch.variantName}) (+1)"
+                            match != null -> "${match.name} (+1)"
+                            else -> barcode
+                        }
                         tactile.perform(if (match != null) TactileHapticRole.ScanSuccess else TactileHapticRole.WarningReject)
-                        viewModel.handleBarcodeScan(barcode)
+                        viewModel.handleBarcodeScan(barcode, applyCooldown = true)
                     },
                     onDismiss = {
                         viewModel.isScannerOpen.value = false
@@ -698,7 +701,7 @@ fun CashierPOSScreen(
 
             CashierRestoredCartOverlay(
                 visible = showRestoredNotice,
-                restoredLineCount = restoredLineCount
+                restoredLineCount = displayedRestoredCount
             )
         }
     }

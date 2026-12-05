@@ -19,6 +19,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.munzo.storepoint.data.CashierSession
 import com.munzo.storepoint.data.ShiftReconciliation
 import com.munzo.storepoint.data.StorePointRepository
@@ -69,9 +70,10 @@ fun ShiftReconciliationDialog(
     onShiftClosed: (ShiftReconciliation) -> Unit
 ) {
     val context = LocalContext.current
-    val storeConfig by viewModel.storeConfig.collectAsState()
-    val allUsers by viewModel.allUsers.collectAsState()
+    val storeConfig by viewModel.storeConfig.collectAsStateWithLifecycle()
+    val allUsers by viewModel.allUsers.collectAsStateWithLifecycle()
     val curr = storeConfig?.currencySymbol ?: "₱"
+    val closeTapGuard = rememberActionTapGuard(800L)
 
     // Cash Drawer Physical Bills
     var count1000Str by remember { mutableStateOf("") }
@@ -561,7 +563,7 @@ fun ShiftReconciliationDialog(
                                     value = managerUsername,
                                     onValueChange = { managerUsername = it; overrideError = null },
                                     label = { Text("Manager User") },
-                                    modifier = Modifier.weight(1f),
+                                    modifier = Modifier.weight(1f).testTag("manager_override_user_input"),
                                     singleLine = true
                                 )
                                 HeroInput(
@@ -570,7 +572,7 @@ fun ShiftReconciliationDialog(
                                     label = { Text("PIN") },
                                     visualTransformation = PasswordVisualTransformation(),
                                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-                                    modifier = Modifier.weight(1f),
+                                    modifier = Modifier.weight(1f).testTag("manager_override_pin_input"),
                                     singleLine = true
                                 )
                             }
@@ -679,6 +681,7 @@ fun ShiftReconciliationDialog(
             val canClose = allMandatoryCountsEntered && (!hasAnyDiscrepancy || managerOverrideVerified)
             HeroButton(
                 onClick = {
+                    if (isSubmitting || !closeTapGuard.tryAcquire()) return@HeroButton
                     isSubmitting = true
                     viewModel.reconcileShiftAndClose(
                         count1000 = c1000,

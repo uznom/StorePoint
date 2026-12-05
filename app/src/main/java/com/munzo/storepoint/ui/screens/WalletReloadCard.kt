@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -35,6 +36,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
@@ -161,7 +163,7 @@ fun WalletReloadCard(
                         dialogError = ""
                         showReloadDialog = true
                     },
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().testTag("wallet_reload_open_btn"),
                     icon = Icons.Default.Add,
                     text = "Reload $currentLabel"
                 )
@@ -200,7 +202,7 @@ fun WalletReloadCard(
                         singleLine = true,
                         isError = dialogError.isNotEmpty(),
                         enabled = !isSaving,
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth().testTag("wallet_reload_amount_input")
                     )
                     HeroInput(
                         value = referenceInput,
@@ -209,7 +211,7 @@ fun WalletReloadCard(
                         placeholder = { Text("e.g. GCash ref no.") },
                         singleLine = true,
                         enabled = !isSaving,
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth().testTag("wallet_reload_ref_input")
                     )
                     if (dialogError.isNotEmpty()) {
                         Text(
@@ -223,6 +225,7 @@ fun WalletReloadCard(
             confirmButton = {
                 HeroButton(
                     enabled = !isSaving && amountInput.isNotBlank(),
+                    modifier = Modifier.testTag("wallet_reload_confirm_btn"),
                     onClick = {
                         val amount = amountInput.toDoubleOrNull()
                         if (amount == null || amount <= 0.0) {
@@ -388,12 +391,28 @@ private fun WalletHistoryDialog(
                         }
                     }
 
+                    val walletListState = rememberLazyListState()
+                    val paginatedWalletEntries = rememberPaginatedList(
+                        items = list,
+                        listState = walletListState,
+                        resetKey = walletLabel
+                    )
                     LazyColumn(
+                        state = walletListState,
                         modifier = Modifier.heightIn(max = 280.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        items(list, key = { it.id }) { entry ->
+                        items(
+                            items = paginatedWalletEntries.visibleItems,
+                            key = { it.id },
+                            contentType = { "wallet_ledger_row" }
+                        ) { entry ->
                             WalletLedgerRow(entry, curr, formatter)
+                        }
+                        if (paginatedWalletEntries.hasMore) {
+                            item(key = "wallet_ledger_pagination_footer", contentType = "pagination_footer") {
+                                LazyPaginationFooter(window = paginatedWalletEntries, itemLabel = "wallet movements")
+                            }
                         }
                     }
                 }

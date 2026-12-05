@@ -34,7 +34,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -48,6 +47,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.munzo.storepoint.data.CustomerAccount
 import com.munzo.storepoint.data.Product
 import com.munzo.storepoint.data.StorePointRepository
@@ -62,6 +62,7 @@ import com.munzo.storepoint.ui.components.HeroColor
 import com.munzo.storepoint.ui.components.HeroFilterChip
 import com.munzo.storepoint.ui.components.HeroInput
 import com.munzo.storepoint.ui.components.HeroSize
+import com.munzo.storepoint.ui.components.rememberActionTapGuard
 import com.munzo.storepoint.ui.layout.LocalAdaptiveMetrics
 import com.munzo.storepoint.ui.theme.GCashColor
 import com.munzo.storepoint.ui.theme.LocalReduceMotion
@@ -94,10 +95,11 @@ fun CashierPaymentDialog(
     var sukiSearchQuery by remember { mutableStateOf("") }
     var selectedSukiCustomer by remember { mutableStateOf<CustomerAccount?>(null) }
     var showQuickAddSukiDialog by remember { mutableStateOf(false) }
-    val activeSukiCustomers by viewModel.allActiveCustomers.collectAsState()
+    val activeSukiCustomers by viewModel.allActiveCustomers.collectAsStateWithLifecycle()
     var isSubmitting by remember { mutableStateOf(false) }
+    val submitTapGuard = rememberActionTapGuard(700L)
     var orderDiscountDraft by remember { mutableStateOf(OrderDiscountDraft()) }
-    val storeConfig by viewModel.storeConfig.collectAsState()
+    val storeConfig by viewModel.storeConfig.collectAsStateWithLifecycle()
     val vatRate = storeConfig?.taxPercentage ?: 12.0
     val discountEval = remember(totalAmount, orderDiscountDraft, vatRate, curr) {
         OrderDiscountEvaluator.evaluate(
@@ -346,7 +348,7 @@ fun CashierPaymentDialog(
 
                 HeroButton(
                     onClick = {
-                        if (isSubmitting) return@HeroButton
+                        if (isSubmitting || !submitTapGuard.tryAcquire()) return@HeroButton
                         if (!isSubmitEnabled) {
                             tactile.perform(TactileHapticRole.WarningReject)
                             shakeTrigger++
@@ -476,9 +478,10 @@ private fun executePaymentSubmission(
             productName = nameWithUom,
             price = StorePointRepository.roundMoney(effectivePrice),
             quantity = lineItem.second,
-            cost = prod.cost * uom.multiplier,
+            cost = uom.variantCost ?: (prod.cost * uom.multiplier),
             uomName = uom.name,
-            discountAmount = StorePointRepository.roundMoney(discount * lineItem.second)
+            discountAmount = StorePointRepository.roundMoney(discount * lineItem.second),
+            variantId = uom.variantId
         )
     }
 

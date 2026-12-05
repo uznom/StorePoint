@@ -98,15 +98,17 @@ internal fun StorePointViewModel.backupExportDatabaseBackupImpl(onSuccess: (File
 }
 
 internal fun StorePointViewModel.backupExportDatabaseBackupImpl(passphrase: String, onSuccess: (File) -> Unit, onFailure: (String) -> Unit) {
-    viewModelScope.launch(Dispatchers.IO) {
+    viewModelScope.launch {
         try {
-            var json = DatabaseBackupManager.exportBackupJson(db)
-            if (passphrase.isNotEmpty()) {
-                DatabaseBackupManager.encryptBackupJson(json, passphrase)
-                    .onSuccess { envelope -> json = envelope }
-                    .onFailure { err -> throw Exception(err.localizedMessage ?: "Encryption failed.") }
+            val file = withContext(Dispatchers.IO) {
+                var json = DatabaseBackupManager.exportBackupJson(db)
+                if (passphrase.isNotEmpty()) {
+                    DatabaseBackupManager.encryptBackupJson(json, passphrase)
+                        .onSuccess { envelope -> json = envelope }
+                        .onFailure { err -> throw Exception(err.localizedMessage ?: "Encryption failed.") }
+                }
+                DatabaseBackupManager.saveBackupToFile(context, json)
             }
-            val file = DatabaseBackupManager.saveBackupToFile(context, json)
             backupRefreshBackupSnapshotsImpl()
             onSuccess(file)
         } catch (e: Exception) {

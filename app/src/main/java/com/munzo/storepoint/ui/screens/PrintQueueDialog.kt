@@ -14,10 +14,12 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CleaningServices
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Print
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -25,7 +27,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -40,6 +41,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.munzo.storepoint.ui.StorePointViewModel
 import com.munzo.storepoint.ui.components.HeroButton
 import com.munzo.storepoint.ui.components.HeroButtonVariant
@@ -48,19 +50,20 @@ import com.munzo.storepoint.ui.components.HeroColor
 import com.munzo.storepoint.ui.components.HeroDivider
 import com.munzo.storepoint.ui.components.HeroSize
 import com.munzo.storepoint.ui.components.HeroTextButton
+import com.munzo.storepoint.ui.components.rememberActionTapGuard
 import com.munzo.storepoint.ui.layout.LocalAdaptiveMetrics
 import com.munzo.storepoint.ui.theme.ExpressivePillBadge
 import com.munzo.storepoint.ui.theme.TactileHapticRole
 import com.munzo.storepoint.ui.theme.glassPanel
 import com.munzo.storepoint.ui.theme.rememberTactileFeedback
+import com.munzo.storepoint.util.EscPosHelper
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
 /**
- * Offline Thermal Print Queue & 1-Tap Reprint Last Receipt dialog.
- * Allows cashiers to reprint the most recent receipt instantly or retry queued ESC/POS jobs
- * saved when the Bluetooth/USB/Network printer disconnected or ran out of paper.
+ * Unified Offline Thermal Print Queue, 1-Tap Reprint Last Receipt (Thermal + System PDF fallback),
+ * and Offline Diagnostics card (SQLite WAL health, checkpointing, and last auto-backup snapshot).
  */
 @Composable
 fun PrintQueueDialog(
@@ -70,13 +73,19 @@ fun PrintQueueDialog(
     val context = LocalContext.current
     val metrics = LocalAdaptiveMetrics.current
     val tactile = rememberTactileFeedback()
-    val pendingJobs by viewModel.pendingPrintJobs.collectAsState()
-    val lastReceipt by viewModel.lastPrintedReceipt.collectAsState()
-    val allTransactions by viewModel.allTransactions.collectAsState()
+    val pendingJobs by viewModel.pendingPrintJobs.collectAsStateWithLifecycle()
+    val lastReceipt by viewModel.lastPrintedReceipt.collectAsStateWithLifecycle()
+    val latestTransaction by viewModel.latestTransaction.collectAsStateWithLifecycle()
+    val printerType by viewModel.printerType.collectAsStateWithLifecycle()
+    val dbHealth by viewModel.databaseHealth.collectAsStateWithLifecycle()
+    val backupSnapshots by viewModel.backupSnapshots.collectAsStateWithLifecycle()
     var isBusy by remember { mutableStateOf(false) }
+    var isCompactingWal by remember { mutableStateOf(false) }
+    val actionTapGuard = rememberActionTapGuard(600L)
     val timeFmt = remember { SimpleDateFormat("MMM dd, HH:mm", Locale.getDefault()) }
 
-    val canReprint = lastReceipt != null || allTransactions.isNotEmpty()
+    val canReprint = lastReceipt != null || latestTransaction != null
+    val isSystemSpooler = printerType == EscPosHelper.PrinterType.SYSTEM_SPOOLER.name
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -109,9 +118,9 @@ fun PrintQueueDialog(
                     ) {
                         Icon(Icons.Default.Print, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                         Column {
-                            Text("Thermal Print Queue", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                            Text("Print Queue & Offline Diagnostics", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                             Text(
-                                "${pendingJobs.size} queued offline print job(s)",
+                                "${pendingJobs.size} queued offline print job(s) • ${if (isSystemSpooler) "System Print" else "Thermal ESC/POS"}",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -140,7 +149,7 @@ fun PrintQueueDialog(
                             Text("Quick Reprint Last Receipt", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                             Text(
                                 text = lastReceipt?.label
-                                    ?: allTransactions.firstOrNull()?.let { "Receipt #TX-${it.id}" }
+                                    ?: latestTransaction?.let { "Receipt #TX-${it.id}" }
                                     ?: "No recent receipt available",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -148,7 +157,7 @@ fun PrintQueueDialog(
                         }
                         HeroButton(
                             onClick = {
-                                if (isBusy) return@HeroButton
+                                if (isBusy || !actionTapGuard.tryAcquire()) return@HeroButton
                                 isBusy = true
                                 viewModel.reprintLastReceipt { ok, msg ->
                                     isBusy = false
@@ -157,12 +166,79 @@ fun PrintQueueDialog(
                                 }
                             },
                             enabled = canReprint && !isBusy,
-                            text = "Reprint",
+                            text = if (isSystemSpooler) "PDF Reprint" else "Reprint",
                             icon = Icons.Default.Print,
                             color = HeroColor.Primary,
                             variant = HeroButtonVariant.Solid,
                             size = HeroSize.Sm,
                             modifier = Modifier.testTag("reprint_last_receipt_btn")
+                        )
+                    }
+                }
+
+                // Unified Offline Diagnostics Strip (SQLite Health, WAL Size, Last Auto-Backup)
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("offline_diagnostics_card")
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(
+                            modifier = Modifier.weight(1f),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Storage,
+                                contentDescription = null,
+                                tint = if (dbHealth?.isConnected == true) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                val healthLabel = dbHealth?.let {
+                                    "DB ${if (it.integrityOk) "OK" else "Check"} • WAL ${it.walSizeKb} KB • ${it.latencyMs}ms"
+                                } ?: "Checking SQLite WAL..."
+                                Text(
+                                    text = healthLabel,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                val backupLabel = backupSnapshots.firstOrNull()?.let { latest ->
+                                    "Last backup: ${timeFmt.format(Date(latest.lastModified()))}"
+                                } ?: "No auto-backup snapshot yet"
+                                Text(
+                                    text = backupLabel,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                        HeroTextButton(
+                            onClick = {
+                                if (isCompactingWal || !actionTapGuard.tryAcquire()) return@HeroTextButton
+                                isCompactingWal = true
+                                viewModel.runWalCheckpoint { _, _ ->
+                                    isCompactingWal = false
+                                }
+                            },
+                            enabled = !isCompactingWal,
+                            text = if (isCompactingWal) "Compacting..." else "Compact WAL",
+                            icon = Icons.Default.CleaningServices,
+                            size = HeroSize.Sm,
+                            modifier = Modifier.testTag("compact_wal_btn")
                         )
                     }
                 }
@@ -239,7 +315,7 @@ fun PrintQueueDialog(
                                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                         IconButton(
                                             onClick = {
-                                                if (isBusy) return@IconButton
+                                                if (isBusy || !actionTapGuard.tryAcquire()) return@IconButton
                                                 isBusy = true
                                                 viewModel.retryPrintJob(job) { ok, msg ->
                                                     isBusy = false
@@ -275,7 +351,7 @@ fun PrintQueueDialog(
                         )
                         HeroButton(
                             onClick = {
-                                if (isBusy) return@HeroButton
+                                if (isBusy || !actionTapGuard.tryAcquire()) return@HeroButton
                                 isBusy = true
                                 viewModel.retryAllPendingPrintJobs { okCount, failCount ->
                                     isBusy = false

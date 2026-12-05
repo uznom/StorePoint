@@ -15,6 +15,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.munzo.storepoint.ui.StorePointViewModel
 import com.munzo.storepoint.ui.components.*
 import com.munzo.storepoint.util.APP_VERSION
@@ -23,7 +24,7 @@ import com.munzo.storepoint.util.APP_VERSION
 @Composable
 fun AdminCrashDiagnosticsSection(viewModel: StorePointViewModel) {
     val context = LocalContext.current
-    val crashLogs by viewModel.crashLogs.collectAsState()
+    val crashLogs by viewModel.crashLogs.collectAsStateWithLifecycle()
     var showCrashLogsDialog by remember { mutableStateOf(false) }
 
         // --- OBSERVABILITY & CRASH DIAGNOSTICS CARD ---
@@ -66,7 +67,7 @@ fun AdminCrashDiagnosticsSection(viewModel: StorePointViewModel) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
 
-                val isCheckingUpdates by viewModel.updateCheckInProgress.collectAsState()
+                val isCheckingUpdates by viewModel.updateCheckInProgress.collectAsStateWithLifecycle()
                 HeroButton(
                     onClick = {
                         viewModel.checkForAppUpdates(APP_VERSION) { info ->
