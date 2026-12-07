@@ -459,7 +459,13 @@ class MainActivity : FragmentActivity() {
                                 popUpTo("inventory_portal") { inclusive = true }
                             }
                         },
-                        onBack = { navController.popBackStack() }
+                        onBack = {
+                            if (!navController.popBackStack()) {
+                                navController.navigate("admin_dashboard") {
+                                    popUpTo("inventory_portal") { inclusive = true }
+                                }
+                            }
+                        }
                     )
                 }
             }

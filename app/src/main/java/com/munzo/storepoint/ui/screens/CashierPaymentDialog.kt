@@ -467,7 +467,7 @@ private fun executePaymentSubmission(
             "${prod.name} (${uom.name})"
         }
         val nameWithUom = if (discount > 0.0) {
-            val currSym = viewModel.storeConfig.value?.currencySymbol ?: "$"
+            val currSym = viewModel.storeConfig.value?.currencySymbol ?: "₱"
             "$baseName (Disc -$currSym${String.format(Locale.US, "%.2f", discount)})"
         } else {
             baseName

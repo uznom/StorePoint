@@ -1,40 +1,68 @@
 package com.munzo.storepoint.ui.screens
 
-import android.content.Intent
 import android.widget.Toast
-import androidx.compose.animation.*
-import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material.icons.filled.AddBusiness
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.ErrorOutline
+import androidx.compose.material.icons.filled.QrCodeScanner
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.munzo.storepoint.data.Category
 import com.munzo.storepoint.data.Product
+import com.munzo.storepoint.domain.CatalogIndexingEngine
 import com.munzo.storepoint.ui.BarcodeScannerDialog
 import com.munzo.storepoint.ui.StorePointViewModel
-import com.munzo.storepoint.ui.components.*
+import com.munzo.storepoint.ui.components.HeroButton
+import com.munzo.storepoint.ui.components.HeroButtonVariant
+import com.munzo.storepoint.ui.components.HeroCard
+import com.munzo.storepoint.ui.components.HeroColor
+import com.munzo.storepoint.ui.components.HeroFilterChip
+import com.munzo.storepoint.ui.components.HeroInput
+import com.munzo.storepoint.ui.components.HeroSize
+import com.munzo.storepoint.ui.components.LazyPaginationFooter
+import com.munzo.storepoint.ui.components.rememberOffThreadFilteredList
+import com.munzo.storepoint.ui.components.rememberPaginatedList
 import com.munzo.storepoint.ui.layout.ScanSearchField
-import com.munzo.storepoint.ui.theme.*
 import java.util.Locale
 
 /**
@@ -54,69 +82,99 @@ fun InventoryPriceCheckerTab(
     var selectedProduct by remember { mutableStateOf<Product?>(null) }
     var selectedStockFilter by remember { mutableStateOf("ALL") }
 
-    val outOfStockCount = remember(products) { products.count { it.stockCount <= 0 } }
-    val lowStockCount = remember(products) { products.count { it.stockCount in 1..5 } }
-    val inStockCount = remember(products) { products.count { it.stockCount > 5 } }
+    val catalogSnapshot by viewModel.catalogIndexSnapshot.collectAsStateWithLifecycle()
+    val stockSummary by viewModel.catalogStockSummary.collectAsStateWithLifecycle()
+    val lowStockThreshold by viewModel.lowStockThreshold.collectAsStateWithLifecycle()
 
-    val filteredProducts = rememberOffThreadFilteredList(
-        source = products,
-        query = query,
-        selectedStockFilter
-    ) { list, q ->
-        val trimmed = q.trim()
-        val searched = if (trimmed.isEmpty()) list else list.filter {
-            it.name.contains(trimmed, ignoreCase = true) ||
-                it.barcode.contains(trimmed, ignoreCase = true) ||
-                it.barcode10s.contains(trimmed, ignoreCase = true) ||
-                it.barcode20s.contains(trimmed, ignoreCase = true) ||
-                it.barcodeReam.contains(trimmed, ignoreCase = true) ||
-                it.barcodeMasterCase.contains(trimmed, ignoreCase = true) ||
-                it.barcodeCustomUom.contains(trimmed, ignoreCase = true)
-        }
-        when (selectedStockFilter) {
-            "OUT_OF_STOCK" -> searched.filter { it.stockCount <= 0 }
-            "LOW_STOCK" -> searched.filter { it.stockCount in 1..5 }
-            "IN_STOCK" -> searched.filter { it.stockCount > 5 }
-            else -> searched
+    val outOfStockCount = if (stockSummary.totalCount == products.size && products.isNotEmpty()) {
+        stockSummary.outOfStockCount
+    } else {
+        remember(products) { products.count { it.stockCount <= 0 } }
+    }
+    val lowStockCount = if (stockSummary.totalCount == products.size && products.isNotEmpty()) {
+        stockSummary.lowStockCount
+    } else {
+        remember(products, lowStockThreshold) { products.count { it.stockCount in 1..lowStockThreshold } }
+    }
+    val inStockCount = if (stockSummary.totalCount == products.size && products.isNotEmpty()) {
+        stockSummary.inStockCount
+    } else {
+        remember(products, lowStockThreshold) { products.count { it.stockCount > lowStockThreshold } }
+    }
+
+    val sourceModels = remember(catalogSnapshot.items, products, categories) {
+        if (catalogSnapshot.items.size == products.size && catalogSnapshot.items.isNotEmpty()) {
+            catalogSnapshot.items
+        } else {
+            CatalogIndexingEngine.buildSnapshot(products, categories, emptyList()).items
         }
     }
 
-    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    val filteredModels = rememberOffThreadFilteredList(
+        source = sourceModels,
+        query = query,
+        selectedStockFilter,
+        lowStockThreshold
+    ) { list, q ->
+        val norm = q.trim().lowercase(Locale.ROOT)
+        if (norm.isEmpty() && selectedStockFilter == "ALL") {
+            list
+        } else {
+            list.filter { model ->
+                val item = model.product
+                val matchesStock = when (selectedStockFilter) {
+                    "OUT_OF_STOCK" -> item.stockCount <= 0
+                    "LOW_STOCK" -> item.stockCount in 1..lowStockThreshold
+                    "IN_STOCK" -> item.stockCount > lowStockThreshold
+                    else -> true
+                }
+                if (!matchesStock) return@filter false
+                if (norm.isEmpty()) return@filter true
+                model.matchesSearch(norm) ||
+                    (item.hasStick10s && item.barcode10s.lowercase(Locale.ROOT).contains(norm)) ||
+                    (item.hasStick20s && item.barcode20s.lowercase(Locale.ROOT).contains(norm)) ||
+                    (item.hasReam && item.barcodeReam.lowercase(Locale.ROOT).contains(norm)) ||
+                    (item.hasMasterCase && item.barcodeMasterCase.lowercase(Locale.ROOT).contains(norm)) ||
+                    (item.hasCustomUom && item.barcodeCustomUom.lowercase(Locale.ROOT).contains(norm))
+            }
+        }
+    }
+
+    val listState = rememberLazyListState()
     val paginatedWindow = rememberPaginatedList(
-        items = filteredProducts,
+        items = filteredModels,
         listState = listState,
         resetKey = Pair(query, selectedStockFilter)
     )
 
     Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        // Search & Scanner Bar. The copy degrades with the width actually available to
-        // the field, so a narrow window does not ellipsize a long fixed label.
+        // Search & Scanner Bar
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             BoxWithConstraints(modifier = Modifier.weight(1f)) {
-            val searchCopy = ScanSearchField.copyFor(maxWidth)
-            HeroInput(
-                value = query,
-                onValueChange = { query = it },
-                label = { Text(searchCopy.label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                placeholder = { Text(searchCopy.placeholder, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-                trailingIcon = {
-                    if (query.isNotEmpty()) {
-                        IconButton(onClick = { query = "" }) {
-                            Icon(Icons.Default.Clear, contentDescription = "Clear")
+                val searchCopy = ScanSearchField.copyFor(maxWidth)
+                HeroInput(
+                    value = query,
+                    onValueChange = { query = it },
+                    label = { Text(searchCopy.label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    placeholder = { Text(searchCopy.placeholder, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                    trailingIcon = {
+                        if (query.isNotEmpty()) {
+                            IconButton(onClick = { query = "" }) {
+                                Icon(Icons.Default.Clear, contentDescription = "Clear")
+                            }
                         }
-                    }
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("price_check_search_field"),
-                singleLine = true,
-                shape = RoundedCornerShape(16.dp)
-            )
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("price_check_search_field"),
+                    singleLine = true,
+                    shape = RoundedCornerShape(16.dp)
+                )
             }
 
             FilledIconButton(
@@ -139,10 +197,12 @@ fun InventoryPriceCheckerTab(
                 title = "Price Checker Scanner",
                 instruction = "Scan any product barcode or shelf label to verify current pricing.",
                 onBarcodeScanned = { scannedCode ->
-                    val matched = com.munzo.storepoint.util.BarcodeConflictHelper.findProductByAnyBarcode(
-                        scannedCode,
-                        products
-                    )
+                    val norm = scannedCode.trim().lowercase(Locale.ROOT)
+                    val matched = viewModel.productBarcodeIndex.value[norm]
+                        ?: com.munzo.storepoint.util.BarcodeConflictHelper.findProductByAnyBarcode(
+                            scannedCode,
+                            products
+                        )
                     if (matched != null) {
                         selectedProduct = matched
                         query = matched.name
@@ -160,13 +220,15 @@ fun InventoryPriceCheckerTab(
         // Active Product Price Card Highlight
         if (selectedProduct != null) {
             val prod = selectedProduct!!
-            val catName = categories.find { it.id == prod.categoryId }?.name ?: "Uncategorized"
+            val prodModel = catalogSnapshot.itemById[prod.id]
+            val catName = prodModel?.categoryName
+                ?: categories.find { it.id == prod.categoryId }?.name
+                ?: "Uncategorized"
+            val formattedPrice = prodModel?.formattedPrice ?: String.format(Locale.US, "%.2f", prod.price)
 
             HeroCard(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .expressiveCard(cornerRadius = 24.dp)
-                    .tactileBounce(),
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(24.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f))
             ) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -207,7 +269,7 @@ fun InventoryPriceCheckerTab(
                             Column {
                                 Text("Retail Price (${prod.baseUom}):", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.outline)
                                 Text(
-                                    text = "$curr${String.format(Locale.US, "%.2f", prod.price)}",
+                                    text = "$curr$formattedPrice",
                                     style = MaterialTheme.typography.headlineMedium,
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.primary
@@ -220,7 +282,7 @@ fun InventoryPriceCheckerTab(
                                     shape = CircleShape,
                                     color = when {
                                         prod.stockCount <= 0 -> MaterialTheme.colorScheme.errorContainer
-                                        prod.stockCount in 1..5 -> MaterialTheme.colorScheme.secondaryContainer
+                                        prod.stockCount in 1..lowStockThreshold -> MaterialTheme.colorScheme.secondaryContainer
                                         else -> MaterialTheme.colorScheme.primaryContainer
                                     }
                                 ) {
@@ -236,7 +298,7 @@ fun InventoryPriceCheckerTab(
                     }
 
                     // Multi-UOM Price Breakdown
-                    val uomOptions = viewModel.getActiveUomsForProduct(prod)
+                    val uomOptions = prodModel?.uomOptions ?: viewModel.getActiveUomsForProduct(prod)
                     if (uomOptions.size > 1) {
                         Text("Multi-Unit Pricing Breakdown:", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
                         Row(
@@ -310,7 +372,7 @@ fun InventoryPriceCheckerTab(
 
         // Product Catalog List for Quick Price Inspection
         Text(
-            text = "Store Catalog (${filteredProducts.size} items)",
+            text = "Store Catalog (${filteredModels.size} items)",
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.SemiBold
         )
@@ -324,12 +386,11 @@ fun InventoryPriceCheckerTab(
                 items = paginatedWindow.visibleItems,
                 key = { it.id },
                 contentType = { "price_check_product" }
-            ) { item ->
+            ) { model ->
+                val item = model.product
                 HeroCard(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .expressiveCard(cornerRadius = 18.dp)
-                        .tactileBounce(),
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(18.dp),
                     colors = CardDefaults.cardColors(
                         containerColor = MaterialTheme.colorScheme.surfaceContainerLow
                     ),
@@ -351,12 +412,12 @@ fun InventoryPriceCheckerTab(
                                 Text(item.name, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyLarge)
                                 val badgeColor = when {
                                     item.stockCount <= 0 -> MaterialTheme.colorScheme.errorContainer
-                                    item.stockCount in 1..5 -> MaterialTheme.colorScheme.secondaryContainer
+                                    item.stockCount in 1..lowStockThreshold -> MaterialTheme.colorScheme.secondaryContainer
                                     else -> MaterialTheme.colorScheme.primaryContainer
                                 }
                                 val badgeText = when {
                                     item.stockCount <= 0 -> "OUT OF STOCK"
-                                    item.stockCount in 1..5 -> "LOW STOCK"
+                                    item.stockCount in 1..lowStockThreshold -> "LOW STOCK"
                                     else -> "IN STOCK"
                                 }
                                 Surface(
@@ -380,7 +441,7 @@ fun InventoryPriceCheckerTab(
 
                         Column(horizontalAlignment = Alignment.End) {
                             Text(
-                                text = "$curr${String.format(Locale.US, "%.2f", item.price)}",
+                                text = "$curr${model.formattedPrice}",
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.ExtraBold,
                                 color = MaterialTheme.colorScheme.primary

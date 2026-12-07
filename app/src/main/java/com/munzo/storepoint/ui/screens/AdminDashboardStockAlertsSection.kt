@@ -46,6 +46,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -271,6 +274,9 @@ internal fun LowStockAlertsSection(
             HorizontalDivider(color = colorScheme.outlineVariant.copy(alpha = 0.55f))
 
             // Alert List or Healthy Empty State
+            var visibleAlertLimit by androidx.compose.runtime.remember(activeFilter, alertThreshold) {
+                androidx.compose.runtime.mutableIntStateOf(12)
+            }
             AnimatedContent(
                 targetState = alerts.isEmpty(),
                 transitionSpec = { fadeIn() togetherWith fadeOut() },
@@ -316,8 +322,11 @@ internal fun LowStockAlertsSection(
                         }
                     }
                 } else {
+                    val visibleAlerts = androidx.compose.runtime.remember(alerts, visibleAlertLimit) {
+                        alerts.take(visibleAlertLimit)
+                    }
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        alerts.forEach { alert ->
+                        visibleAlerts.forEach { alert ->
                             LowStockAlertCard(
                                 alert = alert,
                                 alertThreshold = alertThreshold,
@@ -331,6 +340,19 @@ internal fun LowStockAlertsSection(
                                     onEditProduct(alert.product)
                                 }
                             )
+                        }
+                        if (visibleAlerts.size < alerts.size) {
+                            TextButton(
+                                onClick = {
+                                    tactile.perform(TactileHapticRole.Tap)
+                                    visibleAlertLimit = (visibleAlertLimit + 20).coerceAtMost(alerts.size)
+                                },
+                                modifier = Modifier
+                                    .align(Alignment.CenterHorizontally)
+                                    .testTag("dashboard_load_more_alerts_btn")
+                            ) {
+                                Text("Show More Alerts (${visibleAlerts.size} / ${alerts.size})")
+                            }
                         }
                     }
                 }

@@ -18,16 +18,22 @@ import com.munzo.storepoint.ui.components.*
 
 @Composable
 fun ShimmerProductCard() {
-    val infiniteTransition = rememberInfiniteTransition(label = "shimmer_transition")
-    val alpha by infiniteTransition.animateFloat(
-        initialValue = 0.2f,
-        targetValue = 0.8f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 800, easing = LinearEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "shimmer_alpha"
-    )
+    val reduceMotion = com.munzo.storepoint.ui.theme.LocalReduceMotion.current
+    val alpha = if (reduceMotion) {
+        0.45f
+    } else {
+        val infiniteTransition = rememberInfiniteTransition(label = "shimmer_transition")
+        val animatedAlpha by infiniteTransition.animateFloat(
+            initialValue = 0.2f,
+            targetValue = 0.8f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 800, easing = LinearEasing),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "shimmer_alpha"
+        )
+        animatedAlpha
+    }
 
     // The skeleton mirrors the real catalog card's intrinsic height (chip row +
     // 2-line title + price row) instead of an arbitrary fixed height, so the grid
@@ -92,26 +98,35 @@ fun ShimmerProductCard() {
 
 @Composable
 fun ExpressiveLoadingIndicator(modifier: Modifier = Modifier) {
-    val infiniteTransition = rememberInfiniteTransition(label = "expressive_rotate")
-    val rotationAngle by infiniteTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = 360f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1500, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "rotation"
-    )
-
-    val scaleFactor by infiniteTransition.animateFloat(
-        initialValue = 0.82f,
-        targetValue = 1.18f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 750, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "scale"
-    )
+    val reduceMotion = com.munzo.storepoint.ui.theme.LocalReduceMotion.current
+    val rotationAngle: Float
+    val scaleFactor: Float
+    if (reduceMotion) {
+        rotationAngle = 0f
+        scaleFactor = 1f
+    } else {
+        val infiniteTransition = rememberInfiniteTransition(label = "expressive_rotate")
+        val rot by infiniteTransition.animateFloat(
+            initialValue = 0f,
+            targetValue = 360f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 1500, easing = LinearEasing),
+                repeatMode = RepeatMode.Restart
+            ),
+            label = "rotation"
+        )
+        val sc by infiniteTransition.animateFloat(
+            initialValue = 0.82f,
+            targetValue = 1.18f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 750, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "scale"
+        )
+        rotationAngle = rot
+        scaleFactor = sc
+    }
 
     Box(
         modifier = modifier

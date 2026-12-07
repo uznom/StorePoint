@@ -44,13 +44,10 @@ fun AdminDashboardScreen(
     val activeSession by viewModel.activeSession.collectAsStateWithLifecycle()
     val lowStockThreshold by viewModel.lowStockThreshold.collectAsStateWithLifecycle()
     val expiryWarningDays by viewModel.expiryWarningDays.collectAsStateWithLifecycle()
+    val catalogStockSummary by viewModel.catalogStockSummary.collectAsStateWithLifecycle()
+    val productById by viewModel.productById.collectAsStateWithLifecycle()
 
-    val lowStockAlertCount = remember(products, lowStockThreshold) {
-        products.count {
-            !it.isArchived && it.trackInventory &&
-                it.stockCount <= lowStockThreshold
-        }
-    }
+    val lowStockAlertCount = catalogStockSummary.lowStockCount + catalogStockSummary.outOfStockCount
 
     var activeTab by remember { mutableStateOf("dashboard") }
     var showMoreNavSheet by remember { mutableStateOf(false) }
@@ -75,7 +72,7 @@ fun AdminDashboardScreen(
     var editingUser by remember { mutableStateOf<User?>(null) }
     var showBulkProductionDialog by remember { mutableStateOf(false) }
 
-    val curr = storeConfig?.currencySymbol ?: "$"
+    val curr = storeConfig?.currencySymbol ?: "₱"
     val tabs = ADMIN_TAB_DESTINATIONS
 
     Scaffold(
@@ -181,7 +178,7 @@ fun AdminDashboardScreen(
                             showProductDialog = true
                         },
                         onDelete = { id ->
-                            val item = products.find { it.id == id }
+                            val item = productById[id] ?: products.find { it.id == id }
                             deleteConfirmName = item?.name ?: "Product #$id"
                             deleteConfirmId = id
                             deleteConfirmType = "product"

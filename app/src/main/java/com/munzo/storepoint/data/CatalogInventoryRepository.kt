@@ -85,6 +85,85 @@ internal class CatalogInventoryRepository(private val db: AppDatabase) {
         productDao.updateQuickSellPinned(productId, pinned)
     }
 
+    val quickSellPinnedProducts: Flow<List<Product>> = productDao.getQuickSellPinnedProducts()
+
+    fun getCatalogStockSummaryFlow(lowStockThreshold: Int): Flow<CatalogStockSummary> =
+        productDao.getCatalogStockSummaryFlow(lowStockThreshold)
+
+    suspend fun getCatalogStockSummarySync(lowStockThreshold: Int): CatalogStockSummary =
+        withContext(Dispatchers.IO) {
+            productDao.getCatalogStockSummarySync(lowStockThreshold)
+        }
+
+    suspend fun getProductsPageSync(
+        categoryId: Int? = null,
+        query: String = "",
+        limit: Int = 60,
+        offset: Int = 0
+    ): List<Product> = withContext(Dispatchers.IO) {
+        productDao.getProductsPageSync(
+            categoryId = categoryId,
+            query = query.trim(),
+            limit = limit.coerceAtLeast(1),
+            offset = offset.coerceAtLeast(0)
+        )
+    }
+
+    suspend fun getProductsFilteredCountSync(
+        categoryId: Int? = null,
+        query: String = ""
+    ): Int = withContext(Dispatchers.IO) {
+        productDao.getProductsFilteredCountSync(
+            categoryId = categoryId,
+            query = query.trim()
+        )
+    }
+
+    /**
+     * Atomically applies a batch of physical stocktake / audit adjustments in a single
+     * SQLite transaction and records inventory movement audit entries for changed products.
+     */
+    suspend fun batchUpdateStockAuditAtomic(
+        adjustments: Map<Int, Int>,
+        actorUsername: String = "system",
+        reference: String = "STOCK_AUDIT"
+    ): Int = withContext(Dispatchers.IO) {
+        if (adjustments.isEmpty()) return@withContext 0
+        var updatedCount = 0
+        val now = System.currentTimeMillis()
+        db.withTransaction {
+            for ((productId, countedStock) in adjustments) {
+                val clamped = countedStock.coerceAtLeast(0)
+                val stockBefore = queryProductStock(productId)
+                if (stockBefore != clamped) {
+                    productDao.updateStock(productId, clamped)
+                    val productName = queryProductName(productId)
+                    inventoryMovementDao.insertMovementBlocking(
+                        InventoryMovementEntity(
+                            productId = productId,
+                            productName = productName,
+                            timestamp = now,
+                            actorUsername = actorUsername,
+                            movementType = "ADJUSTMENT",
+                            quantityDelta = (clamped - stockBefore).toDouble(),
+                            stockBefore = stockBefore,
+                            stockAfter = clamped,
+                            reference = reference,
+                            notes = "Stocktake audit reconciliation"
+                        )
+                    )
+                    updatedCount++
+                }
+            }
+        }
+        updatedCount
+    }
+
+    private fun queryProductName(productId: Int): String {
+        val cursor = db.query("SELECT name AS n FROM products WHERE id = ?", arrayOf<Any?>(productId))
+        return cursor.use { if (it.moveToNext()) it.getString(it.getColumnIndexOrThrow("n")) ?: "" else "" }
+    }
+
     /**
      * Atomically applies a stock-in restock, optional unit-cost update, optional drawer payout,
      * and inventory movement log in one SQLite transaction using relative `stockCount + delta`

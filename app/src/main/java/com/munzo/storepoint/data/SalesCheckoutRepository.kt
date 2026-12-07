@@ -594,7 +594,7 @@ internal class SalesCheckoutRepository(private val db: AppDatabase) {
                         wasVariantStockDeductedInTx(origTx.id, resolvedVariantId) ||
                             queryVariantStock(resolvedVariantId) > 0
                         )
-                    if (shouldRestockVariant && resolvedVariantId != null) {
+                    if (shouldRestockVariant) {
                         val variantStockBefore = queryVariantStock(resolvedVariantId)
                         db.openHelper.writableDatabase.execSQL(
                             "UPDATE product_variants SET stockCount = stockCount + ? WHERE id = ?",

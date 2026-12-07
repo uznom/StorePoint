@@ -8,6 +8,9 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.munzo.storepoint.data.*
 import com.munzo.storepoint.domain.CartDraftCoordinator
+import com.munzo.storepoint.domain.CatalogIndexSnapshot
+import com.munzo.storepoint.domain.CatalogIndexingEngine
+import com.munzo.storepoint.domain.CatalogProductUiModel
 import com.munzo.storepoint.domain.ShiftCloseSummary
 import com.munzo.storepoint.domain.ShiftWalletCoordinator
 import com.munzo.storepoint.ui.theme.AppThemeMode
@@ -71,10 +74,10 @@ open class StorePointViewModel @Keep constructor(
      * computed off the main thread whenever the product catalog changes.
      */
     val productBarcodeIndex: StateFlow<Map<String, Product>> by lazy {
-        allProducts
+        repository.allProducts
             .map { products -> BarcodeConflictHelper.buildProductBarcodeMap(products) }
             .flowOn(Dispatchers.Default)
-            .stateIn(viewModelScope, SharingStarted.Lazily, emptyMap())
+            .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
     }
 
     /**
@@ -82,7 +85,7 @@ open class StorePointViewModel @Keep constructor(
      * computed off the main thread whenever product variants change.
      */
     val variantBarcodeIndex: StateFlow<Map<String, ProductVariant>> by lazy {
-        allProductVariants
+        repository.allProductVariants
             .map { variants ->
                 buildMap(variants.size) {
                     for (variant in variants) {
@@ -94,7 +97,50 @@ open class StorePointViewModel @Keep constructor(
                 }
             }
             .flowOn(Dispatchers.Default)
-            .stateIn(viewModelScope, SharingStarted.Lazily, emptyMap())
+            .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
+    }
+
+    /**
+     * Shared off-thread [CatalogIndexSnapshot] pre-computing formatted price/cost strings,
+     * active UOM options, normalized search tokens, `productById`, and `variantsByProductId`
+     * on [Dispatchers.Default] so 10,000-SKU scrolling performs zero per-frame allocations.
+     */
+    val catalogIndexSnapshot: StateFlow<CatalogIndexSnapshot> by lazy {
+        combine(
+            repository.allProducts,
+            repository.allCategories,
+            repository.allProductVariants
+        ) { products, categories, variants ->
+            CatalogIndexingEngine.buildSnapshot(products, categories, variants)
+        }
+            .flowOn(Dispatchers.Default)
+            .stateIn(viewModelScope, SharingStarted.Eagerly, CatalogIndexSnapshot())
+    }
+
+    val productById: StateFlow<Map<Int, Product>> by lazy {
+        catalogIndexSnapshot
+            .map { it.productById }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
+    }
+
+    val variantsByProductId: StateFlow<Map<Int, List<ProductVariant>>> by lazy {
+        catalogIndexSnapshot
+            .map { it.variantsByProductId }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
+    }
+
+    /**
+     * Off-thread SQLite aggregate stock summary (Total, In Stock, Low Stock, Out of Stock)
+     * reactive to [lowStockThreshold] changes without scanning 10,000 rows on the UI thread.
+     */
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    val catalogStockSummary: StateFlow<CatalogStockSummary> by lazy {
+        lowStockThreshold
+            .flatMapLatest { threshold ->
+                repository.getCatalogStockSummaryFlow(threshold)
+            }
+            .flowOn(Dispatchers.IO)
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), CatalogStockSummary())
     }
 
     /**
@@ -830,6 +876,8 @@ open class StorePointViewModel @Keep constructor(
         onPayoutError: (String) -> Unit = {}
     ) = inventoryRestockProductWithUomImpl(product, quantity, multiplier, totalCost, payFromDrawer, onPayoutError)
     fun getActiveUomsForProduct(product: Product): List<UomOption> = inventoryGetActiveUomsForProductImpl(product)
+    fun batchSyncStockAudit(adjustments: Map<Int, Int>, onComplete: (Int) -> Unit = {}) =
+        inventoryBatchSyncStockAuditImpl(adjustments, onComplete)
     fun getVariantsForProduct(productId: Int): Flow<List<ProductVariant>> = inventoryGetVariantsForProductImpl(productId)
     fun saveProductVariant(variant: ProductVariant, onSuccess: () -> Unit = {}) = inventorySaveProductVariantImpl(variant, onSuccess)
     fun updateVariantStock(id: Int, newStock: Int, onSuccess: () -> Unit = {}) = inventoryUpdateVariantStockImpl(id, newStock, onSuccess)

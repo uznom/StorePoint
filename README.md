@@ -1,146 +1,143 @@
-# StorePoint — Offline-First POS & Inventory Management System
+<div align="center">
+  <img src="app/src/main/res/mipmap-xxxhdpi/ic_launcher.webp" width="128" height="128" alt="StorePoint App Icon" />
 
-[![Kotlin](https://img.shields.io/badge/Kotlin-2.0.0-blue.svg)](https://kotlinlang.org)
-[![Compose](https://img.shields.io/badge/Jetpack%20Compose-M3-brightgreen.svg)](https://developer.android.com/jetpack/compose)
-[![MinSdk](https://img.shields.io/badge/MinSdk-26%20(Android%208.0)-orange.svg)](https://developer.android.com/about/versions/oreo)
-[![TargetSdk](https://img.shields.io/badge/TargetSdk-35%20(Android%2015)-teal.svg)](https://developer.android.com/about/versions/15)
-[![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
+  # StorePoint
+  ### Offline-First POS & Inventory Management Terminal
 
-**StorePoint** is a production-grade, offline-first Point of Sale (POS) and inventory management Android application engineered specifically for micro-retailers, neighborhood groceries, and Philippine *sari-sari* stores. Built entirely with **Jetpack Compose** and **Room Database**, StorePoint runs 100% locally with zero internet dependency, zero subscription costs, and full data privacy.
+  [![Kotlin](https://img.shields.io/badge/Kotlin-2.3.10-7F52FF.svg?logo=kotlin&logoColor=white)](https://kotlinlang.org)
+  [![Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203%20Expressive-4285F4.svg?logo=jetpackcompose&logoColor=white)](https://developer.android.com/jetpack/compose)
+  [![Room](https://img.shields.io/badge/Room%20SQLite-v23%20Indexed-3DDC84.svg?logo=sqlite&logoColor=white)](https://developer.android.com/training/data-storage/room)
+  [![MinSdk](https://img.shields.io/badge/MinSdk-26%20(Android%208.0)-FF6F00.svg)](https://developer.android.com/about/versions/oreo)
+  [![TargetSdk](https://img.shields.io/badge/TargetSdk-36%20(Android%2016)-00897B.svg)](https://developer.android.com/about)
+  [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
+</div>
 
 ---
 
-## Highlights & Features
+**StorePoint** is a production-grade, 100% offline-first Point of Sale (POS) and inventory management Android application engineered for micro-retailers, neighborhood groceries, and Philippine *sari-sari* stores. Built with **Kotlin**, **Jetpack Compose (Material 3 Expressive)**, and **Room SQLite (Schema v23)**, StorePoint delivers zero-lag performance up to **10,000+ SKUs** with zero internet dependency, zero subscription fees, and complete on-device data ownership.
 
-### 🛒 High-Speed Cashier POS
-- **Instant Product Search & Barcode Scanning**: Integrated camera scanner (powered by Google ML Kit) and hardware USB/Bluetooth barcode scanner support.
-- **Dynamic Multi-UOM & "Tingi" Packaging**: Built-in support for single pieces (*tingi*), 3-packs, 12-pack cases, reams, and master cases with automatic inventory multiplier deductions.
-- **Cart & Order Park/Resume**: Put customer orders on hold while attending to another customer, and resume with a single tap.
-- **Flexible Discounts & Exemptions**: Percentage discounts, custom peso discounts, and statutory Senior Citizen / PWD VAT exemptions with identification tracking.
-- **Split & Multi-Payment Modes**: Cash, GCash, Maya, and Store Credit (*Utang* / Accounts Receivable ledger).
-- **Electronic Load & Digital Wallet Ledger**: Dedicated trackers for GCash/Maya Cash-in, Cash-out, and telco e-load balances with automated fee calculations.
+---
+
+## Key Capabilities
+
+### 🛒 High-Speed Cashier POS & 10,000-SKU Zero-Lag Engine
+- **Pre-Computed Catalog Indexing (`CatalogIndexingEngine`)**: O(1) barcode hash lookups (`productBarcodeIndex`, `variantBarcodeIndex`), pre-normalized search tokens, category buckets, and paginated Compose grids keep scrolling, searching, and barcode checkout under a few milliseconds even with 10,000+ SKUs.
+- **Camera & Hardware Barcode Scanning**: Integrated CameraX + Google ML Kit scanner with rapid scan-gun cooldown guards and hardware USB/Bluetooth HID barcode scanner support.
+- **Multi-UOM & *"Tingi"* Packaging Variants**: Native support for single pieces (*tingi*), 3-packs, 6-packs, dozen cases, and master cartons with automatic base-unit stock multiplier deduction and variant-specific barcodes.
+- **Resilient Cart Draft Recovery (`CartDraftCoordinator`)**: Active carts and parked/held customer orders persist automatically to Room so mid-transaction progress survives app restarts or power interruptions.
+- **Discounts, Tax & Statutory Exemptions**: Custom percentage or peso discounts, configurable tax rates, and statutory Senior Citizen / PWD VAT exemption tracking with ID logging.
+- **Multi-Tender & Split Checkout**: Cash, GCash, Maya, Store Credit (*Utang* / Suki Ledger), and multi-method split payments with digital reference tracking.
+
+### 📱 Digital Wallets, E-Load & Shift Reconciliation
+- **GCash, Maya & Telco E-Load Ledger (`ShiftWalletCoordinator`)**: Track Cash-In, Cash-Out, and E-Load transactions with automated service fee computation and explicit fee collection mode (*Cash in Drawer* vs. *Deducted from Wallet*).
+- **X-Read & Z-Read Shift Reports**: Opening cash float, Paid-In / Paid-Out drawer adjustments, and end-of-shift reconciliation comparing expected vs. counted cash, GCash, and Maya balances.
+
+### 📦 Dedicated Inventory & Stocktake Audit Portal
+- **Price Check & Instant Lookup**: Dedicated full-screen portal for fast barcode/name price checks, shelf location inspection, and variant pricing review.
+- **Batch Stocktake Audit & Physical Count**: Scan or search products, input counted quantities, inspect real-time variance deltas, and commit atomic stock adjustments with audit trails.
+- **Barcode Audit & Conflict Resolution**: Filter items missing barcodes, detect duplicate product/variant barcode collisions, and attach unrecognized scanned barcodes on the spot.
+- **Bulk-to-Retail Repackaging (BOM)**: Convert bulk raw stock (e.g., 50 kg sacks) into retail units with automatic weighted-average cost recalculation.
+- **Quick Share Catalog Export**: Export formatted price lists or low-stock replenishment sheets directly via Android Share Sheet or clipboard.
+
+### 🤝 Suki Credit Ledger (*Utang* / Accounts Receivable)
+- **Customer Profiles & Credit Limits**: Track customer balances, enforce maximum credit thresholds, and view itemized charge and payment histories.
+- **Partial & Full Settlements**: Record debt repayments in Cash, GCash, or Maya and generate thermal payment receipts.
 
 ### 🔁 Returns, Refunds & Item Exchanges
-- **Receipt Lookup**: Quickly retrieve past receipts by Transaction ID, date, or customer name.
-- **Item-Level Returns**: Choose individual line items to return, adjust quantities, and select return reasons (*Defective / Spoiled*, *Wrong Item*, *Customer Return*).
-- **Restocking Control**: Toggle whether returned merchandise is returned to active stock or written off as shrinkage.
-- **Payout Options**: Refund directly from the cash drawer, credit to customer account, or apply as an exchange credit.
+- **Receipt Lookup & Itemized Returns**: Search past transactions by ID, customer, or date; return individual line items with quantity validation and reason codes (*Defective / Spoiled*, *Wrong Item*, *Customer Return*).
+- **Restock vs. Shrinkage Control**: Automatically return salable items to active inventory (respecting variant UOM multipliers) or log damaged goods as shrinkage.
 
-### 📦 Inventory & Stock Control
-- **Low-Stock Alerts & Thresholds**: Automatic badge indicators and real-time dashboard notifications for running-out items.
-- **Expiration Date Tracking**: Highlight expiring products to prevent waste and loss.
-- **Batch Stock Adjustments & Cost Management**: Real-time margin calculation, weighted average unit costs, and profit calculations.
+### 🚚 Suppliers, Purchase Orders & Restock Calendar
+- **Vendor Directory & Purchase Orders**: Create purchase orders with expected delivery dates, receive partial or full shipments, and automatically update stock counts and landed unit costs.
+- **Restock & Expiry Calendar**: Visual calendar tracking scheduled supplier deliveries, PO due dates, and upcoming product expirations.
 
-### 🚚 Supplier & Purchase Order (PO) Management
-- **Vendor Directory**: Maintain supplier contacts, delivery frequencies, and payment terms (COD, Net 7, Net 30).
-- **Purchase Order Lifecycle**: Create purchase orders with custom items, unit costs, and expected delivery dates.
-- **Receive Shipments**: Automatically update inventory stock levels and log landed costs when receiving PO items.
+### 🖨️ ESC/POS Thermal Printing & Offline Print Queue
+- **58mm & 80mm Bluetooth Printers**: Native ESC/POS thermal formatting for sales receipts, shift Z-Reads, and Suki ledger statements.
+- **Persistent Print Queue Spooler**: Failed or offline print jobs are queued automatically for one-tap retry when the printer reconnects.
 
-### 💵 Cash Drawer & Shift Management
-- **Shift Tracking**: Opening float / starting cash input, real-time drawer balance tracking, and closing counts.
-- **Paid-In / Paid-Out**: Record cash drops, petty cash expenses, and owner drawings with reason logs.
-- **Z-Read & X-Read Shift Reports**: Print or export complete shift reconciliation reports comparing expected cash with counted drawer cash.
-
-### 🖨️ ESC/POS Thermal Printing & Digital Receipts
-- **Bluetooth Thermal Printers**: Compatible with standard 58mm and 80mm ESC/POS receipt printers.
-- **Customizable Receipt Headers & Footers**: Configure store name, address, contact numbers, TIN, and custom thank-you messages.
-- **Digital Sharing & Export**: Generate and share receipt summaries via messaging apps or save receipts as PDF/CSV.
-
-### 📊 Reports & Business Insights
-- **Sales Analytics**: Daily, weekly, monthly, and custom date range revenue, cost of goods sold (COGS), gross profit, and profit margin analysis.
-- **Rush-Hour Heatmap**: Identify the store's busiest hours to optimize staffing and stocking.
-- **Top Performers**: Ranked lists of best-selling products by quantity sold and revenue generated.
-
-### 🔒 Kiosk Mode & Security
-- **Role-Based Access**: Multi-user support with PIN protection separating Admin dashboards from Cashier POS terminals.
-- **Dedicated Kiosk Mode**: Optional full-screen kiosk lock to prevent cashiers from exiting to the Android launcher or accessing system settings.
-
-### 💾 Backup & Data Portability
-- **100% Offline-First**: All data is stored locally in an encrypted Room SQLite database.
-- **JSON Backup & Restore**: Export complete store databases to external storage or flash drives, and restore seamlessly on any replacement device.
+### 🔒 Kiosk Lockdown, PIN Security & Encrypted Backups
+- **Role-Based Access Control**: PBKDF2-Salted PIN authentication separating Admin Dashboards from Cashier POS terminals, with emergency offline recovery code support.
+- **Dedicated Kiosk Mode & Startup Safe Mode**: Optional screen pinning / lock-task mode and automatic crash-loop safe mode diagnostics.
+- **Encrypted & Signed Backups**: Export and restore full JSON snapshots protected by AES-GCM encryption and HMAC-SHA256 integrity signatures.
 
 ---
 
 ## Architecture & Tech Stack
 
-StorePoint follows modern Android architecture patterns (MVVM + Clean Architecture) with 100% declarative UI:
+StorePoint uses a modular **MVVM + Domain Coordinator + Repository** architecture backed by **Room SQLite (v23)**:
 
 ```
-┌────────────────────────────────────────────────────────┐
-│             Jetpack Compose UI (Material 3)            │
-│  CashierPOSScreen │ AdminDashboard │ SetupScreen etc.   │
-└───────────────────────────▲────────────────────────────┘
-                            │ UI State (StateFlow)
-                            │ Events / User Actions
-┌───────────────────────────┴────────────────────────────┐
-│                  StorePointViewModel                   │
-│   Cart State │ Active Session │ Scanner State │ Drawer │
-└───────────────────────────▲────────────────────────────┘
-                            │ Coroutines & Flows
-┌───────────────────────────┴────────────────────────────┐
-│                 StorePointRepository                   │
-│  Data Abstraction │ In-Memory Caches │ Pre-Population  │
-└───────────────────────────▲────────────────────────────┘
-                            │ Room DAOs
-┌───────────────────────────┴────────────────────────────┐
-│               Room Database (SQLite)                   │
-│ Products │ Categories │ Transactions │ Suppliers │ POs │
-└────────────────────────────────────────────────────────┘
+┌──────────────────────────────────────────────────────────────────────────┐
+│                 Jetpack Compose UI (Material 3 Expressive)               │
+│   CashierPOSScreen │ AdminDashboardScreen │ InventoryPortalScreen │ ...  │
+└────────────────────────────────────▲─────────────────────────────────────┘
+                                     │ Lifecycle-Aware StateFlow & UiEvents
+┌────────────────────────────────────┴─────────────────────────────────────┐
+│                     ViewModel & Domain Coordinators                      │
+│              StorePointViewModel (Core + Domain Extensions)              │
+│   CatalogIndexingEngine │ CartDraftCoordinator │ ShiftWalletCoordinator  │
+└────────────────────────────────────▲─────────────────────────────────────┘
+                                     │ Coroutines & Atomic Transactions
+┌────────────────────────────────────┴─────────────────────────────────────┐
+│                            Repository Layer                              │
+│   StorePointRepository │ SalesCheckoutRepository │ InventoryOpsRepo      │
+└────────────────────────────────────▲─────────────────────────────────────┘
+                                     │ Room DAOs & Composite Indexes
+┌────────────────────────────────────┴─────────────────────────────────────┐
+│                      Room SQLite Database (Schema v23)                   │
+│  Products │ Variants │ Transactions │ Shifts │ Suki │ POs │ Audit Logs   │
+└──────────────────────────────────────────────────────────────────────────┘
 ```
 
-- **Language**: Kotlin 2.0+
-- **UI Framework**: Jetpack Compose with Material Design 3
-- **Local Persistence**: Android Jetpack Room 2.7.0 (KSP code generation)
-- **State Management**: Android ViewModel, Kotlin Coroutines, and `StateFlow`
-- **Camera & Barcodes**: CameraX + Google ML Kit Barcode Scanning
-- **Hardware Integration**: Android Bluetooth SPP for ESC/POS thermal printers
-- **Testing**: JUnit 4, Robolectric, and Roborazzi screenshot verification
+| Layer | Technologies |
+| :--- | :--- |
+| **Language & Runtime** | Kotlin 2.3.10, Coroutines & `StateFlow`, Java 17 bytecode target |
+| **UI & Design System** | Jetpack Compose, Material 3 Expressive (`Hero*` component system), Adaptive Window Size Classes (`Compact`, `Medium`, `Expanded`) |
+| **Local Persistence** | Android Jetpack Room 2.7.0 (KSP), Schema **v23** with non-destructive migrations (`MIGRATION_1_2` .. `MIGRATION_22_23`) & composite B-tree indexes |
+| **Camera & Scanning** | CameraX + Google ML Kit Barcode Scanning + Hardware HID key-event capture |
+| **Hardware Printing** | Android Bluetooth Classic SPP (`EscPosHelper` 58mm/80mm formatter & print queue spooler) |
+| **Testing** | JUnit 4, Robolectric JVM UI tests, 10,000-SKU performance benchmark suite, Roborazzi visual tests |
 
 ---
 
 ## Project Structure
 
-```
+```text
 ├── app/
 │   ├── src/
 │   │   ├── main/
-│   │   │   ├── java/com/example/
-│   │   │   │   ├── MainActivity.kt               # Entry activity, window flags, permission flows
-│   │   │   │   ├── StorePointApplication.kt      # Application class, crash reporting initialization
-│   │   │   │   ├── StorePointDeviceAdminReceiver # Optional device administrator for kiosk lockdown
+│   │   │   ├── java/com/munzo/storepoint/
+│   │   │   │   ├── MainActivity.kt                  # Navigation host, kiosk mode, startup safe mode
+│   │   │   │   ├── StorePointApplication.kt         # App initialization & crash diagnostics hook
+│   │   │   │   ├── StorePointDeviceAdminReceiver.kt # Optional device admin receiver for kiosk lock
 │   │   │   │   ├── data/
-│   │   │   │   │   ├── AppDatabase.kt            # Room database definition, schema migrations
-│   │   │   │   │   ├── Entities.kt               # Room entity data classes
-│   │   │   │   │   ├── Daos.kt                   # Data access objects with Kotlin Coroutine flows
-│   │   │   │   │   └── Repository.kt             # StorePointRepository implementation
+│   │   │   │   │   ├── AppDatabase.kt               # Room Database v23 + DatabaseMigrationsV22/V23
+│   │   │   │   │   ├── Entities.kt                  # Room entities & composite @Index definitions
+│   │   │   │   │   ├── Daos.kt                      # Reactive Flow & suspend DAOs
+│   │   │   │   │   ├── Repository.kt                # StorePointRepository facade
+│   │   │   │   │   ├── SalesCheckoutRepository.kt   # Atomic checkout, returns, and shift persistence
+│   │   │   │   │   └── InventoryOperationsRepository.kt # Stock adjustments, BOM, and PO receiving
+│   │   │   │   ├── domain/
+│   │   │   │   │   ├── CatalogIndexingEngine.kt     # 10,000-SKU off-thread indexing & fast search
+│   │   │   │   │   ├── CartDraftCoordinator.kt      # Debounced cart draft persistence & recovery
+│   │   │   │   │   └── ShiftWalletCoordinator.kt    # Cash, GCash, Maya & E-Load reconciliation math
 │   │   │   │   ├── ui/
-│   │   │   │   │   ├── StorePointViewModel.kt    # Main MVVM ViewModel
-│   │   │   │   │   ├── CameraPreviewView.kt      # CameraX barcode scanner view
-│   │   │   │   │   ├── theme/                    # Material 3 Color, Type, Shape & Theme
-│   │   │   │   │   └── screens/
-│   │   │   │   │       ├── CashierPOSScreen.kt   # Core POS terminal, cart, and drawer UI
-│   │   │   │   │       ├── AdminDashboardScreen.kt# Products, Analytics, Users, Config
-│   │   │   │   │       ├── ReturnRefundDialog.kt # Returns and refund management
-│   │   │   │   │       ├── ProductVariantsDialog.kt # Multi-UOM and packaging variant picker
-│   │   │   │   │       ├── SuppliersAndPurchasesScreen.kt # Supplier and PO manager
-│   │   │   │   │       ├── LoginScreen.kt        # Cashier PIN login
-│   │   │   │   │       ├── SetupScreen.kt        # First-time setup wizard
-│   │   │   │   │       └── OnboardingScreen.kt   # Walkthrough guides
+│   │   │   │   │   ├── StorePointViewModel.kt       # Core state holder + modular domain extensions
+│   │   │   │   │   ├── components/                  # Material 3 Expressive Hero UI & pagination
+│   │   │   │   │   ├── theme/                       # Color schemes, typography, shapes, tactile haptics
+│   │   │   │   │   └── screens/                     # Cashier POS, Admin Dashboard tabs, Inventory Portal
 │   │   │   │   └── util/
-│   │   │   │       ├── EscPosHelper.kt           # ESC/POS thermal receipt formatting engine
-│   │   │   │       ├── DatabaseBackupManager.kt  # JSON Export & Import utility
-│   │   │   │       └── CrashDiagnosticsManager.kt# Local crash diagnostics and recovery
-│   │   │   └── res/                              # Drawables, strings, colors, XML manifests
-│   │   └── test/                                 # Unit & Robolectric test suites
-│   ├── build.gradle.kts                          # App-level build configuration
-│   └── proguard-rules.pro                        # Proguard and R8 optimization rules
-├── docs/                                         # Technical & User documentation
-│   ├── ARCHITECTURE.md                           # Architecture and schema deep dive
-│   └── USER_GUIDE.md                             # Step-by-step user and cashier manual
-├── build.gradle.kts                              # Root build configuration
-├── settings.gradle.kts                           # Module settings
-├── metadata.json                                 # AI Studio platform configuration
-└── README.md                                     # Project overview (this file)
+│   │   │   │       ├── EscPosHelper.kt              # 58mm/80mm ESC/POS thermal receipt formatter
+│   │   │   │       ├── DatabaseBackupManager.kt     # AES-GCM encrypted & HMAC-signed JSON backup
+│   │   │   │       ├── PinSecurityUtil.kt           # PBKDF2 PIN hashing & constant-time verification
+│   │   │   │       └── CrashDiagnosticsManager.kt   # Local crash telemetry & safe-mode recovery
+│   │   │   └── res/                                 # Adaptive icons, custom fonts, drawables, strings
+│   │   └── test/java/com/munzo/storepoint/          # Unit, Robolectric UI, & 10k-SKU benchmark tests
+│   └── build.gradle.kts
+├── docs/
+│   ├── ARCHITECTURE.md                              # Deep dive into data flow & Room schema
+│   └── USER_GUIDE.md                                # Cashier & store owner manual
+└── README.md
 ```
 
 ---
@@ -149,94 +146,38 @@ StorePoint follows modern Android architecture patterns (MVVM + Clean Architectu
 
 ### Prerequisites
 - **Android Studio** Ladybug (2024.2+) or newer
-- **JDK**: Java Development Kit 17 or 21
-- **Android Device or Emulator**: Android 8.0 (API level 26) or higher
+- **JDK 17** or **JDK 21**
+- **Android Device or Emulator** running Android 8.0 (API 26) or higher
 
-### Building from Source
+### Build & Run Commands
 
-1. **Clone the repository**:
-   ```bash
-   git clone https://github.com/your-username/storepoint.git
-   cd storepoint
-   ```
+```bash
+# Assemble Debug APK
+gradle :app:assembleDebug
 
-2. **Open the project in Android Studio**:
-   - Select **Open an Existing Project** and select the cloned root directory.
-   - Allow Gradle to sync dependencies automatically.
+# Run all Unit, Robolectric UI, and 10,000-SKU Performance Benchmark tests
+gradle :app:testDebugUnitTest
 
-3. **Build via Command Line**:
-   ```bash
-   # Assemble the debug APK
-   ./gradlew assembleDebug
-
-   # Run local JVM and Robolectric tests
-   ./gradlew testDebugUnitTest
-   ```
-
-4. **Install on Device**:
-   ```bash
-   adb install -r app/build/outputs/apk/debug/app-debug.apk
-   ```
+# Run specific benchmark or end-to-end UI walkthrough suites
+gradle :app:testDebugUnitTest --tests "com.munzo.storepoint.TenThousandSkuPerformanceBenchmarkTest"
+gradle :app:testDebugUnitTest --tests "com.munzo.storepoint.EndToEndUiNavigationWalkthroughTest"
+```
 
 ---
 
-## Automated GitHub Releases (CI/CD)
+## Database & Zero-Data-Loss Migrations
 
-The repository includes a ready-to-use **GitHub Actions** workflow (`.github/workflows/release.yml`) that automatically compiles the APK and publishes a new GitHub Release with downloadable assets.
-
-### How to trigger a release:
-
-- **Method 1: Push a Git Tag**
-  ```bash
-  git tag v1.0.0
-  git push origin v1.0.0
-  ```
-- **Method 2: One-Click Manual Trigger (GitHub Web UI)**
-  1. In your GitHub repository, go to the **Actions** tab.
-  2. Select **Build & Publish Release APK** in the left sidebar.
-  3. Click **Run workflow**, enter the tag (e.g., `v1.0.0`), and click **Run workflow**.
-
-Once finished (usually ~2–3 minutes), the APK (`StorePoint-v1.0.0.apk`) and checksums (`SHA256SUMS.txt`) will be published and available for download under the repository's **Releases** tab.
-
-
----
-
-## Database & Data Persistence
-
-StorePoint uses **Android Jetpack Room** with incremental migrations:
-- Current Database Version: **`9`**
-- Fallback migration is enabled to safeguard against catastrophic upgrades, but structured migrations (`MIGRATION_1_2` through `MIGRATION_8_9`) guarantee preservation of historic sales, products, and customer balances across app updates.
-- Raw database files can be backed up directly from the app via **Admin Dashboard → Settings → Database Backup & Restore**.
-
----
-
-## Hardware Integration Guide
-
-### 1. Barcode Scanners
-- **Camera Scanning**: Uses Google ML Kit Vision Barcode SDK. Works with standard camera phones; recommended to place items 15–20cm away from the lens.
-- **Physical USB / Bluetooth Scanners**: Standard HID barcode guns work out-of-the-box as hardware keyboard inputs without additional setup.
-
-### 2. Thermal Receipt Printers
-- Compatible with all 58mm and 80mm Bluetooth ESC/POS thermal printers (e.g., ZJ-58, Xprinter, Epson, GOOJPRT).
-- In the app: Pair the printer in Android Bluetooth settings, then navigate to **Admin Dashboard → Printer Settings** and select the paired device.
-
----
-
-## Security & Secrets Management (GitHub Sync)
-
-StorePoint is pre-configured with strict gitignore rules and Gradle Secrets isolation to prevent credentials or sensitive files from ever leaking into GitHub or public version control:
-
-- **Keystores & Signing Keys**: `*.keystore`, `*.keystore.base64`, `*.jks`, `*.key`, and `debug.keystore.base64` are strictly gitignored. Production signing keys should be provided via environment variables (`KEYSTORE_PATH`, `STORE_PASSWORD`, `KEY_PASSWORD`).
-- **Environment & API Secrets**: `.env` and local environment files are ignored. Only `.env.example` with non-sensitive documentation placeholders is tracked in git.
-- **Service Accounts & Cloud Credentials**: `google-services.json`, `credentials.json`, and cloud service account keys are automatically ignored by `.gitignore`.
-- **Local Data Protection**: All customer accounts and admin authorization PINs are hashed using PBKDF2 with unique salts before being saved to local SQLite.
+- **Room Schema Version**: **`23`**
+- **Non-Destructive Incremental Migrations**: Full migration chain (`MIGRATION_1_2` through `MIGRATION_22_23`) preserves existing catalogs, historical transactions, customer *Utang* balances, and audit logs across upgrades.
+- **Composite B-Tree Indexes (v22–v23)**: Indexed lookup paths on `products(name)`, `products(categoryId, name)`, `products(stockCount, lowStockThreshold)`, `products(isFavorite, itemsSold)`, `products(barcode)`, and `product_variants(barcode)` ensure instant queries at 10,000+ SKUs.
+- **Portable Backups**: Export or restore full database snapshots from **Admin Dashboard → Security & System → Database Backup & Restore**.
 
 ---
 
 ## Documentation
 
-- [Architecture & Technical Design](docs/ARCHITECTURE.md) — Detailed explanation of state management, Room DAOs, and data flow.
-- [User Guide & Cashier Manual](docs/USER_GUIDE.md) — Step-by-step instructions for store owners and cashiers.
+- [Architecture & Technical Design](docs/ARCHITECTURE.md)
+- [User Guide & Cashier Manual](docs/USER_GUIDE.md)
 
 ---
 
@@ -250,10 +191,4 @@ you may not use this file except in compliance with the License.
 You may obtain a copy of the License at
 
     http://www.apache.org/licenses/LICENSE-2.0
-
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
 ```

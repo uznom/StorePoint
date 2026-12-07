@@ -69,7 +69,13 @@ data class Category(
         // Backs the "low stock" / "running out" badges without scanning every row.
         Index(value = ["stockCount"]),
         // Composite index: satisfies `WHERE isArchived = 0 ORDER BY name ASC` without TEMP B-TREE sorts.
-        Index(value = ["isArchived", "name"])
+        Index(value = ["isArchived", "name"]),
+        // Composite index: satisfies category-filtered alphabetical catalog paging without sorting.
+        Index(value = ["isArchived", "categoryId", "name"]),
+        // Composite index: satisfies low-stock / out-of-stock active catalog queries and counts.
+        Index(value = ["isArchived", "stockCount"]),
+        // Composite index: satisfies instant Quick-Sell pinned ribbon lookup.
+        Index(value = ["isQuickSellPinned", "isArchived"])
     ]
 )
 data class Product(

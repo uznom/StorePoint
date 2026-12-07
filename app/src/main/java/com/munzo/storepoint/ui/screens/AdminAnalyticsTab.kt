@@ -61,8 +61,17 @@ fun AnalyticsTab(
     val totalRevenue = StorePointRepository.roundMoney(activeSales.sumOf { it.totalAmount })
     val totalProfit = StorePointRepository.roundMoney(activeSaleItems.sumOf { (it.price - it.cost) * it.quantity })
     val avgTransaction = if (activeSales.isNotEmpty()) StorePointRepository.roundMoney(totalRevenue / activeSales.size) else 0.0
-    val lowStockItems = products.filter { it.stockCount in 1..5 }
-    val outOfStockItems = products.filter { it.stockCount <= 0 }
+    val stockSummary = viewModel?.catalogStockSummary?.collectAsState()?.value
+    val lowStockCount = if (stockSummary != null && stockSummary.totalCount == products.size && products.isNotEmpty()) {
+        stockSummary.lowStockCount
+    } else {
+        remember(products) { products.count { it.stockCount in 1..5 } }
+    }
+    val outOfStockCount = if (stockSummary != null && stockSummary.totalCount == products.size && products.isNotEmpty()) {
+        stockSummary.outOfStockCount
+    } else {
+        remember(products) { products.count { it.stockCount <= 0 } }
+    }
 
     // Top-performing products calculation
     val topProducts = remember(activeSaleItems) {
@@ -124,10 +133,10 @@ fun AnalyticsTab(
             ExpressiveMetricCard(
                 modifier = Modifier.weight(1f),
                 title = "Low-Stock Warnings",
-                value = "${lowStockItems.size + outOfStockItems.size} items",
+                value = "${lowStockCount + outOfStockCount} items",
                 icon = Icons.Default.Warning,
-                accentColor = if (outOfStockItems.isNotEmpty()) MaterialTheme.colorScheme.error else expressive.warning,
-                subtitle = if (outOfStockItems.isNotEmpty()) "${outOfStockItems.size} out of stock" else "${lowStockItems.size} low stock"
+                accentColor = if (outOfStockCount > 0) MaterialTheme.colorScheme.error else expressive.warning,
+                subtitle = if (outOfStockCount > 0) "$outOfStockCount out of stock" else "$lowStockCount low stock"
             )
         }
 

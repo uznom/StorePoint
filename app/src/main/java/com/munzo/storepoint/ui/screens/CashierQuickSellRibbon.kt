@@ -20,7 +20,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -28,19 +27,23 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.munzo.storepoint.data.Product
 import com.munzo.storepoint.data.ProductVariant
+import com.munzo.storepoint.domain.CatalogIndexingEngine
+import com.munzo.storepoint.domain.CatalogProductUiModel
 import com.munzo.storepoint.ui.StorePointViewModel
 import com.munzo.storepoint.ui.components.HeroCard
 import com.munzo.storepoint.ui.theme.HeroUITheme
 import com.munzo.storepoint.ui.theme.TactileHapticRole
 import com.munzo.storepoint.ui.theme.rememberTactileFeedback
-import com.munzo.storepoint.ui.theme.tactileBounce
-import java.util.Locale
 
 /**
  * Compact 1-tap horizontal quick-sell ribbon displayed above the catalog grid
  * whenever at least one product is pinned ([Product.isQuickSellPinned] == true).
+ *
+ * Uses pre-computed [CatalogProductUiModel] items and instant Material 3 card ripple
+ * without per-tile bounce animations or per-frame string formatting.
  */
 @Composable
 internal fun CashierQuickSellRibbon(
@@ -49,17 +52,31 @@ internal fun CashierQuickSellRibbon(
     viewModel: StorePointViewModel,
     onSelectProductForVariantPicker: (Product) -> Unit,
     modifier: Modifier = Modifier,
-    variantsByProductId: Map<Int, List<ProductVariant>>? = null
+    variantsByProductId: Map<Int, List<ProductVariant>>? = null,
+    precomputedQuickSellItems: List<CatalogProductUiModel>? = null
 ) {
-    val pinnedProducts = remember(products) {
-        products.filter { it.isQuickSellPinned }
+    val snapshot by viewModel.catalogIndexSnapshot.collectAsStateWithLifecycle()
+    val pinnedItems = remember(precomputedQuickSellItems, snapshot.quickSellItems, products, variantsByProductId) {
+        when {
+            precomputedQuickSellItems != null && precomputedQuickSellItems.isNotEmpty() -> precomputedQuickSellItems
+            snapshot.quickSellItems.isNotEmpty() -> snapshot.quickSellItems
+            else -> {
+                val resolvedVariants = variantsByProductId ?: snapshot.variantsByProductId
+                products.asSequence()
+                    .filter { it.isQuickSellPinned }
+                    .map { p ->
+                        snapshot.itemById[p.id] ?: CatalogIndexingEngine.buildUiModel(
+                            product = p,
+                            categoryName = snapshot.categoryNameById[p.categoryId] ?: "General",
+                            variants = resolvedVariants[p.id].orEmpty()
+                        )
+                    }
+                    .toList()
+            }
+        }
     }
-    if (pinnedProducts.isEmpty()) return
+    if (pinnedItems.isEmpty()) return
 
-    val observedVariants by viewModel.allProductVariants.collectAsStateWithLifecycle()
-    val resolvedVariantsMap = variantsByProductId ?: remember(observedVariants) {
-        observedVariants.groupBy { it.productId }
-    }
     val tactile = rememberTactileFeedback()
 
     Column(
@@ -79,7 +96,7 @@ internal fun CashierQuickSellRibbon(
                 modifier = Modifier.size(15.dp)
             )
             Text(
-                text = "QUICK SELL (${pinnedProducts.size})",
+                text = "QUICK SELL (${pinnedItems.size})",
                 style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.ExtraBold,
                 color = HeroUITheme.colors.accent
@@ -93,29 +110,25 @@ internal fun CashierQuickSellRibbon(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             contentPadding = PaddingValues(end = 4.dp)
         ) {
-            items(pinnedProducts, key = { "qs_${it.id}" }) { item ->
+            items(pinnedItems, key = { "qs_${it.id}" }, contentType = { "quick_sell_tile" }) { model ->
+                val item = model.product
                 val isOutOfStock = item.trackInventory && item.stockCount <= 0
-                val itemVariants = resolvedVariantsMap[item.id].orEmpty()
-                val availableUoms = remember(
-                    item.id, item.price, item.hasCustomUom, item.hasStick10s,
-                    item.hasStick20s, item.hasReam, item.hasMasterCase, itemVariants
-                ) { viewModel.getActiveUomsForProduct(item) }
 
                 HeroCard(
+                    onClick = {
+                        if (isOutOfStock) {
+                            tactile.perform(TactileHapticRole.WarningReject)
+                        } else if (model.uomCount > 1) {
+                            tactile.perform(TactileHapticRole.Tap)
+                            onSelectProductForVariantPicker(item)
+                        } else {
+                            tactile.perform(TactileHapticRole.ScanSuccess)
+                            viewModel.addToCart(item)
+                            viewModel.playBeep()
+                        }
+                    },
                     modifier = Modifier
                         .widthIn(min = 112.dp, max = 164.dp)
-                        .tactileBounce(pressFeedback = true) {
-                            if (isOutOfStock) {
-                                tactile.perform(TactileHapticRole.WarningReject)
-                            } else if (availableUoms.size > 1) {
-                                tactile.perform(TactileHapticRole.Tap)
-                                onSelectProductForVariantPicker(item)
-                            } else {
-                                tactile.perform(TactileHapticRole.ScanSuccess)
-                                viewModel.addToCart(item)
-                                viewModel.playBeep()
-                            }
-                        }
                         .testTag("quick_sell_tile_${item.id}"),
                     shape = RoundedCornerShape(14.dp),
                     colors = CardDefaults.cardColors(
@@ -153,7 +166,7 @@ internal fun CashierQuickSellRibbon(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "$curr${String.format(Locale.getDefault(), "%.2f", item.price)}",
+                                text = "$curr${model.formattedPrice}",
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.ExtraBold,
                                 color = MaterialTheme.colorScheme.primary,
@@ -162,14 +175,14 @@ internal fun CashierQuickSellRibbon(
                             Text(
                                 text = when {
                                     isOutOfStock -> "OUT"
-                                    availableUoms.size > 1 -> "${availableUoms.size} opt"
+                                    model.uomCount > 1 -> "${model.uomCount} opt"
                                     else -> "${item.stockCount}"
                                 },
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.SemiBold,
                                 color = when {
                                     isOutOfStock -> HeroUITheme.colors.danger
-                                    availableUoms.size > 1 -> MaterialTheme.colorScheme.primary
+                                    model.uomCount > 1 -> MaterialTheme.colorScheme.primary
                                     else -> MaterialTheme.colorScheme.onSurfaceVariant
                                 }
                             )

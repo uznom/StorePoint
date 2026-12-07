@@ -210,12 +210,19 @@ fun <T, R> rememberOffThreadFilteredList(
     debounceMs: Long = LazyPaginationEngine.DEFAULT_SEARCH_DEBOUNCE_MS,
     transform: (List<T>, String) -> List<R>
 ): List<R> {
+    val emptyQueryResult = remember(source, *extraKeys) {
+        if (query.isEmpty()) transform(source, "") else emptyList()
+    }
     var filteredState by remember {
-        mutableStateOf(transform(source, query))
+        mutableStateOf(if (query.isEmpty()) emptyQueryResult else transform(source, query))
     }
 
     LaunchedEffect(source, query, *extraKeys) {
-        if (query.isNotEmpty() && debounceMs > 0L) {
+        if (query.isEmpty()) {
+            filteredState = emptyQueryResult
+            return@LaunchedEffect
+        }
+        if (debounceMs > 0L) {
             delay(debounceMs)
         }
         val computed = withContext(Dispatchers.Default) {
@@ -224,7 +231,7 @@ fun <T, R> rememberOffThreadFilteredList(
         filteredState = computed
     }
 
-    return filteredState
+    return if (query.isEmpty()) emptyQueryResult else filteredState
 }
 
 /**

@@ -35,11 +35,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.munzo.storepoint.data.Category
 import com.munzo.storepoint.data.Product
+import com.munzo.storepoint.domain.CatalogIndexingEngine
 import com.munzo.storepoint.ui.StorePointViewModel
 import com.munzo.storepoint.ui.components.HeroButton
 import com.munzo.storepoint.ui.components.HeroButtonVariant
@@ -48,8 +49,10 @@ import com.munzo.storepoint.ui.components.HeroFilledTonalButton
 import com.munzo.storepoint.ui.components.HeroFilterChip
 import com.munzo.storepoint.ui.components.HeroInput
 import com.munzo.storepoint.ui.components.HeroSize
+import com.munzo.storepoint.ui.components.rememberOffThreadFilteredList
 import com.munzo.storepoint.ui.theme.ExpressiveType
 import com.munzo.storepoint.ui.theme.HeroUITheme
+import java.util.Locale
 
 private enum class CatalogStockFilter { All, LowStock, OutOfStock }
 
@@ -72,31 +75,63 @@ fun ProductsTab(
     var stockFilter by remember { mutableStateOf(CatalogStockFilter.All) }
     var showCsvToolsDialog by remember { mutableStateOf(false) }
 
-    val lowStockCount = remember(products) { products.count { it.stockCount in 1..5 } }
-    val outOfStockCount = remember(products) { products.count { it.stockCount <= 0 } }
+    androidx.activity.compose.BackHandler(enabled = isStockCheckMode) {
+        isStockCheckMode = false
+        auditedItems.clear()
+    }
 
-    val filteredProducts = com.munzo.storepoint.ui.components.rememberOffThreadFilteredList(
-        source = products,
+    val catalogSnapshot by viewModel.catalogIndexSnapshot.collectAsStateWithLifecycle()
+    val stockSummary by viewModel.catalogStockSummary.collectAsStateWithLifecycle()
+    val lowStockThreshold by viewModel.lowStockThreshold.collectAsStateWithLifecycle()
+
+    val lowStockCount = if (stockSummary.totalCount == products.size && products.isNotEmpty()) {
+        stockSummary.lowStockCount
+    } else {
+        remember(products, lowStockThreshold) {
+            products.count { it.stockCount in 1..lowStockThreshold }
+        }
+    }
+    val outOfStockCount = if (stockSummary.totalCount == products.size && products.isNotEmpty()) {
+        stockSummary.outOfStockCount
+    } else {
+        remember(products) { products.count { it.stockCount <= 0 } }
+    }
+
+    val sourceModels = remember(catalogSnapshot.items, products, categories) {
+        if (catalogSnapshot.items.size == products.size && catalogSnapshot.items.isNotEmpty()) {
+            catalogSnapshot.items
+        } else {
+            CatalogIndexingEngine.buildSnapshot(products, categories, emptyList()).items
+        }
+    }
+
+    val filteredModels = rememberOffThreadFilteredList(
+        source = sourceModels,
         query = searchQuery,
-        stockFilter
+        stockFilter,
+        lowStockThreshold
     ) { list, q ->
-        val trimmed = q.trim()
-        list.filter { item ->
-            val matchesStock = when (stockFilter) {
-                CatalogStockFilter.All -> true
-                CatalogStockFilter.LowStock -> item.stockCount in 1..5
-                CatalogStockFilter.OutOfStock -> item.stockCount <= 0
+        val norm = q.trim().lowercase(Locale.ROOT)
+        if (stockFilter == CatalogStockFilter.All && norm.isEmpty()) {
+            list
+        } else {
+            list.filter { model ->
+                val item = model.product
+                val matchesStock = when (stockFilter) {
+                    CatalogStockFilter.All -> true
+                    CatalogStockFilter.LowStock -> item.stockCount in 1..lowStockThreshold
+                    CatalogStockFilter.OutOfStock -> item.stockCount <= 0
+                }
+                if (!matchesStock) return@filter false
+                if (norm.isEmpty()) return@filter true
+                model.matchesSearch(norm) ||
+                    item.id.toString() == norm ||
+                    (item.hasStick10s && item.barcode10s.lowercase(Locale.ROOT).contains(norm)) ||
+                    (item.hasStick20s && item.barcode20s.lowercase(Locale.ROOT).contains(norm)) ||
+                    (item.hasReam && item.barcodeReam.lowercase(Locale.ROOT).contains(norm)) ||
+                    (item.hasMasterCase && item.barcodeMasterCase.lowercase(Locale.ROOT).contains(norm)) ||
+                    (item.hasCustomUom && item.barcodeCustomUom.lowercase(Locale.ROOT).contains(norm))
             }
-            val matchesSearch = trimmed.isEmpty() ||
-                item.name.contains(trimmed, ignoreCase = true) ||
-                item.barcode.contains(trimmed, ignoreCase = true) ||
-                item.barcode10s.contains(trimmed, ignoreCase = true) ||
-                item.barcode20s.contains(trimmed, ignoreCase = true) ||
-                item.barcodeReam.contains(trimmed, ignoreCase = true) ||
-                item.barcodeMasterCase.contains(trimmed, ignoreCase = true) ||
-                item.barcodeCustomUom.contains(trimmed, ignoreCase = true) ||
-                item.id.toString() == trimmed
-            matchesStock && matchesSearch
         }
     }
 
@@ -266,25 +301,29 @@ fun ProductsTab(
                     HeroFilterChip(
                         selected = stockFilter == CatalogStockFilter.All,
                         onClick = { stockFilter = CatalogStockFilter.All },
-                        label = "All (${products.size})"
+                        label = "All (${products.size})",
+                        modifier = Modifier.testTag("stock_filter_all")
                     )
                     HeroFilterChip(
                         selected = stockFilter == CatalogStockFilter.LowStock,
                         onClick = { stockFilter = CatalogStockFilter.LowStock },
-                        label = "Low Stock ($lowStockCount)"
+                        label = "Low Stock ($lowStockCount)",
+                        modifier = Modifier.testTag("stock_filter_low")
                     )
                     HeroFilterChip(
                         selected = stockFilter == CatalogStockFilter.OutOfStock,
                         onClick = { stockFilter = CatalogStockFilter.OutOfStock },
-                        label = "Out of Stock ($outOfStockCount)"
+                        label = "Out of Stock ($outOfStockCount)",
+                        modifier = Modifier.testTag("stock_filter_out")
                     )
                 }
             }
 
             AdminProductCatalogList(
-                products = filteredProducts,
-                categories = categories,
+                models = filteredModels,
                 curr = curr,
+                lowStockThreshold = lowStockThreshold,
+                resetKey = Pair(searchQuery.trim(), stockFilter),
                 emptyMessage = if (products.isEmpty()) {
                     "No products exist in store. Tap 'New Product' above to build items catalog."
                 } else {

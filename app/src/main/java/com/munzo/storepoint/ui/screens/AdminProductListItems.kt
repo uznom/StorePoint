@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AddCircle
@@ -32,6 +33,7 @@ import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -40,20 +42,21 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.munzo.storepoint.data.Category
 import com.munzo.storepoint.data.Product
+import com.munzo.storepoint.domain.CatalogIndexingEngine
+import com.munzo.storepoint.domain.CatalogProductUiModel
 import com.munzo.storepoint.ui.components.ExpressiveEmptyState
 import com.munzo.storepoint.ui.components.HeroCard
 import com.munzo.storepoint.ui.components.HeroDivider
 import com.munzo.storepoint.ui.components.HeroFilledTonalButton
+import com.munzo.storepoint.ui.components.LazyPaginationFooter
+import com.munzo.storepoint.ui.components.rememberPaginatedList
 import com.munzo.storepoint.ui.layout.LocalAdaptiveMetrics
 import com.munzo.storepoint.ui.theme.ExpressivePillBadge
 import com.munzo.storepoint.ui.theme.ExpressiveType
 import com.munzo.storepoint.ui.theme.TactileHapticRole
-import com.munzo.storepoint.ui.theme.expressiveCard
 import com.munzo.storepoint.ui.theme.expressiveColors
 import com.munzo.storepoint.ui.theme.rememberTactileFeedback
-import com.munzo.storepoint.ui.theme.tactileBounce
 import com.munzo.storepoint.ui.theme.tabular
-import java.util.Locale
 
 @Composable
 internal fun AdminProductCatalogList(
@@ -68,12 +71,41 @@ internal fun AdminProductCatalogList(
     onToggleQuickSellPin: (Product) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
-    val metrics = LocalAdaptiveMetrics.current
-    val categoryNameById = androidx.compose.runtime.remember(categories) {
-        categories.associate { it.id to it.name }
+    val models = remember(products, categories) {
+        CatalogIndexingEngine.buildSnapshot(products, categories, emptyList()).items
     }
+    AdminProductCatalogList(
+        models = models,
+        curr = curr,
+        lowStockThreshold = 5,
+        resetKey = Unit,
+        emptyMessage = emptyMessage,
+        onEdit = onEdit,
+        onDelete = onDelete,
+        onRestockClick = onRestockClick,
+        onVariantsClick = onVariantsClick,
+        onToggleQuickSellPin = onToggleQuickSellPin,
+        modifier = modifier
+    )
+}
 
-    if (products.isEmpty()) {
+@Composable
+internal fun AdminProductCatalogList(
+    models: List<CatalogProductUiModel>,
+    curr: String,
+    lowStockThreshold: Int = 5,
+    resetKey: Any? = null,
+    emptyMessage: String,
+    onEdit: (Product) -> Unit,
+    onDelete: (Int) -> Unit,
+    onRestockClick: (Product) -> Unit,
+    onVariantsClick: (Product) -> Unit,
+    onToggleQuickSellPin: (Product) -> Unit = {},
+    modifier: Modifier = Modifier
+) {
+    val metrics = LocalAdaptiveMetrics.current
+
+    if (models.isEmpty()) {
         ExpressiveEmptyState(
             icon = Icons.Default.Inventory2,
             title = "No Products Found",
@@ -83,11 +115,11 @@ internal fun AdminProductCatalogList(
         return
     }
 
-    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
-    val paginatedWindow = com.munzo.storepoint.ui.components.rememberPaginatedList(
-        items = products,
+    val listState = rememberLazyListState()
+    val paginatedWindow = rememberPaginatedList(
+        items = models,
         listState = listState,
-        resetKey = products.firstOrNull()?.id to products.size
+        resetKey = resetKey
     )
 
     if (metrics.useTabularProductList) {
@@ -106,13 +138,13 @@ internal fun AdminProductCatalogList(
                 ) {
                     itemsIndexed(
                         items = paginatedWindow.visibleItems,
-                        key = { _, item -> item.id },
+                        key = { _, model -> model.id },
                         contentType = { _, _ -> "admin_product_table_row" }
-                    ) { index, item ->
+                    ) { index, model ->
                         AdminProductTableRow(
-                            item = item,
-                            categoryName = categoryNameById[item.categoryId] ?: "Uncategorized",
+                            model = model,
                             curr = curr,
+                            lowStockThreshold = lowStockThreshold,
                             alternateRow = index % 2 == 1,
                             onEdit = onEdit,
                             onDelete = onDelete,
@@ -127,7 +159,7 @@ internal fun AdminProductCatalogList(
                             key = "admin_table_pagination_footer",
                             contentType = "pagination_footer"
                         ) {
-                            com.munzo.storepoint.ui.components.LazyPaginationFooter(
+                            LazyPaginationFooter(
                                 shownCount = paginatedWindow.visibleItems.size,
                                 totalCount = paginatedWindow.totalCount,
                                 onLoadMore = paginatedWindow.onLoadMore,
@@ -148,11 +180,11 @@ internal fun AdminProductCatalogList(
                 items = paginatedWindow.visibleItems,
                 key = { it.id },
                 contentType = { "admin_product_card" }
-            ) { item ->
+            ) { model ->
                 AdminProductCardItem(
-                    item = item,
-                    categoryName = categoryNameById[item.categoryId] ?: "No Category",
+                    model = model,
                     curr = curr,
+                    lowStockThreshold = lowStockThreshold,
                     onEdit = onEdit,
                     onDelete = onDelete,
                     onRestockClick = onRestockClick,
@@ -165,7 +197,7 @@ internal fun AdminProductCatalogList(
                     key = "admin_card_pagination_footer",
                     contentType = "pagination_footer"
                 ) {
-                    com.munzo.storepoint.ui.components.LazyPaginationFooter(
+                    LazyPaginationFooter(
                         shownCount = paginatedWindow.visibleItems.size,
                         totalCount = paginatedWindow.totalCount,
                         onLoadMore = paginatedWindow.onLoadMore
@@ -226,9 +258,9 @@ private fun AdminProductTableHeader() {
 
 @Composable
 private fun AdminProductTableRow(
-    item: Product,
-    categoryName: String,
+    model: CatalogProductUiModel,
     curr: String,
+    lowStockThreshold: Int,
     alternateRow: Boolean,
     onEdit: (Product) -> Unit,
     onDelete: (Int) -> Unit,
@@ -237,7 +269,8 @@ private fun AdminProductTableRow(
     onToggleQuickSellPin: (Product) -> Unit
 ) {
     val tactile = rememberTactileFeedback()
-    val isLowStock = item.stockCount in 1..5
+    val item = model.product
+    val isLowStock = item.stockCount in 1..lowStockThreshold
     val isOutOfStock = item.stockCount <= 0
     val rowBg = if (alternateRow) {
         MaterialTheme.colorScheme.surfaceContainerLowest
@@ -249,7 +282,8 @@ private fun AdminProductTableRow(
         modifier = Modifier
             .fillMaxWidth()
             .background(rowBg)
-            .padding(horizontal = 16.dp, vertical = 10.dp),
+            .padding(horizontal = 16.dp, vertical = 10.dp)
+            .testTag("admin_product_item_${item.id}"),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -273,7 +307,7 @@ private fun AdminProductTableRow(
         }
 
         Text(
-            text = categoryName,
+            text = model.categoryName,
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.secondary,
             fontWeight = FontWeight.Medium,
@@ -284,14 +318,14 @@ private fun AdminProductTableRow(
 
         Column(modifier = Modifier.weight(1.1f)) {
             Text(
-                text = "$curr${String.format(Locale.getDefault(), "%.2f", item.price)}",
+                text = "$curr${model.formattedPrice}",
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.ExtraBold,
                 color = MaterialTheme.colorScheme.primary,
                 maxLines = 1
             )
             Text(
-                text = "Cost $curr${String.format(Locale.getDefault(), "%.2f", item.cost)}",
+                text = "Cost $curr${model.formattedCost}",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1
@@ -387,9 +421,9 @@ private fun AdminProductTableRow(
 
 @Composable
 private fun AdminProductCardItem(
-    item: Product,
-    categoryName: String,
+    model: CatalogProductUiModel,
     curr: String,
+    lowStockThreshold: Int,
     onEdit: (Product) -> Unit,
     onDelete: (Int) -> Unit,
     onRestockClick: (Product) -> Unit,
@@ -397,15 +431,15 @@ private fun AdminProductCardItem(
     onToggleQuickSellPin: (Product) -> Unit
 ) {
     val tactile = rememberTactileFeedback()
-    val isLowStock = item.stockCount in 1..5
+    val item = model.product
+    val isLowStock = item.stockCount in 1..lowStockThreshold
     val isOutOfStock = item.stockCount <= 0
 
     HeroCard(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 2.dp, vertical = 2.dp)
-            .expressiveCard(cornerRadius = 22.dp)
-            .tactileBounce(),
+            .testTag("admin_product_item_${item.id}"),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
         shape = RoundedCornerShape(22.dp)
     ) {
@@ -430,7 +464,7 @@ private fun AdminProductCardItem(
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = categoryName,
+                        text = model.categoryName,
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.secondary,
                         fontWeight = FontWeight.Medium,
@@ -461,7 +495,7 @@ private fun AdminProductCardItem(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "ID: #${item.id}  •  Barcode: ${item.barcode.ifEmpty { "None" }}  •  Cost/Unit: $curr${String.format(Locale.getDefault(), "%.2f", item.cost)}",
+                        text = "ID: #${item.id}  •  Barcode: ${item.barcode.ifEmpty { "None" }}  •  Cost/Unit: $curr${model.formattedCost}",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -490,7 +524,7 @@ private fun AdminProductCardItem(
                 }
 
                 Text(
-                    text = "$curr${String.format(Locale.getDefault(), "%.2f", item.price)}",
+                    text = "$curr${model.formattedPrice}",
                     style = ExpressiveType.titleLarge.tabular,
                     color = MaterialTheme.colorScheme.primary,
                     maxLines = 1,

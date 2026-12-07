@@ -156,7 +156,76 @@ interface ProductDao {
 
     @Query("UPDATE products SET isQuickSellPinned = :pinned WHERE id = :productId")
     suspend fun updateQuickSellPinned(productId: Int, pinned: Boolean)
+
+    @Query("SELECT * FROM products WHERE isQuickSellPinned = 1 AND isArchived = 0 ORDER BY name ASC")
+    fun getQuickSellPinnedProducts(): Flow<List<Product>>
+
+    @Query(
+        """
+        SELECT * FROM products
+        WHERE isArchived = 0
+          AND (:categoryId IS NULL OR categoryId = :categoryId)
+          AND (:query = '' OR name LIKE '%' || :query || '%' OR barcode LIKE '%' || :query || '%')
+        ORDER BY name ASC
+        LIMIT :limit OFFSET :offset
+        """
+    )
+    suspend fun getProductsPageSync(
+        categoryId: Int?,
+        query: String,
+        limit: Int,
+        offset: Int
+    ): List<Product>
+
+    @Query(
+        """
+        SELECT COUNT(*) FROM products
+        WHERE isArchived = 0
+          AND (:categoryId IS NULL OR categoryId = :categoryId)
+          AND (:query = '' OR name LIKE '%' || :query || '%' OR barcode LIKE '%' || :query || '%')
+        """
+    )
+    suspend fun getProductsFilteredCountSync(
+        categoryId: Int?,
+        query: String
+    ): Int
+
+    @Query(
+        """
+        SELECT
+            COUNT(*) AS totalCount,
+            COALESCE(SUM(CASE WHEN trackInventory = 0 OR stockCount > :lowStockThreshold THEN 1 ELSE 0 END), 0) AS inStockCount,
+            COALESCE(SUM(CASE WHEN trackInventory = 1 AND stockCount BETWEEN 1 AND :lowStockThreshold THEN 1 ELSE 0 END), 0) AS lowStockCount,
+            COALESCE(SUM(CASE WHEN trackInventory = 1 AND stockCount <= 0 THEN 1 ELSE 0 END), 0) AS outOfStockCount
+        FROM products
+        WHERE isArchived = 0
+        """
+    )
+    fun getCatalogStockSummaryFlow(lowStockThreshold: Int): Flow<CatalogStockSummary>
+
+    @Query(
+        """
+        SELECT
+            COUNT(*) AS totalCount,
+            COALESCE(SUM(CASE WHEN trackInventory = 0 OR stockCount > :lowStockThreshold THEN 1 ELSE 0 END), 0) AS inStockCount,
+            COALESCE(SUM(CASE WHEN trackInventory = 1 AND stockCount BETWEEN 1 AND :lowStockThreshold THEN 1 ELSE 0 END), 0) AS lowStockCount,
+            COALESCE(SUM(CASE WHEN trackInventory = 1 AND stockCount <= 0 THEN 1 ELSE 0 END), 0) AS outOfStockCount
+        FROM products
+        WHERE isArchived = 0
+        """
+    )
+    suspend fun getCatalogStockSummarySync(lowStockThreshold: Int): CatalogStockSummary
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertProductsBatch(products: List<Product>)
 }
+
+data class CatalogStockSummary(
+    val totalCount: Int = 0,
+    val inStockCount: Int = 0,
+    val lowStockCount: Int = 0,
+    val outOfStockCount: Int = 0
+)
 
 @Dao
 interface CashierSessionDao {
@@ -386,6 +455,9 @@ interface ProductVariantDao {
 
     @Query("DELETE FROM product_variants WHERE productId = :productId")
     suspend fun deleteVariantsForProduct(productId: Int)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertVariantsBatch(variants: List<ProductVariant>)
 }
 
 @Dao

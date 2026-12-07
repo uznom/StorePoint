@@ -62,12 +62,24 @@ fun InventoryPortalScreen(
     var showReceiveDialogForProduct by remember { mutableStateOf<Product?>(null) }
     var showProductPickerForReceive by remember { mutableStateOf(false) }
 
+    val canNavigateBackToAdmin = onBack != null && activeUser?.role == "ADMIN"
+    androidx.activity.compose.BackHandler(enabled = selectedPortalTab != 0 || canNavigateBackToAdmin) {
+        if (selectedPortalTab != 0) {
+            selectedPortalTab = 0
+        } else if (canNavigateBackToAdmin) {
+            onBack?.invoke()
+        }
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
                 navigationIcon = {
-                    if (onBack != null && activeUser?.role == "ADMIN") {
-                        IconButton(onClick = onBack) {
+                    if (canNavigateBackToAdmin) {
+                        IconButton(
+                            onClick = { onBack?.invoke() },
+                            modifier = Modifier.testTag("portal_back_to_admin_btn")
+                        ) {
                             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back to Admin")
                         }
                     }

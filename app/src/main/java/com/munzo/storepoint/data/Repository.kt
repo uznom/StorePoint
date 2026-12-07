@@ -129,6 +129,26 @@ class StorePointRepository(private val db: AppDatabase) {
     )
     suspend fun updateQuickSellPinned(productId: Int, pinned: Boolean) =
         catalog.updateQuickSellPinned(productId, pinned)
+    val quickSellPinnedProducts: Flow<List<Product>> = catalog.quickSellPinnedProducts
+    fun getCatalogStockSummaryFlow(lowStockThreshold: Int): Flow<CatalogStockSummary> =
+        catalog.getCatalogStockSummaryFlow(lowStockThreshold)
+    suspend fun getCatalogStockSummarySync(lowStockThreshold: Int): CatalogStockSummary =
+        catalog.getCatalogStockSummarySync(lowStockThreshold)
+    suspend fun getProductsPageSync(
+        categoryId: Int? = null,
+        query: String = "",
+        limit: Int = 60,
+        offset: Int = 0
+    ): List<Product> = catalog.getProductsPageSync(categoryId, query, limit, offset)
+    suspend fun getProductsFilteredCountSync(
+        categoryId: Int? = null,
+        query: String = ""
+    ): Int = catalog.getProductsFilteredCountSync(categoryId, query)
+    suspend fun batchUpdateStockAuditAtomic(
+        adjustments: Map<Int, Int>,
+        actorUsername: String = "system",
+        reference: String = "STOCK_AUDIT"
+    ): Int = catalog.batchUpdateStockAuditAtomic(adjustments, actorUsername, reference)
 
     // --- Cashier Sessions ---
     val activeSession: Flow<CashierSession?> = shifts.activeSession

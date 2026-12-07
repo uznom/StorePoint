@@ -359,13 +359,19 @@ fun AuditBarcodeEditOverlays(
     if (unknownBarcode != null) {
         var attachSearchQuery by remember(unknownBarcode) { mutableStateOf("") }
         val attachCandidates = remember(attachSearchQuery, products) {
-            if (attachSearchQuery.isBlank()) {
-                products.sortedBy { it. barcode.isNotBlank() }.take(25)
+            val q = attachSearchQuery.trim()
+            if (q.isBlank()) {
+                val missingBarcodes = products.asSequence().filter { it.barcode.isBlank() }.take(25).toList()
+                if (missingBarcodes.size >= 25) {
+                    missingBarcodes
+                } else {
+                    (missingBarcodes + products.asSequence().filter { it.barcode.isNotBlank() }.take(25 - missingBarcodes.size).toList())
+                }
             } else {
-                products.filter { p ->
-                    p.name.contains(attachSearchQuery.trim(), ignoreCase = true) ||
-                        p.barcode.contains(attachSearchQuery.trim(), ignoreCase = true)
-                }.take(30)
+                products.asSequence().filter { p ->
+                    p.name.contains(q, ignoreCase = true) ||
+                        p.barcode.contains(q, ignoreCase = true)
+                }.take(30).toList()
             }
         }
 

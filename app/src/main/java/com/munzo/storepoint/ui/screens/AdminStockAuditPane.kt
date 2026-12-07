@@ -92,6 +92,9 @@ internal fun AdminStockAuditPane(
     val liveCategories by viewModel.allCategories.collectAsStateWithLifecycle()
     val effectiveCategories = categories ?: liveCategories
     val auditEditState = rememberAuditBarcodeEditState()
+    val catalogSnapshot by viewModel.catalogIndexSnapshot.collectAsStateWithLifecycle()
+    val sharedProductById by viewModel.productById.collectAsStateWithLifecycle()
+    val barcodeIndex by viewModel.productBarcodeIndex.collectAsStateWithLifecycle()
 
     var showScannerDialog by remember { mutableStateOf(false) }
     var forceEditNextScan by remember { mutableStateOf(false) }
@@ -101,7 +104,8 @@ internal fun AdminStockAuditPane(
     val handleScannedBarcode: (String, Boolean) -> Unit = { rawCode, openEditOnMatch ->
         val trimmed = rawCode.trim()
         if (trimmed.isNotEmpty()) {
-            val matched = BarcodeConflictHelper.findProductByAnyBarcode(trimmed, products)
+            val matched = barcodeIndex[trimmed.lowercase(Locale.ROOT)]
+                ?: BarcodeConflictHelper.findProductByAnyBarcode(trimmed, products)
             if (matched != null) {
                 tactile.perform(TactileHapticRole.ScanSuccess)
                 viewModel.playBeep()
@@ -143,22 +147,30 @@ internal fun AdminStockAuditPane(
         }
     }
 
-    val productById = remember(products) { products.associateBy { it.id } }
+    val productById = remember(sharedProductById, products) {
+        if (sharedProductById.size == products.size && sharedProductById.isNotEmpty()) {
+            sharedProductById
+        } else {
+            products.associateBy { it.id }
+        }
+    }
     val shareAuditReport = {
-        shareStocktakeAuditReport(context, products, auditedItems)
+        shareStocktakeAuditReport(context, productById, auditedItems)
     }
     val syncAllAudited = {
-        var syncedCount = 0
-        auditedItems.forEach { (id, checkedCount) ->
-            val p = productById[id]
-            if (p != null && p.stockCount != checkedCount) {
-                viewModel.saveProduct(p.copy(stockCount = checkedCount))
-                syncedCount++
+        val pendingAdjustments = buildMap {
+            auditedItems.forEach { (id, checkedCount) ->
+                val p = productById[id]
+                if (p != null && p.stockCount != checkedCount) {
+                    put(id, checkedCount)
+                }
             }
         }
-        if (syncedCount > 0) {
+        if (pendingAdjustments.isNotEmpty()) {
             tactile.perform(TactileHapticRole.ConfirmSuccess)
-            Toast.makeText(context, "Bulk corrected $syncedCount discrepancy records in database!", Toast.LENGTH_LONG).show()
+            viewModel.batchSyncStockAudit(pendingAdjustments) { syncedCount ->
+                Toast.makeText(context, "Bulk corrected $syncedCount discrepancy records in database!", Toast.LENGTH_LONG).show()
+            }
         } else {
             tactile.perform(TactileHapticRole.Tap)
             Toast.makeText(context, "All audited items are already synchronized!", Toast.LENGTH_SHORT).show()
@@ -277,14 +289,28 @@ internal fun AdminStockAuditPane(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Box(modifier = Modifier.weight(1f)) {
-                        val matchedSuggestions = remember(manualAuditInput, products) {
-                            if (manualAuditInput.isBlank()) {
+                        val matchedSuggestions = com.munzo.storepoint.ui.components.rememberOffThreadFilteredList(
+                            source = catalogSnapshot.items,
+                            query = manualAuditInput,
+                            products.size
+                        ) { indexedItems, q ->
+                            if (q.isBlank()) {
                                 emptyList()
+                            } else if (indexedItems.isNotEmpty()) {
+                                com.munzo.storepoint.domain.CatalogIndexingEngine.searchTopAutocompleteProducts(
+                                    items = indexedItems,
+                                    rawQuery = q,
+                                    limit = 20
+                                )
                             } else {
-                                products.filter { p ->
-                                    p.name.contains(manualAuditInput, ignoreCase = true) ||
-                                        p.barcode.contains(manualAuditInput, ignoreCase = true)
-                                }.take(6)
+                                val trimmedQ = q.trim()
+                                products.asSequence()
+                                    .filter { p ->
+                                        p.name.contains(trimmedQ, ignoreCase = true) ||
+                                            p.barcode.contains(trimmedQ, ignoreCase = true)
+                                    }
+                                    .take(20)
+                                    .toList()
                             }
                         }
 
@@ -396,7 +422,8 @@ internal fun AdminStockAuditPane(
                         onClick = {
                             if (manualAuditInput.isNotBlank()) {
                                 val trimmedQuery = manualAuditInput.trim()
-                                val match = BarcodeConflictHelper.findProductByAnyBarcode(trimmedQuery, products)
+                                val match = barcodeIndex[trimmedQuery.lowercase(Locale.ROOT)]
+                                    ?: BarcodeConflictHelper.findProductByAnyBarcode(trimmedQuery, products)
                                     ?: products.find { it.name.contains(trimmedQuery, ignoreCase = true) }
                                 if (match != null) {
                                     manualAuditInput = ""
@@ -782,7 +809,7 @@ private fun AuditWorksheetRow(
 
 private fun shareStocktakeAuditReport(
     context: Context,
-    products: List<Product>,
+    productById: Map<Int, Product>,
     auditedItems: Map<Int, Int>
 ) {
     val report = StringBuilder()
@@ -792,7 +819,7 @@ private fun shareStocktakeAuditReport(
     var totalChecked = 0
     var discrepancies = 0
     auditedItems.forEach { (id, checkedCount) ->
-        val p = products.find { it.id == id }
+        val p = productById[id]
         if (p != null) {
             totalChecked++
             val variance = checkedCount - p.stockCount

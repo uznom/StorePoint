@@ -376,7 +376,7 @@ internal fun StorePointViewModel.inventoryRestockProductWithUomImpl(
         }
 
         val baseUnitsAdded = quantity * multiplier
-        val currSymbol = storeConfig.value?.currencySymbol ?: "$"
+        val currSymbol = storeConfig.value?.currencySymbol ?: "₱"
         val normTotalCost = totalCost?.let { StorePointRepository.roundMoney(it) }
         val newUnitCost = if (normTotalCost != null && normTotalCost > 0.0) {
             StorePointRepository.roundMoney(normTotalCost / baseUnitsAdded)
@@ -445,48 +445,43 @@ internal fun StorePointViewModel.inventoryRestockProductWithUomImpl(
 }
 
 internal fun StorePointViewModel.inventoryGetActiveUomsForProductImpl(product: Product): List<UomOption> {
-    val categoriesList = allCategories.value
-    val category = categoriesList.find { it.id == product.categoryId }
-    val isCigarette = category?.name?.contains("Cigarette", ignoreCase = true) == true
-    val list = mutableListOf<UomOption>()
-    
-    val baseName = if (isCigarette) "Stick" else if (product.baseUom.isNotBlank()) product.baseUom else "Piece"
-    list.add(UomOption(baseName, 1, product.price))
-    
-    // Add dynamic product variants / pack sizes with full variant metadata
-    val variants = allProductVariants.value.filter { it.productId == product.id }
-    for (v in variants) {
-        list.add(
-            UomOption(
-                name = v.variantName,
-                multiplier = v.multiplier.coerceAtLeast(1),
-                price = v.price,
-                variantId = v.id,
-                variantCost = v.cost.takeIf { it > 0.0 },
-                variantStock = v.stockCount.takeIf { it > 0 }
-            )
-        )
+    val cachedModel = catalogIndexSnapshot.value.itemById[product.id]
+    if (cachedModel != null && cachedModel.product == product) {
+        return cachedModel.uomOptions
     }
+    val categoryName = catalogIndexSnapshot.value.categoryNameById[product.categoryId]
+        ?: allCategories.value.find { it.id == product.categoryId }?.name
+        ?: "General"
+    val variants = variantsByProductId.value[product.id]
+        ?: allProductVariants.value.filter { it.productId == product.id }
+    return com.munzo.storepoint.domain.CatalogIndexingEngine.buildUomOptions(
+        product = product,
+        categoryName = categoryName,
+        variants = variants
+    )
+}
 
-    if (isCigarette) {
-        if (product.hasStick10s) {
-            list.add(UomOption("10s Pack", 10, product.priceStick10s))
-        }
-        if (product.hasStick20s) {
-            list.add(UomOption("20s Pack", 20, product.priceStick20s))
-        }
-        if (product.hasReam) {
-            list.add(UomOption("Ream", 200, product.priceReam))
-        }
-        if (product.hasMasterCase) {
-            list.add(UomOption("Master Case", 10000, product.priceMasterCase))
-        }
-    } else {
-        if (product.hasCustomUom) {
-            list.add(UomOption(product.customUomName, product.customUomMultiplier, product.customUomPrice))
-        }
+internal fun StorePointViewModel.inventoryBatchSyncStockAuditImpl(
+    adjustments: Map<Int, Int>,
+    onComplete: (Int) -> Unit = {}
+) {
+    if (adjustments.isEmpty()) {
+        onComplete(0)
+        return
     }
-    return list
+    viewModelScope.launch {
+        val actor = activeUser.value?.username ?: "staff"
+        val updatedCount = repository.batchUpdateStockAuditAtomic(
+            adjustments = adjustments,
+            actorUsername = actor,
+            reference = "STOCK_AUDIT"
+        )
+        emitUiMessage(
+            message = "Stock audit synced ($updatedCount item(s) updated).",
+            severity = UiMessageSeverity.SUCCESS
+        )
+        onComplete(updatedCount)
+    }
 }
 
 // --- Product Variants & Multi-UOM ---

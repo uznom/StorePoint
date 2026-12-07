@@ -736,6 +736,7 @@ object DatabaseMigrations {
         MIGRATION_18_19,
         DatabaseMigrationsV20.MIGRATION_19_20,
         DatabaseMigrationsV21.MIGRATION_20_21,
-        DatabaseMigrationsV22.MIGRATION_21_22
+        DatabaseMigrationsV22.MIGRATION_21_22,
+        DatabaseMigrationsV23.MIGRATION_22_23
     )
 }

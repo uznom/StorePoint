@@ -402,15 +402,16 @@ private fun CashierInlineScannerRow(
         Box(modifier = Modifier.weight(1f)) {
             var isDropdownExpanded by remember { mutableStateOf(false) }
             val matchedSuggestions = remember(manualBarcodeInput, products, categoryNameById) {
-                if (manualBarcodeInput.isBlank()) {
+                val query = manualBarcodeInput.trim()
+                if (query.isBlank()) {
                     emptyList()
                 } else {
-                    products.filter {
+                    products.asSequence().filter {
                         val catName = categoryNameById[it.categoryId] ?: ""
-                        it.name.contains(manualBarcodeInput, ignoreCase = true) ||
-                            it.barcode.contains(manualBarcodeInput, ignoreCase = true) ||
-                            catName.contains(manualBarcodeInput, ignoreCase = true)
-                    }.take(5)
+                        it.name.contains(query, ignoreCase = true) ||
+                            it.barcode.contains(query, ignoreCase = true) ||
+                            catName.contains(query, ignoreCase = true)
+                    }.take(5).toList()
                 }
             }
 

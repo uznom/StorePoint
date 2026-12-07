@@ -54,8 +54,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.munzo.storepoint.data.Category
 import com.munzo.storepoint.data.Product
+import java.util.Locale
 import com.munzo.storepoint.ui.BarcodeScannerDialog
 import com.munzo.storepoint.ui.StorePointViewModel
 import com.munzo.storepoint.ui.components.ExpressiveWidthClass
@@ -88,6 +90,9 @@ fun InventoryStocktakeAuditTab(
     val tactile = rememberTactileFeedback()
     val auditedItems = remember { mutableStateMapOf<Int, Int>() }
     val auditEditState = rememberAuditBarcodeEditState()
+    val catalogSnapshot by viewModel.catalogIndexSnapshot.collectAsStateWithLifecycle()
+    val sharedProductById by viewModel.productById.collectAsStateWithLifecycle()
+    val barcodeIndex by viewModel.productBarcodeIndex.collectAsStateWithLifecycle()
 
     var auditQuery by remember { mutableStateOf("") }
     var isDropdownExpanded by remember { mutableStateOf(false) }
@@ -97,7 +102,8 @@ fun InventoryStocktakeAuditTab(
     val handleScannedBarcode: (String, Boolean) -> Unit = { scanned, openEditOnMatch ->
         val trimmed = scanned.trim()
         if (trimmed.isNotEmpty()) {
-            val match = BarcodeConflictHelper.findProductByAnyBarcode(trimmed, products)
+            val match = barcodeIndex[trimmed.lowercase(Locale.ROOT)]
+                ?: BarcodeConflictHelper.findProductByAnyBarcode(trimmed, products)
             if (match != null) {
                 tactile.perform(TactileHapticRole.ScanSuccess)
                 viewModel.playBeep()
@@ -139,7 +145,13 @@ fun InventoryStocktakeAuditTab(
         }
     }
 
-    val productById = remember(products) { products.associateBy { it.id } }
+    val productById = remember(sharedProductById, products) {
+        if (sharedProductById.size == products.size && sharedProductById.isNotEmpty()) {
+            sharedProductById
+        } else {
+            products.associateBy { it.id }
+        }
+    }
 
     Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         // Audit Metrics Summary Cards
@@ -196,14 +208,28 @@ fun InventoryStocktakeAuditTab(
         ) {
             BoxWithConstraints(modifier = Modifier.weight(1f)) {
                 val searchCopy = ScanSearchField.copyFor(maxWidth, hasSiblingField = true)
-                val matchedSuggestions = remember(auditQuery, products) {
-                    if (auditQuery.isBlank()) {
+                val matchedSuggestions = com.munzo.storepoint.ui.components.rememberOffThreadFilteredList(
+                    source = catalogSnapshot.items,
+                    query = auditQuery,
+                    products.size
+                ) { indexedItems, q ->
+                    if (q.isBlank()) {
                         emptyList()
+                    } else if (indexedItems.isNotEmpty()) {
+                        com.munzo.storepoint.domain.CatalogIndexingEngine.searchTopAutocompleteProducts(
+                            items = indexedItems,
+                            rawQuery = q,
+                            limit = 20
+                        )
                     } else {
-                        products.filter { p ->
-                            p.name.contains(auditQuery.trim(), ignoreCase = true) ||
-                                p.barcode.contains(auditQuery.trim(), ignoreCase = true)
-                        }.take(6)
+                        val trimmedQ = q.trim()
+                        products.asSequence()
+                            .filter { p ->
+                                p.name.contains(trimmedQ, ignoreCase = true) ||
+                                    p.barcode.contains(trimmedQ, ignoreCase = true)
+                            }
+                            .take(20)
+                            .toList()
                     }
                 }
 
@@ -315,7 +341,8 @@ fun InventoryStocktakeAuditTab(
                 onClick = {
                     if (auditQuery.isNotBlank()) {
                         val trimmed = auditQuery.trim()
-                        val match = BarcodeConflictHelper.findProductByAnyBarcode(trimmed, products)
+                        val match = barcodeIndex[trimmed.lowercase(Locale.ROOT)]
+                            ?: BarcodeConflictHelper.findProductByAnyBarcode(trimmed, products)
                             ?: products.find { it.name.contains(trimmed, ignoreCase = true) }
                         if (match != null) {
                             auditQuery = ""
@@ -395,16 +422,18 @@ fun InventoryStocktakeAuditTab(
                 ) {
                     HeroButton(
                         onClick = {
-                            var synced = 0
-                            auditedItems.forEach { (id, physicalCount) ->
-                                val p = productById[id]
-                                if (p != null && p.stockCount != physicalCount) {
-                                    viewModel.saveProduct(p.copy(stockCount = physicalCount))
-                                    synced++
+                            val pendingAdjustments = buildMap {
+                                auditedItems.forEach { (id, physicalCount) ->
+                                    val p = productById[id]
+                                    if (p != null && p.stockCount != physicalCount) {
+                                        put(id, physicalCount)
+                                    }
                                 }
                             }
-                            if (synced > 0) {
-                                Toast.makeText(context, "Corrected $synced product counts in database!", Toast.LENGTH_LONG).show()
+                            if (pendingAdjustments.isNotEmpty()) {
+                                viewModel.batchSyncStockAudit(pendingAdjustments) { synced ->
+                                    Toast.makeText(context, "Corrected $synced product counts in database!", Toast.LENGTH_LONG).show()
+                                }
                             } else {
                                 Toast.makeText(context, "All audited items match system counts.", Toast.LENGTH_SHORT).show()
                             }

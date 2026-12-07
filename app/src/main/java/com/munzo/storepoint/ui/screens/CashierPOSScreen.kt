@@ -79,6 +79,7 @@ fun CashierPOSScreen(
     val selectedCartUoms by viewModel.selectedCartUoms.collectAsStateWithLifecycle()
     val cartItemDiscounts by viewModel.cartItemDiscounts.collectAsStateWithLifecycle()
     val lowStockThreshold by viewModel.lowStockThreshold.collectAsStateWithLifecycle()
+    val catalogStockSummary by viewModel.catalogStockSummary.collectAsStateWithLifecycle()
     val restoredLineCount by viewModel.restoredCartLineCountFlow.collectAsStateWithLifecycle()
 
     var searchQuery by remember { mutableStateOf("") }
@@ -147,7 +148,7 @@ fun CashierPOSScreen(
     var manualBarcodeInput by remember { mutableStateOf("") }
     var parkNoteInput by remember { mutableStateOf("") }
 
-    val curr = storeConfig?.currencySymbol ?: "$"
+    val curr = storeConfig?.currencySymbol ?: "₱"
     val isSensitiveDataVisible = true
     val checkedCartItems = remember { mutableStateMapOf<Int, Boolean>() }
     var showBulkDeleteConfirm by remember { mutableStateOf(false) }
@@ -176,6 +177,8 @@ fun CashierPOSScreen(
                 initialSmartLoadInput = String.format(Locale.getDefault(), "%.2f", it.smartLoadBalance)
                 initialGlobeLoadInput = String.format(Locale.getDefault(), "%.2f", it.globeLoadBalance)
             }
+        } else {
+            showShiftStartDialog = false
         }
     }
 
@@ -266,12 +269,7 @@ fun CashierPOSScreen(
         ) {
             Scaffold(
                 topBar = {
-                    val lowStockAlertCount = remember(products, lowStockThreshold) {
-                        products.count {
-                            !it.isArchived && it.trackInventory &&
-                                it.stockCount <= lowStockThreshold
-                        }
-                    }
+                    val lowStockAlertCount = catalogStockSummary.lowStockCount + catalogStockSummary.outOfStockCount
                     CashierTopAppBar(
                         viewModel = viewModel,
                         isKioskActive = isKioskActive,
@@ -478,13 +476,11 @@ fun CashierPOSScreen(
                         val norm = barcode.trim().lowercase()
                         val variantMatch = viewModel.variantBarcodeIndex.value[norm]
                         val match = if (variantMatch != null) {
-                            products.find { it.id == variantMatch.productId }
+                            viewModel.productById.value[variantMatch.productId]
+                                ?: products.find { it.id == variantMatch.productId }
                         } else {
-                            products.find {
-                                it.barcode.equals(barcode.trim(), ignoreCase = true) ||
-                                    (it.hasStick10s && it.barcode10s.equals(barcode.trim(), ignoreCase = true)) ||
-                                    (it.hasStick20s && it.barcode20s.equals(barcode.trim(), ignoreCase = true))
-                            }
+                            viewModel.productBarcodeIndex.value[norm]
+                                ?: products.find { it.barcode.equals(barcode.trim(), ignoreCase = true) }
                         }
                         lastScannedBarcodeFeedback = when {
                             match != null && variantMatch != null -> "${match.name} (${variantMatch.variantName}) (+1)"

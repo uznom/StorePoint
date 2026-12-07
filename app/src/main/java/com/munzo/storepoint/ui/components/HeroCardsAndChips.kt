@@ -77,18 +77,9 @@ fun HeroCard(
 ) {
     val feedback = rememberTactileFeedback()
     val cardModifier = if (onClick != null) {
-        val interactionSource = remember { MutableInteractionSource() }
         modifier
-            .springStretchPress(
-                interactionSource = interactionSource,
-                pressScaleX = 1.015f,
-                pressScaleY = 0.97f
-            )
             .clip(shape)
-            .clickable(
-                interactionSource = interactionSource,
-                indication = androidx.compose.material3.ripple()
-            ) {
+            .clickable {
                 feedback.perform(TactileHapticRole.Tap)
                 onClick()
             }
@@ -283,19 +274,19 @@ fun HeroChip(
         }
     }
 
-    val interactionSource = remember { MutableInteractionSource() }
-    val isPressed by interactionSource.collectIsPressedAsState()
-    val cornerDp by animateDpAsState(
-        targetValue = if (onClick != null && isPressed) 8.dp else 20.dp,
-        animationSpec = if (reduceMotion) snap() else ExpressiveMotion.fastSpatial(),
-        label = "heroChipCorner"
-    )
-    val chipShape = RoundedCornerShape(cornerDp)
-
-    val chipModifier = if (onClick != null) {
-        modifier
+    val chipShape: Shape
+    val chipModifier: Modifier
+    if (onClick != null) {
+        val interactionSource = remember { MutableInteractionSource() }
+        val isPressed by interactionSource.collectIsPressedAsState()
+        val cornerDp by animateDpAsState(
+            targetValue = if (isPressed) 8.dp else 20.dp,
+            animationSpec = if (reduceMotion) snap() else ExpressiveMotion.fastSpatial(),
+            label = "heroChipCorner"
+        )
+        chipShape = RoundedCornerShape(cornerDp)
+        chipModifier = modifier
             .minimumInteractiveComponentSize()
-            .springStretchPress(interactionSource = interactionSource)
             .clip(chipShape)
             .clickable(
                 interactionSource = interactionSource,
@@ -305,7 +296,8 @@ fun HeroChip(
                 onClick()
             }
     } else {
-        modifier
+        chipShape = HeroUITheme.radius.full
+        chipModifier = modifier
     }
 
     Surface(

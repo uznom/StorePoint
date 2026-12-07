@@ -218,13 +218,21 @@ fun ComposeContentTestRule.waitUntilTagExists(
     timeoutMs: Long = 5_000L,
     useUnmergedTree: Boolean = false
 ): SemanticsNodeInteraction {
-    waitUntil(timeoutMillis = timeoutMs) {
+    val deadline = System.currentTimeMillis() + timeoutMs
+    while (System.currentTimeMillis() < deadline) {
         Shadows.shadowOf(Looper.getMainLooper()).idle()
-        onAllNodesWithTag(tag, useUnmergedTree = useUnmergedTree)
-            .fetchSemanticsNodes()
-            .isNotEmpty()
+        mainClock.advanceTimeBy(50L)
+        if (onAllNodesWithTag(tag, useUnmergedTree = useUnmergedTree).fetchSemanticsNodes().isNotEmpty()) {
+            waitForIdle()
+            return onNodeWithTag(tag, useUnmergedTree = useUnmergedTree)
+        }
+        Thread.sleep(20L)
     }
-    waitForIdle()
+    Shadows.shadowOf(Looper.getMainLooper()).idle()
+    assertTrue(
+        "Timed out after ${timeoutMs}ms waiting for tag '$tag'",
+        onAllNodesWithTag(tag, useUnmergedTree = useUnmergedTree).fetchSemanticsNodes().isNotEmpty()
+    )
     return onNodeWithTag(tag, useUnmergedTree = useUnmergedTree)
 }
 
@@ -234,13 +242,21 @@ fun ComposeContentTestRule.waitUntilTextExists(
     timeoutMs: Long = 5_000L,
     useUnmergedTree: Boolean = false
 ) {
-    waitUntil(timeoutMillis = timeoutMs) {
+    val deadline = System.currentTimeMillis() + timeoutMs
+    while (System.currentTimeMillis() < deadline) {
         Shadows.shadowOf(Looper.getMainLooper()).idle()
-        onAllNodesWithText(text, substring = substring, useUnmergedTree = useUnmergedTree)
-            .fetchSemanticsNodes()
-            .isNotEmpty()
+        mainClock.advanceTimeBy(50L)
+        if (onAllNodesWithText(text, substring = substring, useUnmergedTree = useUnmergedTree).fetchSemanticsNodes().isNotEmpty()) {
+            waitForIdle()
+            return
+        }
+        Thread.sleep(20L)
     }
-    waitForIdle()
+    Shadows.shadowOf(Looper.getMainLooper()).idle()
+    assertTrue(
+        "Timed out after ${timeoutMs}ms waiting for text '$text'",
+        onAllNodesWithText(text, substring = substring, useUnmergedTree = useUnmergedTree).fetchSemanticsNodes().isNotEmpty()
+    )
 }
 
 fun ComposeContentTestRule.enterPinPadDigits(pin: String) {

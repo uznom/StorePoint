@@ -10,10 +10,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -36,7 +34,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -45,10 +42,12 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.munzo.storepoint.data.Category
 import com.munzo.storepoint.data.Product
-import com.munzo.storepoint.data.ProductVariant
 import com.munzo.storepoint.data.StoreConfig
+import com.munzo.storepoint.domain.CatalogIndexingEngine
+import com.munzo.storepoint.domain.CatalogProductUiModel
 import com.munzo.storepoint.ui.StorePointViewModel
 import com.munzo.storepoint.ui.components.ExpressiveEmptyState
 import com.munzo.storepoint.ui.components.HeroCard
@@ -58,15 +57,15 @@ import com.munzo.storepoint.ui.components.HeroColor
 import com.munzo.storepoint.ui.components.HeroInput
 import com.munzo.storepoint.ui.components.HeroInputVariant
 import com.munzo.storepoint.ui.components.HeroSegmentedTabs
-import com.munzo.storepoint.ui.components.staggeredEnter
+import com.munzo.storepoint.ui.components.LazyPaginationFooter
+import com.munzo.storepoint.ui.components.rememberOffThreadFilteredList
+import com.munzo.storepoint.ui.components.rememberPaginatedGrid
 import com.munzo.storepoint.ui.layout.LocalAdaptiveMetrics
 import com.munzo.storepoint.ui.layout.ScanSearchField
 import com.munzo.storepoint.ui.theme.HeroUITheme
 import com.munzo.storepoint.ui.theme.TactileHapticRole
 import com.munzo.storepoint.ui.theme.rememberTactileFeedback
 import com.munzo.storepoint.ui.theme.tabular
-import com.munzo.storepoint.ui.theme.tactileBounce
-import java.util.Locale
 
 @Composable
 internal fun CashierCatalogPane(
@@ -92,10 +91,9 @@ internal fun CashierCatalogPane(
 ) {
     val metrics = LocalAdaptiveMetrics.current
     val tactile = rememberTactileFeedback()
-    val allProductVariants by viewModel.allProductVariants.collectAsStateWithLifecycle()
-    val variantsByProductId = remember(allProductVariants) {
-        allProductVariants.groupBy { it.productId }
-    }
+    val catalogSnapshot by viewModel.catalogIndexSnapshot.collectAsStateWithLifecycle()
+    val lowStockThreshold by viewModel.lowStockThreshold.collectAsStateWithLifecycle()
+
     val showDigitalCategory = (storeConfig?.hasGCash == true) ||
         (storeConfig?.hasMaya == true) ||
         (storeConfig?.hasLoad == true)
@@ -104,6 +102,16 @@ internal fun CashierCatalogPane(
             it.name.contains("GCash", ignoreCase = true) ||
                 it.name.contains("Digital", ignoreCase = true)
         }?.id ?: categories.firstOrNull()?.id ?: 1
+    }
+
+    // Use off-thread pre-computed catalog UI models; fall back synchronously if snapshot is still warming up
+    val catalogModels = remember(catalogSnapshot.posStandardItems, products, categoryNameById) {
+        if (catalogSnapshot.items.size == products.size && catalogSnapshot.items.isNotEmpty()) {
+            catalogSnapshot.posStandardItems
+        } else {
+            val snap = CatalogIndexingEngine.buildSnapshot(products, categories, emptyList())
+            snap.posStandardItems
+        }
     }
 
     Column(
@@ -222,6 +230,12 @@ internal fun CashierCatalogPane(
             }
 
             // Category Filter Row
+            val standardCategories = remember(categories) {
+                categories.filterNot { cat ->
+                    cat.name.contains("Digital", ignoreCase = true) ||
+                        cat.name.contains("Service", ignoreCase = true)
+                }
+            }
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -243,9 +257,7 @@ internal fun CashierCatalogPane(
                     modifier = Modifier.testTag("cat_chip_all")
                 )
 
-                categories.filterNot { cat ->
-                    cat.name.contains("Digital", ignoreCase = true) || cat.name.contains("Service", ignoreCase = true)
-                }.forEach { cat ->
+                standardCategories.forEach { cat ->
                     val isSelected = selectedCategory?.id == cat.id
                     HeroChip(
                         text = cat.name,
@@ -264,30 +276,24 @@ internal fun CashierCatalogPane(
                     products = products,
                     curr = curr,
                     viewModel = viewModel,
-                    variantsByProductId = variantsByProductId,
+                    variantsByProductId = catalogSnapshot.variantsByProductId,
+                    precomputedQuickSellItems = catalogSnapshot.quickSellItems,
                     onSelectProductForVariantPicker = onSelectProductForVariantPicker
                 )
             }
-            val filteredProducts = com.munzo.storepoint.ui.components.rememberOffThreadFilteredList(
-                source = products,
-                query = effectiveQuery,
-                categoryNameById,
-                selectedCategory?.id
-            ) { list, q ->
-                list.filter { p ->
-                    val categoryName = categoryNameById[p.categoryId] ?: ""
-                    val isOldDigital = p.name.contains("GCash Cash-In", ignoreCase = true) ||
-                        p.name.contains("GCash Cash-Out", ignoreCase = true) ||
-                        p.name.contains("Smart Load", ignoreCase = true) ||
-                        categoryName.contains("Digital", ignoreCase = true)
 
-                    !isOldDigital &&
-                        (selectedCategory == null || p.categoryId == selectedCategory.id) &&
-                        (q.isBlank() ||
-                            p.name.contains(q, ignoreCase = true) ||
-                            p.barcode.contains(q, ignoreCase = true) ||
-                            categoryName.contains(q, ignoreCase = true))
-                }
+            // Off-thread filtering over pre-normalized tokens (debounceMs = 0L since effectiveQuery is already debounced)
+            val filteredModels = rememberOffThreadFilteredList(
+                source = catalogModels,
+                query = effectiveQuery,
+                selectedCategory?.id,
+                debounceMs = 0L
+            ) { list, q ->
+                CatalogIndexingEngine.filterCatalogModels(
+                    items = list,
+                    categoryId = selectedCategory?.id,
+                    rawQuery = q
+                )
             }
 
             val isDigitalSearch = effectiveQuery.isNotEmpty() && (
@@ -358,7 +364,7 @@ internal fun CashierCatalogPane(
                         items(8) { ShimmerProductCard() }
                     }
                 }
-                filteredProducts.isEmpty() -> {
+                filteredModels.isEmpty() -> {
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
@@ -374,8 +380,8 @@ internal fun CashierCatalogPane(
                 }
                 else -> {
                     val gridState = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
-                    val paginatedWindow = com.munzo.storepoint.ui.components.rememberPaginatedGrid(
-                        items = filteredProducts,
+                    val paginatedWindow = rememberPaginatedGrid(
+                        items = filteredModels,
                         gridState = gridState,
                         resetKey = Pair(selectedCategory?.id, effectiveQuery)
                     )
@@ -390,14 +396,13 @@ internal fun CashierCatalogPane(
                             items = paginatedWindow.visibleItems,
                             key = { it.id },
                             contentType = { "product" }
-                        ) { item ->
+                        ) { model ->
                             CashierProductGridTile(
-                                item = item,
-                                categoryName = categoryNameById[item.categoryId] ?: "General",
+                                model = model,
                                 curr = curr,
-                                variants = variantsByProductId[item.id].orEmpty(),
+                                lowStockThreshold = lowStockThreshold,
                                 viewModel = viewModel,
-                                onSelectForVariantPicker = { onSelectProductForVariantPicker(item) }
+                                onSelectForVariantPicker = { onSelectProductForVariantPicker(model.product) }
                             )
                         }
                         if (paginatedWindow.hasMore) {
@@ -406,7 +411,7 @@ internal fun CashierCatalogPane(
                                 span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) },
                                 contentType = "pagination_footer"
                             ) {
-                                com.munzo.storepoint.ui.components.LazyPaginationFooter(
+                                LazyPaginationFooter(
                                     shownCount = paginatedWindow.visibleItems.size,
                                     totalCount = paginatedWindow.totalCount,
                                     onLoadMore = paginatedWindow.onLoadMore
@@ -422,40 +427,33 @@ internal fun CashierCatalogPane(
 
 @Composable
 private fun CashierProductGridTile(
-    item: Product,
-    categoryName: String,
+    model: CatalogProductUiModel,
     curr: String,
-    variants: List<ProductVariant>,
+    lowStockThreshold: Int,
     viewModel: StorePointViewModel,
     onSelectForVariantPicker: () -> Unit
 ) {
     val context = LocalContext.current
     val tactile = rememberTactileFeedback()
-    val isLowStock = item.trackInventory && item.stockCount in 1..5
+    val item = model.product
+    val isLowStock = item.trackInventory && item.stockCount in 1..lowStockThreshold
     val isOutOfStock = item.trackInventory && item.stockCount <= 0
-    val availableUoms = remember(
-        item.id, item.price, item.hasCustomUom, item.hasStick10s, item.hasStick20s, item.hasReam, item.hasMasterCase, variants
-    ) { viewModel.getActiveUomsForProduct(item) }
-    val isGCash = item.name.contains("GCash", ignoreCase = true)
-    val isSmart = item.name.contains("Smart", ignoreCase = true) || item.name.contains("TNT", ignoreCase = true)
-    val isGlobe = item.name.contains("Globe", ignoreCase = true) || item.name.contains("TM", ignoreCase = true)
 
     HeroCard(
+        onClick = {
+            if (isOutOfStock) {
+                tactile.perform(TactileHapticRole.WarningReject)
+            } else if (model.uomCount > 1) {
+                tactile.perform(TactileHapticRole.Tap)
+                onSelectForVariantPicker()
+            } else {
+                tactile.perform(TactileHapticRole.ScanSuccess)
+                viewModel.addToCart(item)
+                viewModel.playBeep()
+            }
+        },
         modifier = Modifier
             .fillMaxWidth()
-            .tactileBounce(pressFeedback = true) {
-                if (isOutOfStock) {
-                    tactile.perform(TactileHapticRole.WarningReject)
-                } else if (availableUoms.size > 1) {
-                    tactile.perform(TactileHapticRole.Tap)
-                    onSelectForVariantPicker()
-                } else {
-                    tactile.perform(TactileHapticRole.ScanSuccess)
-                    viewModel.addToCart(item)
-                    viewModel.playBeep()
-                }
-            }
-            .staggeredEnter((item.id and 0x3F) % 8)
             .testTag("product_card_${item.id}"),
         shape = HeroUITheme.radius.lg,
         colors = CardDefaults.cardColors(
@@ -487,7 +485,7 @@ private fun CashierProductGridTile(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 HeroChip(
-                    text = categoryName,
+                    text = model.categoryName,
                     variant = HeroChipVariant.Flat,
                     color = HeroColor.Primary,
                     modifier = Modifier.weight(1f, fill = false)
@@ -524,7 +522,7 @@ private fun CashierProductGridTile(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "$curr${String.format(Locale.getDefault(), "%.2f", item.price)}",
+                    text = "$curr${model.formattedPrice}",
                     style = MaterialTheme.typography.titleMedium.tabular,
                     fontWeight = FontWeight.Black,
                     color = HeroUITheme.colors.accent,
@@ -533,17 +531,17 @@ private fun CashierProductGridTile(
                     modifier = Modifier.weight(1f, fill = false)
                 )
 
-                if (availableUoms.size > 1) {
+                if (model.uomCount > 1) {
                     HeroChip(
-                        text = "${availableUoms.size} Options",
+                        text = "${model.uomCount} Options",
                         variant = HeroChipVariant.Flat,
                         color = HeroColor.Primary
                     )
-                } else if (isGCash || isSmart || isGlobe) {
+                } else if (model.isGCash || model.isSmartOrTnt || model.isGlobeOrTm) {
                     IconButton(
                         onClick = {
                             try {
-                                if (isGCash) {
+                                if (model.isGCash) {
                                     val pkg = "com.globe.gcash.android"
                                     val intent = context.packageManager.getLaunchIntentForPackage(pkg)
                                     if (intent != null) {
@@ -554,7 +552,7 @@ private fun CashierProductGridTile(
                                         context.startActivity(playIntent)
                                     }
                                 } else {
-                                    val ussd = if (isSmart) "*343#" else "*100#"
+                                    val ussd = if (model.isSmartOrTnt) "*343#" else "*100#"
                                     val dialIntent = Intent(Intent.ACTION_DIAL).apply {
                                         data = Uri.parse("tel:" + Uri.encode(ussd))
                                     }

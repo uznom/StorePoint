@@ -80,9 +80,12 @@ fun BulkProductionDialog(
 
     var isExecuting by remember { mutableStateOf(false) }
 
-    // Dropdown expansion states
+    // Dropdown expansion & inline filter states
     var rawDropdownExpanded by remember { mutableStateOf(false) }
     var targetDropdownExpanded by remember { mutableStateOf(false) }
+    var rawDropdownSearch by remember { mutableStateOf("") }
+    var targetDropdownSearch by remember { mutableStateOf("") }
+    val productById by viewModel.productById.collectAsStateWithLifecycle()
 
     // Repackaging Presets (Philippine retail scenarios: Water, Cooking Oil, Rice, Sugar)
     val presets = remember {
@@ -157,8 +160,8 @@ fun BulkProductionDialog(
 
     // Autofill from saved BOM recipe
     fun applyBom(bom: BillOfMaterials) {
-        val raw = allProducts.firstOrNull { it.id == bom.rawMaterialProductId }
-        val target = allProducts.firstOrNull { it.id == bom.targetRetailProductId }
+        val raw = productById[bom.rawMaterialProductId] ?: allProducts.firstOrNull { it.id == bom.rawMaterialProductId }
+        val target = productById[bom.targetRetailProductId] ?: allProducts.firstOrNull { it.id == bom.targetRetailProductId }
         if (raw != null) selectedRawProduct = raw
         if (target != null) {
             selectedTargetProduct = target
@@ -327,9 +330,33 @@ fun BulkProductionDialog(
                                         DropdownMenu(
                                             expanded = rawDropdownExpanded,
                                             onDismissRequest = { rawDropdownExpanded = false },
-                                            modifier = Modifier.heightIn(max = 280.dp)
+                                            modifier = Modifier.heightIn(max = 320.dp)
                                         ) {
-                                            allProducts.forEach { prod ->
+                                            if (allProducts.size > 20) {
+                                                HeroInput(
+                                                    value = rawDropdownSearch,
+                                                    onValueChange = { rawDropdownSearch = it },
+                                                    placeholder = { Text("Filter raw SKU...") },
+                                                    singleLine = true,
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                                                        .testTag("bom_raw_product_search")
+                                                )
+                                            }
+                                            val rawQuery = rawDropdownSearch.trim()
+                                            val rawCandidates = remember(allProducts, rawQuery) {
+                                                val seq = if (rawQuery.isEmpty()) {
+                                                    allProducts.asSequence()
+                                                } else {
+                                                    allProducts.asSequence().filter {
+                                                        it.name.contains(rawQuery, ignoreCase = true) ||
+                                                            it.barcode.contains(rawQuery, ignoreCase = true)
+                                                    }
+                                                }
+                                                seq.take(60).toList()
+                                            }
+                                            rawCandidates.forEach { prod ->
                                                 DropdownMenuItem(
                                                     text = { Text("${prod.name} (Stock: ${prod.stockCount} ${prod.baseUom} • Cost: $curr${String.format(Locale.US, "%.2f", prod.cost)})") },
                                                     onClick = {
@@ -400,9 +427,34 @@ fun BulkProductionDialog(
                                         DropdownMenu(
                                             expanded = targetDropdownExpanded,
                                             onDismissRequest = { targetDropdownExpanded = false },
-                                            modifier = Modifier.heightIn(max = 280.dp)
+                                            modifier = Modifier.heightIn(max = 320.dp)
                                         ) {
-                                            allProducts.filter { it.id != selectedRawProduct?.id }.forEach { prod ->
+                                            if (allProducts.size > 20) {
+                                                HeroInput(
+                                                    value = targetDropdownSearch,
+                                                    onValueChange = { targetDropdownSearch = it },
+                                                    placeholder = { Text("Filter target SKU...") },
+                                                    singleLine = true,
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                                                        .testTag("bom_target_product_search")
+                                                )
+                                            }
+                                            val targetQuery = targetDropdownSearch.trim()
+                                            val rawId = selectedRawProduct?.id
+                                            val targetCandidates = remember(allProducts, targetQuery, rawId) {
+                                                allProducts.asSequence()
+                                                    .filter { it.id != rawId }
+                                                    .filter {
+                                                        targetQuery.isEmpty() ||
+                                                            it.name.contains(targetQuery, ignoreCase = true) ||
+                                                            it.barcode.contains(targetQuery, ignoreCase = true)
+                                                    }
+                                                    .take(60)
+                                                    .toList()
+                                            }
+                                            targetCandidates.forEach { prod ->
                                                 DropdownMenuItem(
                                                     text = { Text("${prod.name} (Stock: ${prod.stockCount} ${prod.baseUom} • Price: $curr${String.format(Locale.US, "%.2f", prod.price)})") },
                                                     onClick = {
@@ -611,8 +663,12 @@ fun BulkProductionDialog(
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 items(allBoms) { bom ->
-                                    val rawName = allProducts.firstOrNull { it.id == bom.rawMaterialProductId }?.name ?: "Raw #${bom.rawMaterialProductId}"
-                                    val targetName = allProducts.firstOrNull { it.id == bom.targetRetailProductId }?.name ?: "Retail #${bom.targetRetailProductId}"
+                                    val rawName = productById[bom.rawMaterialProductId]?.name
+                                        ?: allProducts.firstOrNull { it.id == bom.rawMaterialProductId }?.name
+                                        ?: "Raw #${bom.rawMaterialProductId}"
+                                    val targetName = productById[bom.targetRetailProductId]?.name
+                                        ?: allProducts.firstOrNull { it.id == bom.targetRetailProductId }?.name
+                                        ?: "Retail #${bom.targetRetailProductId}"
                                     HeroCard(
                                         modifier = Modifier.fillMaxWidth(),
                                         shape = RoundedCornerShape(10.dp),

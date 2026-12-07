@@ -136,9 +136,52 @@ fun CreatePurchaseOrderDialog(
                         }
                     }
 
-                    Text("Select Products to Order:", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
+                    var productSearchQuery by remember { mutableStateOf("") }
+                    HeroInput(
+                        value = productSearchQuery,
+                        onValueChange = { productSearchQuery = it },
+                        label = { Text("Search Products to Order") },
+                        placeholder = { Text("Type product name or barcode...") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth().testTag("po_product_search_input")
+                    )
+
+                    val filteredProducts = rememberOffThreadFilteredList(
+                        source = products,
+                        query = productSearchQuery
+                    ) { list, query ->
+                        val q = query.trim()
+                        if (q.isEmpty()) {
+                            list
+                        } else {
+                            list.filter { p ->
+                                p.name.contains(q, ignoreCase = true) || p.barcode.contains(q, ignoreCase = true)
+                            }
+                        }
+                    }
+                    val poLazyListState = androidx.compose.foundation.lazy.rememberLazyListState()
+                    val paginatedProducts = rememberPaginatedList(
+                        items = filteredProducts,
+                        listState = poLazyListState,
+                        pageSize = 60,
+                        resetKey = productSearchQuery
+                    )
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("Select Products to Order:", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
+                        Text(
+                            "${orderItems.size} selected • ${filteredProducts.size} found",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
 
                     LazyColumn(
+                        state = poLazyListState,
                         modifier = Modifier
                             .fillMaxWidth()
                             .weight(1f)
@@ -147,7 +190,7 @@ fun CreatePurchaseOrderDialog(
                             .padding(8.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        items(products) { prod ->
+                        items(paginatedProducts.visibleItems, key = { it.id }) { prod ->
                             val selection = orderItems[prod.id]
                             val isSelected = selection != null
                             val currentQty = selection?.first ?: 1
@@ -264,11 +307,12 @@ fun CreatePurchaseOrderDialog(
                     HeroButton(
                         onClick = {
                             if (selectedSupplier == null || orderItems.isEmpty()) {
-                                Toast.makeText(context, "Select at least 1 product to order.", Toast.LENGTH_SHORT).show()
+                                viewModel.emitUiMessage("Select at least 1 product to order.")
                                 return@HeroButton
                             }
+                            val productLookup = viewModel.productById.value
                             val itemsList = orderItems.mapNotNull { (pId, details) ->
-                                val p = products.find { it.id == pId }
+                                val p = productLookup[pId] ?: products.find { it.id == pId }
                                 if (p != null) Pair(p, details) else null
                             }
 
@@ -278,7 +322,7 @@ fun CreatePurchaseOrderDialog(
                                 items = itemsList,
                                 notes = poNotes,
                                 onSuccess = {
-                                    Toast.makeText(context, "PO ${it.poNumber} created successfully!", Toast.LENGTH_SHORT).show()
+                                    viewModel.emitUiMessage("PO ${it.poNumber} created successfully!")
                                     onDismiss()
                                 }
                             )

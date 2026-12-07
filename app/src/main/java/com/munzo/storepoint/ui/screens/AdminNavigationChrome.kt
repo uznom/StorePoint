@@ -156,7 +156,8 @@ internal fun AdminTopAppBar(
                     onClick = {
                         tactile.perform(TactileHapticRole.Tap)
                         onBackToPOS()
-                    }
+                    },
+                    modifier = Modifier.testTag("admin_back_to_pos_btn")
                 ) {
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "POS Register")
                 }
@@ -318,7 +319,8 @@ internal fun AdminCompactBottomBar(
                         style = if (moreSelected) ExpressiveType.labelSmall else MaterialTheme.typography.labelSmall,
                         maxLines = 1
                     )
-                }
+                },
+                modifier = Modifier.testTag("admin_bottom_more_btn")
             )
         }
     }
@@ -383,7 +385,8 @@ internal fun AdminSideNavigationRail(
                     colors = IconButtonDefaults.filledTonalIconButtonColors(
                         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                         contentColor = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    ),
+                    modifier = Modifier.testTag("admin_rail_toggle_btn")
                 ) {
                     Icon(
                         imageVector = if (isExpanded) Icons.AutoMirrored.Filled.ArrowBack else Icons.Default.Menu,
