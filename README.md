@@ -24,6 +24,24 @@
 
 ---
 
+## Screenshots
+
+### Tablet Terminal Layouts (Adaptive Expanded Mode)
+
+| Cashier POS Register | Admin Center & Live Analytics |
+| :---: | :---: |
+| <img src="docs/screenshots/cashier_pos_tablet.png" alt="StorePoint Cashier POS Tablet" width="100%" /> | <img src="docs/screenshots/admin_dashboard_tablet.png" alt="StorePoint Admin Dashboard Tablet" width="100%" /> |
+| *Split-pane product catalog, Quick Sell bar, barcode scan input, and live checkout register (₱ PHP)* | *Today's sales total, hourly pulse, payment mix, low-stock restock alerts, and expiry tracking* |
+
+### Phone Layouts (Adaptive Compact Mode)
+
+| Mobile Checkout Register | Inventory & Audit Console | 2-Stage Staff Sign-In |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/cashier_pos_mobile.png" alt="StorePoint Mobile Checkout Register" width="260" /> | <img src="docs/screenshots/inventory_portal.png" alt="StorePoint Inventory and Audit Console" width="260" /> | <img src="docs/screenshots/login_screen.png" alt="StorePoint Staff Sign-In Screen" width="260" /> |
+| *Compact Cart / Catalog / Digital tabs with steppers, Park, and Charge CTA* | *Price Check, Stocktake Audit, and Quick Share catalog tools* | *2-step username + PIN terminal access with lockout protection* |
+
+---
+
 ## Key Capabilities
 
 ### 🛒 High-Speed Cashier POS & 10,000-SKU Zero-Lag Engine
@@ -171,6 +189,9 @@ gradle :app:testDebugUnitTest
 # Run specific benchmark or end-to-end UI walkthrough suites
 gradle :app:testDebugUnitTest --tests "com.munzo.storepoint.TenThousandSkuPerformanceBenchmarkTest"
 gradle :app:testDebugUnitTest --tests "com.munzo.storepoint.EndToEndUiNavigationWalkthroughTest"
+
+# Regenerate README screenshots locally (no emulator required)
+CAPTURE_STOREPOINT_SCREENSHOTS=true ./gradlew :app:testDebugUnitTest --tests "com.munzo.storepoint.ReadmeScreenshotCaptureTest"
 ```
 
 ---
