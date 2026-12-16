@@ -68,4 +68,48 @@ class AppUpdateManagerTest {
         val current = com.munzo.storepoint.util.APP_VERSION
         assertFalse(AppUpdateManager.isVersionNewer("v$current", current))
     }
+
+    @Test
+    fun isValidGitHubIdentifier_acceptsValidAndRejectsPathInjection() {
+        assertTrue(AppUpdateManager.isValidGitHubIdentifier("uznom"))
+        assertTrue(AppUpdateManager.isValidGitHubIdentifier("StorePoint-POS_1.0"))
+        assertFalse(AppUpdateManager.isValidGitHubIdentifier(""))
+        assertFalse(AppUpdateManager.isValidGitHubIdentifier(".."))
+        assertFalse(AppUpdateManager.isValidGitHubIdentifier("owner/../../evil"))
+        assertFalse(AppUpdateManager.isValidGitHubIdentifier("owner?token=1"))
+    }
+
+    @Test
+    fun isAllowedUpdateUrl_allowsOnlyHttpsGitHubHosts() {
+        assertTrue(AppUpdateManager.isAllowedUpdateUrl("https://api.github.com/repos/uznom/StorePoint/releases/latest"))
+        assertTrue(AppUpdateManager.isAllowedUpdateUrl("https://github.com/uznom/StorePoint/releases/download/v1.0/app.apk"))
+        assertTrue(AppUpdateManager.isAllowedUpdateUrl("https://objects.githubusercontent.com/github-production-release-asset/123"))
+        assertFalse(AppUpdateManager.isAllowedUpdateUrl("http://github.com/uznom/StorePoint/releases/download/v1.0/app.apk"))
+        assertFalse(AppUpdateManager.isAllowedUpdateUrl("https://127.0.0.1/evil.apk"))
+        assertFalse(AppUpdateManager.isAllowedUpdateUrl("https://169.254.169.254/latest/meta-data/"))
+        assertFalse(AppUpdateManager.isAllowedUpdateUrl("https://evil-github.com/app.apk"))
+        assertFalse(AppUpdateManager.isAllowedUpdateUrl("https://github.com@evil.example/app.apk"))
+        assertFalse(AppUpdateManager.isAllowedUpdateUrl("https://github.com:8443/app.apk"))
+    }
+
+    @Test
+    fun resolveSafeDownloadFile_blocksPathTraversal() {
+        val tempDir = java.io.File(System.getProperty("java.io.tmpdir"), "sp_update_test").apply { mkdirs() }
+        try {
+            val ok = AppUpdateManager.resolveSafeDownloadFile(tempDir, "StorePoint-update.apk")
+            assertTrue(ok.canonicalPath.startsWith(tempDir.canonicalPath))
+
+            for (badName in listOf("../evil.apk", "../../shared_prefs/a.xml", "sub/app.apk", "..", "", "a\\b.apk")) {
+                var threw = false
+                try {
+                    AppUpdateManager.resolveSafeDownloadFile(tempDir, badName)
+                } catch (_: SecurityException) {
+                    threw = true
+                }
+                assertTrue("Expected SecurityException for '$badName'", threw)
+            }
+        } finally {
+            tempDir.deleteRecursively()
+        }
+    }
 }

@@ -95,14 +95,23 @@ private fun ResetHeader(step: PinResetStep, username: String) {
     ) {
         Surface(
             shape = MaterialTheme.shapes.large,
-            color = MaterialTheme.colorScheme.primaryContainer
+            color = if (step == PinResetStep.COMPLETE) {
+                MaterialTheme.colorScheme.secondaryContainer
+            } else {
+                MaterialTheme.colorScheme.primaryContainer
+            },
+            modifier = Modifier.testTag("pin_reset_status_badge")
         ) {
             Icon(
                 imageVector = if (step == PinResetStep.COMPLETE) Icons.Default.CheckCircle
                               else Icons.Default.LockReset,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                modifier = Modifier.padding(14.dp).size(32.dp)
+                tint = if (step == PinResetStep.COMPLETE) {
+                    MaterialTheme.colorScheme.onSecondaryContainer
+                } else {
+                    MaterialTheme.colorScheme.onPrimaryContainer
+                },
+                modifier = Modifier.padding(12.dp).size(26.dp)
             )
         }
         Text(
@@ -116,10 +125,10 @@ private fun ResetHeader(step: PinResetStep, username: String) {
             fontWeight = FontWeight.Bold
         )
         if (username.isNotBlank() && step != PinResetStep.COMPLETE) {
-            Text(
+            HeroChip(
                 text = "Account: $username",
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = HeroColor.Default,
+                variant = HeroChipVariant.Flat
             )
         }
         if (step != PinResetStep.COMPLETE) {

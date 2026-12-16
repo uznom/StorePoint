@@ -56,18 +56,27 @@ open class StorePointViewModel @Keep constructor(
     val updateErrorMessage = MutableStateFlow<String?>(null)
     val updateDownloadState = MutableStateFlow<UpdateDownloadState>(UpdateDownloadState.Idle)
 
+    private fun <T> Flow<T>.safeRoomStateIn(
+        started: SharingStarted,
+        initialValue: T
+    ): StateFlow<T> = this
+        .catch { e ->
+            if (e is kotlinx.coroutines.CancellationException) throw e
+        }
+        .stateIn(viewModelScope, started, initialValue)
+
     // --- Core POS Configurations & Catalog Flows ---
     val storeConfig: StateFlow<StoreConfig?> = repository.storeConfig
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+        .safeRoomStateIn(SharingStarted.WhileSubscribed(5000), null)
 
     val allCategories: StateFlow<List<Category>> = repository.allCategories
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+        .safeRoomStateIn(SharingStarted.WhileSubscribed(5000), emptyList())
 
     val allProducts: StateFlow<List<Product>> = repository.allProducts
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+        .safeRoomStateIn(SharingStarted.WhileSubscribed(5000), emptyList())
 
     val activeSession: StateFlow<CashierSession?> = repository.activeSession
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+        .safeRoomStateIn(SharingStarted.WhileSubscribed(5000), null)
 
     /**
      * Reactive O(1) normalized barcode lookup map across base and multi-UOM barcodes,
@@ -77,7 +86,7 @@ open class StorePointViewModel @Keep constructor(
         repository.allProducts
             .map { products -> BarcodeConflictHelper.buildProductBarcodeMap(products) }
             .flowOn(Dispatchers.Default)
-            .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
+            .safeRoomStateIn(SharingStarted.Eagerly, emptyMap())
     }
 
     /**
@@ -97,7 +106,7 @@ open class StorePointViewModel @Keep constructor(
                 }
             }
             .flowOn(Dispatchers.Default)
-            .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
+            .safeRoomStateIn(SharingStarted.Eagerly, emptyMap())
     }
 
     /**
@@ -114,19 +123,19 @@ open class StorePointViewModel @Keep constructor(
             CatalogIndexingEngine.buildSnapshot(products, categories, variants)
         }
             .flowOn(Dispatchers.Default)
-            .stateIn(viewModelScope, SharingStarted.Eagerly, CatalogIndexSnapshot())
+            .safeRoomStateIn(SharingStarted.Eagerly, CatalogIndexSnapshot())
     }
 
     val productById: StateFlow<Map<Int, Product>> by lazy {
         catalogIndexSnapshot
             .map { it.productById }
-            .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
+            .safeRoomStateIn(SharingStarted.Eagerly, emptyMap())
     }
 
     val variantsByProductId: StateFlow<Map<Int, List<ProductVariant>>> by lazy {
         catalogIndexSnapshot
             .map { it.variantsByProductId }
-            .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
+            .safeRoomStateIn(SharingStarted.Eagerly, emptyMap())
     }
 
     /**
@@ -140,7 +149,7 @@ open class StorePointViewModel @Keep constructor(
                 repository.getCatalogStockSummaryFlow(threshold)
             }
             .flowOn(Dispatchers.IO)
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), CatalogStockSummary())
+            .safeRoomStateIn(SharingStarted.WhileSubscribed(5000), CatalogStockSummary())
     }
 
     /**
@@ -149,7 +158,7 @@ open class StorePointViewModel @Keep constructor(
      */
     val latestTransaction: StateFlow<Transaction?> by lazy {
         repository.latestTransaction
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+            .safeRoomStateIn(SharingStarted.WhileSubscribed(5000), null)
     }
 
     // --- One-Shot Reactive UI Event Stream (replaces imperative ViewModel Toast calls) ---
@@ -177,133 +186,133 @@ open class StorePointViewModel @Keep constructor(
     // --- Lazy-Initialized Tab & Feature StateFlows (subscribed only when first accessed) ---
     val allUsers: StateFlow<List<User>> by lazy {
         repository.allUsers
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+            .safeRoomStateIn(SharingStarted.WhileSubscribed(5000), emptyList())
     }
 
     val allTransactions: StateFlow<List<Transaction>> by lazy {
         repository.allTransactions
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+            .safeRoomStateIn(SharingStarted.WhileSubscribed(5000), emptyList())
     }
 
     val allTransactionItems: StateFlow<List<TransactionItem>> by lazy {
         repository.allTransactionItems
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+            .safeRoomStateIn(SharingStarted.WhileSubscribed(5000), emptyList())
     }
 
     val parkedTransactions: StateFlow<List<ParkedTransaction>> by lazy {
         repository.allParkedTransactions
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+            .safeRoomStateIn(SharingStarted.WhileSubscribed(5000), emptyList())
     }
 
     val allCashierSessions: StateFlow<List<CashierSession>> by lazy {
         repository.allCashierSessions
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+            .safeRoomStateIn(SharingStarted.WhileSubscribed(5000), emptyList())
     }
 
     val allDrawerTransactions: StateFlow<List<DrawerTransaction>> by lazy {
         repository.allDrawerTransactions
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+            .safeRoomStateIn(SharingStarted.WhileSubscribed(5000), emptyList())
     }
 
     val allPaymentSchedules: StateFlow<List<PaymentSchedule>> by lazy {
         repository.allPaymentSchedules
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+            .safeRoomStateIn(SharingStarted.WhileSubscribed(5000), emptyList())
     }
 
     val allReturns: StateFlow<List<ReturnTransaction>> by lazy {
         repository.allReturns
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+            .safeRoomStateIn(SharingStarted.WhileSubscribed(5000), emptyList())
     }
 
     val allProductVariants: StateFlow<List<ProductVariant>> by lazy {
         repository.allProductVariants
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+            .safeRoomStateIn(SharingStarted.WhileSubscribed(5000), emptyList())
     }
 
     val allSuppliers: StateFlow<List<Supplier>> by lazy {
         repository.allSuppliers
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+            .safeRoomStateIn(SharingStarted.WhileSubscribed(5000), emptyList())
     }
 
     val allPurchaseOrders: StateFlow<List<PurchaseOrder>> by lazy {
         repository.allPurchaseOrders
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+            .safeRoomStateIn(SharingStarted.WhileSubscribed(5000), emptyList())
     }
 
     val allShiftReconciliations: StateFlow<List<ShiftReconciliation>> by lazy {
         repository.allShiftReconciliations
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+            .safeRoomStateIn(SharingStarted.WhileSubscribed(5000), emptyList())
     }
 
     val allWalletLedger: StateFlow<List<WalletLedgerEntry>> by lazy {
         repository.allWalletLedger
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+            .safeRoomStateIn(SharingStarted.WhileSubscribed(5000), emptyList())
     }
 
     val allProductionRuns: StateFlow<List<ProductionLogEntity>> by lazy {
         repository.allProductionRuns
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+            .safeRoomStateIn(SharingStarted.WhileSubscribed(5000), emptyList())
     }
 
     val allBOMs: StateFlow<List<BillOfMaterials>> by lazy {
         repository.allBOMs
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+            .safeRoomStateIn(SharingStarted.WhileSubscribed(5000), emptyList())
     }
 
     val allInventoryMovements: StateFlow<List<InventoryMovementEntity>> by lazy {
         repository.allInventoryMovements
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+            .safeRoomStateIn(SharingStarted.WhileSubscribed(5000), emptyList())
     }
 
     val allActiveCustomers: StateFlow<List<CustomerAccount>> by lazy {
         repository.allActiveCustomers
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+            .safeRoomStateIn(SharingStarted.WhileSubscribed(5000), emptyList())
     }
 
     val allCustomers: StateFlow<List<CustomerAccount>> by lazy {
         repository.allCustomers
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+            .safeRoomStateIn(SharingStarted.WhileSubscribed(5000), emptyList())
     }
 
     val pendingPrintJobs: StateFlow<List<PendingPrintJob>> by lazy {
         repository.allPendingPrintJobs
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+            .safeRoomStateIn(SharingStarted.WhileSubscribed(5000), emptyList())
     }
 
     // --- Lazy Relational StateFlows (@Relation) ---
     val allCategoriesWithProducts: StateFlow<List<CategoryWithProducts>> by lazy {
         repository.allCategoriesWithProducts
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+            .safeRoomStateIn(SharingStarted.WhileSubscribed(5000), emptyList())
     }
 
     val allProductsWithVariants: StateFlow<List<ProductWithVariants>> by lazy {
         repository.allProductsWithVariants
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+            .safeRoomStateIn(SharingStarted.WhileSubscribed(5000), emptyList())
     }
 
     val allTransactionsWithItems: StateFlow<List<TransactionWithItems>> by lazy {
         repository.allTransactionsWithItems
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+            .safeRoomStateIn(SharingStarted.WhileSubscribed(5000), emptyList())
     }
 
     val allParkedWithItems: StateFlow<List<ParkedTransactionWithItems>> by lazy {
         repository.allParkedWithItems
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+            .safeRoomStateIn(SharingStarted.WhileSubscribed(5000), emptyList())
     }
 
     val allReturnsWithItems: StateFlow<List<ReturnTransactionWithItems>> by lazy {
         repository.allReturnsWithItems
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+            .safeRoomStateIn(SharingStarted.WhileSubscribed(5000), emptyList())
     }
 
     val allSuppliersWithOrders: StateFlow<List<SupplierWithPurchaseOrders>> by lazy {
         repository.allSuppliersWithOrders
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+            .safeRoomStateIn(SharingStarted.WhileSubscribed(5000), emptyList())
     }
 
     val allPurchaseOrdersWithItems: StateFlow<List<PurchaseOrderWithItems>> by lazy {
         repository.allPurchaseOrdersWithItems
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+            .safeRoomStateIn(SharingStarted.WhileSubscribed(5000), emptyList())
     }
 
     // --- UI/UX Interactive state ---
@@ -430,7 +439,7 @@ open class StorePointViewModel @Keep constructor(
     // Active cart items (Product to count)
     internal val _cartMap = MutableStateFlow<Map<Int, Pair<Product, Int>>>(emptyMap())
     val cart: StateFlow<List<Pair<Product, Int>>> = _cartMap.map { it.values.toList() }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+        .safeRoomStateIn(SharingStarted.WhileSubscribed(5000), emptyList())
 
     // Selected UOM per product inside the cart
     internal val _selectedCartUoms = MutableStateFlow<Map<Int, UomOption>>(emptyMap())
@@ -595,9 +604,9 @@ open class StorePointViewModel @Keep constructor(
         }.getOrDefault(DigitalServicesHelper.DEFAULT_ALLOWED_APPS)
     )
     val usersPendingPinReset: StateFlow<List<User>> = repository.usersPendingPinReset
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+        .safeRoomStateIn(SharingStarted.WhileSubscribed(5000), emptyList())
     val biometricEnrolledUsers: StateFlow<List<User>> = repository.biometricEnrolledUsers
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+        .safeRoomStateIn(SharingStarted.WhileSubscribed(5000), emptyList())
 
     init {
         // Mirror cart, UOM, and line-discount changes to the draft without wiping pre-existing

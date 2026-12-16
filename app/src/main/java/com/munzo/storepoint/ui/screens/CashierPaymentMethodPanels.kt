@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -51,8 +52,11 @@ import com.munzo.storepoint.ui.components.HeroSize
 import com.munzo.storepoint.ui.components.rememberDebouncedQuery
 import com.munzo.storepoint.ui.theme.GCashColor
 import com.munzo.storepoint.ui.theme.MayaColor
+import com.munzo.storepoint.ui.theme.TactileHapticRole
 import com.munzo.storepoint.ui.theme.elasticValuePop
+import com.munzo.storepoint.ui.theme.rememberTactileFeedback
 import com.munzo.storepoint.ui.theme.shakeOnTrigger
+import com.munzo.storepoint.ui.theme.tabular
 import java.util.Locale
 
 @Composable
@@ -65,34 +69,42 @@ internal fun CashPaymentPanel(
     shakeTrigger: Int,
     onAmountPaidChange: (String) -> Unit
 ) {
+    val tactile = rememberTactileFeedback()
     Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
         Text("Quick-Pay Cash Denominations:", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             HeroChip(
                 text = "Exact",
+                color = HeroColor.Primary,
                 variant = HeroChipVariant.Flat,
                 onClick = {
+                    tactile.perform(TactileHapticRole.Tap)
                     onAmountPaidChange(String.format(Locale.US, "%.2f", if (effectiveTotal < 0.0) 0.0 else effectiveTotal))
                 },
-                modifier = Modifier.testTag("denom_exact_btn")
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .testTag("denom_exact_btn")
             )
             for (denom in listOf(20, 50, 100, 200, 500, 1000)) {
                 HeroChip(
                     text = "+$curr$denom",
                     variant = HeroChipVariant.Flat,
                     onClick = {
+                        tactile.perform(TactileHapticRole.Tap)
                         val current = amountPaidInput.replace(',', '.').toDoubleOrNull() ?: 0.0
                         onAmountPaidChange(
                             if (current == 0.0) String.format(Locale.US, "%.2f", denom.toDouble())
                             else String.format(Locale.US, "%.2f", current + denom)
                         )
                     },
-                    modifier = Modifier.testTag("denom_${denom}_btn")
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .testTag("denom_${denom}_btn")
                 )
             }
         }
@@ -141,7 +153,7 @@ internal fun CashPaymentPanel(
                     Text(
                         text = "$curr${String.format(Locale.getDefault(), "%.2f", calculatedChange)}",
                         fontWeight = FontWeight.ExtraBold,
-                        style = MaterialTheme.typography.titleLarge,
+                        style = MaterialTheme.typography.titleLarge.tabular,
                         color = MaterialTheme.colorScheme.onPrimaryContainer,
                         modifier = Modifier.elasticValuePop(calculatedChange)
                     )

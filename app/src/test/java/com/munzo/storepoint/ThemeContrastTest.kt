@@ -47,9 +47,9 @@ class ThemeContrastTest {
 
     @Test
     fun lightIconsAndTextMeetAA() {
-        assertAA("Launch icon on card", "#2D55D6", "#F6F8FC")
-        assertAA("Scanner button icon", "#2D55D6", "#E6EBF4")
-        assertAA("Category chip text", "#16233F", "#DEE6FF")
+        assertAA("Launch icon on card", "#0035EA", "#F6F8FC")
+        assertAA("Scanner button icon", "#0035EA", "#E6EBF4")
+        assertAA("Category chip text", "#0A1D56", "#DCE5FF")
         assertAA("LOW stock pill", "#4A148C", "#F1E8FF")
         assertAA("OUT stock pill", "#7F1D1D", "#FEE2E2")
         assertAA("Stock pill text", "#43474E", "#E6EBF4")
@@ -60,14 +60,14 @@ class ThemeContrastTest {
 
     @Test
     fun darkIconsAndTextMeetAA() {
-        assertAA("Launch icon on card", "#819EFE", "#11182C")
-        assertAA("Scanner button icon", "#819EFE", "#1F2945")
+        assertAA("Launch icon on card", "#88A4FF", "#11182C")
+        assertAA("Scanner button icon", "#88A4FF", "#1F2945")
         assertAA("Category chip text", "#E0E7FF", "#1E2D52")
         assertAA("LOW stock pill", "#F3E8FF", "#3B0764")
         assertAA("OUT stock pill", "#FEE2E2", "#7F1D1D")
         assertAA("Stock pill text", "#C4C6CF", "#1F2945")
         assertAA("Product title", "#E3E2E6", "#11182C")
-        assertAA("Dark switch/check thumb on primary", "#0A1633", "#819EFE")
+        assertAA("Dark switch/check thumb on primary", "#0A1633", "#88A4FF")
         assertAA("Dark switch/check thumb on success", "#052E16", "#4ADE80")
     }
 

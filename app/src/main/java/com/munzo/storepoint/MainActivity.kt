@@ -73,6 +73,39 @@ class MainActivity : FragmentActivity() {
     private var activeViewModel: StorePointViewModel? = null
     private val hidBarcodeBuffer = com.munzo.storepoint.util.HidBarcodeScannerBuffer()
 
+    private val storePointViewModelFactory: ViewModelProvider.Factory by lazy {
+        val fallbackFactory = super.defaultViewModelProviderFactory
+        object : ViewModelProvider.Factory {
+            @Suppress("UNCHECKED_CAST")
+            override fun <T : androidx.lifecycle.ViewModel> create(modelClass: Class<T>): T {
+                if (com.example.ui.StorePointViewModel::class.java.isAssignableFrom(modelClass)) {
+                    return com.example.ui.StorePointViewModel(application) as T
+                }
+                if (StorePointViewModel::class.java.isAssignableFrom(modelClass)) {
+                    return StorePointViewModel(application) as T
+                }
+                return fallbackFactory.create(modelClass)
+            }
+
+            @Suppress("UNCHECKED_CAST")
+            override fun <T : androidx.lifecycle.ViewModel> create(
+                modelClass: Class<T>,
+                extras: androidx.lifecycle.viewmodel.CreationExtras
+            ): T {
+                if (com.example.ui.StorePointViewModel::class.java.isAssignableFrom(modelClass)) {
+                    return com.example.ui.StorePointViewModel(application) as T
+                }
+                if (StorePointViewModel::class.java.isAssignableFrom(modelClass)) {
+                    return StorePointViewModel(application) as T
+                }
+                return fallbackFactory.create(modelClass, extras)
+            }
+        }
+    }
+
+    override val defaultViewModelProviderFactory: ViewModelProvider.Factory
+        get() = storePointViewModelFactory
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -122,23 +155,7 @@ class MainActivity : FragmentActivity() {
 
                     val vm = ViewModelProvider(
                         this@MainActivity,
-                        object : ViewModelProvider.Factory {
-                            @Suppress("UNCHECKED_CAST")
-                            override fun <T : androidx.lifecycle.ViewModel> create(modelClass: Class<T>): T {
-                                if (modelClass.isAssignableFrom(StorePointViewModel::class.java)) {
-                                    return StorePointViewModel(application) as T
-                                }
-                                if (modelClass.isAssignableFrom(com.example.ui.StorePointViewModel::class.java)) {
-                                    return com.example.ui.StorePointViewModel(application) as T
-                                }
-                                throw IllegalArgumentException("Unknown ViewModel class: ${modelClass.name}")
-                            }
-
-                            override fun <T : androidx.lifecycle.ViewModel> create(
-                                modelClass: Class<T>,
-                                extras: androidx.lifecycle.viewmodel.CreationExtras
-                            ): T = create(modelClass)
-                        }
+                        storePointViewModelFactory
                     )[StorePointViewModel::class.java]
                     activeViewModel = vm
                     startupStage = StartupStage.Ready(
@@ -461,7 +478,9 @@ class MainActivity : FragmentActivity() {
                         },
                         onBack = {
                             if (!navController.popBackStack()) {
-                                navController.navigate("admin_dashboard") {
+                                val isAdmin = viewModel.activeUser.value?.role.equals("ADMIN", ignoreCase = true)
+                                val fallback = if (isAdmin) "admin_dashboard" else "login"
+                                navController.navigate(fallback) {
                                     popUpTo("inventory_portal") { inclusive = true }
                                 }
                             }

@@ -31,6 +31,10 @@ import org.junit.Assert.assertTrue
 import org.robolectric.Shadows
 import java.io.File
 
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.cancel
+import java.util.concurrent.CopyOnWriteArrayList
+
 /**
  * Shared local-JVM Robolectric + Jetpack Compose + real Room SQLite test harness.
  *
@@ -45,6 +49,8 @@ object StorePointRobolectricHarness {
     const val DEFAULT_ADMIN_NAME = "Juan Dela Cruz"
     const val DEFAULT_ADMIN_PHONE = "09171234567"
 
+    private val activeViewModels = CopyOnWriteArrayList<StorePointViewModel>()
+
     private val PREF_NAMES = listOf(
         "storepoint_sys_prefs",
         "storepoint_admin_prefs",
@@ -56,6 +62,12 @@ object StorePointRobolectricHarness {
     fun app(): Application = ApplicationProvider.getApplicationContext()
 
     fun resetAppState(context: Context = app()) {
+        activeViewModels.forEach { vm ->
+            runCatching { vm.viewModelScope.cancel() }
+        }
+        activeViewModels.clear()
+        runCatching { Shadows.shadowOf(Looper.getMainLooper()).idle() }
+
         AppDatabase.resetInstance()
 
         // Delete Room SQLite database + WAL/SHM journal sidecars.
@@ -91,6 +103,7 @@ object StorePointRobolectricHarness {
 
     fun createFreshViewModel(application: Application = app()): StorePointViewModel {
         val vm = StorePointViewModel(application)
+        activeViewModels.add(vm)
         waitUntilCondition(timeoutMs = 8_000L, label = "StorePointViewModel.isDatabaseReady") {
             vm.isDatabaseReady.value
         }

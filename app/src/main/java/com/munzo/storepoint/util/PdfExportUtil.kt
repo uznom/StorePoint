@@ -54,12 +54,21 @@ object PdfExportUtil {
         return guarded.replace("\"", "\"\"")
     }
 
+    internal fun formatCsvField(raw: String): String {
+        val sanitized = sanitizeCsvText(raw)
+        return if (sanitized.contains(',') || sanitized.contains('"') || sanitized.contains('\n') || sanitized.contains('\r')) {
+            "\"$sanitized\""
+        } else {
+            sanitized
+        }
+    }
+
     fun buildSalesSummaryCsv(transactions: List<Transaction>): String {
         val sb = StringBuilder()
         sb.append("Transaction ID,Timestamp,Date Time,Cashier,Customer,Payment Method,Subtotal,Tax Amount,Total Amount,Status\n")
         transactions.forEach { t ->
             val dateStr = formatDate(Date(t.timestamp))
-            sb.append("#${t.id},${t.timestamp},\"$dateStr\",${sanitizeCsvText(t.cashierUsername)},\"${sanitizeCsvText(t.customerName)}\",${t.paymentMethod},${String.format(Locale.US, "%.2f", t.subtotal)},${String.format(Locale.US, "%.2f", t.taxAmount)},${String.format(Locale.US, "%.2f", t.totalAmount)},${t.status}\n")
+            sb.append("#${t.id},${t.timestamp},\"$dateStr\",${formatCsvField(t.cashierUsername)},\"${sanitizeCsvText(t.customerName)}\",${t.paymentMethod},${String.format(Locale.US, "%.2f", t.subtotal)},${String.format(Locale.US, "%.2f", t.taxAmount)},${String.format(Locale.US, "%.2f", t.totalAmount)},${t.status}\n")
         }
         return sb.toString()
     }
@@ -82,7 +91,7 @@ object PdfExportUtil {
             val startStr = formatDate(Date(s.startTime))
             val endStr = if (s.endTime != null) formatDate(Date(s.endTime)) else "ACTIVE"
             val endCashStr = if (s.endingCash != null) String.format(Locale.US, "%.2f", s.endingCash) else "N/A"
-            sb.append("#${s.id},${sanitizeCsvText(s.cashierUsername)},\"$startStr\",\"$endStr\",${String.format(Locale.US, "%.2f", s.startingCash)},$endCashStr,${s.status}\n")
+            sb.append("#${s.id},${formatCsvField(s.cashierUsername)},\"$startStr\",\"$endStr\",${String.format(Locale.US, "%.2f", s.startingCash)},$endCashStr,${s.status}\n")
         }
         return sb.toString()
     }

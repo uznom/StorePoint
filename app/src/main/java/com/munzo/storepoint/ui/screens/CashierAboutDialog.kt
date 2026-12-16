@@ -55,27 +55,19 @@ fun CashierAboutDialog(
                 verticalArrangement = Arrangement.spacedBy(16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                // Dev Avatar Block
-                Box(
+                // StorePoint Brand Logo
+                androidx.compose.foundation.Image(
+                    painter = androidx.compose.ui.res.painterResource(id = com.example.R.drawable.img_storepoint_logo),
+                    contentDescription = "StorePoint App Icon",
+                    contentScale = androidx.compose.ui.layout.ContentScale.Fit,
                     modifier = Modifier
-                        .size(72.dp)
-                        .background(
-                            color = MaterialTheme.colorScheme.primaryContainer,
-                            shape = CircleShape
-                        ),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Code,
-                        contentDescription = "GitHub Developer",
-                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.size(36.dp)
-                    )
-                }
+                        .size(76.dp)
+                        .testTag("cashier_about_brand_logo")
+                )
 
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
-                        text = "uznom",
+                        text = "Made by uznom",
                         style = ExpressiveType.titleLarge,
                         color = MaterialTheme.colorScheme.onSurface
                     )
@@ -85,7 +77,7 @@ fun CashierAboutDialog(
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.primary
                     )
-                    Spacer(Modifier.height(4.dp))
+                    Spacer(Modifier.height(6.dp))
                     HeroTextButton(
                         onClick = {
                             try {
@@ -99,6 +91,18 @@ fun CashierAboutDialog(
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.secondary
                         )
+                    }
+                    Spacer(Modifier.height(4.dp))
+                    HeroButton(
+                        onClick = {
+                            try {
+                                val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/uznom/StorePoint"))
+                                context.startActivity(intent)
+                            } catch (_: Exception) {}
+                        },
+                        modifier = Modifier.testTag("cashier_about_star_github_btn")
+                    ) {
+                        Text("★ Star the Project on GitHub")
                     }
                 }
 

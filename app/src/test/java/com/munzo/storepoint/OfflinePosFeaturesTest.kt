@@ -192,6 +192,35 @@ class OfflinePosFeaturesTest {
     }
 
     @Test
+    fun catalogCsvCodec_parsesPhilippineWholesaleDistributorCsvSheet() {
+        val assetFile = java.io.File("src/main/assets/store_inventory_wholesale_philippines.csv")
+            .takeIf { it.exists() }
+            ?: java.io.File("app/src/main/assets/store_inventory_wholesale_philippines.csv")
+        assertTrue("Bundled PH wholesale CSV asset must exist", assetFile.exists())
+        val csv = assetFile.readText(Charsets.UTF_8)
+
+        val preview = CatalogCsvCodec.parseAndPreview(csv, emptyList())
+        assertEquals(0, preview.skippedRows.size)
+        assertEquals(829, preview.validRows.size)
+        assertEquals(0, preview.blankPriceCount)
+
+        val first = preview.validRows.first()
+        assertEquals("Marlboro Crafted Red - 20s pack", first.name)
+        assertEquals("Cigarettes & Lighters", first.categoryName)
+        assertEquals(145.00, first.cost, 0.001)
+        assertEquals(145.00, first.price, 0.001)
+        assertEquals(10, first.stockCount)
+        assertEquals("Pack", first.baseUom)
+
+        val last = preview.validRows.last()
+        assertEquals("Palm Oil Container - 17kg container", last.name)
+        assertEquals("Rice, Sugar & Cooking Essentials", last.categoryName)
+        assertEquals(1500.00, last.cost, 0.001)
+        assertEquals(3, last.stockCount)
+        assertEquals("Container", last.baseUom)
+    }
+
+    @Test
     fun barcodeConflictHelper_detectsBaseAndUomDuplicatesAndExcludesSelf() {
         val products = listOf(
             Product(

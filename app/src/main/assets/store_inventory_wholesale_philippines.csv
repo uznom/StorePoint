@@ -1,0 +1,831 @@
+Category,Sub-Category,Item Name,Variant / Size,Quantity,Unit Type,Est. Wholesale Unit Price (PHP),Est. Total Value (PHP),Pricing Reference / Notes
+Cigarettes & Lighters,Cigarettes,Marlboro Crafted Red,20s pack,10,Pack,145.00,"1,450.00",PMFTC wholesale rate (Dec 2026 guide / 2026 excise tax adjusted)
+Cigarettes & Lighters,Cigarettes,Marlboro Red,20s pack,11,Pack,178.35,"1,961.85",PMFTC wholesale guide rate (BetterGov.ph 2026 PH Cigarette Price Guide / 2026 excise tax)
+Cigarettes & Lighters,Cigarettes,Marlboro Crafted Ice,20s pack,12,Pack,145.00,"1,740.00",PMFTC wholesale rate (Dec 2026 distributor list / 2026 excise tax)
+Cigarettes & Lighters,Cigarettes,Marlboro Ice Blast,20s pack,17,Pack,200.00,"3,400.00",PMFTC distributor rate (BetterGov.ph 2026 guide / 2026 excise tax)
+Cigarettes & Lighters,Cigarettes,Winston Red,20s pack,51,Pack,191.50,"9,766.50",JTI wholesale distributor rate (Dec 2026 verified batch / excise tax adjusted)
+Cigarettes & Lighters,Cigarettes,Winston Red,10s pack,26,Pack,98.00,"2,548.00",JTI wholesale distributor rate (BetterGov.ph 2026 guide / 2026 excise tax)
+Cigarettes & Lighters,Cigarettes,Camel Yellow,20s pack,1,Pack,161.67,161.67,JTI wholesale distributor rate (BetterGov.ph 2026 guide / 2026 excise tax)
+Cigarettes & Lighters,Cigarettes,Mighty Menthol 100s,20s pack,2,Pack,187.00,374.00,JTI wholesale distributor rate (BetterGov.ph 2026 guide / 2026 excise tax)
+Cigarettes & Lighters,Cigarettes,Chesterfield Original,20s pack,1,Pack,160.00,160.00,PMFTC distributor wholesale rate (BetterGov.ph 2026 guide / 2026 excise tax)
+Cigarettes & Lighters,Lighters & Matches,LCC BGC Disposable Lighter,Regular,46,Piece,12.00,552.00,Wholesale tray rate (~₱120 per tray of 10)
+Cigarettes & Lighters,Lighters & Matches,Starcrown Disposable Lighter,Regular,56,Piece,12.00,672.00,Wholesale tray rate (~₱120 per tray of 10)
+Cigarettes & Lighters,Lighters & Matches,Fuego Safety Matches,Pack of 10 boxes,6,Pack of 10,22.00,132.00,Wholesale bundle rate (~₱2.20/box)
+Medicines & First Aid,Pain Relief,Mefenamic Acid (Generic),500mg capsule,204,Capsule,3.00,612.00,Generic pharma distributor wholesale box rate
+Medicines & First Aid,Pain Relief,Mefenamic Acid (Pontien),500mg capsule,88,Capsule,4.50,396.00,Branded generic pharma wholesale rate
+Medicines & First Aid,Antibiotics,Amoxicillin (Generic),500mg capsule,43,Capsule,3.50,150.50,Generic pharma distributor wholesale rate
+Medicines & First Aid,Pain Relief,Flanax (Naproxen Sodium),550mg tablet,18,Tablet,12.50,225.00,Mercury / Unilab distributor blister wholesale
+Medicines & First Aid,Pain Relief,Alaxan FR / Extra,325mg capsule,35,Capsule,8.50,297.50,Unilab wholesale distributor rate
+Medicines & First Aid,Pain Relief,Saridon Triple Action,250mg tablet,68,Tablet,6.00,408.00,Bayer / distributor wholesale rate
+Medicines & First Aid,Pain Relief & Fever,Rexidol Forte,500mg tablet,23,Tablet,4.50,103.50,United Laboratories distributor wholesale
+Medicines & First Aid,Pain Relief & Fever,Biogesic (Paracetamol),500mg tablet,51,Tablet,4.00,204.00,Unilab wholesale distributor rate
+Medicines & First Aid,Cough & Cold,Bioflu,500mg tablet,29,Tablet,7.50,217.50,Unilab wholesale distributor rate (raw: bioflo)
+Medicines & First Aid,Cough & Cold,Neozep Forte,325mg tablet,68,Tablet,6.00,408.00,Unilab wholesale distributor rate
+Medicines & First Aid,Antacid,Kremil-S,233mg tablet,18,Tablet,8.00,144.00,Unilab wholesale distributor rate
+Medicines & First Aid,Pain Relief,Medicol Advance,200mg softgel,9,Softgel,7.50,67.50,Unilab wholesale distributor rate
+Medicines & First Aid,Pain Relief,Medicol Advance,400mg softgel,6,Softgel,11.00,66.00,Unilab wholesale distributor rate
+Medicines & First Aid,Pain Relief,Advil Liqui-Gels,200mg softgel,14,Softgel,9.50,133.00,Haleon distributor wholesale rate
+Medicines & First Aid,Cough & Cold,Tuseran Forte,325mg capsule,14,Capsule,8.50,119.00,Unilab wholesale distributor rate
+Medicines & First Aid,Cough & Cold,Solmux Advance with Zinc,500mg capsule,3,Capsule,12.00,36.00,Unilab wholesale distributor rate
+Medicines & First Aid,Antidiarrheal,Diatabs (Loperamide),2mg capsule,34,Capsule,7.50,255.00,Unilab wholesale distributor rate
+Medicines & First Aid,Antidiarrheal,Diatabs / Loperamide (Lot 2),2mg capsule,7,Capsule,7.50,52.50,Separate lot in raw inventory (raw: loperamide datab)
+Medicines & First Aid,Antibiotics,Cotrimoxazole (Kathrex),960mg tablet,12,Tablet,8.00,96.00,Pharma distributor wholesale rate
+Medicines & First Aid,Cough & Cold,Symdex-D,325mg tablet,37,Tablet,5.50,203.50,Unilab wholesale distributor rate
+Medicines & First Aid,Antihistamine,Cetirizine (Ceticit),10mg tablet,83,Tablet,4.00,332.00,Generic pharma distributor wholesale rate
+Medicines & First Aid,Antispasmodic,Dicycloverine (Generic),10mg tablet,10,Tablet,3.00,30.00,Generic pharma distributor wholesale rate
+Medicines & First Aid,Herbal & Supplements,Sambong Herbal Tablet,250mg tablet,0,Tablet,5.00,0.00,Raw qty unstated (set to 0 for valuation; Pascual SRP ~₱6.50)
+"Noodles, Pasta & Soups",Instant Pancit Canton,Lucky Me! Pancit Canton,Chilimansi 80g,28,Pack,14.50,406.00,Monde Nissin / Puregold wholesale case rate
+"Noodles, Pasta & Soups",Instant Pancit Canton,Lucky Me! Pancit Canton,Extra Hot Chili 80g,26,Pack,14.50,377.00,Monde Nissin / Puregold wholesale case rate
+"Noodles, Pasta & Soups",Instant Pancit Canton,Lucky Me! Pancit Canton,Sweet & Spicy 80g,8,Pack,14.50,116.00,Monde Nissin / Puregold wholesale case rate
+"Noodles, Pasta & Soups",Instant Pancit Canton,Lucky Me! Pancit Canton,Original 80g,20,Pack,14.50,290.00,Monde Nissin / Puregold wholesale case rate
+"Noodles, Pasta & Soups",Instant Pancit Canton,Lucky Me! Pancit Canton,Kalamansi 80g,28,Pack,14.50,406.00,Monde Nissin / Puregold wholesale case rate
+"Noodles, Pasta & Soups",Instant Pancit Canton,Payless Extra BIG,Chilimansi 130g,3,Pack,15.50,46.50,URC distributor wholesale case rate
+"Noodles, Pasta & Soups",Instant Pancit Canton,Payless Extra BIG,Extra Hot 130g,10,Pack,15.50,155.00,URC distributor wholesale case rate
+"Noodles, Pasta & Soups",Instant Pancit Canton,Payless Extra BIG,Kalamansi 130g,8,Pack,15.50,124.00,URC distributor wholesale case rate
+"Noodles, Pasta & Soups",Instant Pancit Canton,Payless Extra BIG,Sweet & Spicy 130g,1,Pack,15.50,15.50,URC distributor wholesale case rate
+"Noodles, Pasta & Soups",Instant Mami & Soups,Lucky Me! Instant Mami,Chicken na Chicken 55g,26,Pack,10.25,266.50,Monde Nissin / Puregold bulk carton rate
+"Noodles, Pasta & Soups",Instant Mami & Soups,Lucky Me! Instant Mami,Spicy Labuyo Beef 55g,7,Pack,10.25,71.75,Monde Nissin / Puregold bulk carton rate
+"Noodles, Pasta & Soups",Instant Mami & Soups,Lucky Me! Instant Mami,Beef na Beef 55g,49,Pack,10.25,502.25,Monde Nissin / Puregold bulk carton rate
+"Noodles, Pasta & Soups",Instant Mami & Soups,Maggi 2-Minute Noodles,Kari (Curry) 55g,8,Pack,11.50,92.00,Nestle distributor wholesale rate
+"Noodles, Pasta & Soups",Cup & Bowl Noodles,Lucky Me! Instant Cup,Jjampong 40g,4,Cup,21.00,84.00,Monde Nissin distributor wholesale rate
+"Noodles, Pasta & Soups",Cup & Bowl Noodles,Lucky Me! Go Cup / Mini,40g,7,Cup,19.00,133.00,Monde Nissin distributor wholesale rate
+"Noodles, Pasta & Soups",Cup & Bowl Noodles,Nissin Cup Noodles,Mini 40g,4,Cup,20.00,80.00,Monde Nissin / Puregold wholesale rate
+Personal Care & Toiletries,Ointments & Liniments,Vicks VapoRub,10g tin/jar,5,Piece,58.00,290.00,P&G distributor wholesale rate
+Personal Care & Toiletries,Ointments & Liniments,Vicks VapoRub,5g tin,11,Piece,32.00,352.00,P&G distributor wholesale rate
+Personal Care & Toiletries,Skincare & Cleansers,Eskinol Facial Deep Cleanser,Spotless Glow 75ml,1,Bottle,38.00,38.00,Unilever distributor wholesale rate
+Personal Care & Toiletries,Skincare & Cleansers,Silka Papaya Facial Cleanser,75ml,1,Bottle,34.00,34.00,Cosmetique Asia wholesale rate
+Personal Care & Toiletries,Baby Care & Oils,Johnson's Baby Oil,Regular 25ml,13,Bottle,32.00,416.00,J&J wholesale distributor rate
+Personal Care & Toiletries,Baby Care & Oils,Johnson's Baby Oil Lite,25ml,5,Bottle,32.00,160.00,J&J wholesale distributor rate
+Personal Care & Toiletries,Baby Care & Oils,Johnson's Baby Oil Lite (Lot 2),25ml,5,Bottle,32.00,160.00,Preserved distinct entry from raw inventory
+Personal Care & Toiletries,Baby Care & Colognes,Johnson's Baby Cologne,Summer Swing 25ml,1,Bottle,27.00,27.00,J&J wholesale distributor rate
+Personal Care & Toiletries,Baby Care & Colognes,Johnson's Baby Cologne,Happy Berries 25ml,1,Bottle,27.00,27.00,J&J wholesale distributor rate
+Personal Care & Toiletries,Skincare & Cleansers,Porcelana Astringent Plus,60ml,5,Bottle,65.00,325.00,Cosmetics distributor wholesale rate
+Personal Care & Toiletries,Ointments & Liniments,Aceite de Manzanilla (Rhea),25ml,26,Bottle,22.00,572.00,Philusa distributor wholesale rate
+Personal Care & Toiletries,Ointments & Liniments,Aceite de Manzanilla (Rhea),50ml,8,Bottle,36.00,288.00,Philusa distributor wholesale rate
+Personal Care & Toiletries,Ointments & Liniments,Efficascent Oil Extreme,Lavender 25ml,18,Bottle,35.00,630.00,IPI wholesale distributor rate
+Personal Care & Toiletries,Ointments & Liniments,Efficascent Oil Extreme,50ml,7,Bottle,58.00,406.00,IPI wholesale distributor rate
+Personal Care & Toiletries,Ointments & Liniments,Superscent Oil Rhea,50ml,6,Bottle,42.00,252.00,Philusa distributor wholesale rate
+Personal Care & Toiletries,Ointments & Liniments,Omega Pain Killer Liniment,150ml,2,Bottle,105.00,210.00,IPI wholesale distributor rate
+Personal Care & Toiletries,Alcohols & Antiseptics,Casino Ethyl Alcohol 70%,60ml,22,Bottle,21.00,462.00,IPI wholesale distributor rate
+Personal Care & Toiletries,Alcohols & Antiseptics,Casino Ethyl Alcohol 70%,150ml,1,Bottle,36.00,36.00,IPI wholesale distributor rate
+Personal Care & Toiletries,Alcohols & Antiseptics,Alco Plus Isopropyl Alcohol 70%,150ml,2,Bottle,35.00,70.00,Philusa wholesale distributor rate
+Personal Care & Toiletries,Alcohols & Antiseptics,Casino Ethyl Alcohol 70% Regular,250ml,3,Bottle,48.00,144.00,IPI wholesale distributor rate
+Personal Care & Toiletries,Alcohols & Antiseptics,Casino Ethyl Alcohol 70% Regular,500ml,1,Bottle,78.00,78.00,IPI wholesale distributor rate
+Personal Care & Toiletries,Alcohols & Antiseptics,Casino Femme Ethyl Alcohol 70%,500ml,5,Bottle,82.00,410.00,IPI wholesale distributor rate
+Personal Care & Toiletries,Baby Care & Powders,Johnson's Baby Powder Pink,25g,1,Bottle,18.00,18.00,J&J wholesale distributor rate
+Personal Care & Toiletries,Baby Care & Powders,Johnson's Baby Powder White,25g,2,Bottle,18.00,36.00,J&J wholesale distributor rate
+Personal Care & Toiletries,Baby Care & Powders,Johnson's Baby Powder White,50g,2,Bottle,32.00,64.00,J&J wholesale distributor rate
+Personal Care & Toiletries,Baby Care & Powders,Johnson's Baby Powder Pink,50g,1,Bottle,32.00,32.00,J&J wholesale distributor rate
+Personal Care & Toiletries,Baby Care & Powders,Tender Care Classic Mild Powder,25g,6,Bottle,16.00,96.00,Colgate-Palmolive wholesale rate
+Personal Care & Toiletries,Baby Care & Colognes,Juicy Cologne Orange Twist,75ml,1,Bottle,34.00,34.00,Cosmetique Asia wholesale rate
+Personal Care & Toiletries,Baby Care & Colognes,Juicy Cologne Assorted,50ml,10,Bottle,26.00,260.00,Cosmetique Asia wholesale rate
+Personal Care & Toiletries,Baby Care & Colognes,Juicy Cologne Assorted,25ml,5,Bottle,16.00,80.00,Cosmetique Asia wholesale rate
+Personal Care & Toiletries,Skincare & Lotions,Silka Papaya Whitening Lotion,50ml,9,Bottle,38.00,342.00,Cosmetique Asia wholesale rate
+Personal Care & Toiletries,Skincare & Creams,Myra Hydrating Glow Moisturizer,50ml,2,Tube,85.00,170.00,UL Skin Sciences distributor wholesale
+Personal Care & Toiletries,Skincare & Creams,Myra Bright Glow Plus Moisturizer,50ml,1,Tube,92.00,92.00,UL Skin Sciences distributor wholesale
+Personal Care & Toiletries,Skincare & Creams,Myra Whitening Glow Moisturizer,50ml,3,Tube,88.00,264.00,UL Skin Sciences distributor wholesale
+Personal Care & Toiletries,Skincare & Cleansers,Silka Clean & White Cleanser,25ml,1,Bottle,18.00,18.00,Cosmetique Asia wholesale rate
+Personal Care & Toiletries,Skincare & Cleansers,Silka Green Papaya Cleanser,25ml,2,Bottle,18.00,36.00,Cosmetique Asia wholesale rate
+Personal Care & Toiletries,Skincare & Cleansers,Silka Papaya Facial Cleanser,25ml,1,Bottle,18.00,18.00,Cosmetique Asia wholesale rate
+Personal Care & Toiletries,Skincare & Cleansers,Silka Smooth & Radiant Cleanser,25ml,2,Bottle,18.00,36.00,Cosmetique Asia wholesale rate
+Personal Care & Toiletries,Body & Foot Care,Tawas Powder Skin Lightening,50g pouch,5,Pack,12.00,60.00,Local repack / distributor wholesale
+Personal Care & Toiletries,Body & Foot Care,Tawas Powder Underarm & Foot,50g pouch,5,Pack,12.00,60.00,Local repack / distributor wholesale
+Personal Care & Toiletries,Ointments & Liniments,Sebo de Macho Ointment (Apollo),50g tin,2,Piece,35.00,70.00,Philusa wholesale distributor rate
+Personal Care & Toiletries,Skincare & Creams,Apollo Petroleum Jelly,25g jar,1,Piece,24.00,24.00,Philusa wholesale distributor rate
+Personal Care & Toiletries,Cosmetics & Nail Care,Jackie Nail Tint,30ml,12,Bottle,14.00,168.00,Wholesale cosmetics distributor rate
+Personal Care & Toiletries,Cosmetics & Nail Care,Jackie Nail Polish Remover,30ml,12,Bottle,15.00,180.00,Wholesale cosmetics distributor rate
+Personal Care & Toiletries,Hair Care & Shampoos,Sunsilk Anti-Dandruff Shampoo,13.5ml sachet,30,Sachet,5.75,172.50,Unilever wholesale (~₱69 per dozen)
+Personal Care & Toiletries,Hair Care & Shampoos,Sunsilk Smooth & Manageable,15ml sachet,43,Sachet,6.00,258.00,Unilever wholesale (~₱72 per dozen)
+Personal Care & Toiletries,Hair Care & Shampoos,Sunsilk Strong & Long Shampoo,15ml sachet,4,Sachet,6.00,24.00,Unilever wholesale (~₱72 per dozen)
+Personal Care & Toiletries,Hair Care & Shampoos,Clear Men Cool Sport Menthol,12ml sachet,20,Sachet,6.25,125.00,Unilever wholesale (~₱75 per dozen)
+Personal Care & Toiletries,Hair Care & Shampoos,Head & Shoulders Apple Fresh,12ml sachet,9,Sachet,7.00,63.00,P&G wholesale (~₱84 per dozen)
+Personal Care & Toiletries,Hair Care & Shampoos,Head & Shoulders Smooth & Silky,12ml sachet,52,Sachet,7.00,364.00,P&G wholesale (~₱84 per dozen)
+Personal Care & Toiletries,Hair Care & Shampoos,Head & Shoulders Cool Menthol,12ml sachet,43,Sachet,7.00,301.00,P&G wholesale (~₱84 per dozen)
+Personal Care & Toiletries,Hair Care & Shampoos,Gard Shampoo Refreshing Menthol,12ml sachet,7,Sachet,5.50,38.50,Colgate-Palmolive wholesale rate
+Personal Care & Toiletries,Hair Care & Shampoos,Gard Shampoo Moisturizing Care,12ml sachet,30,Sachet,5.50,165.00,Colgate-Palmolive wholesale rate
+Personal Care & Toiletries,Hair Care & Shampoos,Dove Intense Repair Shampoo,13.5ml sachet,8,Sachet,7.25,58.00,Unilever wholesale rate
+Personal Care & Toiletries,Hair Care & Shampoos,Palmolive Naturals Cool & Fresh,15ml sachet,43,Sachet,6.00,258.00,Colgate-Palmolive wholesale rate
+Personal Care & Toiletries,Hair Care & Shampoos,Palmolive Naturals Ultra Smooth,15ml sachet,23,Sachet,6.00,138.00,Colgate-Palmolive wholesale rate
+Personal Care & Toiletries,Hair Care & Shampoos,Palmolive Naturals Anti-Dandruff,15ml sachet,9,Sachet,6.00,54.00,Colgate-Palmolive wholesale rate
+Personal Care & Toiletries,Hair Care & Shampoos,Palmolive Naturals Silky Straight,15ml sachet,5,Sachet,6.00,30.00,Colgate-Palmolive wholesale rate
+Personal Care & Toiletries,Hair Care & Shampoos,Palmolive Naturals Intensive Moisture,15ml sachet,60,Sachet,6.00,360.00,Colgate-Palmolive wholesale rate
+Personal Care & Toiletries,Hair Care & Shampoos,Pantene Total Damage Care Shampoo,15ml sachet,10,Sachet,7.00,70.00,P&G wholesale distributor rate
+Personal Care & Toiletries,Hair Care & Shampoos,Palmolive Naturals Cool & Fresh (Lot 2),15ml sachet,7,Sachet,6.00,42.00,Preserved distinct entry from raw inventory
+Personal Care & Toiletries,Hair Conditioners,Pantene 3MM Total Damage Care,13ml sachet,21,Sachet,7.50,157.50,P&G wholesale distributor rate
+Personal Care & Toiletries,Hair Conditioners,Pantene Collagen Damage Repair,13ml sachet,34,Sachet,7.50,255.00,P&G wholesale distributor rate
+Personal Care & Toiletries,Hair Conditioners,Cream Silk Hair Fall Defense,22ml sachet,25,Sachet,7.00,175.00,Unilever wholesale rate
+Personal Care & Toiletries,Hair Conditioners,Cream Silk Standout Straight,22ml sachet,9,Sachet,7.00,63.00,Unilever wholesale rate
+Personal Care & Toiletries,Hair Treatments,Keratin Plus Gold Brazilian Treatment,20g sachet,32,Sachet,10.00,320.00,Lifestrong distributor wholesale rate
+Personal Care & Toiletries,Hair Treatments,Keratin Plus Brazilian Treatment Black,20g sachet,12,Sachet,10.00,120.00,Lifestrong distributor wholesale rate
+Personal Care & Toiletries,Hair Treatments,Keratin Plus Luxurious Treatment,20g sachet,30,Sachet,10.00,300.00,Lifestrong distributor wholesale rate
+Personal Care & Toiletries,Hair Conditioners,Dove Ceramide Intense Repair,12ml sachet,26,Sachet,7.50,195.00,Unilever wholesale rate
+Personal Care & Toiletries,Hair Conditioners,Dove Peptide Bond Repair,12ml sachet,12,Sachet,7.50,90.00,Unilever wholesale rate
+"Rice, Sugar & Cooking Essentials",Seasoning & Mixes,Mama Sita's Oyster Sauce,30g sachet,76,Sachet,8.00,608.00,Puregold / Marigold distributor rate
+"Rice, Sugar & Cooking Essentials",Seasoning & Mixes,Maggi Magic Sarap All-in-One,8g sachet,200,Sachet,4.50,900.00,Nestle wholesale (~₱54 per strip of 12)
+"Rice, Sugar & Cooking Essentials",Seasoning & Mixes,Ajinomoto Aji-Ginisa Seasoning,8g sachet,45,Sachet,4.00,180.00,Ajinomoto wholesale distributor rate
+"Rice, Sugar & Cooking Essentials",Seasoning & Mixes,Ajinomoto Umami Seasoning (MSG),11g pack,37,Pack,4.00,148.00,Ajinomoto wholesale distributor rate
+"Rice, Sugar & Cooking Essentials",Seasoning & Mixes,Ajinomoto Umami Seasoning (MSG),24g pack,8,Pack,8.00,64.00,Ajinomoto wholesale distributor rate
+"Rice, Sugar & Cooking Essentials",Seasoning & Mixes,Knorr Broth Cube Chicken,10g cube,29,Cube,6.00,174.00,Unilever wholesale rate (raw notes: 2g)
+"Rice, Sugar & Cooking Essentials",Seasoning & Mixes,Knorr Broth Cube Shrimp,10g cube,32,Cube,6.00,192.00,Unilever wholesale rate (raw notes: 2g)
+"Rice, Sugar & Cooking Essentials",Seasoning & Mixes,Knorr Broth Cube Beef,10g cube,15,Cube,6.00,90.00,Unilever wholesale rate (raw notes: 2g)
+"Rice, Sugar & Cooking Essentials",Seasoning & Mixes,Knorr Broth Cube Pork,10g cube,24,Cube,6.00,144.00,Unilever wholesale rate (raw notes: 2g)
+"Rice, Sugar & Cooking Essentials",Seasoning & Mixes,Ajinomoto Umami 24g (8-Pack),24g x 8 pack,9,Pack of 8,60.00,540.00,Puregold wholesale multi-pack rate
+"Rice, Sugar & Cooking Essentials",Seasoning & Mixes,Tasty Boy Breading Mix (12-Pack),65g x 12 pack,1,Pack of 12,135.00,135.00,Ajinomoto wholesale dozen bundle
+"Rice, Sugar & Cooking Essentials",Seasoning & Mixes,Ajinomoto Umami Seasoning,Standard pack,12,Pack,8.00,96.00,Ajinomoto distributor rate
+"Rice, Sugar & Cooking Essentials",Beans & Pulses,Mongo Beans (Green Munggo),1.25 kg bulk,1.25,kg,75.00,93.75,Grain distributor bulk rate (~₱60/kg)
+"Rice, Sugar & Cooking Essentials",Seasoning & Mixes,Sunpride Tocino Mix,60g pack,6,Pack,14.00,84.00,Sunpride wholesale rate
+"Rice, Sugar & Cooking Essentials",Seasoning & Mixes,Sunpride Barbecue Mix,50g pack,6,Pack,14.00,84.00,Sunpride wholesale rate
+"Rice, Sugar & Cooking Essentials",Baking & Cooking Ingredients,RAM Bread Crumbs,100g pack,4,Pack,22.00,88.00,RAM wholesale distributor rate
+"Rice, Sugar & Cooking Essentials",Canned Vegetables & Pantry,RAM Young Corn Whole Spears,410g can,3,Can,48.00,144.00,RAM wholesale distributor rate
+"Rice, Sugar & Cooking Essentials",Canned Vegetables & Pantry,RAM Cream Style Corn,410g can,1,Can,42.00,42.00,RAM wholesale distributor rate
+"Rice, Sugar & Cooking Essentials",Canned Vegetables & Pantry,JOLLY Young Corn Whole,425g can,1,Can,49.00,49.00,Fly Ace / Jolly distributor rate
+"Rice, Sugar & Cooking Essentials",Canned Vegetables & Pantry,JOLLY Cream Corn Sweet,425g can,3,Can,44.00,132.00,Fly Ace / Jolly distributor rate
+"Rice, Sugar & Cooking Essentials",Canned Vegetables & Pantry,JOLLY Whole Corn Kernels,425g can,1,Can,44.00,44.00,Fly Ace / Jolly distributor rate
+"Rice, Sugar & Cooking Essentials",Seasoning & Mixes,Tasty Boy All-Purpose Breading,65g pack,12,Pack,12.00,144.00,Ajinomoto distributor rate
+"Rice, Sugar & Cooking Essentials",Sauces & Condiments,Silver Swan Sukang Puti,385ml bottle,12,Bottle,18.50,222.00,NutriAsia distributor wholesale rate
+"Rice, Sugar & Cooking Essentials",Sauces & Condiments,Silver Swan Soy Sauce,385ml bottle,8,Bottle,20.00,160.00,NutriAsia distributor wholesale rate
+"Rice, Sugar & Cooking Essentials",Sauces & Condiments,Papa Sweet Chili Banana Ketchup,320g pouch,3,Pouch,26.50,79.50,NutriAsia distributor wholesale rate (verified Dec 2026 benchmark)
+"Rice, Sugar & Cooking Essentials",Sauces & Condiments,UFC Tamis-Anghang Banana Ketchup,320g pouch,2,Pouch,24.25,48.50,NutriAsia distributor wholesale rate (verified Dec 2026 benchmark)
+"Rice, Sugar & Cooking Essentials",Baking & Cooking Ingredients,RAM Pure Cornstarch,200g pack,5,Pack,18.00,90.00,RAM wholesale distributor rate
+"Rice, Sugar & Cooking Essentials",Baking & Cooking Ingredients,RAM Pure Cornstarch,75g pack,2,Pack,9.00,18.00,RAM wholesale distributor rate
+"Rice, Sugar & Cooking Essentials",Baking & Cooking Ingredients,RAM All-Purpose Flour,200g pack,8,Pack,17.00,136.00,RAM wholesale distributor rate
+"Rice, Sugar & Cooking Essentials",Cooking Oils,Cooking Oil (1 Flat Repack),1 Flat (~350ml),18,Bottle,33.00,594.00,Stated in raw data: 33 each
+"Rice, Sugar & Cooking Essentials",Cooking Oils,Cooking Oil (1/2 Flat Repack),1/2 Flat (~175ml),20,Bottle,15.00,300.00,Stated in raw data: 15 each
+"Rice, Sugar & Cooking Essentials",Sugar & Sweeteners,Refined White Sugar Repack,1/4 kg (250g),18,Pack,20.00,360.00,Bulk sack repack rate (~₱80/kg)
+"Rice, Sugar & Cooking Essentials",Sugar & Sweeteners,Refined White Sugar Repack,1/2 kg (500g),8,Pack,39.00,312.00,Bulk sack repack rate (~₱78/kg)
+"Rice, Sugar & Cooking Essentials",Sugar & Sweeteners,Brown Sugar Repack,1/2 kg (500g),2,Pack,34.00,68.00,Bulk sack repack rate (~₱68/kg)
+"Rice, Sugar & Cooking Essentials",Sugar & Sweeteners,Brown Sugar Repack,1/4 kg (250g),5,Pack,17.00,85.00,Bulk sack repack rate (~₱68/kg)
+"Rice, Sugar & Cooking Essentials",Sugar & Sweeteners,Brown Sugar Bulk Loose,1.75 kg bulk,1.75,kg,68.00,119.00,Bulk loose brown sugar inventory rate
+"Rice, Sugar & Cooking Essentials",Sugar & Sweeteners,Vallecer's Muscovado Sugar,500g pack,10,Pack,48.00,480.00,Vallecer wholesale distributor rate
+"Rice, Sugar & Cooking Essentials",Sugar & Sweeteners,Central Refined White Sugar (DS),500g pack,4,Pack,40.00,160.00,DS sugar distributor wholesale rate
+"Rice, Sugar & Cooking Essentials",Sugar & Sweeteners,Brown Sugar (DS),250g pack,7,Pack,18.00,126.00,DS sugar distributor wholesale rate
+"Rice, Sugar & Cooking Essentials",Salt & Repack Spices,Rock Salt (Asin) Repack,Repack pouch,13,Pack,3.00,39.00,Stated in raw data: 3 each
+"Rice, Sugar & Cooking Essentials",Salt & Repack Spices,Paminta Dahon (Laurel) Repack,Repack sachet,64,Piece,0.80,51.20,Stated in raw data: 8.00 per 10 pcs (₱0.80/pc)
+"Rice, Sugar & Cooking Essentials",Salt & Repack Spices,Paminta Durog (Ground Pepper),Repack sachet,110,Piece,0.85,93.50,Stated in raw data: 8.50 per 10 pcs (₱0.85/pc)
+"Rice, Sugar & Cooking Essentials",Salt & Repack Spices,Paminta Liso (Whole Pepper),Repack sachet,73,Piece,1.20,87.60,Stated in raw data: 12.00 per 10 pcs (₱1.20/pc)
+"Rice, Sugar & Cooking Essentials",Salt & Repack Spices,Paminta Powder Repack,Repack sachet,90,Piece,0.73,65.70,Stated in raw data: 8.00 per 11 pcs (₱0.727/pc)
+"Rice, Sugar & Cooking Essentials",Seasoning & Mixes,Knorr Sinigang sa Sampalok Gabi,22g pack,18,Pack,17.50,315.00,Unilever distributor wholesale rate
+"Rice, Sugar & Cooking Essentials",Seasoning & Mixes,Knorr Sinigang sa Sampalok Gabi,11g pack,12,Pack,9.50,114.00,Unilever distributor wholesale rate
+"Rice, Sugar & Cooking Essentials",Seasoning & Mixes,Knorr Sinigang sa Sampalok Original,22g pack,12,Pack,16.50,198.00,Unilever distributor wholesale rate
+"Rice, Sugar & Cooking Essentials",Seasoning & Mixes,Knorr Sinigang sa Sampalok Original,11g pack,12,Pack,9.00,108.00,Unilever distributor wholesale rate
+"Rice, Sugar & Cooking Essentials",Seasoning & Mixes,Knorr Pork Broth Cube (Lot 2),10g cube,24,Cube,6.00,144.00,Preserved distinct entry from raw inventory
+"Rice, Sugar & Cooking Essentials",Seasoning & Mixes,Mama Sita's Oyster Sauce (Lot 2),30g sachet,96,Sachet,8.00,768.00,Preserved distinct entry from raw inventory
+"Rice, Sugar & Cooking Essentials",Seasoning & Mixes,Crispy Fry Breading Mix Garlic,62g pack,14,Pack,14.50,203.00,Ajinomoto distributor wholesale rate
+"Rice, Sugar & Cooking Essentials",Seasoning & Mixes,Crispy Fry Breading Mix Spicy,62g pack,15,Pack,14.50,217.50,Ajinomoto distributor wholesale rate
+"Rice, Sugar & Cooking Essentials",Seasoning & Mixes,Crispy Fry Breading Mix Original,62g pack,17,Pack,14.50,246.50,Ajinomoto distributor wholesale rate
+"Rice, Sugar & Cooking Essentials",Cooking Oils,Golden Fiesta Canola Oil,1L bottle,7,Bottle,118.00,826.00,NutriAsia distributor wholesale rate
+"Rice, Sugar & Cooking Essentials",Cooking Oils,Mother's Best Vegetable Oil,500ml bottle,6,Bottle,45.00,270.00,Mother's Best distributor wholesale rate
+"Rice, Sugar & Cooking Essentials",Cooking Oils,Marca Leon Canola Oil,500ml bottle,7,Bottle,58.00,406.00,Marca Leon distributor wholesale rate
+"Coffee, Milk & Powdered Drinks",Cereal Drinks,Energen Cereal Drink Vanilla,40g sachet,16,Sachet,8.50,136.00,Inbisco wholesale distributor rate
+"Coffee, Milk & Powdered Drinks",Cereal Drinks,Energen Cereal Drink Chocolate,40g sachet,16,Sachet,8.50,136.00,Inbisco wholesale distributor rate
+"Coffee, Milk & Powdered Drinks",Coffee Sachets,Kopiko Blanca Coffee Single,20g sachet,16,Sachet,6.00,96.00,Inbisco wholesale distributor rate
+"Coffee, Milk & Powdered Drinks",Coffee Sachets,Kopiko Blanca Coffee Twin Pack,Twin Pack,28,Twin Pack,11.50,322.00,Inbisco wholesale distributor rate
+"Coffee, Milk & Powdered Drinks",Coffee Sachets,Kopiko Black 3-in-1 Coffee Single,20g sachet,63,Sachet,6.00,378.00,Inbisco wholesale distributor rate
+"Coffee, Milk & Powdered Drinks",Coffee Sachets,Kopiko Black 3-in-1 Twin Pack,Twin Pack,18,Twin Pack,11.50,207.00,Inbisco wholesale distributor rate
+"Coffee, Milk & Powdered Drinks",Coffee Sachets,Kopiko Brown Coffee Twin Pack,40g twin pack,25,Twin Pack,11.50,287.50,Inbisco wholesale distributor rate
+"Coffee, Milk & Powdered Drinks",Coffee Sachets,Kopiko Brown Coffee Single,20g sachet,6,Sachet,6.00,36.00,Inbisco wholesale distributor rate
+"Coffee, Milk & Powdered Drinks",Coffee Sachets,Kopiko Supremo Instant Coffee,2g stick,88,Sachet,2.50,220.00,Inbisco wholesale distributor rate
+"Coffee, Milk & Powdered Drinks",Coffee Sachets,Nescafe Classic Pure Soluble,1.9g sachet,372,Sachet,2.75,"1,023.00",Nestle wholesale (~₱33 per strip of 12)
+"Coffee, Milk & Powdered Drinks",Coffee Sachets,Nescafe Creamy Latte Single,20g sachet,29,Sachet,6.50,188.50,Nestle distributor wholesale rate
+"Coffee, Milk & Powdered Drinks",Coffee Sachets,Nescafe Creamy Latte Twin Pack,40g twin pack,24,Twin Pack,12.50,300.00,Nestle distributor wholesale rate
+"Coffee, Milk & Powdered Drinks",Coffee Sachets,Nescafe Creamy White Single,20g sachet,37,Sachet,6.50,240.50,Nestle distributor wholesale rate
+"Coffee, Milk & Powdered Drinks",Coffee Sachets,Nescafe Creamy White Twin Pack,40g twin pack,38,Twin Pack,12.50,475.00,Nestle distributor wholesale rate
+"Coffee, Milk & Powdered Drinks",Coffee Sachets,Nescafe 3-in-1 Original Single,20g sachet,25,Sachet,6.50,162.50,Nestle distributor wholesale rate
+"Coffee, Milk & Powdered Drinks",Coffee Sachets,Nescafe 3-in-1 Original Twin Pack,40g twin pack,60,Twin Pack,12.50,750.00,Nestle distributor wholesale rate
+"Coffee, Milk & Powdered Drinks",Coffee Sachets,Great Taste Choco Twin Pack,40g twin pack,3,Twin Pack,11.50,34.50,URC distributor wholesale rate
+"Coffee, Milk & Powdered Drinks",Coffee Sachets,Great Taste White Twin Pack,50g twin pack,2,Twin Pack,12.00,24.00,URC distributor wholesale rate
+"Coffee, Milk & Powdered Drinks",Coffee Sachets,Great Taste White Twin Pack (Lot 2),50g twin pack,1,Twin Pack,12.00,12.00,Preserved distinct entry from raw inventory
+"Coffee, Milk & Powdered Drinks",Powdered Milk,Birch Tree Fortified Milk Single,33g sachet,47,Sachet,9.50,446.50,Century Pacific distributor rate
+"Coffee, Milk & Powdered Drinks",Powdered Milk,Birch Tree Fortified Twin Pack,64g pack,29,Twin Pack,18.50,536.50,Century Pacific distributor rate
+"Coffee, Milk & Powdered Drinks",Powdered Milk,Alaska Fortified Powdered Milk,33g sachet,16,Sachet,10.00,160.00,Alaska Milk Corp wholesale rate
+"Coffee, Milk & Powdered Drinks",Chocolate & Tablea,Don Pepe Original Tablea,15g piece,35,Piece,6.00,210.00,Local tablea distributor wholesale rate
+"Coffee, Milk & Powdered Drinks",Coffee Sachets,San Mig Super Coffee Original,20g sachet,64,Sachet,6.00,384.00,San Miguel Foods wholesale rate
+"Coffee, Milk & Powdered Drinks",Coffee Sachets,San Mig Super Coffee Creamier,20g sachet,6,Sachet,7.00,42.00,San Miguel Foods wholesale rate
+"Coffee, Milk & Powdered Drinks",Infant Cereals,Nestle Cerelac Rice & Soya,20g sachet,7,Sachet,14.00,98.00,Nestle distributor wholesale rate
+"Coffee, Milk & Powdered Drinks",Powdered Milk,Bear Brand Fortified Swak Pack,33g sachet,180,Sachet,11.00,"1,980.00",Nestle wholesale (~₱132 per dozen)
+"Coffee, Milk & Powdered Drinks",Powdered Milk,Bear Brand Fortified Choco Swak Pack,29g sachet,15,Sachet,11.00,165.00,Nestle distributor wholesale rate
+"Coffee, Milk & Powdered Drinks",Chocolate Malt,Nestle Milo Powder Single,24g sachet,37,Sachet,8.50,314.50,Nestle distributor wholesale rate
+"Coffee, Milk & Powdered Drinks",Chocolate Malt,Nestle Milo Powder Twin Pack,48g twin pack,40,Twin Pack,16.50,660.00,Nestle distributor wholesale rate
+"Coffee, Milk & Powdered Drinks",Powdered Milk,Bear Brand Adult Plus,33g sachet,8,Sachet,14.50,116.00,Nestle distributor wholesale rate
+"Coffee, Milk & Powdered Drinks",Coffee Creamers,Nestle Coffeemate The Original,5g sachet,16,Sachet,3.50,56.00,Nestle distributor wholesale rate
+"Coffee, Milk & Powdered Drinks",Powdered Juices & Teas,Nestea Lemon Iced Tea,19g sachet,56,Sachet,13.50,756.00,Nestle distributor wholesale rate
+"Coffee, Milk & Powdered Drinks",Powdered Juices & Teas,Nestea Apple Iced Tea,19g sachet,63,Sachet,13.50,850.50,Nestle distributor wholesale rate
+"Coffee, Milk & Powdered Drinks",Powdered Juices & Teas,Nestea Cranberry Iced Tea,19g sachet,0,Sachet,13.50,0.00,Raw qty unstated (set to 0 for valuation; SRP ~₱16.00)
+"Coffee, Milk & Powdered Drinks",Powdered Juices & Teas,Tang Powdered Juice Pineapple,19g sachet,25,Sachet,16.50,412.50,Mondelez distributor wholesale rate
+"Coffee, Milk & Powdered Drinks",Powdered Juices & Teas,Tang Powdered Juice Grape,19g sachet,30,Sachet,16.50,495.00,Mondelez distributor wholesale rate
+"Coffee, Milk & Powdered Drinks",Powdered Juices & Teas,Tang Powdered Juice Dalandan,19g sachet,32,Sachet,16.50,528.00,Mondelez distributor wholesale rate
+"Coffee, Milk & Powdered Drinks",Powdered Juices & Teas,Tang Powdered Juice Calamansi,19g sachet,12,Sachet,16.50,198.00,Mondelez distributor wholesale rate
+"Coffee, Milk & Powdered Drinks",Powdered Juices & Teas,Tang Powdered Juice Strawberry,19g sachet,6,Sachet,16.50,99.00,Mondelez distributor wholesale rate
+"Coffee, Milk & Powdered Drinks",Powdered Juices & Teas,Tang Powdered Juice Four Seasons,19g sachet,7,Sachet,16.50,115.50,Mondelez distributor wholesale rate
+"Coffee, Milk & Powdered Drinks",Powdered Juices & Teas,Tang Powdered Juice Orange,19g sachet,47,Sachet,16.50,775.50,Mondelez distributor wholesale rate
+"Coffee, Milk & Powdered Drinks",Powdered Juices & Teas,24 Seven Powdered Juice Orange,40g sachet,10,Sachet,9.50,95.00,Puregold wholesale rate
+"Coffee, Milk & Powdered Drinks",Powdered Juices & Teas,24 Seven Powdered Juice Pineapple,40g sachet,10,Sachet,9.50,95.00,Puregold wholesale rate
+"Coffee, Milk & Powdered Drinks",Chocolate Malt,Nestle Milo Chocolate Malt,600g pouch,1,Pouch,185.00,185.00,Nestle distributor wholesale rate
+"Coffee, Milk & Powdered Drinks",Powdered Milk,Bear Brand Fortified Milk,840g pouch,2,Pouch,285.00,570.00,Nestle distributor wholesale rate
+"Coffee, Milk & Powdered Drinks",Powdered Milk,Bear Brand Fortified Milk,300g pouch,8,Pouch,115.00,920.00,Nestle distributor wholesale rate
+"Coffee, Milk & Powdered Drinks",Powdered Milk,Bear Brand Junior Milk 1+,400g box,11,Box,165.00,"1,815.00",Nestle distributor wholesale rate
+"Coffee, Milk & Powdered Drinks",Infant Milk Formula,Bonakid Follow-On Milk 6-12,350g box,2,Box,230.00,460.00,Wyeth Nutrition wholesale rate
+"Coffee, Milk & Powdered Drinks",Infant Milk Formula,Bonakid Pre-School Milk 1-3,350g box,3,Box,210.00,630.00,Wyeth Nutrition wholesale rate
+"Coffee, Milk & Powdered Drinks",Infant Milk Formula,Bonakid Pre-School Milk 3+,350g box,2,Box,205.00,410.00,Wyeth Nutrition wholesale rate
+"Coffee, Milk & Powdered Drinks",Toddler Milk Formula,Nido 1+ Toddler Milk Drink,400g box,10,Box,195.00,"1,950.00",Nestle distributor wholesale rate
+"Coffee, Milk & Powdered Drinks",Infant Cereals,Cerelac Rice & Soya,120g box,6,Box,62.00,372.00,Nestle distributor wholesale rate
+"Coffee, Milk & Powdered Drinks",Infant Cereals,Cerelac Rice & Soya,250g box,6,Box,115.00,690.00,Nestle distributor wholesale rate
+"Coffee, Milk & Powdered Drinks",Infant Cereals,Cerelac Wheat Banana & Milk,120g box,2,Box,65.00,130.00,Nestle distributor wholesale rate
+"Coffee, Milk & Powdered Drinks",Infant Milk Formula,Nestogen 2 Infant Formula (6-12),340g box,9,Box,215.00,"1,935.00",Nestle distributor wholesale rate
+"Coffee, Milk & Powdered Drinks",Toddler Milk Formula,Nestogen 3 Toddler Milk (1-3),340g box,11,Box,205.00,"2,255.00",Nestle distributor wholesale rate
+Laundry & Household Cleaning,Powder Detergents,Ariel with Downy Garden Bloom Twin,64g twin pack,42,Twin Pack,16.00,672.00,P&G wholesale distributor rate
+Laundry & Household Cleaning,Powder Detergents,Ariel Sunrise Fresh Twin Jumbo,66g twin pack,26,Twin Pack,16.00,416.00,P&G wholesale distributor rate
+Laundry & Household Cleaning,Powder Detergents,Ariel Sunrise Fresh Twin Jumbo (Lot 2),66g twin pack,6,Twin Pack,16.00,96.00,Preserved distinct entry from raw inventory
+Laundry & Household Cleaning,Powder Detergents,Tide Odor Defense Antibac Twin Jumbo,67g twin pack,6,Twin Pack,15.50,93.00,P&G wholesale distributor rate
+Laundry & Household Cleaning,Powder Detergents,Tide Expert Clean Twin Jumbo,69g twin pack,22,Twin Pack,15.50,341.00,P&G wholesale distributor rate
+Laundry & Household Cleaning,Powder Detergents,Tide Original White Bright Twin Jumbo,69g twin pack,2,Twin Pack,15.50,31.00,P&G wholesale distributor rate
+Laundry & Household Cleaning,Powder Detergents,Tide with Downy Garden Bloom Twin,67g twin pack,4,Twin Pack,15.50,62.00,P&G wholesale distributor rate
+Laundry & Household Cleaning,Powder Detergents,Pride Powerwash Detergent Powder,40g sachet,33,Sachet,5.50,181.50,ACS Mfg wholesale distributor rate
+Laundry & Household Cleaning,Powder Detergents,Pride Powder Kalamansi & Jasmine,40g sachet,24,Sachet,5.50,132.00,ACS Mfg wholesale distributor rate
+Laundry & Household Cleaning,Powder Detergents,Pride Powder with Fabric Conditioner,40g sachet,6,Sachet,5.50,33.00,ACS Mfg wholesale distributor rate
+Laundry & Household Cleaning,Powder Detergents,Pride Powder All Day Fresh Antibac,40g sachet,12,Sachet,5.50,66.00,ACS Mfg wholesale distributor rate
+Laundry & Household Cleaning,Powder Detergents,Pride Powder Antibac Fresh,40g sachet,6,Sachet,5.50,33.00,ACS Mfg wholesale distributor rate
+Laundry & Household Cleaning,Powder Detergents,Pride Powder Sakura Blossom,40g sachet,2,Sachet,5.50,11.00,ACS Mfg wholesale distributor rate
+Laundry & Household Cleaning,Powder Detergents,Pride Powerwash Detergent (Lot 2),40g sachet,3,Sachet,5.50,16.50,Preserved distinct entry from raw inventory
+Laundry & Household Cleaning,Powder Detergents,Pride Powder Korean Strawberry Bloom,40g sachet,4,Sachet,5.50,22.00,ACS Mfg wholesale distributor rate
+Laundry & Household Cleaning,Powder Detergents,Pride Powder All Day Fresh (Lot 2),40g sachet,5,Sachet,5.50,27.50,Preserved distinct entry from raw inventory
+Laundry & Household Cleaning,Powder Detergents,Pride Kalamansi & Jasmine (Lot 2),40g sachet,2,Sachet,5.50,11.00,Preserved distinct entry from raw inventory
+Laundry & Household Cleaning,Powder Detergents,Pride Powder Kalamansi & Jasmine Pouch,500g pouch,5,Pouch,42.00,210.00,ACS Mfg wholesale distributor rate
+Laundry & Household Cleaning,Powder Detergents,Pride Powder Sakura Blossom Pouch,500g pouch,3,Pouch,42.00,126.00,ACS Mfg wholesale distributor rate
+Laundry & Household Cleaning,Powder Detergents,Pride Powder Power Wash Pouch,500g pouch,1,Pouch,42.00,42.00,ACS Mfg wholesale distributor rate
+Laundry & Household Cleaning,Powder Detergents,Pride Korean Strawberry Bloom Pouch,500g pouch,5,Pouch,42.00,210.00,ACS Mfg wholesale distributor rate
+Laundry & Household Cleaning,Powder Detergents,Wings Solve Floral Fresh,70g sachet,35,Sachet,6.50,227.50,Wings wholesale distributor rate
+Laundry & Household Cleaning,Powder Detergents,Wings Solve Calamansi Clean,70g sachet,30,Sachet,6.50,195.00,Wings wholesale distributor rate
+Laundry & Household Cleaning,Powder Detergents,Wings Solve Total Care with Fabcon,65g sachet,6,Sachet,6.50,39.00,Wings wholesale distributor rate
+Laundry & Household Cleaning,Powder Detergents,Wings Solve Floral Fresh (Lot 2),70g sachet,4,Sachet,6.50,26.00,Preserved distinct entry from raw inventory
+Laundry & Household Cleaning,Powder Detergents,Breeze Advanced Powder Rose Gold,64g sachet,10,Sachet,12.50,125.00,Unilever wholesale distributor rate
+Laundry & Household Cleaning,Powder Detergents,Breeze Advance Rose Gold (Lot 2),64g sachet,4,Sachet,12.50,50.00,Preserved distinct entry from raw inventory
+Laundry & Household Cleaning,Powder Detergents,Calla Floral Fresh Detergent Powder,45g sachet,6,Sachet,5.50,33.00,Peerless distributor wholesale rate
+Laundry & Household Cleaning,Powder Detergents,Calla with Fabcon Floral Fresh,45g sachet,8,Sachet,5.50,44.00,Peerless distributor wholesale rate
+Laundry & Household Cleaning,Powder Detergents,Champion Powder & Fabcon Original,35g & 28ml twin pack,2,Twin Pack,8.50,17.00,Peerless distributor wholesale rate
+Laundry & Household Cleaning,Powder Detergents,Surf Powder Cherry Blossom,65g sachet,66,Sachet,6.50,429.00,Unilever wholesale distributor rate
+Laundry & Household Cleaning,Powder Detergents,Surf Powder Rose Fresh,65g sachet,26,Sachet,6.50,169.00,Unilever wholesale distributor rate
+Laundry & Household Cleaning,Powder Detergents,Surf Powder Sun Fresh,65g sachet,28,Sachet,6.50,182.00,Unilever wholesale distributor rate
+Laundry & Household Cleaning,Powder Detergents,Surf Powder Kalamansi,57g sachet,24,Sachet,6.00,144.00,Unilever wholesale distributor rate
+Laundry & Household Cleaning,Powder Detergents,Surf Powder Tawas,57g sachet,52,Sachet,6.00,312.00,Unilever wholesale distributor rate
+Laundry & Household Cleaning,Powder Detergents,Surf Twin Tipid Pack Fruity Bloom,130g twin pack,9,Twin Pack,12.50,112.50,Unilever wholesale distributor rate
+Laundry & Household Cleaning,Powder Detergents,Blue Wave Laundry Powder Blooming Rose,800g pouch,2,Pouch,68.00,136.00,Personal Collection wholesale rate
+Laundry & Household Cleaning,Laundry Additives,Aniel Laundry Blue Powder (Tina),Repack sachet,50,Piece,0.88,44.00,Stated in raw data: 10.50 per 12 pcs (₱0.875/pc)
+Laundry & Household Cleaning,Laundry Additives,Chlorine Bleach Powder Repack,Repack sachet,41,Piece,0.80,32.80,Stated in raw data: 8.00 per 10 pcs (₱0.80/pc)
+Laundry & Household Cleaning,Detergent Bars,Surf Detergent Bar Tawas,360g bar,22.25,Bar,22.50,500.63,Unilever wholesale distributor rate
+Laundry & Household Cleaning,Detergent Bars,Surf Detergent Bar Tawas,120g bar,2,Bar,8.00,16.00,Unilever wholesale distributor rate
+Laundry & Household Cleaning,Detergent Bars,Surf Detergent Bar Blossom Fresh,360g bar,14.75,Bar,22.50,331.88,Unilever wholesale distributor rate
+Laundry & Household Cleaning,Detergent Bars,Surf Detergent Bar Blossom Fresh,120g bar,30,Bar,8.00,240.00,Unilever wholesale distributor rate
+Laundry & Household Cleaning,Detergent Bars,Surf Detergent Bar Cherry Blossom,120g bar,23,Bar,8.00,184.00,Unilever wholesale distributor rate
+Laundry & Household Cleaning,Detergent Bars,Surf Detergent Bar Sun Fresh,120g bar,28,Bar,8.00,224.00,Unilever wholesale distributor rate
+Laundry & Household Cleaning,Detergent Bars,Surf Detergent Bar Kalamansi,120g bar,2,Bar,8.00,16.00,Unilever wholesale distributor rate
+Laundry & Household Cleaning,Detergent Bars,Surf Detergent Bar Purple Bloom,120g bar,2,Bar,8.00,16.00,Unilever wholesale distributor rate
+Laundry & Household Cleaning,Detergent Bars,Calla Detergent Bar Rose Garden,440g bar,8,Bar,25.00,200.00,Peerless distributor wholesale rate
+Laundry & Household Cleaning,Detergent Bars,Speed Detergent Bar Speckled Blue,330g bar,4.75,Bar,19.00,90.25,Speed wholesale distributor rate
+Laundry & Household Cleaning,Detergent Bars,Speed Detergent Bar Blue,145g bar,10,Bar,8.50,85.00,Speed wholesale distributor rate
+Laundry & Household Cleaning,Detergent Bars,Speed Detergent Bar Power Whitener,145g bar,2,Bar,8.50,17.00,Speed wholesale distributor rate
+Laundry & Household Cleaning,Detergent Bars,Bareta Detergent Bar Blue,360g bar,2,Bar,19.00,38.00,Local distributor wholesale rate
+Laundry & Household Cleaning,Detergent Bars,Champion Detergent Bar Blue Original,370g bar,8,Bar,23.50,188.00,Peerless distributor wholesale rate
+Laundry & Household Cleaning,Detergent Bars,Champion Detergent Bar Blue Original,130g bar,2,Bar,8.50,17.00,Peerless distributor wholesale rate
+Laundry & Household Cleaning,Detergent Bars,Champion Detergent Bar Original Scent,370g bar,2,Bar,23.50,47.00,Peerless distributor wholesale rate
+Laundry & Household Cleaning,Detergent Bars,Champion Detergent Bar Original Scent,130g bar,4,Bar,8.50,34.00,Peerless distributor wholesale rate
+Laundry & Household Cleaning,Detergent Bars,Champion Detergent Bar Kalamansi Power,370g bar,1,Bar,23.50,23.50,Peerless distributor wholesale rate
+Laundry & Household Cleaning,Detergent Bars,Champion Detergent Bar Kalamansi Power,120g bar,2,Bar,8.00,16.00,Peerless distributor wholesale rate
+Laundry & Household Cleaning,Detergent Bars,Tide Detergent Bar Garden Bloom,380g bar,1.25,Bar,26.00,32.50,P&G wholesale distributor rate
+Laundry & Household Cleaning,Detergent Bars,Perla Pure Soap Bar Original Blue,110g bar,1,Bar,14.00,14.00,Perla wholesale distributor rate
+Laundry & Household Cleaning,Detergent Bars,Perla Pure Soap Bar Blue (Pack of 4),4 x 95g multi-pack,5,Pack of 4,48.00,240.00,Perla wholesale distributor rate
+Laundry & Household Cleaning,Detergent Bars,Perla Pure Soap Bar Papaya,110g bar,4,Bar,15.00,60.00,Perla wholesale distributor rate
+Laundry & Household Cleaning,Detergent Bars,Perla Pure Soap Bar White (Pack of 4),4 x 95g multi-pack,2,Pack of 4,48.00,96.00,Perla wholesale distributor rate
+Laundry & Household Cleaning,Fabric Conditioners,Downy Sunrise Fresh Concentrate,26ml sachet,72,Sachet,7.50,540.00,P&G wholesale (~₱90 per dozen)
+Laundry & Household Cleaning,Fabric Conditioners,Downy Spring Blossom Concentrate,24ml sachet,36,Sachet,7.50,270.00,P&G wholesale (~₱90 per dozen)
+Laundry & Household Cleaning,Fabric Conditioners,Downy Parfum Passion Concentrate,24ml sachet,25,Sachet,7.50,187.50,P&G wholesale (~₱90 per dozen)
+Laundry & Household Cleaning,Fabric Conditioners,Downy Parfum Mystique Concentrate,24ml sachet,30,Sachet,7.50,225.00,P&G wholesale (~₱90 per dozen)
+Laundry & Household Cleaning,Fabric Conditioners,Downy Garden Bloom Concentrate,24ml sachet,61,Sachet,7.50,457.50,P&G wholesale (~₱90 per dozen)
+Laundry & Household Cleaning,Fabric Conditioners,Downy Expert Kontra Germs,26ml sachet,16,Sachet,7.50,120.00,P&G wholesale (~₱90 per dozen)
+Laundry & Household Cleaning,Fabric Conditioners,Downy Expert Kontra Kulob,24ml sachet,2,Sachet,7.50,15.00,P&G wholesale (~₱90 per dozen)
+Laundry & Household Cleaning,Fabric Conditioners,Surf Fabric Conditioner Charcoal Fresh,25ml sachet,15,Sachet,6.00,90.00,Unilever wholesale rate
+Laundry & Household Cleaning,Fabric Conditioners,Surf Fabric Conditioner Luxe Perfume,25ml sachet,3,Sachet,6.00,18.00,Unilever wholesale rate
+Laundry & Household Cleaning,Dishwashing Pastes & Liquids,Smart Dishwashing Paste Lemon,400g tub,4,Tub,29.00,116.00,ACS Mfg wholesale distributor rate
+Laundry & Household Cleaning,Dishwashing Pastes & Liquids,Smart Dishwashing Paste Lemon,200g tub,11,Tub,17.00,187.00,ACS Mfg wholesale distributor rate
+Laundry & Household Cleaning,Dishwashing Pastes & Liquids,Smart Dishwashing Paste Lemon (Lot 2),400g tub,6,Tub,29.00,174.00,Preserved distinct entry from raw inventory
+Laundry & Household Cleaning,Dishwashing Pastes & Liquids,Smart Dishwashing Paste Lemon (Lot 2),200g tub,11,Tub,17.00,187.00,Preserved distinct entry from raw inventory
+Laundry & Household Cleaning,Dishwashing Pastes & Liquids,Champion Dishwashing Paste,200g tub,6,Tub,17.00,102.00,Peerless distributor wholesale rate
+Laundry & Household Cleaning,Dishwashing Pastes & Liquids,Tuff Dishwashing Liquid Lemon,270ml bottle,3,Bottle,52.00,156.00,Personal Collection wholesale rate
+Laundry & Household Cleaning,Bleaches & Disinfectants,Tuff Toilet Bowl Cleanser Superior,1000ml bottle,3,Bottle,175.00,525.00,Personal Collection wholesale rate
+Laundry & Household Cleaning,Bleaches & Disinfectants,Tuff Multi-Surface Cleaner,500ml trigger bottle,1,Bottle,135.00,135.00,Personal Collection wholesale rate
+Laundry & Household Cleaning,Bleaches & Disinfectants,Tuff Germban 3-in-1 Linen Fresh,250ml spray,2,Bottle,145.00,290.00,Personal Collection wholesale rate
+Laundry & Household Cleaning,Bleaches & Disinfectants,Tuff Germban 3-in-1 Sakura Bloom,250ml spray,1,Bottle,145.00,145.00,Personal Collection wholesale rate
+Laundry & Household Cleaning,Bleaches & Disinfectants,Tuff Multi-Purpose Spray Lemon Zest,250ml spray,1,Bottle,115.00,115.00,Personal Collection wholesale rate
+Laundry & Household Cleaning,Bleaches & Disinfectants,Domex Ultra Thick Bleach Classic,1000ml bottle,3,Bottle,145.00,435.00,Unilever wholesale distributor rate
+Laundry & Household Cleaning,Bleaches & Disinfectants,Domex Ultra Thick Bleach Classic,500ml bottle,3,Bottle,82.00,246.00,Unilever wholesale distributor rate
+Laundry & Household Cleaning,Bleaches & Disinfectants,Zonrox Bleach Original,1000ml bottle,7,Bottle,54.00,378.00,Green Cross distributor wholesale rate
+Laundry & Household Cleaning,Bleaches & Disinfectants,Zonrox Bleach Original,500ml bottle,13,Bottle,29.50,383.50,Green Cross distributor wholesale rate
+Laundry & Household Cleaning,Bleaches & Disinfectants,Zonrox Bleach Original,250ml bottle,11,Bottle,17.50,192.50,Green Cross distributor wholesale rate
+Laundry & Household Cleaning,Bleaches & Disinfectants,Zonrox Bleach Original,100ml bottle,21,Bottle,9.50,199.50,Green Cross distributor wholesale rate
+Laundry & Household Cleaning,Bleaches & Disinfectants,Zonrox ColorSafe Bleach,1000ml bottle,20,Bottle,82.00,"1,640.00",Green Cross distributor wholesale rate
+Laundry & Household Cleaning,Bleaches & Disinfectants,Zonrox ColorSafe Bleach,500ml bottle,21,Bottle,46.00,966.00,Green Cross distributor wholesale rate
+Laundry & Household Cleaning,Bleaches & Disinfectants,Zonrox ColorSafe Bleach,250ml bottle,5,Bottle,26.00,130.00,Green Cross distributor wholesale rate
+Laundry & Household Cleaning,Bleaches & Disinfectants,Zonrox ColorSafe Bleach,100ml bottle,7,Bottle,12.50,87.50,Green Cross distributor wholesale rate
+Personal Care & Toiletries,Oral Care,Colgate Regular Toothpaste,20g sachet/tube,36,Piece,9.50,342.00,Colgate-Palmolive wholesale rate
+Personal Care & Toiletries,Oral Care,Colgate Fresh Confidence Menthol,20g sachet/tube,10,Piece,9.50,95.00,Colgate-Palmolive wholesale rate
+Personal Care & Toiletries,Oral Care,Colgate Fresh Confidence Spicy Fresh,20g sachet/tube,2,Piece,9.50,19.00,Colgate-Palmolive wholesale rate
+Personal Care & Toiletries,Oral Care,Colgate Total Charcoal Clean,20g sachet,48,Sachet,10.00,480.00,Colgate-Palmolive wholesale rate
+Personal Care & Toiletries,Oral Care,Closeup Red Hot Twin Pack,2 x 10g pack,31,Twin Pack,10.50,325.50,Unilever wholesale distributor rate
+Personal Care & Toiletries,Oral Care,Closeup Menthol Fresh Twin Pack,2 x 10g pack,12,Twin Pack,10.50,126.00,Unilever wholesale distributor rate
+Personal Care & Toiletries,Oral Care,Closeup All Around Fresh Twin Pack,2 x 10g pack,15,Twin Pack,10.50,157.50,Unilever wholesale distributor rate
+Personal Care & Toiletries,Oral Care,Colgate Super Flexi Black Toothbrush,Pack of 6,3,Pack of 6,95.00,285.00,Colgate wholesale pack rate (~₱15.80/brush)
+Personal Care & Toiletries,Oral Care,Colgate Classic Deep Clean Toothbrush,Pack of 6,3.7,Pack of 6,85.00,314.50,Colgate wholesale pack rate (~₱14.15/brush)
+Personal Care & Toiletries,Bath Soaps,Safeguard Bar Extra Strong Cooling,60g bar,12,Bar,20.00,240.00,P&G wholesale distributor rate
+Personal Care & Toiletries,Bath Soaps,Safeguard Bar Extra Strong Cooling,65g bar,7,Bar,21.50,150.50,P&G wholesale distributor rate
+Personal Care & Toiletries,Bath Soaps,Safeguard Bar Pure White,65g bar,3,Bar,21.50,64.50,P&G wholesale distributor rate
+Personal Care & Toiletries,Bath Soaps,Safeguard Bar Pure White,115g bar,3,Bar,42.00,126.00,P&G wholesale distributor rate
+Personal Care & Toiletries,Bath Soaps,Safeguard Bar Floral Pink,65g bar,5,Bar,21.50,107.50,P&G wholesale distributor rate
+Personal Care & Toiletries,Bath Soaps,Safeguard Bar Floral Pink,78g bar,5,Bar,26.00,130.00,P&G wholesale distributor rate
+Personal Care & Toiletries,Bath Soaps,Safeguard Bar Floral Pink,115g bar,1,Bar,42.00,42.00,P&G wholesale distributor rate
+Personal Care & Toiletries,Bath Soaps,Safeguard Bar Floral Pink,160g bar,1,Bar,58.00,58.00,P&G wholesale distributor rate
+Personal Care & Toiletries,Bath Soaps,Safeguard Bar White Camellia,65g bar,4,Bar,21.50,86.00,P&G wholesale distributor rate
+Personal Care & Toiletries,Bath Soaps,Safeguard Bar Lemon Fresh,65g bar,6,Bar,21.50,129.00,P&G wholesale distributor rate
+Personal Care & Toiletries,Bath Soaps,Safeguard Bar Lemon Fresh,78g bar,8,Bar,26.00,208.00,P&G wholesale distributor rate
+Personal Care & Toiletries,Bath Soaps,Safeguard Bar Classic Beige,125g bar,1,Bar,45.00,45.00,P&G wholesale distributor rate
+Personal Care & Toiletries,Bath Soaps,Bioderm Bar Soap Intense Coolness,60g bar,11,Bar,15.50,170.50,IPI wholesale distributor rate
+Personal Care & Toiletries,Bath Soaps,Bioderm Bar Soap Clean White,60g bar,18,Bar,15.50,279.00,IPI wholesale distributor rate
+Personal Care & Toiletries,Bath Soaps,Bioderm Bar Soap Timeless,60g bar,9,Bar,15.50,139.50,IPI wholesale distributor rate
+Personal Care & Toiletries,Bath Soaps,Bioderm Bar Soap Freshen,60g bar,5,Bar,15.50,77.50,IPI wholesale distributor rate
+Personal Care & Toiletries,Bath Soaps,Bioderm Bar Soap Coolness,60g bar,1,Bar,15.50,15.50,IPI wholesale distributor rate
+Personal Care & Toiletries,Bath Soaps,Silka Papaya Whitening Soap,65g bar,8,Bar,19.50,156.00,Cosmetique Asia wholesale rate
+Personal Care & Toiletries,Bath Soaps,Silka Papaya Whitening Soap,90g bar,2,Bar,29.00,58.00,Cosmetique Asia wholesale rate
+Personal Care & Toiletries,Bath Soaps,Silka Green Papaya Whitening Soap,65g bar,7,Bar,19.50,136.50,Cosmetique Asia wholesale rate
+Personal Care & Toiletries,Bath Soaps,Silka Green Papaya Whitening Soap,90g bar,1,Bar,29.00,29.00,Cosmetique Asia wholesale rate
+Personal Care & Toiletries,Bath Soaps,Kojie San Skin Lightening Soap,45g bar,4,Bar,31.00,124.00,Beauty Elements wholesale rate
+Personal Care & Toiletries,Bath Soaps,Dove Beauty Cream Bar Pink,90g bar,10,Bar,54.00,540.00,Unilever wholesale distributor rate
+Personal Care & Toiletries,Bath Soaps,Dove Beauty Cream Bar White/Blue,90g bar,12,Bar,54.00,648.00,Unilever wholesale distributor rate
+Personal Care & Toiletries,Bath Soaps,Irish Spring Deodorant Soap,104.8g bar,1,Bar,45.00,45.00,Colgate-Palmolive wholesale rate
+Personal Care & Toiletries,Bath Soaps,Shield Bath Soap Sakura Glow,120g bar,3,Bar,26.00,78.00,ACS Mfg wholesale distributor rate
+Personal Care & Toiletries,Deodorant Lotions,Rexona Men Quantum Dry Lotion,3ml sachet,12,Sachet,6.50,78.00,Unilever wholesale distributor rate
+Personal Care & Toiletries,Deodorant Lotions,Rexona Men Ice Cool Lotion,3ml sachet,32,Sachet,6.50,208.00,Unilever wholesale distributor rate
+Personal Care & Toiletries,Deodorant Lotions,Rexona Women Passion Lotion,3ml sachet,7,Sachet,6.50,45.50,Unilever wholesale distributor rate
+Personal Care & Toiletries,Deodorant Lotions,Rexona Women Shower Clean Lotion,3ml sachet,27,Sachet,6.50,175.50,Unilever wholesale distributor rate
+Personal Care & Toiletries,Deodorant Lotions,Rexona Women Powder Dry Lotion,3ml sachet,9,Sachet,6.50,58.50,Unilever wholesale distributor rate
+Personal Care & Toiletries,Skincare & Creams,Olay Natural Aura Pinkish Glow,7.5g sachet,12,Sachet,19.00,228.00,P&G wholesale distributor rate
+Personal Care & Toiletries,Skincare & Creams,Olay All in One Radiance Day Cream,7.5g sachet,14,Sachet,19.00,266.00,P&G wholesale distributor rate
+Personal Care & Toiletries,Hair Styling,Grips Hair Clay FX,5g sachet,7,Sachet,6.00,42.00,Personal Care distributor rate
+Personal Care & Toiletries,Hair Styling,Gatsby Styling Wax Hard & Free,3g sachet,23,Sachet,5.50,126.50,Mandom wholesale distributor rate
+Personal Care & Toiletries,Hair Styling,Gatsby Styling Wax Super Hard,3g sachet,22,Sachet,5.50,121.00,Mandom wholesale distributor rate
+Personal Care & Toiletries,Hair Styling,Michael Hair Gel Extra Strong,10g sachet,65,Sachet,4.50,292.50,Haircare distributor wholesale rate
+Personal Care & Toiletries,Hair Treatments,Chenhua Hair Blackening Shampoo,8s pack + loose (30s),30,Sachet,8.00,240.00,3 packs (8s) + 6 sachets = 30 sachets
+Personal Care & Toiletries,Shavers & Razors,Gillette Blue II Razors (Pack of 11),11s pack,5,Pack of 11,110.00,550.00,P&G wholesale pack rate (~₱10/razor)
+Personal Care & Toiletries,Shavers & Razors,Gillette Flexi Blue II Razor,Pack & loose (8s),8,Piece,16.00,128.00,1 pack (7s) + 1 loose = 8 razors total
+"Feminine, Baby Care & Diapers",Feminine Hygiene,Modess Regular Wings,Loose pads (55s),55,Pad,6.50,357.50,Raw notes: 29+3pads=1.7 (55pads total)
+"Feminine, Baby Care & Diapers",Feminine Hygiene,Modess All Night Extra Long Wings,Loose pads (18s),18,Pad,9.50,171.00,Raw notes: 16+4pads=18pads total
+"Feminine, Baby Care & Diapers",Feminine Hygiene,Sisters Overnight Dry Wings 340mm,4-pad pack,16.75,Pack of 4,26.00,435.50,Megasoft wholesale pack rate
+"Feminine, Baby Care & Diapers",Feminine Hygiene,Sisters Night Plus Wings 280mm,9-pad pack (8+1),8.9,Pack of 9,42.00,373.80,Megasoft wholesale pack rate
+"Feminine, Baby Care & Diapers",Feminine Hygiene,Sisters Day Maxi Non-Wings 240mm,Loose pads (77s),77,Pad,3.50,269.50,Raw: 6 packs (12s) + 5 pads = 77 pads total
+"Feminine, Baby Care & Diapers",Feminine Hygiene,Sisters Day Maxi Wings 240mm,Loose pads (45s),45,Pad,4.00,180.00,Raw: 3 packs (12s) + 9 pads = 45 pads total
+"Feminine, Baby Care & Diapers",Feminine Hygiene,Whisper Regular Protect Wings 23cm,Loose pads (39s),39,Pad,5.50,214.50,Raw: 2 packs (16s) + 7 pads = 39 pads total
+"Feminine, Baby Care & Diapers",Feminine Hygiene,Carefree Breathable Panty Liners,Loose liners (99s),99,Liner,2.00,198.00,Raw: 2 packs (40s) + 19 liners = 99 liners total
+"Feminine, Baby Care & Diapers",Feminine Hygiene,Carefree SuperDry Panty Liners,Loose liners (32s),32,Liner,2.00,64.00,Raw: 32 loose liners
+"Feminine, Baby Care & Diapers",Feminine Hygiene,Sisters Panty Liners 155mm,8pcs pack,3,Pack of 8,14.00,42.00,Megasoft wholesale pack rate
+"Feminine, Baby Care & Diapers",Feminine Hygiene,Charmee All Night Plus Wings,4 pads pack,2,Pack of 4,22.00,44.00,Charmee wholesale pack rate
+"Feminine, Baby Care & Diapers",Feminine Hygiene,Charmee Quick Dry Cover Pads,Loose pads (7s),7,Pad,4.00,28.00,Raw: 7 loose pads
+"Feminine, Baby Care & Diapers",Feminine Hygiene,Charmee All Flow Pads,Loose pads (5s),5,Pad,4.00,20.00,Raw: 5 loose pads
+"Feminine, Baby Care & Diapers",Baby Wipes,Beybiko Baby Wipes Unscented,100 wipes pack (80+20),9,Pack,38.00,342.00,Wholesale pack rate
+"Feminine, Baby Care & Diapers",Baby Wipes,Beybiko Baby Wipes Powder Fresh,100 wipes pack (80+20),3,Pack,38.00,114.00,Wholesale pack rate
+"Feminine, Baby Care & Diapers",Baby Wipes,Beybiko Baby Wipes Pocket Pack,20 wipes pack,6,Pack,12.00,72.00,Wholesale pack rate
+"Feminine, Baby Care & Diapers",Baby Diapers,EQ Pants Baby Diapers XXL,Loose pull-up diapers,57,Diaper,11.50,655.50,Raw: 57 loose diapers (JS Unitrade)
+"Feminine, Baby Care & Diapers",Baby Diapers,EQ Pants Baby Diapers L,Loose pull-up diapers,13,Diaper,9.50,123.50,Raw: 13 loose diapers (JS Unitrade)
+"Feminine, Baby Care & Diapers",Baby Diapers,EQ Pants Baby Diapers M,Pack & loose (58s),58,Diaper,8.50,493.00,Raw: 1 pack (46s) + 12 loose = 58 diapers total
+"Feminine, Baby Care & Diapers",Tissue & Paper Products,Jade Bathroom Tissue 2-Ply,280 sheets roll,17,Roll,12.50,212.50,Wholesale roll rate
+"Feminine, Baby Care & Diapers",Cotton & Earbuds,Earbuds / Cotton Buds (10s),10s mini pack,12,Pack,4.50,54.00,Wholesale pack rate
+"Feminine, Baby Care & Diapers",Cotton & Earbuds,Femme Cotton Pads,35 pads pack,8,Pack,34.00,272.00,Femme wholesale distributor rate
+"Feminine, Baby Care & Diapers",Cotton & Earbuds,Purity Cotton Rolls Negosyo Pack,11+1 x 10g pack,1.3,Pack,75.00,97.50,Philusa wholesale pack rate
+"General Merchandise, Fuel & Hardware",Stationery & School Supplies,S&D Glue Stick (Pack of 5),3 packs (5s) + 3 pcs,18,Piece,5.00,90.00,18 glue sticks total
+"General Merchandise, Fuel & Hardware",Stationery & School Supplies,S&D Glue Stick (Pack of 10),2 packs (10s) + 8 pcs,28,Piece,4.50,126.00,28 glue sticks total
+"General Merchandise, Fuel & Hardware",Stationery & School Supplies,FlexOffice Flexstick Pen Blue,1 box (12s) + 11 pcs,23,Piece,7.00,161.00,23 pens total
+"General Merchandise, Fuel & Hardware",Stationery & School Supplies,FlexOffice Flexstick Pen Black,1 box (12s) + 6 pcs,18,Piece,7.00,126.00,18 pens total
+"General Merchandise, Fuel & Hardware",Stationery & School Supplies,Mongol 2 Pencils,2 boxes (12s) + 3 pcs,27,Piece,8.50,229.50,27 pencils total
+"General Merchandise, Fuel & Hardware",Stationery & School Supplies,Permanent Marker Black/Blue,1 box (12s) + 2 pcs,14,Piece,18.00,252.00,14 markers total
+"General Merchandise, Fuel & Hardware",General Merchandise,Lswan Safety Pins,Assorted safety pins,55,Piece,1.00,55.00,Wholesale card rate
+"General Merchandise, Fuel & Hardware",Shoe Care,Kiwi Shoe Polish / Cream,5ml tin/sachet,46,Piece,12.00,552.00,Kiwi wholesale rate
+"General Merchandise, Fuel & Hardware",General Merchandise,Elastic Rubber Bands,Pack,20,Pack,12.00,240.00,Wholesale pack rate
+"General Merchandise, Fuel & Hardware",General Merchandise,TPU Elastic Hair Bands (12s),Pack of 12,1,Pack of 12,15.00,15.00,Wholesale pack rate
+"General Merchandise, Fuel & Hardware",PPE & Face Masks,3D Protective Face Mask White,Piece,49,Piece,2.50,122.50,Wholesale box repack rate
+"General Merchandise, Fuel & Hardware",PPE & Face Masks,3D Protective Face Mask Black,Piece,55,Piece,2.50,137.50,Wholesale box repack rate
+"General Merchandise, Fuel & Hardware",PPE & Face Masks,Children 3D Face Mask Assorted,Piece,10,Piece,2.50,25.00,Wholesale box repack rate
+"General Merchandise, Fuel & Hardware",Adhesives & Repair,Shoes Glue Adhesive Repack,Piece/tube,17,Piece,8.00,136.00,Stated in raw data: 8 each
+"General Merchandise, Fuel & Hardware",Sewing Supplies,Sewing Thread Spool (Sinulid),Spool,20,Piece,3.00,60.00,Stated in raw data: 3 each
+Laundry & Household Cleaning,Scourers & Sponges,Mermaid Stainless Steel Scourer,Piece,10,Piece,8.00,80.00,Stated in raw data: 8 each
+Laundry & Household Cleaning,Scourers & Sponges,Scotch-Brite Stainless Steel Scrubber,Pack,1,Pack,38.00,38.00,3M wholesale distributor rate
+Laundry & Household Cleaning,Scourers & Sponges,Dishwashing Sponge / Foam,Piece,12,Piece,6.00,72.00,Stated in raw data: 6 each
+"General Merchandise, Fuel & Hardware",Packaging & Twine,Plastic Twine / Straw Roll,Roll,4,Piece,12.00,48.00,Stated in raw data: 12 each
+"General Merchandise, Fuel & Hardware",Prepaid SIM Cards,Dito Telecom Prepaid SIM Card,Piece,21,Piece,35.00,735.00,Stated in raw data: 35 each
+"General Merchandise, Fuel & Hardware",Prepaid SIM Cards,Globe Prepaid 5G SIM Card,Piece,5,Piece,55.00,275.00,Stated in raw data: 55 each
+"General Merchandise, Fuel & Hardware",Prepaid SIM Cards,TM (Touch Mobile) SIM Card,Piece,3,Piece,35.00,105.00,Telco distributor wholesale rate
+"General Merchandise, Fuel & Hardware",Prepaid SIM Cards,TNT (Talk 'N Text) SIM Card,Piece,3,Piece,35.00,105.00,Telco distributor wholesale rate
+"General Merchandise, Fuel & Hardware",Prepaid SIM Cards,Smart Prepaid 5G SIM Card,Piece,5,Piece,38.00,190.00,Telco distributor wholesale rate
+"General Merchandise, Fuel & Hardware",Fuel & Cooking Gas,Charcoal (Uling) Pack,Pack,19,Pack,25.00,475.00,Stated in raw data: 25 each
+"General Merchandise, Fuel & Hardware",Water & Utilities,Refilled Purified Water 5-Gallon,5-Gallon Refill,12,Container,20.00,240.00,Stated in raw data: 20 each
+"General Merchandise, Fuel & Hardware",Water & Utilities,Bagged Tube Ice (Yelo),Bag,38,Bag,2.00,76.00,Stated in raw data: 2 each
+"General Merchandise, Fuel & Hardware",Fuel & Cooking Gas,PryceGas LPG Tank Refill,12kg cylinder,2,Cylinder,980.00,"1,960.00",DOE LPG distributor reference rate
+"General Merchandise, Fuel & Hardware",Fuel & Cooking Gas,Portable Butane Stove (Power Kalan),Unit,1,Unit,450.00,450.00,Hardware wholesale rate
+"General Merchandise, Fuel & Hardware",Fuel & Cooking Gas,Butane Gas Stove Set (with Case),Set,7,Set,550.00,"3,850.00",Hardware wholesale distributor rate
+"General Merchandise, Fuel & Hardware",Fuel & Cooking Gas,JPR Butane Gas Canister 250g,250g canister,77,Canister,32.00,"2,464.00",Stated in raw data: 32 each
+"General Merchandise, Fuel & Hardware",Packaging & Tape,Packing Tape Clear 2-Inch,120m roll,4,Roll,50.00,200.00,Stated in raw data: 50 each
+"General Merchandise, Fuel & Hardware",Packaging & Tape,Packing Tape Clear 2-Inch,40m roll,12,Roll,30.00,360.00,Stated in raw data: 30 each
+Laundry & Household Cleaning,Floor Care,Star Wax Floor Wax Red,85g can,51,Can,28.00,"1,428.00",Wholesale can rate
+"General Merchandise, Fuel & Hardware",Novelty & Games,Playing Cards (Party Cards),Deck,8,Deck,20.00,160.00,Stated in raw data: 20 each
+"General Merchandise, Fuel & Hardware",Candles & Matches,Star Mineral Wax Candle #1200,Pack of 25s,1.4,Pack of 25,45.00,63.00,Wholesale pack rate
+"General Merchandise, Fuel & Hardware",Candles & Matches,Star Mineral Wax Candle #6,Pack of 20s,1.65,Pack of 20,52.00,85.80,Wholesale pack rate
+"General Merchandise, Fuel & Hardware",Candles & Matches,Royalight Candle #10,Pack of 20s,3,Pack of 20,55.00,165.00,Wholesale pack rate
+"General Merchandise, Fuel & Hardware",Candles & Matches,Royalight Candle #12,Pack of 4s,0.75,Pack of 4,38.00,28.50,Wholesale pack rate
+"General Merchandise, Fuel & Hardware",Disposables & Partyware,Royal Sanitary Drinking Straws,50s pack,3,Pack of 50,14.00,42.00,Wholesale pack rate
+"General Merchandise, Fuel & Hardware",Disposables & Partyware,Mickey Laminated Paper Plates,25s pack,1,Pack of 25,28.00,28.00,Wholesale pack rate
+"General Merchandise, Fuel & Hardware",Disposables & Partyware,Silver Foil Paper Plates,25s pack,1,Pack of 25,32.00,32.00,Wholesale pack rate
+"General Merchandise, Fuel & Hardware",Disposables & Partyware,Fiesta Bigfork Plastic Forks Opaque,12s pack,1,Pack of 12,15.00,15.00,Wholesale pack rate
+"General Merchandise, Fuel & Hardware",Disposables & Partyware,Twin Flying Horse BigFork Clear,12s pack,1,Pack of 12,16.00,16.00,Wholesale pack rate
+"General Merchandise, Fuel & Hardware",Disposables & Partyware,MultiPlast Ice Cream Cups with Lid,2.5oz / 25s pack,2,Pack of 25,35.00,70.00,Wholesale pack rate
+"General Merchandise, Fuel & Hardware",Disposables & Partyware,MultiPlast Ice Cream Cups with Lid,3.5oz / 25s pack,1,Pack of 25,42.00,42.00,Wholesale pack rate
+"General Merchandise, Fuel & Hardware",Disposables & Partyware,MultiPlast Microwave MC-500,500ml / 5s pack,1,Pack of 5,32.00,32.00,Wholesale pack rate
+"General Merchandise, Fuel & Hardware",Packaging & Bags,Jumper Sando Bag Tiny (~100s),Pack of ~100s,11,Pack of 100,18.00,198.00,Wholesale plastic packaging rate
+"General Merchandise, Fuel & Hardware",Packaging & Bags,Jumper Sando Bag Medium (~100s),Pack of ~100s,8,Pack of 100,35.00,280.00,Wholesale plastic packaging rate
+"General Merchandise, Fuel & Hardware",Packaging & Bags,Twin Bee Plastic PP Bags 8x12,Pack of ~100s,5,Pack,26.00,130.00,Wholesale plastic packaging rate
+"General Merchandise, Fuel & Hardware",Packaging & Bags,Torino Plastic Ice Bag 8x16,Pack of ~100s,23,Pack,32.00,736.00,Wholesale ice bag packaging rate
+"General Merchandise, Fuel & Hardware",Packaging & Bags,Torino Plastic Ice Bag 8x10,Pack of ~100s,13,Pack,24.00,312.00,Wholesale ice bag packaging rate
+"Rice, Sugar & Cooking Essentials",Rice & Grains,Well-Milled Rice (Loose Bulk),1 kg,43,kg,50.00,"2,150.00",DA Bantay Presyo Dec 2026 benchmark (₱50/kg; adjusted from raw entry ₱57/kg)
+"Rice, Sugar & Cooking Essentials",Rice & Grains,Master Chef Special Sinandomeng,25kg sack,2,Sack (25kg),"1,350.00","2,700.00","Grain distributor wholesale rate (~₱54/kg; verified aligned with Dec 2026 benchmark ₱1,275-₱1,350/sack)"
+"Rice, Sugar & Cooking Essentials",Rice & Grains,Princess Bea Dinorado Rice,25kg sack,3,Sack (25kg),"1,450.00","4,350.00","Grain distributor wholesale rate (~₱58/kg; verified aligned with Dec 2026 fancy rice benchmark ₱1,400-₱1,475/sack)"
+"Rice, Sugar & Cooking Essentials",Eggs & Fresh Items,Fresh Chicken Eggs XL,XL piece,97,Piece,8.50,824.50,Dec 2026 Mindanao/Zamboanga wholesale tray rate (₱255/tray of 30 = ₱8.50/pc; 2026 audit aligned)
+"Snacks, Biscuits & Bakery",Local Snacks & Chips,Banana Chips Crispy Repack,Repack bag,16,Pack,27.00,432.00,Dipolog supplier rate (₱27.00/pack)
+"Snacks, Biscuits & Bakery",Local Bakery & Delicacies,Binangkal Fried Sesame Balls,1 pc,25,Piece,4.00,100.00,User-provided rate (₱4.00/pc; +10 pcs added)
+"Snacks, Biscuits & Bakery",Peanuts & Nuts,Fried Peanuts Spicy White (Skinless),Repack pouch,194,Pack,4.00,776.00,User-provided supplier rate (₱4.00/pouch)
+"Snacks, Biscuits & Bakery",Peanuts & Nuts,Caramelized Peanuts (Mani Caramelize),Repack pouch,80,Pack,4.00,320.00,User-provided supplier rate (₱4.00/pouch)
+"Snacks, Biscuits & Bakery",Peanuts & Nuts,Salted Brown Peanuts (with skin),Repack pouch,65,Pack,4.00,260.00,User-provided supplier rate (₱4.00/pouch)
+"Snacks, Biscuits & Bakery",Local Snacks & Chips,Crispy Baka Chips Repack,Repack pouch,23,Pack,4.50,103.50,User-provided supplier rate (₱4.50/pouch)
+Beverages (RTD & Bottled Water),Ready-to-Drink Juices,Tiwi Sago Me Jelly Drink,100ml cup,6,Cup,10.00,60.00,Wholesale cup rate
+Canned Goods & Processed Foods,Liver Spread,CDO Home-Style Liver Spread,85g can,4,Can,22.50,90.00,CDO Foodsphere distributor wholesale rate
+Canned Goods & Processed Foods,Liver Spread,CDO Home-Style Liver Spread (Lot 2),85g can,4,Can,22.50,90.00,Preserved distinct entry from raw inventory
+Canned Goods & Processed Foods,Canned Fruits,Del Monte Pineapple Slices,227g can,20,Can,36.00,720.00,Del Monte distributor wholesale rate
+Canned Goods & Processed Foods,Canned Fruits,Del Monte Pineapple Tidbits,432g can,8,Can,52.00,416.00,Del Monte distributor wholesale rate
+Canned Goods & Processed Foods,Canned Fruits,Today's Fruit Cocktail Fiesta Can,3033g can,5,Can,285.00,"1,425.00",Puregold wholesale rate
+Canned Goods & Processed Foods,Canned Fruits,Today's Fruit Cocktail,432g can,3,Can,54.00,162.00,Puregold wholesale rate
+Canned Goods & Processed Foods,Canned Fruits,Today's Fruit Cocktail,835g can,1,Can,88.00,88.00,Puregold wholesale rate
+"Rice, Sugar & Cooking Essentials",Baking & Cooking Ingredients,3 Kings Cassava Powder (Pack of 12),12s pack,12.5,Pack of 12,30.00,375.00,Stated in raw data: 30 each
+"Rice, Sugar & Cooking Essentials",Dairy & Creams,Nestle All-Purpose Cream,250ml tetra pack,20,Pack,66.00,"1,320.00",Nestle wholesale distributor rate
+"Rice, Sugar & Cooking Essentials",Breakfast & Cereals,Quaker Oats Quick Cooking,800g pouch,3,Pouch,105.00,315.00,PepsiCo wholesale rate
+"Rice, Sugar & Cooking Essentials",Breakfast & Cereals,Quaker Oats Instant Oatmeal,400g pouch,2,Pouch,58.00,116.00,PepsiCo wholesale rate
+"Snacks, Biscuits & Bakery",Frozen & Novelty Snacks,Frosty Ice Pop Assorted Flavors,720g bag,5,Bag,42.00,210.00,Wholesale bag rate
+"Rice, Sugar & Cooking Essentials",Spreads & Dressings,Lady's Choice Real Mayonnaise,470ml jar,6,Jar,155.00,930.00,Unilever distributor wholesale rate
+"Rice, Sugar & Cooking Essentials",Spreads & Dressings,Lady's Choice Real Mayonnaise,220ml jar,12,Jar,88.00,"1,056.00",Unilever distributor wholesale rate
+"Rice, Sugar & Cooking Essentials",Spreads & Dressings,Lady's Choice Real Mayonnaise,72ml pouch,8,Pouch,34.00,272.00,Unilever distributor wholesale rate
+"Rice, Sugar & Cooking Essentials",Spreads & Dressings,Lady's Choice Real Mayonnaise,27ml sachet,10,Sachet,15.00,150.00,Unilever distributor wholesale rate
+"Rice, Sugar & Cooking Essentials",Spreads & Dressings,Lady's Choice Ham Spread,72ml pouch,5,Pouch,36.00,180.00,Unilever distributor wholesale rate
+"Rice, Sugar & Cooking Essentials",Spreads & Dressings,Lady's Choice Ham Spread,27ml sachet,7,Sachet,16.00,112.00,Unilever distributor wholesale rate
+"Rice, Sugar & Cooking Essentials",Spreads & Dressings,Lady's Choice Ham Spread (Lot 2),72ml pouch,5,Pouch,36.00,180.00,Preserved distinct entry from raw inventory
+"Rice, Sugar & Cooking Essentials",Spreads & Dressings,Lady's Choice Ham Spread (Lot 2),27ml sachet,8,Sachet,16.00,128.00,Preserved distinct entry from raw inventory
+"Rice, Sugar & Cooking Essentials",Spreads & Dressings,Lady's Choice Sandwich Spread,72ml pouch,7,Pouch,34.00,238.00,Unilever distributor wholesale rate
+"Rice, Sugar & Cooking Essentials",Spreads & Dressings,Lady's Choice Bacon Spread,72ml pouch,7,Pouch,36.00,252.00,Unilever distributor wholesale rate
+"Rice, Sugar & Cooking Essentials",Spreads & Dressings,Lady's Choice Bacon Spread,27ml sachet,4,Sachet,16.00,64.00,Unilever distributor wholesale rate
+"Rice, Sugar & Cooking Essentials",Spreads & Dressings,Lady's Choice Chicken Spread,72ml pouch,1,Pouch,36.00,36.00,Unilever distributor wholesale rate
+Canned Goods & Processed Foods,Canned Sausages & Meats,Holiday Vienna Sausage,90g can,14,Can,22.50,315.00,Holiday distributor wholesale rate
+Canned Goods & Processed Foods,Canned Sausages & Meats,Holiday Meat Loaf,150g can,12,Can,24.00,288.00,Holiday distributor wholesale rate
+Canned Goods & Processed Foods,Canned Sausages & Meats,Holiday Luncheon Meat,150g can,11,Can,32.00,352.00,Holiday distributor wholesale rate
+Canned Goods & Processed Foods,Canned Sausages & Meats,Holiday Luncheon Meat,360g can,8,Can,68.00,544.00,Holiday distributor wholesale rate
+Canned Goods & Processed Foods,Canned Sausages & Meats,Holiday Luncheon Meat Chinese Style,375g can,8,Can,72.00,576.00,Holiday distributor wholesale rate
+Canned Goods & Processed Foods,Canned Sausages & Meats,Holiday Beef Loaf,215g can,21,Can,28.50,598.50,Holiday distributor wholesale rate
+Canned Goods & Processed Foods,Canned Sausages & Meats,Holiday Beef Loaf,150g can,35,Can,22.00,770.00,Holiday distributor wholesale rate
+Canned Goods & Processed Foods,Canned Sausages & Meats,Holiday Beef Loaf,100g can,24,Can,17.00,408.00,Holiday distributor wholesale rate
+Canned Goods & Processed Foods,Canned Meats,Holiday Corned Beef,150g can,30,Can,36.00,"1,080.00",Holiday distributor wholesale rate
+Canned Goods & Processed Foods,Canned Meats,Holiday Corned Beef,215g can,20,Can,48.00,960.00,Holiday distributor wholesale rate
+Canned Goods & Processed Foods,Canned Meats,Holiday Carne Norte,150g can,33,Can,27.00,891.00,Holiday distributor wholesale rate
+Canned Goods & Processed Foods,Canned Meats,Holiday Carne Norte,100g can,20,Can,19.00,380.00,Holiday distributor wholesale rate
+Canned Goods & Processed Foods,Canned Meats,SPAM Luncheon Meat 25% Less Sodium,340g can,9,Can,195.00,"1,755.00",S&R / Puregold wholesale rate
+Canned Goods & Processed Foods,Canned Meats,SPAM Luncheon Meat Classic,340g can,1,Can,195.00,195.00,S&R / Puregold wholesale rate
+Canned Goods & Processed Foods,Canned Meats,SPAM Luncheon Meat Lite,340g can,1,Can,195.00,195.00,S&R / Puregold wholesale rate
+Canned Goods & Processed Foods,Canned Meats,Ma-Ling Chicken Luncheon Meat,198g can,2,Can,48.00,96.00,Ma-Ling wholesale distributor rate
+Canned Goods & Processed Foods,Canned Meats,Ma-Ling Chicken Luncheon Meat,397g can,10,Can,88.00,880.00,Ma-Ling wholesale distributor rate
+Canned Goods & Processed Foods,Canned Meats,Purefoods Chicken Luncheon Meat,340g can,5,Can,118.00,590.00,San Miguel Foods wholesale rate
+Canned Goods & Processed Foods,Canned Meats,Purefoods Classic Corned Beef,150g can,18,Can,66.00,"1,188.00",San Miguel Foods wholesale rate
+Canned Goods & Processed Foods,Canned Meats,Purefoods Classic Corned Beef,230g can,15,Can,94.00,"1,410.00",San Miguel Foods wholesale rate
+Canned Goods & Processed Foods,Canned Fish & Seafood,Mega Sardines in Tomato Sauce w/ Chili,425g can,4,Can,58.00,232.00,Mega Prime distributor rate
+Canned Goods & Processed Foods,Canned Fish & Seafood,Mega Sardines in Tomato Sauce w/ Chili,155g can,20,Can,23.50,470.00,Mega Prime distributor rate
+Canned Goods & Processed Foods,Canned Fish & Seafood,Mega Sardines in Tomato Sauce (Green),425g can,1,Can,56.00,56.00,Mega Prime distributor rate
+Canned Goods & Processed Foods,Canned Fish & Seafood,Mega Sardines in Tomato Sauce (Green),155g can,24,Can,23.50,564.00,Mega Prime distributor rate (verified Dec 2026 benchmark)
+Canned Goods & Processed Foods,Canned Fish & Seafood,Saba Mackerel in Natural Oil,425g can,1,Can,64.00,64.00,Saba distributor wholesale rate
+Canned Goods & Processed Foods,Canned Fish & Seafood,Saba Sardines in Tomato Sauce,155g can,15,Can,23.00,345.00,Saba distributor wholesale rate (verified Dec 2026 benchmark)
+Canned Goods & Processed Foods,Canned Fish & Seafood,Saba Sardines in Tomato Sauce w/ Chili,155g can,23,Can,23.00,529.00,Saba distributor wholesale rate (verified Dec 2026 benchmark)
+Canned Goods & Processed Foods,Canned Fish & Seafood,Rose Bowl Sardines with Chili,425g can,3,Can,62.00,186.00,Rose Bowl distributor wholesale rate
+Canned Goods & Processed Foods,Canned Fish & Seafood,Rose Bowl Sardines with Chili,155g can,5,Can,29.50,147.50,Rose Bowl distributor wholesale rate (verified Dec 2026 benchmark)
+Canned Goods & Processed Foods,Canned Fish & Seafood,Rose Bowl Sardines Regular (Green),155g can,20,Can,29.50,590.00,Rose Bowl distributor wholesale rate (verified Dec 2026 benchmark)
+Canned Goods & Processed Foods,Canned Fish & Seafood,555 Sardines with Chili (Red),425g can,1,Can,54.00,54.00,Century Pacific distributor rate
+Canned Goods & Processed Foods,Canned Fish & Seafood,555 Sardines with Chili (Red),155g can,16,Can,22.50,360.00,Century Pacific distributor rate (verified Dec 2026 benchmark)
+Canned Goods & Processed Foods,Canned Fish & Seafood,555 Sardines in Tomato Sauce (Green),425g can,2,Can,54.00,108.00,Century Pacific distributor rate
+Canned Goods & Processed Foods,Canned Fish & Seafood,555 Sardines in Tomato Sauce (Green),155g can,4,Can,22.50,90.00,Century Pacific distributor rate (verified Dec 2026 benchmark)
+Canned Goods & Processed Foods,Canned Fish & Seafood,Family's Brand Sardines Plain,155g can,22,Can,24.25,533.50,Family distributor wholesale rate (verified Dec 2026 benchmark)
+Canned Goods & Processed Foods,Canned Fish & Seafood,Family's Brand Sardines with Chili,155g can,17,Can,24.25,412.25,Family distributor wholesale rate (verified Dec 2026 benchmark)
+Canned Goods & Processed Foods,Canned Fish & Seafood,555 Fried Sardines in Tausi,155g can,8,Can,31.00,248.00,Century Pacific distributor rate
+Canned Goods & Processed Foods,Canned Fish & Seafood,555 Fried Sardines Hot & Spicy,155g can,6,Can,31.00,186.00,Century Pacific distributor rate
+Canned Goods & Processed Foods,Canned Fish & Seafood,555 Fried Sardines Escabeche,155g can,5,Can,31.00,155.00,Century Pacific distributor rate
+Canned Goods & Processed Foods,Canned Fish & Seafood,Young's Town Sardines Plain,155g can,8,Can,21.00,168.00,Young's Town distributor rate
+Canned Goods & Processed Foods,Canned Fish & Seafood,Young's Town Sardines with Chili,155g can,11,Can,21.50,236.50,Young's Town distributor rate
+Canned Goods & Processed Foods,Canned Fish & Seafood,Lucky 7 Sardines Regular,155g can,13,Can,21.75,282.75,Lucky 7 distributor wholesale rate (verified Dec 2026 benchmark)
+Canned Goods & Processed Foods,Canned Fish & Seafood,Lucky 7 Sardines with Chili,155g can,10,Can,21.75,217.50,Lucky 7 distributor wholesale rate (verified Dec 2026 benchmark)
+Canned Goods & Processed Foods,Ready Meals,Wow Ulam Luncheon Meat Afritada,155g can,4,Can,24.75,99.00,Century Pacific distributor rate (verified Dec 2026 benchmark)
+Canned Goods & Processed Foods,Ready Meals,Wow Ulam Luncheon Meat Mechado,155g can,5,Can,24.75,123.75,Century Pacific distributor rate (verified Dec 2026 benchmark)
+Canned Goods & Processed Foods,Ready Meals,Wow Ulam Luncheon Lechon Paksiw,155g can,6,Can,24.75,148.50,Century Pacific distributor rate (verified Dec 2026 benchmark)
+Canned Goods & Processed Foods,Ready Meals,Wow Ulam Luncheon Meat Adobo,155g can,2,Can,24.75,49.50,Century Pacific distributor rate (verified Dec 2026 benchmark)
+Canned Goods & Processed Foods,Ready Meals,Wow Ulam Luncheon Meat Caldereta,155g can,2,Can,24.75,49.50,Century Pacific distributor rate (verified Dec 2026 benchmark)
+Canned Goods & Processed Foods,Canned Fish & Seafood,Century Tuna Hot & Spicy,155g can,16,Can,38.60,617.60,Century Pacific distributor rate (verified Dec 2026 benchmark)
+Canned Goods & Processed Foods,Canned Fish & Seafood,Century Tuna Flakes in Oil,155g can,23,Can,38.60,887.80,Century Pacific distributor rate (verified Dec 2026 benchmark)
+Canned Goods & Processed Foods,Canned Fish & Seafood,555 Tuna Afritada,155g can,2,Can,30.10,60.20,Century Pacific distributor rate (verified Dec 2026 benchmark)
+Canned Goods & Processed Foods,Canned Fish & Seafood,555 Tuna Mechado,155g can,7,Can,30.10,210.70,Century Pacific distributor rate (verified Dec 2026 benchmark)
+Canned Goods & Processed Foods,Canned Fish & Seafood,555 Tuna Adobo,155g can,7,Can,30.10,210.70,Century Pacific distributor rate (verified Dec 2026 benchmark)
+Canned Goods & Processed Foods,Canned Fish & Seafood,555 Tuna Caldereta,155g can,4,Can,30.10,120.40,Century Pacific distributor rate (verified Dec 2026 benchmark)
+Canned Goods & Processed Foods,Canned Fish & Seafood,Fresca Tuna Afritada,175g can,8,Can,28.35,226.80,Fresca distributor wholesale rate (verified Dec 2026 benchmark)
+Canned Goods & Processed Foods,Canned Fish & Seafood,Fresca Tuna Mechado,175g can,5,Can,28.35,141.75,Fresca distributor wholesale rate (verified Dec 2026 benchmark)
+Canned Goods & Processed Foods,Canned Fish & Seafood,Fresca Tuna Adobo,175g can,1,Can,28.35,28.35,Fresca distributor wholesale rate (verified Dec 2026 benchmark)
+Canned Goods & Processed Foods,Canned Fish & Seafood,Fresca Tuna Flakes in Oil,175g can,1,Can,28.35,28.35,Fresca distributor wholesale rate (verified Dec 2026 benchmark)
+Canned Goods & Processed Foods,Canned Fish & Seafood,San Marino Corned Tuna Flakes,150g can,14,Can,40.25,563.50,CDO Foodsphere distributor wholesale rate (verified Dec 2026 benchmark)
+Canned Goods & Processed Foods,Canned Fish & Seafood,San Marino Corned Tuna Hot & Spicy,150g can,6,Can,40.25,241.50,CDO Foodsphere distributor wholesale rate (verified Dec 2026 benchmark)
+"Noodles, Pasta & Soups",Pasta & Macaroni,Royal Spaghetti Pasta,400g pack,8,Pack,38.00,304.00,Monde Nissin wholesale rate
+"Noodles, Pasta & Soups",Pasta & Macaroni,Royal Spaghetti Pasta,900g pack,1,Pack,78.00,78.00,Monde Nissin wholesale rate
+"Noodles, Pasta & Soups",Pasta & Macaroni,Fiesta Spaghetti Pasta,800g pack,1,Pack,66.00,66.00,RFM Corp distributor wholesale rate
+"Noodles, Pasta & Soups",Pasta & Macaroni,Fiesta Spaghetti Pasta,400g pack,3,Pack,34.00,102.00,RFM Corp distributor wholesale rate
+"Noodles, Pasta & Soups",Pasta & Macaroni,Fiesta Elbow Macaroni,400g pack,2,Pack,36.00,72.00,RFM Corp distributor wholesale rate
+"Noodles, Pasta & Soups",Pasta & Macaroni,Royal Salad Macaroni,400g pack,3,Pack,42.00,126.00,Monde Nissin wholesale rate
+"Noodles, Pasta & Soups",Pasta & Macaroni,Royal Salad Macaroni,900g pack,3,Pack,88.00,264.00,Monde Nissin wholesale rate
+"Noodles, Pasta & Soups",Pasta & Macaroni,White King Fiesta Spaghetti Combo,Pack w/ sauce & pasta,3,Pack,58.00,174.00,RFM Corp distributor wholesale rate
+"Noodles, Pasta & Soups",Bihon & Specialty Noodles,Super Q Golden Bihon,227g pack,14,Pack,21.00,294.00,Ngosiok Marketing wholesale rate
+"Noodles, Pasta & Soups",Bihon & Specialty Noodles,Super Q Golden Bihon,454g pack,8,Pack,39.00,312.00,Ngosiok Marketing wholesale rate
+"Noodles, Pasta & Soups",Bihon & Specialty Noodles,Golden Life Bihon,200g pack,3,Pack,18.00,54.00,Wholesale noodle rate
+"Noodles, Pasta & Soups",Bihon & Specialty Noodles,Golden Life Bihon,400g pack,1,Pack,34.00,34.00,Wholesale noodle rate
+"Noodles, Pasta & Soups",Bihon & Specialty Noodles,Golden Life Special Egg Noodles,400g pack,1,Pack,38.00,38.00,Wholesale noodle rate
+"Noodles, Pasta & Soups",Bihon & Specialty Noodles,Good Life Vermicelli Sotanghon,1.59oz (45g) pack,8,Pack,14.50,116.00,Fly Ace distributor wholesale rate
+"Noodles, Pasta & Soups",Bihon & Specialty Noodles,Good Life Vermicelli Sotanghon,3.2oz (90g) pack,5,Pack,26.00,130.00,Fly Ace distributor wholesale rate
+"Noodles, Pasta & Soups",Bihon & Specialty Noodles,Dragon Special Pancit Canton (12s),Pack of 12,4,Pack of 12,65.00,260.00,Wholesale dozen pack rate
+"Noodles, Pasta & Soups",Bihon & Specialty Noodles,Dragon Special Pancit Canton,60g piece,1,Piece,5.50,5.50,Wholesale piece rate
+"Noodles, Pasta & Soups",Bihon & Specialty Noodles,Dragon Special Misua (Pack of 12),30g x 12 pack,2,Pack of 12,58.00,116.00,Wholesale dozen pack rate
+"Noodles, Pasta & Soups",Bihon & Specialty Noodles,Dragon Special Misua,69g pack,1,Piece,10.00,10.00,Wholesale piece rate
+"Noodles, Pasta & Soups",Bihon & Specialty Noodles,Dragon Special Odong (Pack of 12),12s pack,9,Pack of 12,48.00,432.00,Wholesale dozen pack rate
+"Rice, Sugar & Cooking Essentials",Dairy Spreads & Margarine,Star Margarine Classic,100g tub,3,Tub,36.25,108.75,San Miguel Foods wholesale rate (verified Dec 2026 benchmark)
+"Rice, Sugar & Cooking Essentials",Dairy Spreads & Margarine,Star Margarine Sweet Blend,100g tub,6,Tub,36.25,217.50,San Miguel Foods wholesale rate (verified Dec 2026 benchmark)
+"Rice, Sugar & Cooking Essentials",Dairy Spreads & Margarine,Buttercup Margarine / Spread,200g tub,4,Tub,44.00,176.00,Wholesale tub rate
+"Rice, Sugar & Cooking Essentials",Dairy Spreads & Margarine,Magnolia Dairy Creme Classic,100g tub,4,Tub,32.00,128.00,San Miguel Foods wholesale rate
+"Rice, Sugar & Cooking Essentials",Cheese,Eden Original Processed Cheese,160g block,7,Block,57.75,404.25,Mondelez distributor wholesale rate (verified Dec 2026 benchmark)
+"Rice, Sugar & Cooking Essentials",Cheese,Eden Original Processed Cheese,45g mini block,2,Block,16.90,33.80,Mondelez distributor wholesale rate (verified Dec 2026 benchmark)
+"Rice, Sugar & Cooking Essentials",Canned Milk & Creamers,Liberty Condensada Sweetened,374g can,6,Can,38.00,228.00,Puregold wholesale rate
+"Rice, Sugar & Cooking Essentials",Canned Milk & Creamers,Jersey Condensed Creamer Ube,390g can,1,Can,43.75,43.75,Jersey distributor wholesale rate (verified Dec 2026 benchmark)
+"Rice, Sugar & Cooking Essentials",Canned Milk & Creamers,Jersey Condensed Creamer Buko Pandan,390g can,5,Can,43.75,218.75,Jersey distributor wholesale rate (verified Dec 2026 benchmark)
+"Rice, Sugar & Cooking Essentials",Canned Milk & Creamers,Jersey Sweetened Condensed Creamer,390g can,5,Can,43.75,218.75,Jersey distributor wholesale rate (verified Dec 2026 benchmark)
+"Rice, Sugar & Cooking Essentials",Canned Milk & Creamers,Cowbell Condensada Creamer,160ml can,14,Can,22.50,315.00,Alaska Milk Corp wholesale rate
+"Rice, Sugar & Cooking Essentials",Canned Milk & Creamers,Cowbell Condensada Creamer,374ml can,17,Can,41.75,709.75,Alaska Milk Corp wholesale rate (verified Dec 2026 benchmark)
+"Rice, Sugar & Cooking Essentials",Canned Milk & Creamers,Angel Kremdensada 2-in-1,410ml can,10,Can,58.00,580.00,Century Pacific distributor rate
+"Rice, Sugar & Cooking Essentials",Canned Milk & Creamers,Alpine Full Cream Evaporated Milk,140ml can,18,Can,31.00,558.00,Alaska Milk Corp wholesale rate
+"Rice, Sugar & Cooking Essentials",Canned Milk & Creamers,Alpine Full Cream Evaporated Milk,360ml can,7,Can,68.00,476.00,Alaska Milk Corp wholesale rate
+"Rice, Sugar & Cooking Essentials",Canned Milk & Creamers,Angel Evaporada Filled Milk,410ml can,18,Can,33.90,610.20,Century Pacific distributor rate (verified Dec 2026 benchmark)
+"Rice, Sugar & Cooking Essentials",Canned Milk & Creamers,Angel Evaporada Filled Milk,360ml can,3,Can,31.40,94.20,Century Pacific distributor rate (verified Dec 2026 benchmark)
+"Rice, Sugar & Cooking Essentials",Canned Milk & Creamers,Alaska Evaporada Filled Milk,360ml can,11,Can,35.25,387.75,Alaska Milk Corp wholesale rate (verified Dec 2026 benchmark)
+Beverages (RTD & Bottled Water),Ready-to-Drink Milks,Nestle Fresh Milk 100% Pure Cow's,1000ml tetra pack,9,Pack,96.00,864.00,Nestle distributor wholesale rate
+Beverages (RTD & Bottled Water),Ready-to-Drink Milks,Nestle Fresh Milk,250ml tetra pack,11,Pack,34.00,374.00,Nestle distributor wholesale rate
+Beverages (RTD & Bottled Water),Ready-to-Drink Milks,Bear Brand Sterilized Milk,200ml can/tetra,1,Piece,29.00,29.00,Nestle distributor wholesale rate
+Beverages (RTD & Bottled Water),Ready-to-Drink Milks,Dutch Mill Yoghurt Drink Strawberry,180ml tetra pack,34,Pack,19.50,663.00,URC distributor wholesale rate
+Beverages (RTD & Bottled Water),Ready-to-Drink Milks,Dutch Mill Yoghurt Drink Strawberry,90ml mini tetra pack,36,Pack,11.00,396.00,URC distributor wholesale rate
+Beverages (RTD & Bottled Water),Ready-to-Drink Milks,Nestle Milo Ready-to-Drink,110ml mini tetra pack,48,Pack,13.50,648.00,Nestle distributor wholesale rate
+Beverages (RTD & Bottled Water),Ready-to-Drink Milks,Nestle Chuckie Chocolate Milk Drink,110ml tetra pack,30,Pack,14.00,420.00,Nestle distributor wholesale rate
+Beverages (RTD & Bottled Water),Ready-to-Drink Milks,Nestle Chuckie Chocolate Milk Drink,250ml tetra pack,7,Pack,28.50,199.50,Nestle distributor wholesale rate
+Beverages (RTD & Bottled Water),Ready-to-Drink Milks,Yakult Probiotic Cultured Milk,80ml bottle,67,Bottle,11.00,737.00,Yakult PH wholesale rate (~₱55/pack of 5)
+Beverages (RTD & Bottled Water),Ready-to-Drink Milks,Vitamilk Choco Soy Milk Bottle,300ml bottle,124,Bottle,28.00,"3,472.00",Raw: 4 cases (24s) + 28 loose = 124 bottles total
+Beverages (RTD & Bottled Water),Carbonated Soft Drinks,Coca-Cola 1L Glass Returnable,1000ml bottle,62,Bottle,31.00,"1,922.00",Raw: 4 cases (12s) + 14 loose = 62 bottles total
+Beverages (RTD & Bottled Water),Carbonated Soft Drinks,Coca-Cola 1.5L PET,1500ml PET bottle,72,Bottle,62.00,"4,464.00",Raw: 6 cases (12s) = 72 bottles total
+Beverages (RTD & Bottled Water),Carbonated Soft Drinks,Coca-Cola 290ml RGB Returnable,290ml bottle,584,Bottle,12.50,"7,300.00",Raw: 23 cases (24s) + 32 loose = 584 bottles total
+Beverages (RTD & Bottled Water),Carbonated Soft Drinks,Coca-Cola 237ml (8oz RGB),237ml bottle,152,Bottle,10.50,"1,596.00",Raw: 6 cases (24s) + 8 loose = 152 bottles total
+Beverages (RTD & Bottled Water),Carbonated Soft Drinks,Coca-Cola 1L Glass RGB (Lot 2),1000ml bottle,615,Bottle,31.00,"19,065.00",Raw: 50 cases (12s) + 15 loose = 615 bottles total
+Beverages (RTD & Bottled Water),Carbonated Soft Drinks,Royal Tru-Orange 1.5L PET,1500ml PET bottle,26,Bottle,62.00,"1,612.00",Raw: 2 cases (12s) + 2 loose = 26 bottles total
+Beverages (RTD & Bottled Water),Carbonated Soft Drinks,Royal Tru-Orange 290ml RGB,290ml bottle,247,Bottle,12.50,"3,087.50",Raw: 9 cases (24s) + 31 loose = 247 bottles total
+Beverages (RTD & Bottled Water),Carbonated Soft Drinks,Royal Tru-Orange 1L Glass RGB,1000ml bottle,36,Bottle,31.00,"1,116.00",Raw: 3 cases (12s) = 36 bottles total
+Beverages (RTD & Bottled Water),Carbonated Soft Drinks,Sprite 1.5L PET,1500ml PET bottle,22,Bottle,62.00,"1,364.00",Raw: 1 case (12s) + 10 loose = 22 bottles total
+Beverages (RTD & Bottled Water),Carbonated Soft Drinks,Sprite 290ml RGB Returnable,290ml bottle,233,Bottle,12.50,"2,912.50",Raw: 9 cases (24s) + 17 loose = 233 bottles total
+Beverages (RTD & Bottled Water),Carbonated Soft Drinks,Sprite 237ml RGB Returnable,237ml bottle,3,Bottle,10.50,31.50,Raw: 3 loose bottles
+Beverages (RTD & Bottled Water),Carbonated Soft Drinks,Sprite 1L Glass RGB Returnable,1000ml bottle,36,Bottle,31.00,"1,116.00",Raw: 3 cases (12s) = 36 bottles total
+Beverages (RTD & Bottled Water),Bottled Water,Wilkins Pure Purified Water 1L,1000ml PET bottle,82,Bottle,24.00,"1,968.00",Raw: 6 cases (12s) + 10 loose = 82 bottles total
+Beverages (RTD & Bottled Water),Bottled Water,Wilkins Pure Purified Water 500ml,500ml PET bottle,216,Bottle,13.50,"2,916.00",Raw: 8 cases (24s) + 24 loose = 216 bottles total
+Beverages (RTD & Bottled Water),Energy Drinks,Cobra Energy Drink Original 330ml,330ml bottle,77,Bottle,17.50,"1,347.50",Raw: 2 cases (24s) + 29 loose = 77 bottles total
+Beverages (RTD & Bottled Water),Energy Drinks,Cobra Energy Drink Original 240ml,240ml RGB bottle,180,Bottle,13.50,"2,430.00",Raw: 7 cases (24s) + 12 loose = 180 bottles total
+Beverages (RTD & Bottled Water),Carbonated Soft Drinks,Mountain Dew 290ml RGB Returnable,290ml bottle,259,Bottle,12.50,"3,237.50",Raw: 9 cases (24s) + 43 loose = 259 bottles total
+Beverages (RTD & Bottled Water),Carbonated Soft Drinks,Mountain Dew 1L Glass RGB,1000ml bottle,41,Bottle,31.00,"1,271.00",Raw: 3 cases (12s) + 5 loose = 41 bottles total
+Beverages (RTD & Bottled Water),Carbonated Soft Drinks,Mountain Dew 355ml Can/Bottle,355ml piece,5,Piece,19.00,95.00,Raw: 5 loose pieces
+Beverages (RTD & Bottled Water),Energy Drinks,Sting Energy Drink Strawberry 290ml,290ml RGB bottle,387,Bottle,13.50,"5,224.50",Raw: 14 cases (24s) + 51 loose = 387 bottles total
+Beverages (RTD & Bottled Water),Energy Drinks,Sting Energy Drink Strawberry 240ml,240ml RGB bottle,133,Bottle,11.50,"1,529.50",Raw: 5 cases (24s) + 13 loose = 133 bottles total
+Beverages (RTD & Bottled Water),Ready-to-Drink Teas,Healtea Apple RTD Tea 250ml,250ml PET bottle,31,Bottle,16.00,496.00,Raw: 1 case (24s) + 7 loose = 31 bottles total
+Beverages (RTD & Bottled Water),Ready-to-Drink Teas,Healtea Pineapple RTD Tea 250ml,250ml PET bottle,24,Bottle,16.00,384.00,Raw: 1 case (24s) = 24 bottles total
+Beverages (RTD & Bottled Water),Ready-to-Drink Teas,C2 Apple Green Tea 455ml,455ml PET bottle,22,Bottle,23.50,517.00,URC distributor wholesale rate
+Beverages (RTD & Bottled Water),Ready-to-Drink Teas,C2 Apple Green Tea 1L,1000ml PET bottle,11,Bottle,42.00,462.00,URC distributor wholesale rate
+Beverages (RTD & Bottled Water),Ready-to-Drink Teas,C2 Apple Green Tea 230ml,230ml PET bottle,72,Bottle,12.00,864.00,Raw: 2 cases (24s) + 24 loose = 72 bottles total
+Beverages (RTD & Bottled Water),Ready-to-Drink Teas,C2 Apple Green Tea 355ml,355ml PET bottle,5,Bottle,18.50,92.50,URC distributor wholesale rate
+Beverages (RTD & Bottled Water),Bottled Water,Le Minerale Natural Mineral Water,500ml PET bottle,14,Bottle,13.50,189.00,Mayora distributor wholesale rate
+Beverages (RTD & Bottled Water),Ready-to-Drink Coffee,Kopiko Lucky Day RTD Coffee,180ml bottle,35,Bottle,22.50,787.50,Inbisco distributor wholesale rate
+Beverages (RTD & Bottled Water),Bottled Water,Absolute Pure Distilled Water 6L,6L jug,9,Bottle,82.00,738.00,Asia Brewery distributor wholesale rate
+Beverages (RTD & Bottled Water),Sports Drinks,Gatorade Sports Drink Blue Bolt,500ml PET bottle,25,Bottle,38.00,950.00,PepsiCo wholesale distributor rate
+Beverages (RTD & Bottled Water),Juices & Functional Drinks,Del Monte Fit 'n Right Four Seasons,450ml PET bottle,16,Bottle,27.50,440.00,Del Monte distributor wholesale rate
+Beverages (RTD & Bottled Water),Juices & Functional Drinks,Del Monte Pineapple Juice ACE 220ml,220ml can,12,Can,26.50,318.00,Del Monte distributor wholesale rate
+Beverages (RTD & Bottled Water),Sports Drinks,Pocari Sweat Ion Supply Drink,350ml PET bottle,6,Bottle,32.00,192.00,Otsuka Solar PH wholesale rate
+Beverages (RTD & Bottled Water),Ready-to-Drink Coffee,Nescafe Mocha RTD Canned Coffee,180ml can,0,Can,28.50,0.00,Raw qty unstated (set to 0 for valuation; SRP ~₱32.00)
+Beverages (RTD & Bottled Water),Ready-to-Drink Coffee,Nescafe Ice Black RTD Canned Coffee,180ml can,3,Can,28.50,85.50,Nestle distributor wholesale rate
+Beverages (RTD & Bottled Water),Ready-to-Drink Coffee,Nescafe Cappuccino RTD Canned Coffee,180ml can,4,Can,28.50,114.00,Nestle distributor wholesale rate
+Beverages (RTD & Bottled Water),Juices & Functional Drinks,OK Laki Apple Drink Box,Box (10-12s),4,Box,110.00,440.00,Wholesale box rate
+Alcoholic Beverages & Beer,Beer,San Mig Light Beer 330ml,330ml bottle,10,Piece,44.00,440.00,San Miguel Brewery wholesale rate
+Alcoholic Beverages & Beer,Beer,Red Horse Beer Extra Strong 500ml,500ml bottle,498,Bottle,49.00,"24,402.00",Raw: 20 cases (24s) + 18 loose = 498 bottles total
+Alcoholic Beverages & Beer,Beer,Red Horse Beer Extra Strong 1L,1000ml bottle,344,Bottle,98.00,"33,712.00",Raw: 55 cases (6s) + 14 loose = 344 bottles total
+Alcoholic Beverages & Beer,Beer,Super Red Horse Beer 1L,1000ml bottle,2,Bottle,105.00,210.00,San Miguel Brewery wholesale rate
+Alcoholic Beverages & Beer,Beer,Leon Beer 1L,1000ml bottle,25,Bottle,92.00,"2,300.00",Raw: 4 cases (6s) + 1 loose = 25 bottles total
+Alcoholic Beverages & Beer,Beer,San Miguel Flavored Beer Apple 330ml,Case of 24 bottles,24,Bottle,43.00,"1,032.00",Raw: 1 case (24s) = 24 bottles total
+Alcoholic Beverages & Beer,Rum,Tanduay Select Rum 1L,1000ml bottle,21,Bottle,125.00,"2,625.00",Tanduay Distillers wholesale rate
+Alcoholic Beverages & Beer,Rum,Tanduay Select Rum 750ml,750ml bottle,15,Bottle,95.00,"1,425.00",Tanduay Distillers wholesale rate
+Alcoholic Beverages & Beer,Rum,Tanduay Light Rum 700ml,700ml bottle,10,Bottle,110.00,"1,100.00",Tanduay Distillers wholesale rate
+Alcoholic Beverages & Beer,Rum,Tanduay Dark Rum 5 Years 1L,1000ml bottle,9,Bottle,135.00,"1,215.00",Tanduay Distillers wholesale rate
+Alcoholic Beverages & Beer,Rum,Tanduay Dark Rum 5 Years 750ml,750ml bottle,23,Bottle,105.00,"2,415.00",Tanduay Distillers wholesale rate
+Alcoholic Beverages & Beer,Rum,Tanduay Dark Rum Junior (Lapad),375ml bottle,43,Bottle,58.00,"2,494.00",Tanduay Distillers wholesale rate
+Alcoholic Beverages & Beer,Rum,Tanduay White Rum 750ml,750ml bottle,2,Bottle,105.00,210.00,Tanduay Distillers wholesale rate
+Alcoholic Beverages & Beer,Herbal Wine,Vino Kulafu Herbal Wine Long Neck,700ml bottle,11,Bottle,62.00,682.00,Ginebra San Miguel wholesale rate
+Alcoholic Beverages & Beer,Herbal Wine,Vino Kulafu Herbal Wine (Lapad),350ml bottle,42,Bottle,34.00,"1,428.00",Ginebra San Miguel wholesale rate
+Alcoholic Beverages & Beer,Mixers & Pre-mixed,Chaser Carbonated Mixer 330ml,330ml can/bottle,5,Piece,25.00,125.00,Wholesale rate
+Alcoholic Beverages & Beer,Gin,Gilbey's 1857 Gin (Lapad),350ml bottle,1,Bottle,65.00,65.00,Ginebra San Miguel wholesale rate
+Alcoholic Beverages & Beer,Flavored Alcoholic Drinks,Smirnoff Mule Vodka Drink 330ml,330ml bottle,27,Bottle,42.00,"1,134.00",Emperador Distillers wholesale rate
+Alcoholic Beverages & Beer,Rum,Añejo Gold Medium Rum 700ml,700ml bottle,1,Bottle,115.00,115.00,Ginebra San Miguel wholesale rate
+Alcoholic Beverages & Beer,Mixers & Hard Seltzers,CLVB Hard Seltzer / Mixer 1.5L,1500ml bottle,8,Bottle,65.00,520.00,Emperador Distillers wholesale rate
+Alcoholic Beverages & Beer,Mixers & Hard Seltzers,CLVB Hard Seltzer / Mixer 1L,1000ml bottle,5,Bottle,48.00,240.00,Emperador Distillers wholesale rate
+Alcoholic Beverages & Beer,Gin,The Bar Flavored Gin 700ml,700ml bottle,2,Bottle,125.00,250.00,Emperador Distillers wholesale rate
+Alcoholic Beverages & Beer,Gin,GSM Blue Mojito Flavored Gin 1L,1000ml bottle,8,Bottle,165.00,"1,320.00",Ginebra San Miguel wholesale rate
+Alcoholic Beverages & Beer,Gin,GSM Blue Mojito Flavored Gin 700ml,700ml bottle,4,Bottle,125.00,500.00,Ginebra San Miguel wholesale rate
+Alcoholic Beverages & Beer,Whiskey & Scotch,Johnnie Walker Black Label 12 Years,700ml bottle,1,Bottle,"1,150.00","1,150.00",S&R / Supermarket bulk rate
+Alcoholic Beverages & Beer,Brandy,Fundador Super Special Brandy 1L,1000ml bottle,16,Bottle,360.00,"5,760.00",Emperador Distillers wholesale rate
+Alcoholic Beverages & Beer,Brandy,Fundador Ultra Smooth Brandy 1.75L,1750ml bottle,4,Bottle,620.00,"2,480.00",Emperador Distillers wholesale rate
+Alcoholic Beverages & Beer,Brandy,Fundador Ultra Smooth Brandy 1L,1000ml bottle,4,Bottle,380.00,"1,520.00",Emperador Distillers wholesale rate
+Alcoholic Beverages & Beer,Brandy,Fundador Ultra Smooth Brandy 700ml,700ml bottle,3,Bottle,280.00,840.00,Emperador Distillers wholesale rate
+Alcoholic Beverages & Beer,Brandy,Fundador Light Brandy 1.75L,1750ml bottle,4,Bottle,580.00,"2,320.00",Emperador Distillers wholesale rate
+Alcoholic Beverages & Beer,Brandy,Fundador Light Brandy 1L,1000ml bottle,5,Bottle,340.00,"1,700.00",Emperador Distillers wholesale rate
+Alcoholic Beverages & Beer,Brandy,Emperador Light with Lime 1L,1000ml bottle,8,Bottle,155.00,"1,240.00",Emperador Distillers wholesale rate
+Alcoholic Beverages & Beer,Brandy,Emperador Light Brandy 1L,1000ml bottle,8,Bottle,150.00,"1,200.00",Emperador Distillers wholesale rate
+Alcoholic Beverages & Beer,Brandy,Emperador Coffee Brandy 500ml,500ml bottle,4,Bottle,98.00,392.00,Emperador Distillers wholesale rate
+Alcoholic Beverages & Beer,Whiskey & Scotch,Andy Player Special Blended Whisky,500ml bottle,10,Bottle,120.00,"1,200.00",Emperador Distillers wholesale rate
+Alcoholic Beverages & Beer,Tequila,El Hombre Tequila Gold 700ml,700ml bottle,2,Bottle,260.00,520.00,Tanduay Distillers wholesale rate
+Alcoholic Beverages & Beer,Tequila,Mojitos Gold Agave Tequila 750ml,750ml bottle,2,Bottle,230.00,460.00,Wholesale liquor distributor rate
+Alcoholic Beverages & Beer,Soju,So Nice Green Grape Soju 360ml,360ml bottle,1,Bottle,58.00,58.00,Wholesale soju rate
+Alcoholic Beverages & Beer,Wines,Novellino Sweet Red Wine 750ml,750ml bottle,7,Bottle,245.00,"1,715.00",Novellino distributor wholesale rate
+Alcoholic Beverages & Beer,Wines,Carlo Rossi Red Wine 750ml,750ml bottle,4,Bottle,260.00,"1,040.00",E&J Gallo wholesale distributor rate
+Alcoholic Beverages & Beer,Wines,Bear Republic Wine 750ml,750ml bottle,2,Bottle,220.00,440.00,Wholesale wine rate
+Alcoholic Beverages & Beer,Wines,Primo Sparkling White / Red 750ml,750ml bottle,3,Bottle,165.00,495.00,Wholesale wine rate
+Alcoholic Beverages & Beer,Wines,May 100% Sparkling Red Grape 750ml,750ml bottle,4,Bottle,175.00,700.00,Wholesale sparkling drink rate
+Alcoholic Beverages & Beer,Gin,Ginebra San Miguel Gin 1L,1000ml bottle,1,Bottle,145.00,145.00,Ginebra San Miguel wholesale rate
+Alcoholic Beverages & Beer,Gin,Ginebra San Miguel Quatro Cantos,700ml bottle,9,Bottle,105.00,945.00,Ginebra San Miguel wholesale rate
+Alcoholic Beverages & Beer,Gin,Ginebra San Miguel Gin Lapad/Bilog,350ml bottle,35,Bottle,54.00,"1,890.00",Ginebra San Miguel wholesale rate
+Candies & Confectionery,Hard & Menthol Candies,iCool Menthol Candy,Piece,123,Piece,0.50,61.50,URC wholesale bulk rate (~₱25/pack of 50)
+Candies & Confectionery,Chocolate Candies,Choco Joy Candy,Piece,73,Piece,0.60,43.80,Wholesale candy pack rate
+Candies & Confectionery,Chewy Candies & Rolls,Mentos Candy Roll / Mini,10g roll/pack,16,Piece,5.00,80.00,Perfetti Van Melle wholesale rate
+Candies & Confectionery,Hard & Menthol Candies,Maxx Hard Candy Cherry,Piece,6,Piece,0.65,3.90,URC wholesale bulk rate
+Candies & Confectionery,Hard & Menthol Candies,Maxx Hard Candy Freshmint,5g piece,4,Piece,0.65,2.60,URC wholesale bulk rate
+Candies & Confectionery,Gumballs & Bubble Gum,Yakee Sour Gumball,Piece,45,Piece,0.80,36.00,Columbia Candy wholesale rate
+Candies & Confectionery,Gumballs & Bubble Gum,VFresh Winter Cool Chewing Gum,Piece,43,Piece,0.75,32.25,Wholesale gum rate
+Candies & Confectionery,Hard & Menthol Candies,Fres Mint Candy Barley Mint,Piece,44,Piece,0.60,26.40,Mayora wholesale rate
+Candies & Confectionery,Gumballs & Bubble Gum,Pintoora Gumball,Piece,35,Piece,0.80,28.00,Columbia Candy wholesale rate
+Candies & Confectionery,Gumballs & Bubble Gum,Super Bubble Chewing Gum,Piece,7,Piece,0.60,4.20,Wholesale gum rate
+Candies & Confectionery,Hard & Menthol Candies,Maxx Hard Candy Honey Lemon,Piece,94,Piece,0.65,61.10,URC wholesale bulk rate
+Candies & Confectionery,Chewy Candies,Frutos Chewy Candy Assorted,Piece,101,Piece,0.60,60.60,URC wholesale bulk rate
+Candies & Confectionery,Chewy Candies,Frutos Chewy Milk Candy,Piece,3,Piece,0.60,1.80,URC wholesale bulk rate
+Candies & Confectionery,Milk Candies,White Rabbit Creamy Candy,Piece,1,Piece,0.75,0.75,Wholesale candy rate
+Candies & Confectionery,Gumballs & Bubble Gum,VFresh Spearmint Chewing Gum,Piece,81,Piece,0.75,60.75,Wholesale gum rate
+Candies & Confectionery,Hard & Menthol Candies,Maxx Hard Candy Dalandan Orange,Piece,59,Piece,0.65,38.35,URC wholesale bulk rate
+Candies & Confectionery,Chocolates,Flat Tops Milk Chocolate,Piece,200,Piece,1.20,240.00,Ricoa wholesale (~₱120 per pack of 100)
+Candies & Confectionery,Chocolates,Choco Rico Chocolate Candy,Piece,24,Piece,0.60,14.40,Wholesale chocolate rate
+Candies & Confectionery,Hard & Menthol Candies,Kendi Mint Refreshing Hard Candy,Piece,157,Piece,0.50,78.50,Columbia Candy wholesale rate
+Candies & Confectionery,Polvoron,Milkee Polvoron XL,Piece,42,Piece,2.50,105.00,Local polvoron wholesale rate
+Candies & Confectionery,Chocolate Bars,Cloud 9 Chocolate Bar Classic,28g bar,11,Piece,8.50,93.50,URC distributor wholesale rate
+Candies & Confectionery,Chocolate Bars,Cloud 9 Overload Chocolate Bar,50g bar,8,Piece,15.50,124.00,URC distributor wholesale rate
+Candies & Confectionery,Hard & Menthol Candies,Chelly Menthol Hard Candy,Piece,65,Piece,0.50,32.50,Wholesale candy rate
+Candies & Confectionery,Chocolate Candies,Champi Chocolate Candy,Piece,100,Piece,0.50,50.00,Columbia Candy wholesale rate
+Candies & Confectionery,Hard & Menthol Candies,Maxx Hard Candy Honey Mansi,Piece,65,Piece,0.65,42.25,URC wholesale bulk rate
+Candies & Confectionery,Chocolate Bars & Wafers,Beng-Beng Chocolate Wafer Snack,22g bar,10,Piece,7.00,70.00,Mayora distributor wholesale rate
+Candies & Confectionery,Chewy Candies,Mentos Chewy Mint Single,2.7g piece,0,Piece,1.00,0.00,Raw qty unstated (set to 0 for valuation)
+Candies & Confectionery,Chewy Candies,Lush Chewy Chocolate/Mint Candy,Piece,25,Piece,0.60,15.00,URC wholesale candy rate
+Candies & Confectionery,Marshmallows,Potchi Choco Mallows,Piece,6,Piece,0.75,4.50,Columbia Candy wholesale rate
+Candies & Confectionery,Marshmallows,Potchi Strawberry Cream Mallow,Piece,25,Piece,0.75,18.75,Columbia Candy wholesale rate
+Candies & Confectionery,Lollipops & Tamarind,Popzy Tamarind Flavored Candy,Piece,5,Piece,1.50,7.50,Wholesale candy rate
+Candies & Confectionery,Hard & Coffee Candies,Kopiko Coffee Candy,Piece,99,Piece,0.65,64.35,Mayora wholesale candy rate
+Candies & Confectionery,Peanut Candies,Peanut Brittle / Candy Peanut,Piece,5,Piece,1.00,5.00,Wholesale candy rate
+Candies & Confectionery,Gumballs & Bubble Gum,Jumbo Cheri Pie Bubble Gum,Piece,22,Piece,1.50,33.00,Wholesale gum rate
+Candies & Confectionery,Hard & Menthol Candies,Chelly Menthol Candy (Lot 2),Piece,108,Piece,0.50,54.00,Preserved distinct entry from raw inventory
+Candies & Confectionery,Chocolate Bars (Bulk Box),Cloud 9 Classic Chocolate (Box 24s),28g x 24 box,24,Piece,8.50,204.00,Raw: 24 bars (box/bundle)
+Candies & Confectionery,Chocolate Wafers (Bulk Box),Beng-Beng Chocolate Wafer (Box 20s),22g x 20 box,20,Piece,7.00,140.00,Raw: 20 bars (box/bundle)
+Candies & Confectionery,Candy Bags,Frutos Chewy Candy Strawberry,160g bag,3,Bag,34.00,102.00,URC distributor wholesale rate
+Candies & Confectionery,Candy Bags,Frutos Chewy Candy Assorted Flavors,180g bag,1,Bag,38.00,38.00,URC distributor wholesale rate
+Candies & Confectionery,Candy Bags,Potchi Strawberry Cream Mallow Bag,135g bag,1,Bag,34.00,34.00,Columbia Candy wholesale rate
+Candies & Confectionery,Candy Bags,Fres Mint Candy Barley Mint Bag,150g bag,4,Bag,34.00,136.00,Mayora distributor wholesale rate
+Candies & Confectionery,Candy Bags,Champi Chocolate Candy Bag,165g bag,5,Bag,32.00,160.00,Columbia Candy wholesale rate
+Candies & Confectionery,Candy Bags,Choco Joy Chocolate Candy Bag,165g bag,3,Bag,32.00,96.00,Wholesale candy bag rate
+Candies & Confectionery,Candy Bags,Yakee Sour Gumballs Bag,119g bag,3,Bag,34.00,102.00,Columbia Candy wholesale rate
+Candies & Confectionery,Candy Bags,Pintoora Gumballs Bag,117g bag,3,Bag,34.00,102.00,Columbia Candy wholesale rate
+Candies & Confectionery,Candy Bags,iCool Menthol Candy Bag,165g bag,4,Bag,32.00,128.00,URC distributor wholesale rate
+Candies & Confectionery,Candy Bags,VFresh Chewing Gum Bag,160g bag,2,Bag,36.00,72.00,Wholesale gum bag rate
+Candies & Confectionery,Chocolate Bags,Flat Tops Milk Chocolate Big Bag,500g bag (~100s),4,Bag,120.00,480.00,Ricoa wholesale bag rate
+Candies & Confectionery,Candy Bags,Maxx Hard Candy Honey Lemon Bag,200g bag (50s),3,Bag,32.00,96.00,URC distributor wholesale rate
+Candies & Confectionery,Candy Bags,Maxx Hard Candy Dalandan Orange Bag,200g bag (50s),1,Bag,32.00,32.00,URC distributor wholesale rate
+Candies & Confectionery,Candy Bags,Kendi Mint Hard Candy Bag,230g bag,2,Bag,34.00,68.00,Columbia Candy wholesale rate
+Candies & Confectionery,Candy Bags,Mini Mentos Assorted Fruit Flavors,200g bag,5,Bag,62.00,310.00,Perfetti Van Melle wholesale rate
+Candies & Confectionery,Candy Bags,Mentos Chewy Dragees Tropical Mix,135g bag,1,Bag,42.00,42.00,Perfetti Van Melle wholesale rate
+Candies & Confectionery,Candy Bags,X.O. Coffee Flavored Candy Bag,160g bag (50s),5,Bag,34.00,170.00,URC distributor wholesale rate
+Candies & Confectionery,Gumballs & Bubble Gum,Jumbo Cheri Pie Gumballs Bag,468g bag,1,Bag,68.00,68.00,Wholesale gumball bag rate
+Candies & Confectionery,Gumballs & Bubble Gum,Jumbo Fruity Flavor Gumballs Bag,468g bag,1,Bag,68.00,68.00,Wholesale gumball bag rate
+Candies & Confectionery,Chocolate Bags,Curly Tops Milk Chocolate Bag,500g bag (~100s),1,Bag,120.00,120.00,Ricoa wholesale bag rate
+Candies & Confectionery,Chocolate Bars & Treats,Barnuts XL Chocolate Peanut Bar Bag,256g bag,5,Bag,48.00,240.00,Wholesale treat bag rate
+"Snacks, Biscuits & Bakery",Cookies & Wafers,Kukis Kelapa Coconut Cookies,60g pack,13,Pack,9.50,123.50,Wholesale cookie pack rate
+"Snacks, Biscuits & Bakery",Cookies & Wafers,Kukis Susu Vanilla Milk Cookies,60g pack,20,Pack,9.50,190.00,Wholesale cookie pack rate
+"Snacks, Biscuits & Bakery",Cookies & Wafers,Kukis Mochachino Cookies,60g pack,12,Pack,9.50,114.00,Wholesale cookie pack rate
+"Snacks, Biscuits & Bakery",Chips & Corn Snacks,Jack 'n Jill Chippy Barbecue,25g snack pack,19,Pack,8.50,161.50,URC distributor wholesale rate
+"Snacks, Biscuits & Bakery",Chips & Corn Snacks,Jack 'n Jill Chippy Barbecue Medium,108g pack,6,Pack,32.00,192.00,URC distributor wholesale rate
+"Snacks, Biscuits & Bakery",Chips & Corn Snacks,Jack 'n Jill Chippy Chili & Cheese,25g pack,5,Pack,8.50,42.50,URC distributor wholesale rate
+"Snacks, Biscuits & Bakery",Chips & Corn Snacks,Oishi Fishda Fish Kropek Snack,22g pack,12,Pack,8.00,96.00,Liwayway Marketing wholesale rate
+"Snacks, Biscuits & Bakery",Chips & Corn Snacks,Oishi Prawn Crackers Plain,24g pack,11,Pack,8.00,88.00,Liwayway Marketing wholesale rate
+"Snacks, Biscuits & Bakery",Chips & Corn Snacks,Oishi Prawn Crackers Sweet & Extra Hot,24g pack,1,Pack,8.00,8.00,Liwayway Marketing wholesale rate
+"Snacks, Biscuits & Bakery",Chips & Corn Snacks,Oishi Crispy Patata Potato Snack,24g pack,1,Pack,8.00,8.00,Liwayway Marketing wholesale rate
+"Snacks, Biscuits & Bakery",Chips & Corn Snacks,Jack 'n Jill Piattos Cheese Medium,85g pack,2,Pack,36.00,72.00,URC distributor wholesale rate
+"Snacks, Biscuits & Bakery",Pretzels & Snack Biscuits,Milky Knots Pretzel Snack,25g pack,11,Pack,8.00,88.00,Wholesale snack pack rate
+"Snacks, Biscuits & Bakery",Pretzels & Snack Biscuits,Choco Knots Pretzel Snack,25g pack,5,Pack,8.00,40.00,Wholesale snack pack rate
+"Snacks, Biscuits & Bakery",Chips & Corn Snacks,Oishi Boogeyman Crunch Veggies,24g pack,7,Pack,8.00,56.00,Liwayway Marketing wholesale rate
+"Snacks, Biscuits & Bakery",Chips & Corn Snacks,Marty's Cracklin Vegetarian Chicharon,26g pack,3,Pack,8.50,25.50,Liwayway Marketing wholesale rate
+"Snacks, Biscuits & Bakery",Chips & Corn Snacks,Oishi Fish Crackers Salt & Vinegar,24g pack,9,Pack,8.00,72.00,Liwayway Marketing wholesale rate
+"Snacks, Biscuits & Bakery",Chips & Corn Snacks,Oishi Potato Fries Cheese,21g pack,7,Pack,8.00,56.00,Liwayway Marketing wholesale rate
+"Snacks, Biscuits & Bakery",Chips & Corn Snacks,Nutri Snack Moby Crunchy Choco,25g pack,1,Pack,8.00,8.00,Nutri Snack wholesale rate
+"Snacks, Biscuits & Bakery",Chips & Corn Snacks,Mr. Chips Nacho Cheese Medium,98g pack,1,Pack,32.00,32.00,URC distributor wholesale rate
+"Snacks, Biscuits & Bakery",Chips & Corn Snacks,Mr. Chips Nacho Cheese Snack,24g pack,3,Pack,8.50,25.50,URC distributor wholesale rate
+"Snacks, Biscuits & Bakery",Chips & Corn Snacks,Mr. Chips Sweet Corn,45g pack,9,Pack,15.00,135.00,URC distributor wholesale rate
+"Snacks, Biscuits & Bakery",Chips & Corn Snacks,Chicharon ni Mang Juan Sukang Paombong,90g pack,1,Pack,32.00,32.00,URC distributor wholesale rate
+"Snacks, Biscuits & Bakery",Chips & Corn Snacks,Chicharon ni Mang Juan Sukang Paombong,26g pack,10,Pack,8.50,85.00,URC distributor wholesale rate
+"Snacks, Biscuits & Bakery",Chips & Corn Snacks,Chicharon ni Mang Juan Suka't Sili,90g pack,2,Pack,32.00,64.00,URC distributor wholesale rate
+"Snacks, Biscuits & Bakery",Chips & Corn Snacks,Chicharon ni Mang Juan Suka't Sili,26g pack,5,Pack,8.50,42.50,URC distributor wholesale rate
+"Snacks, Biscuits & Bakery",Chips & Corn Snacks,Nova Multigrain Chips Country Cheddar,42g pack,6,Pack,18.50,111.00,URC distributor wholesale rate
+"Snacks, Biscuits & Bakery",Chips & Corn Snacks,Magic Chips Cheese Flavored Crackers,28g pack,12,Pack,8.00,96.00,URC distributor wholesale rate
+"Snacks, Biscuits & Bakery",Chips & Corn Snacks,Jack 'n Jill Vcut Spicy Barbecue,25g pack,6,Pack,15.50,93.00,URC distributor wholesale rate
+"Snacks, Biscuits & Bakery",Chips & Corn Snacks,Super Crunch Corn Chips Cheese,55g pack,2,Pack,14.00,28.00,Prifood distributor wholesale rate
+"Snacks, Biscuits & Bakery",Chips & Corn Snacks,Super Crunch Sweet Chili BBQ,55g pack,1,Pack,14.00,14.00,Prifood distributor wholesale rate
+"Snacks, Biscuits & Bakery",Chips & Corn Snacks,Super Crunch Cheddar Cheese,55g pack,2,Pack,14.00,28.00,Prifood distributor wholesale rate
+"Snacks, Biscuits & Bakery",Cakes & Pastries,Topps Sarap Cupcake Choco,32g piece,3,Piece,9.00,27.00,Monde Nissin distributor rate
+"Snacks, Biscuits & Bakery",Cakes & Pastries,Topps Sarap Cupcake Peach Mango Pop,32g piece,4,Piece,9.00,36.00,Monde Nissin distributor rate
+"Snacks, Biscuits & Bakery",Cakes & Pastries,Topps Sarap Cupcake Strawberry Burst,32g piece,4,Piece,9.00,36.00,Monde Nissin distributor rate
+"Snacks, Biscuits & Bakery",Cookies & Wafers,Frootees Cookies Orange Cream,32.7g pack,6,Pack,7.50,45.00,Wholesale cookie pack rate
+"Snacks, Biscuits & Bakery",Cookies & Wafers,Frootees Cookies Green Apple,32.7g pack,11,Pack,7.50,82.50,Wholesale cookie pack rate
+"Snacks, Biscuits & Bakery",Cookies & Wafers,Nabati Goguma Lava Wafer,24g pack,1,Pack,8.00,8.00,Nabati distributor wholesale rate
+"Snacks, Biscuits & Bakery",Cookies & Wafers,Rebisco Marie Gold Biscuits,40g pack,6,Pack,7.00,42.00,Rebisco distributor wholesale rate
+"Snacks, Biscuits & Bakery",Crackers,Rebisco Crackers Plain,33g pack,12,Pack,6.50,78.00,Rebisco distributor wholesale rate
+"Snacks, Biscuits & Bakery",Cakes & Pastries,Fudgee Barr Salted Caramel Cake Bar,38g piece,9,Piece,8.50,76.50,Rebisco distributor wholesale rate
+"Snacks, Biscuits & Bakery",Cakes & Pastries,Fudgee Barr Vanilla Cake Bar,38g piece,1,Piece,8.50,8.50,Rebisco distributor wholesale rate
+"Snacks, Biscuits & Bakery",Cakes & Pastries,Fudgee Barr Milk Custard Cake Bar,38g piece,1,Piece,8.50,8.50,Rebisco distributor wholesale rate
+"Snacks, Biscuits & Bakery",Cakes & Pastries,Fudgee Barr Macapuno Cake Bar,38g piece,3,Piece,8.50,25.50,Rebisco distributor wholesale rate
+"Snacks, Biscuits & Bakery",Cakes & Pastries,Quake Overload Mocha Butter Cake Bar,30g piece,2,Piece,9.00,18.00,URC distributor wholesale rate
+"Snacks, Biscuits & Bakery",Cakes & Pastries,Quake Overload Choco Strawberry Bar,30g piece,2,Piece,9.00,18.00,URC distributor wholesale rate
+"Snacks, Biscuits & Bakery",Crackers,SkyFlakes Crackers Single Pack,25g pack,5,Pack,6.50,32.50,Monde M.Y. San wholesale rate
+"Snacks, Biscuits & Bakery",Crackers,Fita Crackers Single Pack,30g pack,5,Pack,7.00,35.00,Monde M.Y. San wholesale rate
+"Snacks, Biscuits & Bakery",Cakes & Pastries,Doowee Donut White Choco,42g piece,1,Piece,11.00,11.00,Rebisco distributor wholesale rate
+"Snacks, Biscuits & Bakery",Cookies & Wafers,Nissin Butter Coconut Biscuits Single,28g pack,12,Pack,6.50,78.00,Monde Nissin distributor rate
+"Snacks, Biscuits & Bakery",Cookies & Wafers,Nissin Butter Coconut Biscuits Medium,90g pack,8,Pack,19.50,156.00,Monde Nissin distributor rate
+"Snacks, Biscuits & Bakery",Cookies & Wafers,Bravo Biscuits with Sesame Single,30g pack,7,Pack,6.50,45.50,Rebisco distributor wholesale rate
+"Snacks, Biscuits & Bakery",Crackers,M.Y. San Graham Crackers Single,25g pack,5,Pack,7.00,35.00,Monde M.Y. San wholesale rate
+"Snacks, Biscuits & Bakery",Cookies & Wafers,Oreo Original BTS Special Edition,24.6g pack,8,Pack,9.00,72.00,Mondelez distributor wholesale rate
+"Snacks, Biscuits & Bakery",Cookies & Wafers,Presto Creams Choco Vanilla,30g pack,7,Pack,7.00,49.00,URC distributor wholesale rate
+"Snacks, Biscuits & Bakery",Cookies & Wafers,Presto Creams Double Choco,30g pack,22,Pack,7.00,154.00,URC distributor wholesale rate
+"Snacks, Biscuits & Bakery",Cookies & Wafers,Presto Creams Chocolate,30g pack,11,Pack,7.00,77.00,URC distributor wholesale rate
+"Snacks, Biscuits & Bakery",Cookies & Wafers,Dewberry Blueberries 'n Cream,33g pack,3,Pack,8.50,25.50,URC distributor wholesale rate
+"Snacks, Biscuits & Bakery",Cookies & Wafers,Cal Cheese Cheese Wafer Single,48g pack,6,Pack,9.50,57.00,Mayora distributor wholesale rate
+"Snacks, Biscuits & Bakery",Cookies & Wafers,Wafello Chocolate Wafer Single,Standard pack,9,Pack,9.50,85.50,Mayora distributor wholesale rate
+"Snacks, Biscuits & Bakery",Cookies (Multipack),Oreo Original Multipack (12s),12 x 24.6g pack,4,Pack of 12,92.00,368.00,Mondelez distributor wholesale rate
+"Snacks, Biscuits & Bakery",Cookies (Multipack),Oreo Original BTS Multipack (12s),12 x 24.6g pack,1,Pack of 12,92.00,92.00,Mondelez distributor wholesale rate
+"Snacks, Biscuits & Bakery",Cookies (Multipack),Presto Creams Chocolate Multipack,10s pack,3,Pack of 10,65.00,195.00,URC distributor wholesale rate
+"Snacks, Biscuits & Bakery",Cookies (Multipack),Cream-O Vanilla Multipack,10 x 30g pack,2,Pack of 10,65.00,130.00,URC distributor wholesale rate
+"Snacks, Biscuits & Bakery",Cookies (Multipack),Cream-O Crinkles Multipack,10 x 30g pack,1,Pack of 10,65.00,65.00,URC distributor wholesale rate
+"Snacks, Biscuits & Bakery",Cookies (Multipack),Nissin Waffle Deluxe Multipack,12 x 23g pack,1,Pack of 12,74.00,74.00,Monde Nissin distributor rate
+"Snacks, Biscuits & Bakery",Crackers & Grahams,M.Y. San Graham Crackers Honey,210g box,24,Box,44.00,"1,056.00",Monde M.Y. San wholesale rate
+"Snacks, Biscuits & Bakery",Crackers & Grahams,M.Y. San Graham Crackers Honey (Lot 2),210g box,31,Box,44.00,"1,364.00",Preserved distinct entry from raw inventory
+"Snacks, Biscuits & Bakery",Crackers & Grahams,M.Y. San Graham Cracker Crushed,200g pack,12,Pack,42.00,504.00,Monde M.Y. San wholesale rate
+"Snacks, Biscuits & Bakery",Cookies (Multipack),Nissin Butter Coconut Multipack,10 x 28g pack,1,Pack of 10,60.00,60.00,Monde Nissin distributor rate
+"Snacks, Biscuits & Bakery",Cookies (Multipack),Bingo Double Choco Cookie Multipack,10 x 28g pack,2,Pack of 10,60.00,120.00,URC distributor wholesale rate
+"Snacks, Biscuits & Bakery",Cookies (Multipack),Bingo Orange Cookie Multipack,10 x 28g pack,2,Pack of 10,60.00,120.00,URC distributor wholesale rate
+"Snacks, Biscuits & Bakery",Cookies (Multipack),Fibisco Hi-Ro Chocolate Sandwich,10 x 33g pack,2,Pack of 10,65.00,130.00,Fibisco wholesale distributor rate
+"Snacks, Biscuits & Bakery",Cookies (Multipack),Presto Creams Peanut Butter Multipack,10s pack,3,Pack of 10,65.00,195.00,URC distributor wholesale rate
+"Snacks, Biscuits & Bakery",Crackers (Multipack),Magic Flakes Cheese Multipack,10 x 28g pack,1,Pack of 10,60.00,60.00,URC distributor wholesale rate
+"Snacks, Biscuits & Bakery",Crackers (Multipack),Magic Flakes Butter Multipack,10 x 28g pack,1,Pack of 10,60.00,60.00,URC distributor wholesale rate
+"Snacks, Biscuits & Bakery",Cakes (Multipack),Topps Sarap Combo Multipack,390g pack (10-12s),1,Pack,88.00,88.00,Monde Nissin distributor rate
+"Snacks, Biscuits & Bakery",Cakes (Multipack),Doowee Donut White Choco Multipack,420g pack (10s),1,Pack,102.00,102.00,Rebisco distributor wholesale rate
+"Snacks, Biscuits & Bakery",Crackers (Family Pack),Fita Crackers Family Pack,300g pack,4,Pack,62.00,248.00,Monde M.Y. San wholesale rate
+"Snacks, Biscuits & Bakery",Cakes (Multipack),Doowee Donut Strawberry Multipack,420g pack (10s),2,Pack,102.00,204.00,Rebisco distributor wholesale rate
+"Snacks, Biscuits & Bakery",Cakes (Multipack),Whatta Tops Cookies & Cream Multipack,350g pack (10s),3,Pack,88.00,264.00,URC distributor wholesale rate
+"Snacks, Biscuits & Bakery",Cakes (Multipack),Fudgee Barr Flavor Combo Multipack,415g pack (10s),7,Pack,78.00,546.00,Rebisco distributor wholesale rate
+"Snacks, Biscuits & Bakery",Cakes (Multipack),Fudgee Barr Salted Caramel Multipack,380g pack (10s),1,Pack,78.00,78.00,Rebisco distributor wholesale rate
+"Snacks, Biscuits & Bakery",Cakes (Multipack),Fudgee Barr Macapuno Multipack,410g pack (10s),1,Pack,78.00,78.00,Rebisco distributor wholesale rate
+"Snacks, Biscuits & Bakery",Crackers (Multipack),Rebisco Honey Butter Crackers Multipack,320g pack (10s),3,Pack,62.00,186.00,Rebisco distributor wholesale rate
+"Snacks, Biscuits & Bakery",Cookies (Multipack),Nabati Goguma Lava Multipack,240g pack,1,Pack,65.00,65.00,Nabati distributor wholesale rate
+"Snacks, Biscuits & Bakery",Cookies (Multipack),Nabati Pink Lava Multipack,240g pack,2,Pack,65.00,130.00,Nabati distributor wholesale rate
+"Snacks, Biscuits & Bakery",Cookies (Family Pack),Nissin Butter Coconut Family Pack,280g pack,1,Pack,58.00,58.00,Monde Nissin distributor rate
+"Snacks, Biscuits & Bakery",Crackers (Mega Pack),SkyFlakes Crackers Mega Pack (24s),600g pack (24s),1,Pack of 24,145.00,145.00,Monde M.Y. San wholesale rate
+"Snacks, Biscuits & Bakery",Cookies (Family Pack),Bravo Biscuits Sesame Family Pack,300g pack,1,Pack,58.00,58.00,Rebisco distributor wholesale rate
+"Snacks, Biscuits & Bakery",Cookies (Family Pack),Rebisco Marie Gold Plain Family Pack,400g pack,5,Pack,68.00,340.00,Rebisco distributor wholesale rate
+"Snacks, Biscuits & Bakery",Cookies & Wafers,Wafello Chocolate Wafer Snack Pack,48g pack,51,Pack,9.50,484.50,Mayora distributor wholesale rate
+"Snacks, Biscuits & Bakery",Cookies & Wafers,Cal Cheese Cheese Wafer Snack Pack,48g pack,5,Pack,9.50,47.50,Mayora distributor wholesale rate
+"Rice, Sugar & Cooking Essentials",Cooking Oils,Palm Oil Container,17kg container,3,Container,"1,500.00","4,500.00",Wholesale distributor container rate (17kg/18L tin/container)
+Total,,,,"17,724",,,"391,056.52",

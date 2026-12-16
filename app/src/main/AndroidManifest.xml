@@ -47,6 +47,11 @@
             </intent-filter>
         </activity>
 
+        <activity-alias
+            android:name="com.example.MainActivity"
+            android:targetActivity="com.munzo.storepoint.MainActivity"
+            android:exported="true" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

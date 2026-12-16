@@ -52,17 +52,109 @@ object AppUpdateManager {
         githubToken = token.trim()
     }
 
-    private fun isSecureGitHubApiUrl(urlStr: String): Boolean {
+    private val GITHUB_IDENT_REGEX = Regex("^[A-Za-z0-9_.-]{1,100}$")
+    private const val MAX_APK_BYTES = 200L * 1024 * 1024 // 200 MB safety ceiling
+    private const val MAX_CHECKSUM_BYTES = 1024 * 1024 // 1 MB safety ceiling
+
+    internal fun isValidGitHubIdentifier(value: String): Boolean {
+        val trimmed = value.trim()
+        return trimmed.isNotEmpty() &&
+            trimmed != "." &&
+            trimmed != ".." &&
+            GITHUB_IDENT_REGEX.matches(trimmed)
+    }
+
+    internal fun isAllowedUpdateUrl(urlStr: String): Boolean {
         return try {
             val u = URL(urlStr)
-            u.protocol.equals("https", ignoreCase = true) && u.host.equals("api.github.com", ignoreCase = true)
+            if (!u.protocol.equals("https", ignoreCase = true)) return false
+            if (!u.userInfo.isNullOrEmpty()) return false
+            if (u.port != -1 && u.port != 443) return false
+            val host = u.host?.lowercase()?.trimEnd('.') ?: return false
+            if (host.isEmpty()) return false
+            host == "github.com" ||
+                host == "api.github.com" ||
+                (host.endsWith(".githubusercontent.com") && host.length > ".githubusercontent.com".length)
         } catch (_: Exception) {
             false
         }
     }
 
+    internal fun resolveSafeDownloadFile(targetDir: File, fileName: String): File {
+        val trimmed = fileName.trim()
+        if (trimmed.isEmpty() ||
+            trimmed.contains('/') ||
+            trimmed.contains('\\') ||
+            trimmed.contains("..") ||
+            trimmed == "."
+        ) {
+            throw SecurityException("Invalid download filename.")
+        }
+        val canonicalDir = targetDir.canonicalFile
+        val candidate = File(canonicalDir, trimmed).canonicalFile
+        val expectedPrefix = canonicalDir.path.trimEnd(File.separatorChar) + File.separatorChar
+        if (!candidate.path.startsWith(expectedPrefix)) {
+            throw SecurityException("Download path escapes cache directory.")
+        }
+        return candidate
+    }
+
+    private fun isSecureGitHubApiUrl(urlStr: String): Boolean {
+        return try {
+            val u = URL(urlStr)
+            u.protocol.equals("https", ignoreCase = true) &&
+                u.userInfo.isNullOrEmpty() &&
+                (u.port == -1 || u.port == 443) &&
+                u.host.equals("api.github.com", ignoreCase = true)
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    private fun openSafeRedirectedConnection(
+        initialUrl: String,
+        connectTimeoutMs: Int,
+        readTimeoutMs: Int
+    ): HttpURLConnection {
+        var targetUrl = initialUrl.trim()
+        var redirects = 0
+        while (true) {
+            if (!isAllowedUpdateUrl(targetUrl)) {
+                throw SecurityException("Blocked untrusted update URL.")
+            }
+            val connection = (URL(targetUrl).openConnection() as HttpURLConnection).apply {
+                instanceFollowRedirects = false
+                setRequestProperty("User-Agent", "StorePoint-POS-App")
+                if (isSecureGitHubApiUrl(targetUrl)) {
+                    setRequestProperty("Accept", "application/octet-stream")
+                    if (githubToken.isNotBlank()) {
+                        setRequestProperty("Authorization", "Bearer $githubToken")
+                    }
+                }
+                connectTimeout = connectTimeoutMs
+                readTimeout = readTimeoutMs
+            }
+            val code = connection.responseCode
+            if (code in listOf(301, 302, 303, 307, 308)) {
+                val location = connection.getHeaderField("Location")
+                connection.disconnect()
+                if (location.isNullOrBlank() || redirects >= 5) {
+                    throw java.io.IOException("Too many or invalid redirects while fetching update.")
+                }
+                targetUrl = URL(URL(targetUrl), location).toString()
+                redirects++
+                continue
+            }
+            return connection
+        }
+    }
+
     private fun createConnection(urlStr: String, accept: String = "application/vnd.github.v3+json"): HttpURLConnection {
+        if (!isSecureGitHubApiUrl(urlStr)) {
+            throw SecurityException("Blocked non-GitHub API URL.")
+        }
         return (URL(urlStr).openConnection() as HttpURLConnection).apply {
+            instanceFollowRedirects = false
             setRequestProperty("Accept", accept)
             setRequestProperty("User-Agent", "StorePoint-POS-App")
             if (githubToken.isNotBlank() && isSecureGitHubApiUrl(urlStr)) {
@@ -83,17 +175,25 @@ object AppUpdateManager {
         owner: String = githubRepoOwner,
         repo: String = githubRepoName
     ): Result<AppUpdateInfo> = withContext(Dispatchers.IO) {
+        var connection: HttpURLConnection? = null
         try {
-            val apiUrl = "https://api.github.com/repos/$owner/$repo/releases/latest"
-            var connection = createConnection(apiUrl)
+            val cleanOwner = owner.trim()
+            val cleanRepo = repo.trim()
+            if (!isValidGitHubIdentifier(cleanOwner) || !isValidGitHubIdentifier(cleanRepo)) {
+                return@withContext Result.failure(
+                    IllegalArgumentException("Invalid GitHub repository owner or name.")
+                )
+            }
+            val apiUrl = "https://api.github.com/repos/$cleanOwner/$cleanRepo/releases/latest"
+            connection = createConnection(apiUrl)
 
             var responseCode = connection.responseCode
-            var responseBody: String
+            val responseBody: String
 
             // Fallback: If releases/latest returns 404, check releases list (handles pre-releases or newly published releases)
             if (responseCode == HttpURLConnection.HTTP_NOT_FOUND) {
                 connection.disconnect()
-                val listUrl = "https://api.github.com/repos/$owner/$repo/releases"
+                val listUrl = "https://api.github.com/repos/$cleanOwner/$cleanRepo/releases"
                 connection = createConnection(listUrl)
                 responseCode = connection.responseCode
                 if (responseCode == HttpURLConnection.HTTP_OK) {
@@ -103,7 +203,7 @@ object AppUpdateManager {
                         responseBody = array.getJSONObject(0).toString()
                     } else {
                         return@withContext Result.failure(
-                            Exception("No releases found on GitHub for repository $owner/$repo.")
+                            Exception("No releases found on GitHub for repository $cleanOwner/$cleanRepo.")
                         )
                     }
                 } else {
@@ -118,6 +218,8 @@ object AppUpdateManager {
             } else {
                 responseBody = connection.inputStream.bufferedReader().use { it.readText() }
             }
+            connection.disconnect()
+            connection = null
 
             val json = JSONObject(responseBody)
             val info = parseReleaseJson(
@@ -134,6 +236,8 @@ object AppUpdateManager {
             Result.success(info)
         } catch (e: Exception) {
             Result.failure(e)
+        } finally {
+            connection?.disconnect()
         }
     }
 
@@ -244,37 +348,14 @@ object AppUpdateManager {
         expectedSha256: String = "",
         onProgress: (UpdateDownloadState) -> Unit
     ): Result<File> = withContext(Dispatchers.IO) {
+        var connection: HttpURLConnection? = null
         try {
-            var targetUrl = downloadUrl
-            var connection: HttpURLConnection
-            var redirects = 0
-
-            // Follow redirects if GitHub redirects to AWS S3 / storage
-            while (true) {
-                connection = (URL(targetUrl).openConnection() as HttpURLConnection).apply {
-                    instanceFollowRedirects = true
-                    setRequestProperty("User-Agent", "StorePoint-POS-App")
-                    if (isSecureGitHubApiUrl(targetUrl)) {
-                        setRequestProperty("Accept", "application/octet-stream")
-                        if (githubToken.isNotBlank()) {
-                            setRequestProperty("Authorization", "Bearer $githubToken")
-                        }
-                    }
-                    connectTimeout = 15000
-                    readTimeout = 30000
-                }
-                val code = connection.responseCode
-                if (code in listOf(301, 302, 303, 307, 308)) {
-                    val newUrl = connection.getHeaderField("Location")
-                    if (newUrl != null && redirects < 5) {
-                        connection.disconnect()
-                        targetUrl = newUrl
-                        redirects++
-                        continue
-                    }
-                }
-                break
-            }
+            val outputFile = resolveSafeDownloadFile(context.cacheDir, fileName)
+            connection = openSafeRedirectedConnection(
+                initialUrl = downloadUrl,
+                connectTimeoutMs = 15000,
+                readTimeoutMs = 30000
+            )
 
             val responseCode = connection.responseCode
             if (responseCode != HttpURLConnection.HTTP_OK && responseCode != HttpURLConnection.HTTP_PARTIAL) {
@@ -285,8 +366,9 @@ object AppUpdateManager {
             }
 
             val fileLength = connection.contentLengthLong
-            val targetDir = context.cacheDir
-            val outputFile = File(targetDir, fileName)
+            if (fileLength > MAX_APK_BYTES) {
+                throw java.io.IOException("Update package exceeds maximum allowed size.")
+            }
             if (outputFile.exists()) {
                 outputFile.delete()
             }
@@ -298,8 +380,13 @@ object AppUpdateManager {
                     var bytesRead: Int
 
                     while (input.read(buffer).also { bytesRead = it } != -1) {
-                        output.write(buffer, 0, bytesRead)
                         totalRead += bytesRead
+                        if (totalRead > MAX_APK_BYTES) {
+                            output.flush()
+                            outputFile.delete()
+                            throw java.io.IOException("Update package exceeded maximum allowed size.")
+                        }
+                        output.write(buffer, 0, bytesRead)
                         val progress = if (fileLength > 0) totalRead.toFloat() / fileLength else -1f
                         withContext(Dispatchers.Main) {
                             onProgress(
@@ -340,6 +427,8 @@ object AppUpdateManager {
                 onProgress(UpdateDownloadState.Error(e.localizedMessage ?: "Download failed"))
             }
             Result.failure(e)
+        } finally {
+            connection?.disconnect()
         }
     }
 
@@ -358,45 +447,42 @@ object AppUpdateManager {
         return digest.digest().joinToString("") { "%02x".format(it) }
     }
 
+    private fun readBoundedText(connection: HttpURLConnection, maxBytes: Int): String {
+        val bytes = java.io.ByteArrayOutputStream()
+        connection.inputStream.use { input ->
+            val buf = ByteArray(4096)
+            var total = 0
+            var read: Int
+            while (input.read(buf).also { read = it } != -1) {
+                total += read
+                if (total > maxBytes) {
+                    throw java.io.IOException("Checksum manifest exceeded maximum allowed size.")
+                }
+                bytes.write(buf, 0, read)
+            }
+        }
+        return bytes.toString(Charsets.UTF_8.name())
+    }
+
     /**
      * Fetches a release-sidecar SHA-256 file ("<hex>  <filename>\n") and returns the hex digest,
      * or "" when the sidecar is missing/unreadable.
      */
     private suspend fun fetchSha256(checksumUrl: String): String = withContext(Dispatchers.IO) {
+        var connection: HttpURLConnection? = null
         try {
-            var targetUrl = checksumUrl
-            var connection: HttpURLConnection
-            var redirects = 0
-            while (true) {
-                connection = (URL(targetUrl).openConnection() as HttpURLConnection).apply {
-                    instanceFollowRedirects = true
-                    setRequestProperty("User-Agent", "StorePoint-POS-App")
-                    if (isSecureGitHubApiUrl(targetUrl)) {
-                        setRequestProperty("Accept", "application/octet-stream")
-                        if (githubToken.isNotBlank()) {
-                            setRequestProperty("Authorization", "Bearer $githubToken")
-                        }
-                    }
-                    connectTimeout = 10000
-                    readTimeout = 10000
-                }
-                val code = connection.responseCode
-                if (code in listOf(301, 302, 303, 307, 308)) {
-                    val newUrl = connection.getHeaderField("Location")
-                    if (newUrl != null && redirects < 5) {
-                        connection.disconnect()
-                        targetUrl = newUrl
-                        redirects++
-                        continue
-                    }
-                }
-                break
-            }
+            connection = openSafeRedirectedConnection(
+                initialUrl = checksumUrl,
+                connectTimeoutMs = 10000,
+                readTimeoutMs = 10000
+            )
             if (connection.responseCode != HttpURLConnection.HTTP_OK) return@withContext ""
-            val body = connection.inputStream.bufferedReader().use { it.readText() }.trim()
+            val body = readBoundedText(connection, MAX_CHECKSUM_BYTES).trim()
             body.split(' ').map { it.trim() }.filter { it.isNotEmpty() }.firstOrNull() ?: ""
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             ""
+        } finally {
+            connection?.disconnect()
         }
     }
 
@@ -406,43 +492,23 @@ object AppUpdateManager {
      */
     private suspend fun fetchChecksumFromSums(sumsUrl: String, fileName: String): String =
         withContext(Dispatchers.IO) {
+            var connection: HttpURLConnection? = null
             try {
-                var targetUrl = sumsUrl
-                var connection: HttpURLConnection
-                var redirects = 0
-                while (true) {
-                    connection = (URL(targetUrl).openConnection() as HttpURLConnection).apply {
-                        instanceFollowRedirects = true
-                        setRequestProperty("User-Agent", "StorePoint-POS-App")
-                        if (isSecureGitHubApiUrl(targetUrl)) {
-                            setRequestProperty("Accept", "application/octet-stream")
-                            if (githubToken.isNotBlank()) {
-                                setRequestProperty("Authorization", "Bearer $githubToken")
-                            }
-                        }
-                        connectTimeout = 10000
-                        readTimeout = 10000
-                    }
-                    val code = connection.responseCode
-                    if (code in listOf(301, 302, 303, 307, 308)) {
-                        val newUrl = connection.getHeaderField("Location")
-                        if (newUrl != null && redirects < 5) {
-                            connection.disconnect()
-                            targetUrl = newUrl
-                            redirects++
-                            continue
-                        }
-                    }
-                    break
-                }
+                connection = openSafeRedirectedConnection(
+                    initialUrl = sumsUrl,
+                    connectTimeoutMs = 10000,
+                    readTimeoutMs = 10000
+                )
                 if (connection.responseCode != HttpURLConnection.HTTP_OK) return@withContext ""
-                val body = connection.inputStream.bufferedReader().use { it.readText() }
+                val body = readBoundedText(connection, MAX_CHECKSUM_BYTES)
                 body.lineSequence()
                     .map { it.trim().split(Regex("\\s+")) }
                     .firstOrNull { it.size >= 2 && it[1].equals(fileName, ignoreCase = true) }
                     ?.firstOrNull() ?: ""
-            } catch (e: Exception) {
+            } catch (_: Exception) {
                 ""
+            } finally {
+                connection?.disconnect()
             }
         }
 

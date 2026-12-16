@@ -113,6 +113,39 @@ fun CalendarTab(viewModel: StorePointViewModel) {
             )
         }
 
+        val monthPrefix = remember(selectedYear, selectedMonth) {
+            String.format(Locale.US, "%04d-%02d-", selectedYear, selectedMonth)
+        }
+        val monthItems = remember(items, monthPrefix) {
+            items.filter { it.dueDate.startsWith(monthPrefix) }
+        }
+        val unpaidMonthCount = remember(monthItems) { monthItems.count { !it.isPaid } }
+        val paidMonthCount = remember(monthItems) { monthItems.count { it.isPaid } }
+        val unpaidMonthTotal = remember(monthItems) {
+            monthItems.filter { !it.isPaid }.sumOf { it.amount }
+        }
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = 8.dp)
+                .horizontalScroll(rememberScrollState())
+                .testTag("calendar_payables_kpi_strip"),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            HeroChip(
+                text = "$monthName $selectedYear: $unpaidMonthCount Unpaid ($curr${String.format(Locale.getDefault(), "%.2f", unpaidMonthTotal)})",
+                color = if (unpaidMonthCount > 0) HeroColor.Warning else HeroColor.Primary,
+                variant = HeroChipVariant.Flat
+            )
+            HeroChip(
+                text = "$paidMonthCount Settled",
+                color = HeroColor.Success,
+                variant = HeroChipVariant.Flat
+            )
+        }
+
         val expressive = expressiveColors()
         val isTablet = !LocalAdaptiveMetrics.current.isCompactWidth
 

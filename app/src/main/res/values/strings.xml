@@ -38,7 +38,7 @@
     <string name="setup_store_name_helper">Printed at the top of every thermal receipt and PDF report</string>
     <string name="setup_receipt_preview_label">LIVE RECEIPT HEADER PREVIEW</string>
     <string name="setup_stage2_title">Stage 2: Currency &amp; Tax</string>
-    <string name="setup_stage2_subtitle">Choose your operating currency and retail VAT rate</string>
+    <string name="setup_stage2_subtitle">Philippine Peso (₱) operating currency and retail VAT rate</string>
     <string name="setup_currency_label">Operating Currency</string>
     <string name="setup_vat_label">Value-Added Tax (%)</string>
     <string name="setup_vat_helper">Inclusive VAT embedded in retail tag prices (e.g. 12% PH VAT)</string>
@@ -110,4 +110,11 @@
     <string name="payment_card_qrph_label">Card / QRPh</string>
     <string name="payment_card_ref_label">Approval / Trace / Ref # (Optional)</string>
     <string name="variant_picker_title">Select Size / Variant</string>
+
+    <!-- Checkout Cart Clear Confirmation -->
+    <string name="cart_clear_confirm_title">Clear Checkout Cart?</string>
+    <string name="cart_clear_confirm_message">Remove all %1$d product(s) (%2$d total unit(s)) from the current checkout cart? This action cannot be undone.</string>
+    <string name="cart_clear_confirm_action">Clear Cart</string>
+    <string name="cart_clear_cancel_action">Cancel</string>
+    <string name="cart_cleared_toast">Checkout cart cleared.</string>
 </resources>

@@ -1,9 +1,13 @@
 <div align="center">
-  <img src="app/src/main/res/mipmap-xxxhdpi/ic_launcher.webp" width="128" height="128" alt="StorePoint App Icon" />
+  <img src="app/src/main/res/drawable/img_storepoint_logo.png" width="136" height="136" alt="StorePoint App Icon" />
 
   # StorePoint
   ### Offline-First POS & Inventory Management Terminal
 
+  **Made by [uznom](https://github.com/uznom)** • [**⭐ Star this project on GitHub**](https://github.com/uznom/StorePoint)
+
+  [![Made by uznom](https://img.shields.io/badge/Made%20by-uznom-0035EA.svg?logo=github&logoColor=white)](https://github.com/uznom)
+  [![GitHub Stars](https://img.shields.io/github/stars/uznom/StorePoint?style=social)](https://github.com/uznom/StorePoint)
   [![Kotlin](https://img.shields.io/badge/Kotlin-2.3.10-7F52FF.svg?logo=kotlin&logoColor=white)](https://kotlinlang.org)
   [![Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203%20Expressive-4285F4.svg?logo=jetpackcompose&logoColor=white)](https://developer.android.com/jetpack/compose)
   [![Room](https://img.shields.io/badge/Room%20SQLite-v23%20Indexed-3DDC84.svg?logo=sqlite&logoColor=white)](https://developer.android.com/training/data-storage/room)
@@ -14,7 +18,9 @@
 
 ---
 
-**StorePoint** is a production-grade, 100% offline-first Point of Sale (POS) and inventory management Android application engineered for micro-retailers, neighborhood groceries, and Philippine *sari-sari* stores. Built with **Kotlin**, **Jetpack Compose (Material 3 Expressive)**, and **Room SQLite (Schema v23)**, StorePoint delivers zero-lag performance up to **10,000+ SKUs** with zero internet dependency, zero subscription fees, and complete on-device data ownership.
+**StorePoint** is a production-grade, 100% offline-first Point of Sale (POS) and inventory management Android application engineered for micro-retailers, neighborhood groceries, and Philippine *sari-sari* stores. Built by **[uznom](https://github.com/uznom)** with **Kotlin**, **Jetpack Compose (Material 3 Expressive)**, and **Room SQLite (Schema v23)**, StorePoint delivers zero-lag performance up to **10,000+ SKUs** with zero internet dependency, zero subscription fees, and complete on-device data ownership.
+
+> 💡 **Enjoying StorePoint?** Please consider giving the repository a **[⭐ Star on GitHub](https://github.com/uznom/StorePoint)** and following **[@uznom](https://github.com/uznom)** to support ongoing open-source development!
 
 ---
 
@@ -152,6 +158,10 @@ StorePoint uses a modular **MVVM + Domain Coordinator + Repository** architectur
 ### Build & Run Commands
 
 ```bash
+# Clone the repository
+git clone https://github.com/uznom/StorePoint.git
+cd StorePoint
+
 # Assemble Debug APK
 gradle :app:assembleDebug
 
@@ -181,10 +191,21 @@ gradle :app:testDebugUnitTest --tests "com.munzo.storepoint.EndToEndUiNavigation
 
 ---
 
+## Author & Community Support
+
+- **Created & Maintained by**: **[uznom](https://github.com/uznom)** (`@uznom`)
+- **GitHub Profile**: [https://github.com/uznom](https://github.com/uznom)
+- **Project Repository**: [https://github.com/uznom/StorePoint](https://github.com/uznom/StorePoint)
+
+### ⭐ Star the Project on GitHub
+If **StorePoint** helps your store or inspires your Android Jetpack Compose projects, please **[⭐ Star the repository on GitHub](https://github.com/uznom/StorePoint)** — it helps others discover the project and motivates new releases!
+
+---
+
 ## License
 
 ```text
-Copyright 2026 StorePoint Contributors
+Copyright 2026 uznom (https://github.com/uznom) & StorePoint Contributors
 
 Licensed under the Apache License, Version 2.0 (the "License");
 you may not use this file except in compliance with the License.

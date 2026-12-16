@@ -159,6 +159,28 @@ class SecurityHelperTest {
         assertFalse("Wrong PIN must be rejected", wrongResult.isMatch)
     }
 
+    @Test
+    fun verifyPassword_rejectsOutOfBoundsIterationsAndMalformedHex() {
+        val validSalt = "00000000000000000000000000000000"
+        val fakeHash = "a".repeat(64)
+        assertFalse(
+            "Downgraded 1-iteration hash must be rejected",
+            SecurityHelper.verifyPassword("5371", "pbkdf2\$1\$$validSalt\$$fakeHash").isMatch
+        )
+        assertFalse(
+            "Excessive 99999999-iteration hash must be rejected immediately",
+            SecurityHelper.verifyPassword("5371", "pbkdf2\$99999999\$$validSalt\$$fakeHash").isMatch
+        )
+        assertFalse(
+            "Odd-length salt hex must be rejected",
+            SecurityHelper.verifyPassword("5371", "pbkdf2\$120000\$abc\$$fakeHash").isMatch
+        )
+        assertFalse(
+            "Non-hex salt characters must be rejected",
+            SecurityHelper.verifyPassword("5371", "pbkdf2\$120000\$zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz\$$fakeHash").isMatch
+        )
+    }
+
     private fun assertEquals(expected: Int, actual: Int) {
         org.junit.Assert.assertEquals(expected.toLong(), actual.toLong())
     }

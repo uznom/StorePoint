@@ -3,15 +3,15 @@ package com.munzo.storepoint.ui.theme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
-// Light Scheme — Refined Electric Indigo (M3 Expressive, WCAG AA tuned)
-val BluePrimary = Color(0xFF2D55D6)
-val BlueSecondary = Color(0xFF4D6DE8)
+// Light Scheme — StorePoint Brand Royal Blue (M3 Expressive v1.5.0, WCAG AA tuned)
+val BluePrimary = Color(0xFF0035EA)
+val BlueSecondary = Color(0xFF2454FF)
 val BlueTertiary = Color(0xFF7C3AED)
 
-val PrimaryContainerLight = Color(0xFFDEE6FF)
-val OnPrimaryContainerLight = Color(0xFF16233F)
+val PrimaryContainerLight = Color(0xFFDCE5FF)
+val OnPrimaryContainerLight = Color(0xFF0A1D56)
 val SecondaryContainerLight = Color(0xFFEAF0FF)
-val OnSecondaryContainerLight = Color(0xFF2B2A6B)
+val OnSecondaryContainerLight = Color(0xFF1E2D5B)
 val TertiaryContainerLight = Color(0xFFF1E8FF)
 val OnTertiaryContainerLight = Color(0xFF4A148C)
 
@@ -26,9 +26,9 @@ val SurfaceContainerHighestLight = Color(0xFFDCE2EE)
 val OutlineLight = Color(0xFFB9C2D4)
 val OutlineVariantLight = Color(0xFFDEE3EE)
 
-// Dark Scheme Expressive colors - Deep Midnight Luminous Indigo (5-tier M3 1.5.0 surface ramp)
-val BluePrimaryDark = Color(0xFF819EFE)
-val BlueSecondaryDark = Color(0xFFA5B9FF)
+// Dark Scheme Expressive colors - Deep Midnight Luminous Royal Blue (5-tier M3 1.5.0 surface ramp)
+val BluePrimaryDark = Color(0xFF88A4FF)
+val BlueSecondaryDark = Color(0xFFA8BEFF)
 val BlueTertiaryDark = Color(0xFFC4B5FD)
 
 val PrimaryContainerDark = Color(0xFF1E2D52)

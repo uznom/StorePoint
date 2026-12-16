@@ -66,7 +66,6 @@ internal fun LoginBrandEmblem(
 ) {
     val tactile = rememberTactileFeedback()
     val interactionSource = remember { MutableInteractionSource() }
-    val cookieShape = rememberExpressiveShape(ExpressiveShapeKind.COOKIE)
 
     Surface(
         modifier = Modifier
@@ -80,19 +79,19 @@ internal fun LoginBrandEmblem(
                     tactile.perform(TactileHapticRole.Tap)
                     onLogoTap()
                 }
-            ),
-        shape = cookieShape,
-        color = MaterialTheme.colorScheme.primary,
-        shadowElevation = 6.dp
+            )
+            .testTag("login_brand_badge"),
+        shape = RoundedCornerShape(size * 0.28f),
+        color = MaterialTheme.colorScheme.primaryContainer,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)),
+        tonalElevation = 2.dp
     ) {
-        Box(contentAlignment = Alignment.Center) {
-            Text(
-                text = "SP",
-                color = MaterialTheme.colorScheme.onPrimary,
-                style = MaterialTheme.typography.headlineMedium.copy(
-                    fontWeight = FontWeight.ExtraBold,
-                    letterSpacing = (-0.5).sp
-                )
+        Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
+            Icon(
+                imageVector = Icons.Default.Security,
+                contentDescription = "StorePoint Terminal",
+                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                modifier = Modifier.size(size * 0.48f)
             )
         }
     }

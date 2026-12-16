@@ -26,7 +26,9 @@ import com.munzo.storepoint.data.StorePointRepository
 import com.munzo.storepoint.ui.*
 import com.munzo.storepoint.ui.components.*
 import com.munzo.storepoint.ui.theme.ExpressiveType
+import com.munzo.storepoint.ui.theme.TactileHapticRole
 import com.munzo.storepoint.ui.theme.expressiveColors
+import com.munzo.storepoint.ui.theme.rememberTactileFeedback
 import com.munzo.storepoint.util.BiometricAuthHelper
 import com.munzo.storepoint.util.EscPosHelper
 import com.munzo.storepoint.util.SecurityHelper
@@ -74,6 +76,7 @@ fun ShiftReconciliationDialog(
     val allUsers by viewModel.allUsers.collectAsStateWithLifecycle()
     val curr = storeConfig?.currencySymbol ?: "₱"
     val closeTapGuard = rememberActionTapGuard(800L)
+    val tactile = rememberTactileFeedback()
 
     // Cash Drawer Physical Bills
     var count1000Str by remember { mutableStateOf("") }
@@ -217,7 +220,7 @@ fun ShiftReconciliationDialog(
                     .imePadding(),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                // Mandatory Shift Closure Guard Notice
+                // Mandatory Shift Closure Guard Notice / Peak-End Balanced Confirmation
                 if (!hasEnteredCashCount) {
                     Surface(
                         shape = RoundedCornerShape(10.dp),
@@ -237,6 +240,40 @@ fun ShiftReconciliationDialog(
                                     "Physical cash drawer counts are required before ending the shift.",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onTertiaryContainer
+                                )
+                            }
+                        }
+                    }
+                } else if (!hasAnyDiscrepancy) {
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = expressive.successContainer,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("shift_drawer_balanced_banner")
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Verified,
+                                contentDescription = null,
+                                tint = expressive.onSuccessContainer,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Column {
+                                Text(
+                                    text = "Shift Drawer Balanced · Ready to Close",
+                                    fontWeight = FontWeight.Bold,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = expressive.onSuccessContainer
+                                )
+                                Text(
+                                    text = "All counted tenders match your shift ledger with zero variance.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = expressive.onSuccessContainer.copy(alpha = 0.85f)
                                 )
                             }
                         }
@@ -594,12 +631,15 @@ fun ShiftReconciliationDialog(
                                             }
                                             if (mgr != null && SecurityHelper.verifyPin(managerPin, mgr.pinHash).isMatch) {
                                                 if (discrepancyNote.trim().length >= 4) {
+                                                    tactile.perform(TactileHapticRole.ConfirmSuccess)
                                                     managerOverrideVerified = true
                                                     overrideError = null
                                                 } else {
+                                                    tactile.perform(TactileHapticRole.WarningReject)
                                                     overrideError = "Please explain the reason for this variance (min 4 chars)."
                                                 }
                                             } else {
+                                                tactile.perform(TactileHapticRole.WarningReject)
                                                 overrideError = "Invalid manager credentials. Only ADMIN accounts can override."
                                             }
                                         },
@@ -708,18 +748,23 @@ fun ShiftReconciliationDialog(
                         isSubmitting = false
                         Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
                         if (success && recon != null) {
+                            tactile.perform(TactileHapticRole.ConfirmSuccess)
                             savedReconciliation = recon
                             // Automatically trigger thermal print slip
                             viewModel.printShiftReconciliationReceipt(recon, session.startTime, formulaSummary) { _, _ -> }
                             onShiftClosed(recon)
+                        } else {
+                            tactile.perform(TactileHapticRole.WarningReject)
                         }
                     }
                 },
                 text = if (isSubmitting) "Reconciling..." else "Confirm & Close Shift",
                 icon = Icons.Default.Lock,
                 enabled = canClose && !isSubmitting,
-                color = HeroColor.Danger,
-                modifier = Modifier.testTag("reconciliation_confirm_btn")
+                color = if (!hasAnyDiscrepancy && hasEnteredCashCount) HeroColor.Primary else HeroColor.Danger,
+                modifier = Modifier
+                    .heightIn(min = 52.dp)
+                    .testTag("reconciliation_confirm_btn")
             )
         },
         dismissButton = {

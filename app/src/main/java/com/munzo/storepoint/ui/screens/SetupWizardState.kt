@@ -20,7 +20,7 @@ enum class SetupStage(
     TAX(
         shortLabel = "Tax",
         title = "Currency & Tax",
-        subtitle = "Select your operating currency and configure inclusive VAT"
+        subtitle = "Philippine Peso (₱) currency and inclusive VAT configuration"
     ),
     SERVICES(
         shortLabel = "Services",
@@ -80,11 +80,7 @@ data class InclusiveVatSample(
 object SetupStageValidator {
 
     val supportedCurrencies: List<Pair<String, String>> = listOf(
-        "₱" to "PHP",
-        "$" to "USD",
-        "€" to "EUR",
-        "£" to "GBP",
-        "¥" to "JPY"
+        "₱" to "PHP"
     )
 
     fun parseNonNegativeDouble(raw: String): Double? {

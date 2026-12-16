@@ -58,7 +58,7 @@ internal fun StorePointViewModel.setupCompleteInitialSetupImpl(
         // Save store config
         val config = StoreConfig(
             storeName = storeName,
-            currencySymbol = currency,
+            currencySymbol = "₱",
             taxPercentage = taxPercent,
             setupCompleted = true,
             hasGCash = hasGCash,

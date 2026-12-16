@@ -16,9 +16,12 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -146,21 +149,43 @@ fun DatabaseRecoveryPromptScreen(
                     .fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                Card(
-                    shape = RoundedCornerShape(20.dp),
+                com.munzo.storepoint.ui.components.HeroCard(
+                    shape = RoundedCornerShape(22.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)
                 ) {
                     Column(
                         modifier = Modifier.padding(20.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Text(
-                            text = "DATABASE REPAIRED",
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = MaterialTheme.colorScheme.onErrorContainer,
-                            letterSpacing = 1.1.sp
-                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Surface(
+                                shape = RoundedCornerShape(10.dp),
+                                color = MaterialTheme.colorScheme.error.copy(alpha = 0.16f),
+                                modifier = Modifier
+                                    .widthIn(min = 36.dp, max = 36.dp)
+                                    .height(36.dp)
+                                    .testTag("recovery_status_badge")
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = Icons.Default.Warning,
+                                        contentDescription = "Database Recovery",
+                                        tint = MaterialTheme.colorScheme.onErrorContainer,
+                                        modifier = Modifier.widthIn(max = 20.dp).height(20.dp)
+                                    )
+                                }
+                            }
+                            Text(
+                                text = "DATABASE REPAIRED",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = MaterialTheme.colorScheme.onErrorContainer,
+                                letterSpacing = 1.1.sp
+                            )
+                        }
                         Text(
                             text = "Corrupted Database Was Reset Safely",
                             style = MaterialTheme.typography.headlineSmall,
@@ -207,8 +232,8 @@ fun DatabaseRecoveryPromptScreen(
 
                 val latestBackup = prompt.latestBackup
                 if (latestBackup != null) {
-                    Card(
-                        shape = RoundedCornerShape(18.dp),
+                    com.munzo.storepoint.ui.components.HeroCard(
+                        shape = RoundedCornerShape(20.dp),
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
                     ) {
                         Column(
@@ -226,27 +251,27 @@ fun DatabaseRecoveryPromptScreen(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             if (!latestBackup.isEncrypted) {
-                                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                    Text(
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    com.munzo.storepoint.ui.components.HeroChip(
                                         text = "${latestBackup.productsCount} products",
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = MaterialTheme.colorScheme.primary
+                                        color = com.munzo.storepoint.ui.components.HeroColor.Primary,
+                                        variant = com.munzo.storepoint.ui.components.HeroChipVariant.Flat
                                     )
-                                    Text(
+                                    com.munzo.storepoint.ui.components.HeroChip(
                                         text = "${latestBackup.transactionsCount} sales",
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = MaterialTheme.colorScheme.primary
+                                        color = com.munzo.storepoint.ui.components.HeroColor.Primary,
+                                        variant = com.munzo.storepoint.ui.components.HeroChipVariant.Flat
                                     )
-                                    Text(
+                                    com.munzo.storepoint.ui.components.HeroChip(
                                         text = "${latestBackup.usersCount} staff",
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = MaterialTheme.colorScheme.primary
+                                        color = com.munzo.storepoint.ui.components.HeroColor.Primary,
+                                        variant = com.munzo.storepoint.ui.components.HeroChipVariant.Flat
                                     )
                                 }
                             }
 
                             if (latestBackup.isEncrypted || pendingImportRequiresPassword) {
-                                OutlinedTextField(
+                                com.munzo.storepoint.ui.components.HeroInput(
                                     value = passphrase,
                                     onValueChange = { passphrase = it },
                                     label = { Text("Backup Password") },
@@ -256,7 +281,7 @@ fun DatabaseRecoveryPromptScreen(
                                 )
                             }
 
-                            Button(
+                            com.munzo.storepoint.ui.components.HeroButton(
                                 onClick = {
                                     scope.launch {
                                         val content = withContext(Dispatchers.IO) {
@@ -277,19 +302,16 @@ fun DatabaseRecoveryPromptScreen(
                                 enabled = !isRestoring,
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(50.dp)
                                     .testTag("recovery_restore_latest_btn"),
-                                shape = RoundedCornerShape(14.dp)
-                            ) {
-                                Text(
-                                    text = if (isRestoring) "Restoring Backup..." else "Restore Latest Backup",
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
+                                text = if (isRestoring) "Restoring Backup..." else "Restore Latest Backup",
+                                color = com.munzo.storepoint.ui.components.HeroColor.Primary,
+                                variant = com.munzo.storepoint.ui.components.HeroButtonVariant.Solid,
+                                size = com.munzo.storepoint.ui.components.HeroSize.Lg
+                            )
                         }
                     }
                 } else if (pendingImportRequiresPassword) {
-                    OutlinedTextField(
+                    com.munzo.storepoint.ui.components.HeroInput(
                         value = passphrase,
                         onValueChange = { passphrase = it },
                         label = { Text("Backup Password") },
@@ -300,42 +322,43 @@ fun DatabaseRecoveryPromptScreen(
                 }
 
                 if (pendingImportedJson != null) {
-                    Button(
+                    com.munzo.storepoint.ui.components.HeroButton(
                         onClick = {
-                            val raw = pendingImportedJson ?: return@Button
+                            val raw = pendingImportedJson ?: return@HeroButton
                             runRestore(raw, passphrase)
                         },
                         enabled = !isRestoring && passphrase.isNotBlank(),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(48.dp),
-                        shape = RoundedCornerShape(14.dp)
-                    ) {
-                        Text("Restore Imported File", fontWeight = FontWeight.Bold)
-                    }
+                        modifier = Modifier.fillMaxWidth(),
+                        text = "Restore Imported File",
+                        color = com.munzo.storepoint.ui.components.HeroColor.Primary,
+                        variant = com.munzo.storepoint.ui.components.HeroButtonVariant.Solid,
+                        size = com.munzo.storepoint.ui.components.HeroSize.Lg
+                    )
                 }
 
-                OutlinedButton(
+                com.munzo.storepoint.ui.components.HeroButton(
                     onClick = { openBackupLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) },
                     enabled = !isRestoring,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(48.dp)
                         .testTag("recovery_import_file_btn"),
-                    shape = RoundedCornerShape(14.dp)
-                ) {
-                    Text("Import Backup File (.json)")
-                }
+                    text = "Import Backup File (.json)",
+                    color = com.munzo.storepoint.ui.components.HeroColor.Primary,
+                    variant = com.munzo.storepoint.ui.components.HeroButtonVariant.Bordered,
+                    size = com.munzo.storepoint.ui.components.HeroSize.Lg
+                )
 
-                TextButton(
+                com.munzo.storepoint.ui.components.HeroButton(
                     onClick = onContinueFresh,
                     enabled = !isRestoring,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .testTag("recovery_start_fresh_btn")
-                ) {
-                    Text("Start Fresh (Keep Clean Database)")
-                }
+                        .testTag("recovery_start_fresh_btn"),
+                    text = "Start Fresh (Keep Clean Database)",
+                    color = com.munzo.storepoint.ui.components.HeroColor.Default,
+                    variant = com.munzo.storepoint.ui.components.HeroButtonVariant.Light,
+                    size = com.munzo.storepoint.ui.components.HeroSize.Md
+                )
 
                 Spacer(modifier = Modifier.height(8.dp))
             }

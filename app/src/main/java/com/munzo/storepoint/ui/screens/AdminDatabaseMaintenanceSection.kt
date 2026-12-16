@@ -495,6 +495,7 @@ fun AdminDatabaseMaintenanceSection(viewModel: StorePointViewModel) {
                         value = backupPassphrase,
                         onValueChange = { backupPassphrase = it },
                         label = { Text("Backup password (optional)") },
+                        visualTransformation = PasswordVisualTransformation(),
                         modifier = Modifier.fillMaxWidth().testTag("backup_passphrase_input"),
                         singleLine = true
                     )
@@ -502,6 +503,7 @@ fun AdminDatabaseMaintenanceSection(viewModel: StorePointViewModel) {
                         value = backupPassphraseConfirm,
                         onValueChange = { backupPassphraseConfirm = it },
                         label = { Text("Confirm backup password") },
+                        visualTransformation = PasswordVisualTransformation(),
                         modifier = Modifier.fillMaxWidth().testTag("backup_passphrase_confirm_input"),
                         singleLine = true
                     )
@@ -518,8 +520,12 @@ fun AdminDatabaseMaintenanceSection(viewModel: StorePointViewModel) {
                             backupPassphraseError = "Passwords do not match."
                             return@HeroButton
                         }
+                        val chosenPassphrase = backupPassphrase
+                        backupPassphrase = ""
+                        backupPassphraseConfirm = ""
+                        backupPassphraseError = ""
                         showExportEncryptDialog = false
-                        viewModel.exportDatabaseBackup(backupPassphrase) { file ->
+                        viewModel.exportDatabaseBackup(chosenPassphrase) { file ->
                             if (file != null) {
                                 try {
                                     val uri = androidx.core.content.FileProvider.getUriForFile(
@@ -547,6 +553,9 @@ fun AdminDatabaseMaintenanceSection(viewModel: StorePointViewModel) {
             dismissButton = {
                 HeroTextButton(
                     onClick = {
+                        backupPassphrase = ""
+                        backupPassphraseConfirm = ""
+                        backupPassphraseError = ""
                         showExportEncryptDialog = false
                     },
                     text = "Cancel"
@@ -583,10 +592,11 @@ fun AdminDatabaseMaintenanceSection(viewModel: StorePointViewModel) {
                         color = MaterialTheme.colorScheme.primary,
                         fontWeight = FontWeight.SemiBold
                     )
-                                        HeroInput(
+                    HeroInput(
                         value = restorePassphrase,
                         onValueChange = { restorePassphrase = it },
                         label = { Text("Backup password (required only for password-protected backups)") },
+                        visualTransformation = PasswordVisualTransformation(),
                         modifier = Modifier.fillMaxWidth().testTag("restore_passphrase_input"),
                         singleLine = true
                     )
@@ -612,17 +622,19 @@ fun AdminDatabaseMaintenanceSection(viewModel: StorePointViewModel) {
                     )
                 }
             },
-                        confirmButton = {
+            confirmButton = {
                 HeroButton(
                     enabled = SecurityHelper.isValidPinLenient(restoreAdminPinInput),
                     modifier = Modifier.testTag("confirm_full_restore_btn"),
                     onClick = {
                         coroutineScope.launch {
                             if (viewModel.verifyAdminPin(restoreAdminPinInput)) {
+                                val submittedPassphrase = restorePassphrase
                                 showRestoreConfirmDialog = false
                                 restoreAdminPinInput = ""
                                 restoreAdminPinError = ""
-                                viewModel.restoreDatabaseBackup(pendingRestoreJson, restorePassphrase) { summary ->
+                                restorePassphrase = ""
+                                viewModel.restoreDatabaseBackup(pendingRestoreJson, submittedPassphrase) { summary ->
                                     restoreSummaryResult = summary
                                     showRestoreSummaryDialog = true
                                 }
@@ -641,6 +653,7 @@ fun AdminDatabaseMaintenanceSection(viewModel: StorePointViewModel) {
                         showRestoreConfirmDialog = false
                         restoreAdminPinInput = ""
                         restoreAdminPinError = ""
+                        restorePassphrase = ""
                     },
                     text = "Cancel"
                 )

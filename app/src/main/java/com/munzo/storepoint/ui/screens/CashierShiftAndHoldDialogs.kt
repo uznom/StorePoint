@@ -16,6 +16,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Lock
@@ -35,9 +36,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.example.R
 import com.munzo.storepoint.data.CashierSession
 import com.munzo.storepoint.data.ParkedTransaction
 import com.munzo.storepoint.data.Product
@@ -486,6 +489,55 @@ internal fun CartBulkDeleteConfirmDialog(
         },
         dismissButton = {
             HeroTextButton(onClick = onDismiss, text = "Cancel")
+        }
+    )
+}
+
+@Composable
+internal fun CartClearAllConfirmDialog(
+    itemCount: Int,
+    totalUnits: Int,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    val context = LocalContext.current
+    val tactile = rememberTactileFeedback()
+    val clearedMessage = stringResource(R.string.cart_cleared_toast)
+
+    ExpressiveAlertDialog(
+        onDismissRequest = onDismiss,
+        icon = {
+            Icon(
+                imageVector = Icons.Default.DeleteSweep,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.error
+            )
+        },
+        title = { Text(stringResource(R.string.cart_clear_confirm_title)) },
+        text = {
+            Text(stringResource(R.string.cart_clear_confirm_message, itemCount, totalUnits))
+        },
+        confirmButton = {
+            ExpressiveButton(
+                onClick = {
+                    tactile.perform(TactileHapticRole.WarningReject)
+                    onConfirm()
+                    Toast.makeText(context, clearedMessage, Toast.LENGTH_SHORT).show()
+                },
+                modifier = Modifier.testTag("clear_cart_confirm_btn"),
+                label = stringResource(R.string.cart_clear_confirm_action),
+                variant = ExpressiveButtonVariant.FILLED,
+                size = ExpressiveButtonSize.M,
+                containerColor = MaterialTheme.colorScheme.error,
+                contentColor = MaterialTheme.colorScheme.onError
+            )
+        },
+        dismissButton = {
+            HeroTextButton(
+                onClick = onDismiss,
+                text = stringResource(R.string.cart_clear_cancel_action),
+                modifier = Modifier.testTag("clear_cart_cancel_btn")
+            )
         }
     )
 }

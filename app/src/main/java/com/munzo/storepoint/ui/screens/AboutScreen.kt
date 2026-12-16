@@ -22,6 +22,7 @@ import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PrivacyTip
 import androidx.compose.material.icons.filled.Security
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material.icons.filled.Gavel
 import androidx.compose.material.icons.filled.Terminal
@@ -143,33 +144,19 @@ fun AboutScreenContent(
             ) {
                 Surface(
                     modifier = Modifier
-                        .size(84.dp)
-                        .tactileBounce(),
-                    shape = ExpressiveButtonShape,
-                    color = MaterialTheme.colorScheme.primary,
-                    shadowElevation = 4.dp
+                        .size(92.dp)
+                        .tactileBounce()
+                        .testTag("about_storepoint_brand_icon"),
+                    shape = RoundedCornerShape(22.dp),
+                    color = androidx.compose.ui.graphics.Color.Transparent,
+                    shadowElevation = 6.dp
                 ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center
-                        ) {
-                            Text(
-                                text = "Store",
-                                color = MaterialTheme.colorScheme.onPrimary,
-                                fontWeight = FontWeight.ExtraBold,
-                                fontSize = 17.sp,
-                                style = MaterialTheme.typography.titleMedium
-                            )
-                            Text(
-                                text = "Point",
-                                color = MaterialTheme.colorScheme.onPrimary,
-                                fontWeight = FontWeight.ExtraBold,
-                                fontSize = 17.sp,
-                                style = MaterialTheme.typography.titleMedium
-                            )
-                        }
-                    }
+                    androidx.compose.foundation.Image(
+                        painter = androidx.compose.ui.res.painterResource(id = com.example.R.drawable.img_storepoint_logo),
+                        contentDescription = "StorePoint App Icon",
+                        contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
                 }
                 Text(
                     text = "StorePoint POS",
@@ -178,10 +165,12 @@ fun AboutScreenContent(
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
-                    // Removed the "Turbo Edition (Max Uncapped RAM)" suffix. The manifest
-                    // sets android:largeHeap="true", which only *requests* a larger heap
-                    // from Android - the OS still caps the app. Describing it as
-                    // "Max Uncapped RAM" overstated what the build actually does.
+                    text = "Made by uznom • GitHub: @uznom",
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Text(
                     text = "Version v${currentVersion.removePrefix("v").removePrefix("V")}",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -291,25 +280,12 @@ fun AboutScreenContent(
                     lineHeight = 16.sp
                 )
 
-                // Quick links to GitHub
-                Row(
+                // Quick links to GitHub & Star Project CTA
+                Column(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    HeroFilledTonalButton(
-                        onClick = {
-                            try {
-                                val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/uznom"))
-                                context.startActivity(intent)
-                            } catch (_: Exception) {}
-                        },
-                        shape = CircleShape,
-                        modifier = Modifier.weight(1f),
-                        icon = Icons.AutoMirrored.Filled.OpenInNew,
-                        text = "Profile"
-                    )
-
-                    HeroOutlinedButton(
+                    HeroButton(
                         onClick = {
                             try {
                                 val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/uznom/StorePoint"))
@@ -317,10 +293,47 @@ fun AboutScreenContent(
                             } catch (_: Exception) {}
                         },
                         shape = CircleShape,
-                        modifier = Modifier.weight(1f),
-                        icon = Icons.Default.FolderZip,
-                        text = "Repository"
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("star_on_github_button"),
+                        icon = Icons.Default.Star,
+                        text = "Star StorePoint on GitHub"
                     )
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        HeroFilledTonalButton(
+                            onClick = {
+                                try {
+                                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/uznom"))
+                                    context.startActivity(intent)
+                                } catch (_: Exception) {}
+                            },
+                            shape = CircleShape,
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("github_profile_uznom_button"),
+                            icon = Icons.AutoMirrored.Filled.OpenInNew,
+                            text = "Made by @uznom"
+                        )
+
+                        HeroOutlinedButton(
+                            onClick = {
+                                try {
+                                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/uznom/StorePoint"))
+                                    context.startActivity(intent)
+                                } catch (_: Exception) {}
+                            },
+                            shape = CircleShape,
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("github_repository_button"),
+                            icon = Icons.Default.FolderZip,
+                            text = "Repository"
+                        )
+                    }
                 }
             }
         }

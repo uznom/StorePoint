@@ -69,10 +69,46 @@ fun SuppliersAndPurchasesTab(
     var receivingPo by remember { mutableStateOf<PurchaseOrder?>(null) }
     var poToCancel by remember { mutableStateOf<PurchaseOrder?>(null) }
 
+    val pendingPoCount = remember(purchaseOrders) {
+        purchaseOrders.count { it.status.equals("PENDING", ignoreCase = true) }
+    }
+    val receivedPoCount = remember(purchaseOrders) {
+        purchaseOrders.count { it.status.equals("RECEIVED", ignoreCase = true) }
+    }
+
     Column(
         modifier = Modifier.fillMaxSize(),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
+        // M3 Expressive v1.5.0 KPI Summary Strip
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+                .testTag("suppliers_po_kpi_strip"),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            HeroChip(
+                text = "${suppliers.size} Active Suppliers",
+                color = HeroColor.Primary,
+                variant = HeroChipVariant.Flat,
+                icon = Icons.Default.Business
+            )
+            HeroChip(
+                text = "$pendingPoCount Pending POs",
+                color = if (pendingPoCount > 0) HeroColor.Warning else HeroColor.Default,
+                variant = HeroChipVariant.Flat,
+                icon = Icons.Default.LocalShipping
+            )
+            HeroChip(
+                text = "$receivedPoCount Received POs",
+                color = HeroColor.Success,
+                variant = HeroChipVariant.Flat,
+                icon = Icons.Default.CheckCircle
+            )
+        }
+
         // Sub-tabs & Action Row
         BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
             val isCompact = maxWidth < 600.dp

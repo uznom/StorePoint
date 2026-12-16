@@ -85,7 +85,13 @@ fun CashierPaymentDialog(
     onDismiss: () -> Unit,
     onCheckoutSuccess: (Transaction, List<TransactionItem>, List<PendingDigitalService>) -> Unit
 ) {
-    var selectedPaymentMethod by remember { mutableStateOf("CASH") } // "CASH", "GCASH", "MAYA", "CARD", "SPLIT", "SUKI_CREDIT"
+    val validPaymentMethods = remember { setOf("CASH", "GCASH", "MAYA", "CARD", "SPLIT", "SUKI_CREDIT") }
+    val initialPaymentMethod = remember {
+        viewModel.sessionCache.lastPaymentMethod
+            ?.takeIf { it in validPaymentMethods }
+            ?: "CASH"
+    }
+    var selectedPaymentMethod by remember { mutableStateOf(initialPaymentMethod) } // "CASH", "GCASH", "MAYA", "CARD", "SPLIT", "SUKI_CREDIT"
     var selectedCardSubtype by remember { mutableStateOf("CARD") } // "CARD", "QRPH", "BANK_TRANSFER"
     var selectedSplitWallet by remember { mutableStateOf("GCash") }
     var amountPaidInput by remember { mutableStateOf("") }
@@ -148,62 +154,118 @@ fun CashierPaymentDialog(
                 verticalArrangement = Arrangement.spacedBy(14.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Text(
-                    "Multi-Tender Payment Settlement",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
-                )
-
-                // Payment Methods selectable row
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    HeroFilterChip(
-                        selected = selectedPaymentMethod == "CASH",
-                        onClick = { selectedPaymentMethod = "CASH" },
-                        label = { Text("Cash", fontWeight = FontWeight.Bold) },
-                        leadingIcon = { Icon(Icons.Default.AttachMoney, null, modifier = Modifier.size(16.dp)) },
-                        modifier = Modifier.testTag("pay_cash_method")
+                    Text(
+                        "Multi-Tender Payment Settlement",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary
                     )
-                    HeroFilterChip(
-                        selected = selectedPaymentMethod == "GCASH",
-                        onClick = { selectedPaymentMethod = "GCASH" },
-                        label = { Text("GCash", fontWeight = FontWeight.Bold) },
-                        leadingIcon = { Icon(Icons.Default.PhoneAndroid, null, tint = GCashColor, modifier = Modifier.size(16.dp)) },
-                        modifier = Modifier.testTag("pay_gcash_method")
+                    com.munzo.storepoint.ui.components.HeroChip(
+                        text = "${activeCartItems.sumOf { it.second }} items",
+                        color = HeroColor.Primary,
+                        variant = com.munzo.storepoint.ui.components.HeroChipVariant.Flat
                     )
-                    HeroFilterChip(
-                        selected = selectedPaymentMethod == "MAYA",
-                        onClick = { selectedPaymentMethod = "MAYA" },
-                        label = { Text("Maya", fontWeight = FontWeight.Bold) },
-                        leadingIcon = { Icon(Icons.Default.AccountBalanceWallet, null, tint = MayaColor, modifier = Modifier.size(16.dp)) },
-                        modifier = Modifier.testTag("pay_maya_method")
-                    )
-                    HeroFilterChip(
-                        selected = selectedPaymentMethod == "CARD",
-                        onClick = { selectedPaymentMethod = "CARD" },
-                        label = { Text("Card / QRPh", fontWeight = FontWeight.Bold) },
-                        leadingIcon = { Icon(Icons.Default.CreditCard, null, tint = MaterialTheme.colorScheme.tertiary, modifier = Modifier.size(16.dp)) },
-                        modifier = Modifier.testTag("pay_card_method")
-                    )
-                    HeroFilterChip(
-                        selected = selectedPaymentMethod == "SPLIT",
-                        onClick = { selectedPaymentMethod = "SPLIT" },
-                        label = { Text("Split Tender", fontWeight = FontWeight.Bold) },
-                        leadingIcon = { Icon(Icons.AutoMirrored.Filled.TrendingFlat, null, modifier = Modifier.size(16.dp)) },
-                        modifier = Modifier.testTag("pay_split_method")
-                    )
-                    HeroFilterChip(
-                        selected = selectedPaymentMethod == "SUKI_CREDIT",
-                        onClick = { selectedPaymentMethod = "SUKI_CREDIT" },
-                        label = { Text("Suki Tab", fontWeight = FontWeight.Bold) },
-                        leadingIcon = { Icon(Icons.Default.MenuBook, null, modifier = Modifier.size(16.dp)) },
-                        modifier = Modifier.testTag("pay_suki_credit_method")
-                    )
+                }
+
+                // Primary Tenders Row (Hick's & Jakob's Law: most-used PH payment channels immediately reachable)
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        HeroFilterChip(
+                            selected = selectedPaymentMethod == "CASH",
+                            onClick = {
+                                tactile.perform(TactileHapticRole.Tap)
+                                selectedPaymentMethod = "CASH"
+                            },
+                            label = { Text("Cash", fontWeight = FontWeight.Bold) },
+                            leadingIcon = { Icon(Icons.Default.AttachMoney, null, modifier = Modifier.size(16.dp)) },
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 48.dp)
+                                .testTag("pay_cash_method")
+                        )
+                        HeroFilterChip(
+                            selected = selectedPaymentMethod == "GCASH",
+                            onClick = {
+                                tactile.perform(TactileHapticRole.Tap)
+                                selectedPaymentMethod = "GCASH"
+                            },
+                            label = { Text("GCash", fontWeight = FontWeight.Bold) },
+                            leadingIcon = { Icon(Icons.Default.PhoneAndroid, null, tint = GCashColor, modifier = Modifier.size(16.dp)) },
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 48.dp)
+                                .testTag("pay_gcash_method")
+                        )
+                        HeroFilterChip(
+                            selected = selectedPaymentMethod == "MAYA",
+                            onClick = {
+                                tactile.perform(TactileHapticRole.Tap)
+                                selectedPaymentMethod = "MAYA"
+                            },
+                            label = { Text("Maya", fontWeight = FontWeight.Bold) },
+                            leadingIcon = { Icon(Icons.Default.AccountBalanceWallet, null, tint = MayaColor, modifier = Modifier.size(16.dp)) },
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 48.dp)
+                                .testTag("pay_maya_method")
+                        )
+                    }
+
+                    // Secondary Tender Options Row (Miller's Law: chunked cleanly below primary tenders)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        HeroFilterChip(
+                            selected = selectedPaymentMethod == "CARD",
+                            onClick = {
+                                tactile.perform(TactileHapticRole.Tap)
+                                selectedPaymentMethod = "CARD"
+                            },
+                            label = { Text("Card / QRPh", fontWeight = FontWeight.Bold) },
+                            leadingIcon = { Icon(Icons.Default.CreditCard, null, tint = MaterialTheme.colorScheme.tertiary, modifier = Modifier.size(16.dp)) },
+                            modifier = Modifier
+                                .heightIn(min = 48.dp)
+                                .testTag("pay_card_method")
+                        )
+                        HeroFilterChip(
+                            selected = selectedPaymentMethod == "SPLIT",
+                            onClick = {
+                                tactile.perform(TactileHapticRole.Tap)
+                                selectedPaymentMethod = "SPLIT"
+                            },
+                            label = { Text("Split Tender", fontWeight = FontWeight.Bold) },
+                            leadingIcon = { Icon(Icons.AutoMirrored.Filled.TrendingFlat, null, modifier = Modifier.size(16.dp)) },
+                            modifier = Modifier
+                                .heightIn(min = 48.dp)
+                                .testTag("pay_split_method")
+                        )
+                        HeroFilterChip(
+                            selected = selectedPaymentMethod == "SUKI_CREDIT",
+                            onClick = {
+                                tactile.perform(TactileHapticRole.Tap)
+                                selectedPaymentMethod = "SUKI_CREDIT"
+                            },
+                            label = { Text("Suki Tab", fontWeight = FontWeight.Bold) },
+                            leadingIcon = { Icon(Icons.Default.MenuBook, null, modifier = Modifier.size(16.dp)) },
+                            modifier = Modifier
+                                .heightIn(min = 48.dp)
+                                .testTag("pay_suki_credit_method")
+                        )
+                    }
                 }
 
                 if (totalAmount > 0.0) {
@@ -216,24 +278,33 @@ fun CashierPaymentDialog(
                     )
                 }
 
-                // Total Due Banner
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    modifier = Modifier.fillMaxWidth()
+                // Total Due Banner (M3 Expressive v1.5.0 Royal Blue HeroCard)
+                HeroCard(
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f)),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("payment_total_due_card")
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column {
-                            Text("Total Amount Due:", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                            Text(
+                                "Total Amount Due:",
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer
+                            )
                             if (discountEval.totals.discountAmount > 0.0 || discountEval.totals.vatExemptSales > 0.0) {
                                 Text(
                                     text = "Original: $curr${String.format(Locale.getDefault(), "%.2f", totalAmount)}",
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
                                 )
                             }
                         }
@@ -402,6 +473,8 @@ fun CashierPaymentDialog(
                             },
                             onComplete = { tx, items ->
                                 isSubmitting = false
+                                tactile.perform(TactileHapticRole.ConfirmSuccess)
+                                viewModel.sessionCache.lastPaymentMethod = selectedPaymentMethod
                                 val pendingServices = DigitalServicesHelper.parseDigitalServiceItems(items)
                                 onCheckoutSuccess(tx, items, pendingServices)
                                 if ((selectedPaymentMethod == "CASH" || selectedPaymentMethod == "SPLIT") && viewModel.isAutoKickDrawerEnabled.value) {
@@ -411,8 +484,11 @@ fun CashierPaymentDialog(
                         )
                     },
                     enabled = isSubmitEnabled && !isSubmitting,
-                    modifier = Modifier.fillMaxWidth().testTag("payment_submit_button"),
-                    text = if (isSubmitting) "Processing..." else "Complete Checkout",
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 56.dp)
+                        .testTag("payment_submit_button"),
+                    text = if (isSubmitting) "Processing..." else "Complete Checkout · $curr${String.format(Locale.getDefault(), "%.2f", effectiveTotal)}",
                     icon = if (isSubmitting) null else Icons.Filled.CheckCircle,
                     color = HeroColor.Primary,
                     variant = HeroButtonVariant.Solid,

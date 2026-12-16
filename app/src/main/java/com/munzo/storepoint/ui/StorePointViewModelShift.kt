@@ -205,13 +205,8 @@ internal fun StorePointViewModel.shiftUpdateStoreProfileAndModulesImpl(
 ) {
     viewModelScope.launch {
         val cleanName = storeName.trim()
-        val cleanCurrency = currencySymbol.trim()
         if (cleanName.isEmpty()) {
             onResult(false, "Store name cannot be empty.")
-            return@launch
-        }
-        if (cleanCurrency.isEmpty()) {
-            onResult(false, "Currency symbol cannot be empty.")
             return@launch
         }
         if (!taxPercentage.isFinite() || taxPercentage < 0.0 || taxPercentage > 100.0) {
@@ -225,7 +220,7 @@ internal fun StorePointViewModel.shiftUpdateStoreProfileAndModulesImpl(
         }
         val updated = currentConfig.copy(
             storeName = cleanName,
-            currencySymbol = cleanCurrency,
+            currencySymbol = "₱",
             taxPercentage = StorePointRepository.roundMoney(taxPercentage),
             hasGCash = hasGCash,
             hasMaya = hasMaya,

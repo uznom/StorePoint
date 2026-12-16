@@ -118,11 +118,19 @@ object SecurityHelper {
             val parts = storedHash.split("$")
             if (parts.size == 4) {
                 try {
-                    val iterations = parts[1].toIntOrNull() ?: ITERATIONS
+                    val iterations = parts[1].toIntOrNull()
+                        ?: return VerificationResult(isMatch = false, needsUpgrade = false)
+                    if (iterations !in 10_000..500_000) {
+                        return VerificationResult(isMatch = false, needsUpgrade = false)
+                    }
                     val saltHex = parts[2]
                     val expectedHashHex = parts[3]
 
                     val salt = hexToByteArray(saltHex)
+                        ?: return VerificationResult(isMatch = false, needsUpgrade = false)
+                    if (salt.isEmpty() || expectedHashHex.length != (KEY_LENGTH_BITS / 4)) {
+                        return VerificationResult(isMatch = false, needsUpgrade = false)
+                    }
                     val spec = PBEKeySpec(password.toCharArray(), salt, iterations, KEY_LENGTH_BITS)
                     val skf = SecretKeyFactory.getInstance(PBKDF2_ALGORITHM)
                     val computedHash = skf.generateSecret(spec).encoded
@@ -130,7 +138,7 @@ object SecurityHelper {
 
                     val isMatch = MessageDigest.isEqual(
                         computedHashHex.toByteArray(Charsets.UTF_8),
-                        expectedHashHex.toByteArray(Charsets.UTF_8)
+                        expectedHashHex.lowercase().toByteArray(Charsets.UTF_8)
                     )
                     val needsUpgrade = isMatch && (iterations < ITERATIONS)
                     return VerificationResult(isMatch = isMatch, needsUpgrade = needsUpgrade)
@@ -138,6 +146,7 @@ object SecurityHelper {
                     return VerificationResult(isMatch = false, needsUpgrade = false)
                 }
             }
+            return VerificationResult(isMatch = false, needsUpgrade = false)
         }
 
         // Legacy SHA-256 check (64 hex characters)
@@ -162,12 +171,16 @@ object SecurityHelper {
         return VerificationResult(isMatch = false, needsUpgrade = false)
     }
 
-    private fun hexToByteArray(hex: String): ByteArray {
+    private fun hexToByteArray(hex: String): ByteArray? {
         val len = hex.length
+        if (len == 0 || len % 2 != 0) return null
         val data = ByteArray(len / 2)
         var i = 0
         while (i < len) {
-            data[i / 2] = ((Character.digit(hex[i], 16) shl 4) + Character.digit(hex[i + 1], 16)).toByte()
+            val hi = Character.digit(hex[i], 16)
+            val lo = Character.digit(hex[i + 1], 16)
+            if (hi == -1 || lo == -1) return null
+            data[i / 2] = ((hi shl 4) + lo).toByte()
             i += 2
         }
         return data

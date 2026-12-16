@@ -127,10 +127,11 @@ internal fun StorePointViewModel.inventoryGenerateStockSheetCsvImpl(): String {
             prod.stockCount in 1..5 -> "LOW STOCK ALERT"
             else -> "IN STOCK"
         }
-        val safeName = "\"${prod.name.replace("\"", "\"\"")}\""
-        val safeCat = "\"${catName.replace("\"", "\"\"")}\""
-        val safeBarcode = "\"${prod.barcode.replace("\"", "\"\"")}\""
-        sb.append("${prod.id},$safeName,$safeCat,$safeBarcode,${prod.stockCount},${prod.baseUom},${String.format(java.util.Locale.US, "%.2f", prod.cost)},${String.format(java.util.Locale.US, "%.2f", prod.price)},$status\n")
+        val safeName = "\"${com.munzo.storepoint.util.PdfExportUtil.sanitizeCsvText(prod.name)}\""
+        val safeCat = "\"${com.munzo.storepoint.util.PdfExportUtil.sanitizeCsvText(catName)}\""
+        val safeBarcode = "\"${com.munzo.storepoint.util.PdfExportUtil.sanitizeCsvText(prod.barcode)}\""
+        val safeUom = "\"${com.munzo.storepoint.util.PdfExportUtil.sanitizeCsvText(prod.baseUom)}\""
+        sb.append("${prod.id},$safeName,$safeCat,$safeBarcode,${prod.stockCount},$safeUom,${String.format(java.util.Locale.US, "%.2f", prod.cost)},${String.format(java.util.Locale.US, "%.2f", prod.price)},$status\n")
     }
     return sb.toString()
 }

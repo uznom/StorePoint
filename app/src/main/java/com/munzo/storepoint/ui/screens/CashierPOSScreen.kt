@@ -152,6 +152,7 @@ fun CashierPOSScreen(
     val isSensitiveDataVisible = true
     val checkedCartItems = remember { mutableStateMapOf<Int, Boolean>() }
     var showBulkDeleteConfirm by remember { mutableStateOf(false) }
+    var showClearCartConfirm by remember { mutableStateOf(false) }
     var longPressedCartItem by remember { mutableStateOf<Product?>(null) }
     var itemPendingDelete by remember { mutableStateOf<Product?>(null) }
 
@@ -350,6 +351,7 @@ fun CashierPOSScreen(
                             checkoutPulseTrigger = checkoutPulseTrigger,
                             onOpenScanner = { viewModel.isScannerOpen.value = true },
                             onRequestBulkDelete = { showBulkDeleteConfirm = true },
+                            onRequestClearCart = { showClearCartConfirm = true },
                             onLongPressCartItem = { longPressedCartItem = it },
                             onRequestItemDelete = { itemPendingDelete = it },
                             onRequestItemDiscount = { productForDiscountDialog = it },
@@ -544,6 +546,19 @@ fun CashierPOSScreen(
                         showBulkDeleteConfirm = false
                     },
                     onDismiss = { showBulkDeleteConfirm = false }
+                )
+            }
+
+            if (showClearCartConfirm && cartItems.isNotEmpty()) {
+                CartClearAllConfirmDialog(
+                    itemCount = cartItems.size,
+                    totalUnits = cartItems.sumOf { it.second },
+                    onConfirm = {
+                        viewModel.clearCart()
+                        checkedCartItems.clear()
+                        showClearCartConfirm = false
+                    },
+                    onDismiss = { showClearCartConfirm = false }
                 )
             }
 

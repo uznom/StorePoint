@@ -227,7 +227,9 @@ internal fun LowStockAlertsSection(
                         onSelectFilter(StockAlertFilter.ALL)
                     },
                     label = { Text("All ($totalAlertCount)", maxLines = 1) },
-                    modifier = Modifier.testTag("dashboard_filter_all")
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .testTag("dashboard_filter_all")
                 )
                 FilterChip(
                     selected = activeFilter == StockAlertFilter.OUT_OF_STOCK,
@@ -240,7 +242,9 @@ internal fun LowStockAlertsSection(
                         selectedContainerColor = colorScheme.errorContainer,
                         selectedLabelColor = colorScheme.onErrorContainer
                     ),
-                    modifier = Modifier.testTag("dashboard_filter_out_of_stock")
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .testTag("dashboard_filter_out_of_stock")
                 )
                 FilterChip(
                     selected = activeFilter == StockAlertFilter.LOW_ONLY,
@@ -253,7 +257,9 @@ internal fun LowStockAlertsSection(
                         selectedContainerColor = expressive.warningContainer,
                         selectedLabelColor = expressive.onWarningContainer
                     ),
-                    modifier = Modifier.testTag("dashboard_filter_low_stock")
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .testTag("dashboard_filter_low_stock")
                 )
 
                 Spacer(Modifier.width(4.dp))
@@ -266,16 +272,18 @@ internal fun LowStockAlertsSection(
                             onSelectThreshold(thresholdOption)
                         },
                         label = { Text("≤ $thresholdOption", maxLines = 1) },
-                        modifier = Modifier.testTag("dashboard_threshold_$thresholdOption")
+                        modifier = Modifier
+                            .heightIn(min = 48.dp)
+                            .testTag("dashboard_threshold_$thresholdOption")
                     )
                 }
             }
 
             HorizontalDivider(color = colorScheme.outlineVariant.copy(alpha = 0.55f))
 
-            // Alert List or Healthy Empty State
-            var visibleAlertLimit by androidx.compose.runtime.remember(activeFilter, alertThreshold) {
-                androidx.compose.runtime.mutableIntStateOf(12)
+            // Alert List or Healthy Empty State (Miller's Law: default 5 visible items to avoid cognitive overload)
+            var visibleAlertLimit by remember(activeFilter, alertThreshold) {
+                mutableIntStateOf(5)
             }
             AnimatedContent(
                 targetState = alerts.isEmpty(),
@@ -322,7 +330,7 @@ internal fun LowStockAlertsSection(
                         }
                     }
                 } else {
-                    val visibleAlerts = androidx.compose.runtime.remember(alerts, visibleAlertLimit) {
+                    val visibleAlerts = remember(alerts, visibleAlertLimit) {
                         alerts.take(visibleAlertLimit)
                     }
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -341,17 +349,38 @@ internal fun LowStockAlertsSection(
                                 }
                             )
                         }
-                        if (visibleAlerts.size < alerts.size) {
-                            TextButton(
-                                onClick = {
-                                    tactile.perform(TactileHapticRole.Tap)
-                                    visibleAlertLimit = (visibleAlertLimit + 20).coerceAtMost(alerts.size)
-                                },
-                                modifier = Modifier
-                                    .align(Alignment.CenterHorizontally)
-                                    .testTag("dashboard_load_more_alerts_btn")
+                        if (visibleAlerts.size < alerts.size || visibleAlertLimit > 5) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.Center,
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text("Show More Alerts (${visibleAlerts.size} / ${alerts.size})")
+                                if (visibleAlerts.size < alerts.size) {
+                                    TextButton(
+                                        onClick = {
+                                            tactile.perform(TactileHapticRole.Tap)
+                                            visibleAlertLimit = (visibleAlertLimit + 10).coerceAtMost(alerts.size)
+                                        },
+                                        modifier = Modifier
+                                            .minimumInteractiveComponentSize()
+                                            .testTag("dashboard_load_more_alerts_btn")
+                                    ) {
+                                        Text("Show More Alerts (${visibleAlerts.size} / ${alerts.size})")
+                                    }
+                                }
+                                if (visibleAlertLimit > 5) {
+                                    TextButton(
+                                        onClick = {
+                                            tactile.perform(TactileHapticRole.Tap)
+                                            visibleAlertLimit = 5
+                                        },
+                                        modifier = Modifier
+                                            .minimumInteractiveComponentSize()
+                                            .testTag("dashboard_show_less_alerts_btn")
+                                    ) {
+                                        Text("Show Less")
+                                    }
+                                }
                             }
                         }
                     }

@@ -137,7 +137,8 @@ class EndToEndUiNavigationWalkthroughTest {
             "tab_audits" to "Shift",
             "tab_suki" to "Suki",
             "tab_suppliers" to "Supplier",
-            "tab_categories" to "Categor"
+            "tab_categories" to "Categor",
+            "tab_about" to "Made by uznom"
         )
 
         for ((tabTag, expectedHeadingSubstring) in tabsToVerify) {
@@ -156,6 +157,11 @@ class EndToEndUiNavigationWalkthroughTest {
             composeRule.waitForIdle()
             composeRule.waitUntilTextExists(expectedHeadingSubstring, substring = true)
         }
+
+        // Verify About tab brand logo, Made by uznom credit, and Star on GitHub CTA button
+        composeRule.waitUntilTagExists("about_storepoint_brand_icon")
+        composeRule.waitUntilTagExists("star_on_github_button")
+        composeRule.waitUntilTagExists("github_profile_uznom_button")
 
         // Navigate back to Products tab and test Stock Check Mode toggle + stock filter chips
         val prodTabDirect = composeRule.onAllNodesWithTag("tab_products").fetchSemanticsNodes()

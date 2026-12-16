@@ -223,7 +223,12 @@ fun SetupStageTaxPanel(
             iconColor = MaterialTheme.colorScheme.primary
         )
 
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("currency_selector_input"),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
             Text(
                 text = stringResource(R.string.setup_currency_label),
                 style = MaterialTheme.typography.labelLarge,
@@ -231,82 +236,57 @@ fun SetupStageTaxPanel(
                 color = MaterialTheme.colorScheme.onSurface
             )
 
-            FlowRow(
+            Surface(
+                onClick = {
+                    tactile.perform(TactileHapticRole.Tap)
+                    onUpdate(formData.copy(currencySymbol = "₱"))
+                },
+                shape = RoundedCornerShape(16.dp),
+                color = MaterialTheme.colorScheme.primaryContainer,
+                border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .testTag("currency_selector_input"),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                    .minimumInteractiveComponentSize()
+                    .heightIn(min = 52.dp)
+                    .testTag("currency_chip_PHP")
             ) {
-                SetupStageValidator.supportedCurrencies.forEach { (symbol, code) ->
-                    val selected = formData.currencySymbol == symbol
-                    val bgColor by animateColorAsState(
-                        targetValue = if (selected) {
-                            MaterialTheme.colorScheme.primaryContainer
-                        } else {
-                            MaterialTheme.colorScheme.surfaceContainerHigh
-                        },
-                        animationSpec = if (reduceMotion) {
-                            androidx.compose.animation.core.snap()
-                        } else {
-                            ExpressiveMotion.fastEffects()
-                        },
-                        label = "currencyBg_$code"
-                    )
-                    val borderColor by animateColorAsState(
-                        targetValue = if (selected) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            MaterialTheme.colorScheme.outlineVariant
-                        },
-                        animationSpec = if (reduceMotion) {
-                            androidx.compose.animation.core.snap()
-                        } else {
-                            ExpressiveMotion.fastEffects()
-                        },
-                        label = "currencyBorder_$code"
-                    )
-
-                    Surface(
-                        onClick = {
-                            tactile.perform(TactileHapticRole.CartAdjust)
-                            onUpdate(formData.copy(currencySymbol = symbol))
-                        },
-                        shape = RoundedCornerShape(if (selected) 20.dp else 14.dp),
-                        color = bgColor,
-                        border = BorderStroke(if (selected) 1.5.dp else 1.dp, borderColor),
-                        modifier = Modifier
-                            .minimumInteractiveComponentSize()
-                            .heightIn(min = 48.dp)
-                            .testTag("currency_chip_$code")
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
+                        Text(
+                            text = "₱",
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
+                        Column {
                             Text(
-                                text = symbol,
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = if (selected) {
-                                    MaterialTheme.colorScheme.onPrimaryContainer
-                                } else {
-                                    MaterialTheme.colorScheme.onSurface
-                                }
+                                text = "Philippine Peso (PHP)",
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer
                             )
                             Text(
-                                text = code,
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                                color = if (selected) {
-                                    MaterialTheme.colorScheme.onPrimaryContainer
-                                } else {
-                                    MaterialTheme.colorScheme.onSurfaceVariant
-                                }
+                                text = "Fixed operating currency for all prices, receipts, and reports",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
                             )
                         }
                     }
+                    Text(
+                        text = "PHP",
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
                 }
             }
         }

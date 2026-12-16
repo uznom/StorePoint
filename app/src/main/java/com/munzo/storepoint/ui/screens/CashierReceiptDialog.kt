@@ -2,8 +2,10 @@ package com.munzo.storepoint.ui.screens
 
 import android.widget.Toast
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -20,8 +22,10 @@ import com.munzo.storepoint.data.TransactionItem
 import com.munzo.storepoint.ui.StorePointViewModel
 import com.munzo.storepoint.ui.components.*
 import com.munzo.storepoint.ui.theme.ExpressiveType
-import com.munzo.storepoint.ui.theme.HeroUITheme
+import com.munzo.storepoint.ui.theme.TactileHapticRole
 import com.munzo.storepoint.ui.theme.celebratePulse
+import com.munzo.storepoint.ui.theme.expressiveColors
+import com.munzo.storepoint.ui.theme.rememberTactileFeedback
 import com.munzo.storepoint.ui.theme.tabular
 import com.munzo.storepoint.util.EscPosHelper
 import com.munzo.storepoint.util.PdfExportUtil
@@ -40,90 +44,141 @@ fun CashierReceiptDialog(
     onOpenDigitalServices: () -> Unit
 ) {
     val context = LocalContext.current
+    val tactile = rememberTactileFeedback()
+    val expressive = expressiveColors()
     val celebrateTrigger by remember { mutableIntStateOf(1) }
+    val currentPrinterType by viewModel.printerType.collectAsStateWithLifecycle()
+
+    val completeFlowAction: () -> Unit = {
+        tactile.perform(TactileHapticRole.Tap)
+        if (pendingDigitalServices.isNotEmpty()) {
+            onOpenDigitalServices()
+        } else {
+            onDismiss()
+        }
+    }
 
     ExpressiveAlertDialog(
-        onDismissRequest = {
-            if (pendingDigitalServices.isNotEmpty()) {
-                onOpenDigitalServices()
-            } else {
-                onDismiss()
-            }
-        },
+        onDismissRequest = completeFlowAction,
         adaptiveSheetOnCompact = true,
         confirmButton = {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                val currentPrinterType by viewModel.printerType.collectAsStateWithLifecycle()
-                if (currentPrinterType != EscPosHelper.PrinterType.SYSTEM_SPOOLER.name) {
-                    HeroFilledTonalButton(
-                        onClick = {
-                            viewModel.printReceiptHardware(transaction, items) { _, msg ->
-                                Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
-                            }
-                        },
-                        modifier = Modifier.testTag("receipt_thermal_print")
-                    ) {
-                        Icon(Icons.Default.Print, null)
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text("ESC/POS")
-                    }
-                }
-
-                HeroButton(
-                    onClick = {
-                        storeConfig?.let { config ->
-                            PdfExportUtil.exportReceiptPdf(context, config, transaction, items)
-                        }
-                    },
-                    modifier = Modifier.testTag("receipt_share_pdf")
-                ) {
-                    Icon(Icons.Default.PictureAsPdf, null)
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text("PDF")
-                }
-            }
+            HeroButton(
+                onClick = completeFlowAction,
+                color = HeroColor.Primary,
+                variant = HeroButtonVariant.Solid,
+                size = HeroSize.Lg,
+                icon = if (pendingDigitalServices.isNotEmpty()) Icons.Default.ElectricBolt else Icons.AutoMirrored.Filled.ArrowForward,
+                text = if (pendingDigitalServices.isNotEmpty()) "Next: Fulfill Digital Service" else "Next Sale",
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 54.dp)
+                    .testTag("receipt_done")
+            )
         },
-        dismissButton = {
-            HeroTextButton(
-                onClick = {
-                    if (pendingDigitalServices.isNotEmpty()) {
-                        onOpenDigitalServices()
-                    } else {
-                        onDismiss()
-                    }
-                },
-                modifier = Modifier.testTag("receipt_done")
-            ) {
-                Text(if (pendingDigitalServices.isNotEmpty()) "Next: Fulfill Digital Service" else "Done")
-            }
-        },
-        title = { Text("Checkout Transaction Success") },
+        title = { Text("Sale Completed") },
         text = {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Icon(
-                    Icons.Default.CheckCircle,
-                    contentDescription = null,
-                    tint = HeroUITheme.colors.success,
+                // Peak-End Celebratory Success Badge
+                Surface(
+                    shape = CircleShape,
+                    color = expressive.successContainer,
                     modifier = Modifier
-                        .size(56.dp)
+                        .size(72.dp)
                         .celebratePulse(celebrateTrigger)
-                )
-                Text(
-                    "Transaction #STP-${transaction.id} registered offline.",
-                    style = ExpressiveType.titleSmall
-                )
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Default.CheckCircle,
+                            contentDescription = "Checkout succeeded",
+                            tint = expressive.success,
+                            modifier = Modifier.size(40.dp)
+                        )
+                    }
+                }
+
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    Text(
+                        text = "Transaction #STP-${transaction.id}",
+                        style = ExpressiveType.titleMedium.tabular,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = "Saved offline • ${transaction.paymentMethod}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+
                 if (transaction.customerName.isNotBlank()) {
                     Text(
-                        "Customer: ${transaction.customerName}",
+                        text = "Customer: ${transaction.customerName}",
                         fontWeight = FontWeight.SemiBold,
+                        style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.primary
                     )
                 }
 
+                // Peak-End Isolated Change / Paid Highlight Card (Von Restorff Effect)
+                if (transaction.changeAmount > 0.009) {
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("receipt_change_highlight_card"),
+                        shape = RoundedCornerShape(18.dp),
+                        color = MaterialTheme.colorScheme.primaryContainer
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 14.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            Text(
+                                text = "CHANGE TO RETURN",
+                                style = ExpressiveType.labelSmall,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
+                            )
+                            Text(
+                                text = "$curr${String.format(Locale.getDefault(), "%.2f", transaction.changeAmount)}",
+                                style = ExpressiveType.headlineMedium.tabular,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    }
+                } else {
+                    Surface(
+                        shape = CircleShape,
+                        color = expressive.successContainer
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Verified,
+                                contentDescription = null,
+                                tint = expressive.onSuccessContainer,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Text(
+                                text = "Paid in Full · ${transaction.paymentMethod}",
+                                style = ExpressiveType.labelMedium,
+                                color = expressive.onSuccessContainer
+                            )
+                        }
+                    }
+                }
+
+                // Clean Tabular Breakdown Card
                 HeroCard(
                     modifier = Modifier.fillMaxWidth(),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
@@ -142,7 +197,7 @@ fun CashierReceiptDialog(
                             )
                         }
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text("Cash Paid", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text("Amount Tendered", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Text(
                                 "$curr${String.format(Locale.getDefault(), "%.2f", transaction.cashPaid)}",
                                 style = MaterialTheme.typography.bodyMedium.tabular,
@@ -157,6 +212,48 @@ fun CashierReceiptDialog(
                                 color = MaterialTheme.colorScheme.primary
                             )
                         }
+                    }
+                }
+
+                // Secondary Receipt Output Actions (Fitts's Law: >=48dp touch targets, subordinate to Next Sale)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    if (currentPrinterType != EscPosHelper.PrinterType.SYSTEM_SPOOLER.name) {
+                        HeroFilledTonalButton(
+                            onClick = {
+                                tactile.perform(TactileHapticRole.Tap)
+                                viewModel.printReceiptHardware(transaction, items) { _, msg ->
+                                    Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                                }
+                            },
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 48.dp)
+                                .testTag("receipt_thermal_print")
+                        ) {
+                            Icon(Icons.Default.Print, null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("ESC/POS")
+                        }
+                    }
+
+                    HeroOutlinedButton(
+                        onClick = {
+                            tactile.perform(TactileHapticRole.Tap)
+                            storeConfig?.let { config ->
+                                PdfExportUtil.exportReceiptPdf(context, config, transaction, items)
+                            }
+                        },
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 48.dp)
+                            .testTag("receipt_share_pdf")
+                    ) {
+                        Icon(Icons.Default.PictureAsPdf, null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("PDF Receipt")
                     }
                 }
 
@@ -191,13 +288,18 @@ fun CashierReceiptDialog(
                                 )
                             }
                             Text(
-                                text = "Customer has paid cash. Launch external app now to complete ${pendingDigitalServices.size} service(s).",
+                                text = "Customer has paid. Launch external app now to complete ${pendingDigitalServices.size} service(s).",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onPrimaryContainer
                             )
                             HeroButton(
-                                onClick = onOpenDigitalServices,
-                                modifier = Modifier.fillMaxWidth()
+                                onClick = {
+                                    tactile.perform(TactileHapticRole.Tap)
+                                    onOpenDigitalServices()
+                                },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 48.dp)
                             ) {
                                 Icon(Icons.Default.Launch, null, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
@@ -206,13 +308,6 @@ fun CashierReceiptDialog(
                         }
                     }
                 }
-
-                HeroDivider()
-                Text(
-                    "You can export the printable invoice receipt immediately in PDF format above for standard thermal printer sizes.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
             }
         }
     )

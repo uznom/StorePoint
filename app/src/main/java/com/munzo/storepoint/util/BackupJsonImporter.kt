@@ -112,7 +112,7 @@ internal object BackupJsonImporter {
         val cfg = StoreConfig(
             id = cfgObj.optInt("id", 1),
             storeName = cfgObj.getString("storeName"),
-            currencySymbol = cfgObj.optString("currencySymbol", "₱"),
+            currencySymbol = "₱",
             taxPercentage = cfgObj.optDouble("taxPercentage", 0.0),
             setupCompleted = cfgObj.optBoolean("setupCompleted", true),
             gcashBalance = cfgObj.optDouble("gcashBalance", 0.0),
@@ -147,16 +147,19 @@ internal object BackupJsonImporter {
 
     private fun restoreUsers(sqlDb: SupportSQLiteDatabase, tables: JSONObject): Int {
         if (!tables.has("users")) return 0
+        val allowedRoles = setOf("ADMIN", "CASHIER", "INVENTORY")
         val usersArr = tables.getJSONArray("users")
         for (i in 0 until usersArr.length()) {
             val u = usersArr.getJSONObject(i)
             val storedPinHash = if (u.has("pinHash")) u.getString("pinHash") else u.optString("passwordHash", "")
+            val rawRole = u.optString("role", "CASHIER").trim().uppercase()
+            val safeRole = if (rawRole in allowedRoles) rawRole else "CASHIER"
             sqlDb.execSQL(
                 "INSERT OR REPLACE INTO user_accounts (username, pinHash, role, barcodeId, biometricEnrolled, pinResetRequired) VALUES (?, ?, ?, ?, ?, ?)",
                 arrayOf<Any?>(
                     u.getString("username"),
                     storedPinHash,
-                    u.getString("role"),
+                    safeRole,
                     u.optString("barcodeId", ""),
                     if (u.optBoolean("biometricEnrolled", false)) 1 else 0,
                     if (u.optBoolean("pinResetRequired", false)) 1 else 0

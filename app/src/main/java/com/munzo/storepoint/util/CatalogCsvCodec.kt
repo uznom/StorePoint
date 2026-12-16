@@ -90,18 +90,30 @@ object CatalogCsvCodec {
         val headerRow = records.first().map { normalizeHeader(it) }
         val nameIdx = headerRow.indexOfFirst { it in setOf("name", "productname", "product", "item", "itemname") }
         val sizeIdx = headerRow.indexOfFirst {
-            it in setOf("size", "variant", "packsize", "weight", "volume", "flavor", "option", "spec", "specification")
+            it in setOf("size", "variant", "variantsize", "sizevariant", "packsize", "weight", "volume", "flavor", "option", "spec", "specification")
         }
         val barcodeIdx = headerRow.indexOfFirst { it in setOf("barcode", "sku", "ean", "upc", "code") }
         val categoryIdx = headerRow.indexOfFirst { it in setOf("category", "categoryname", "group", "department") }
         val priceIdx = headerRow.indexOfFirst { it in setOf("price", "sellingprice", "retailprice", "unitprice") }
-        val costIdx = headerRow.indexOfFirst { it in setOf("cost", "unitcost", "costprice", "purchasecost") }
+        val costIdx = headerRow.indexOfFirst {
+            it in setOf(
+                "cost",
+                "unitcost",
+                "costprice",
+                "purchasecost",
+                "estwholesaleunitpricephp",
+                "wholesaleunitpricephp",
+                "wholesaleunitprice",
+                "wholesaleprice",
+                "estwholesaleprice"
+            )
+        }
         val stockIdx = headerRow.indexOfFirst { it in setOf("stock", "stockcount", "qty", "quantity", "inventory") }
-        val uomIdx = headerRow.indexOfFirst { it in setOf("baseuom", "uom", "unit") }
+        val uomIdx = headerRow.indexOfFirst { it in setOf("baseuom", "uom", "unit", "unittype") }
         val expiryIdx = headerRow.indexOfFirst { it in setOf("expirationdate", "expiry", "expirydate", "expdate") }
         val pinnedIdx = headerRow.indexOfFirst { it in setOf("quicksellpinned", "pinned", "quicksell", "favorite") }
 
-        val hasHeader = nameIdx != -1 || priceIdx != -1
+        val hasHeader = nameIdx != -1 || priceIdx != -1 || costIdx != -1
         val startIndex = if (hasHeader) 1 else 0
 
         val resolvedNameIdx = if (hasHeader) nameIdx else 0
@@ -136,6 +148,10 @@ object CatalogCsvCodec {
             if (cols.all { it.isBlank() }) continue
 
             val rawName = cols.getOrNull(resolvedNameIdx)?.trim().orEmpty()
+            val firstCol = cols.firstOrNull()?.trim().orEmpty()
+            if (rawName.isBlank() && (firstCol.equals("total", ignoreCase = true) || firstCol.equals("grand total", ignoreCase = true))) {
+                continue
+            }
             val sizeLabel = cols.getOrNull(resolvedSizeIdx)?.trim().orEmpty()
             val name = when {
                 rawName.isBlank() -> ""
@@ -156,8 +172,17 @@ object CatalogCsvCodec {
                 skipped.add(CatalogCsvSkippedRow(rowNum, cols.joinToString(",").take(60), "Missing product name"))
                 continue
             }
-            val hasExplicitPrice = priceStr.isNotBlank()
-            val price = if (!hasExplicitPrice) 0.0 else parseNumeric(priceStr)
+            val cost = if (costStr.isBlank()) 0.0 else parseNumeric(costStr)
+            if (cost == null || cost < 0.0) {
+                skipped.add(CatalogCsvSkippedRow(rowNum, name, "Invalid cost '$costStr'"))
+                continue
+            }
+            val hasExplicitPrice = priceStr.isNotBlank() || (resolvedPriceIdx == -1 && costStr.isNotBlank())
+            val price = when {
+                priceStr.isNotBlank() -> parseNumeric(priceStr)
+                resolvedPriceIdx == -1 && costStr.isNotBlank() -> cost
+                else -> 0.0
+            }
             if (price == null || price < 0.0) {
                 skipped.add(CatalogCsvSkippedRow(rowNum, name, "Invalid price '$priceStr'"))
                 continue
@@ -165,12 +190,7 @@ object CatalogCsvCodec {
             if (!hasExplicitPrice) {
                 blankPriceCount++
             }
-            val cost = if (costStr.isBlank()) 0.0 else parseNumeric(costStr)
-            if (cost == null || cost < 0.0) {
-                skipped.add(CatalogCsvSkippedRow(rowNum, name, "Invalid cost '$costStr'"))
-                continue
-            }
-            val stock = if (stockStr.isBlank()) 0 else stockStr.toDoubleOrNull()?.toInt()
+            val stock = if (stockStr.isBlank()) 0 else parseNumeric(stockStr)?.let { kotlin.math.round(it).toInt() }
             if (stock == null || stock < 0) {
                 skipped.add(CatalogCsvSkippedRow(rowNum, name, "Invalid stock '$stockStr'"))
                 continue
@@ -279,7 +299,7 @@ object CatalogCsvCodec {
     }
 
     private fun normalizeHeader(raw: String): String =
-        raw.trim().lowercase().replace("_", "").replace("-", "").replace(" ", "")
+        raw.trim().lowercase().replace(Regex("[^a-z0-9]"), "")
 
     private fun parseNumeric(raw: String): Double? {
         val cleaned = raw.replace("₱", "").replace("$", "").replace(",", "").trim()

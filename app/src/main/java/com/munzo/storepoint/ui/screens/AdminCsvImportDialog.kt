@@ -89,6 +89,26 @@ fun AdminCsvImportDialog(
         }
     }
 
+    val exportBundledWholesaleLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("text/csv")
+    ) { uri ->
+        if (uri != null) {
+            try {
+                val csv = context.assets.open("store_inventory_wholesale_philippines.csv")
+                    .bufferedReader(Charsets.UTF_8)
+                    .use { it.readText() }
+                context.contentResolver.openOutputStream(uri)?.use { out ->
+                    out.write(csv.toByteArray(Charsets.UTF_8))
+                }
+                tactile.perform(TactileHapticRole.ConfirmSuccess)
+                Toast.makeText(context, "PH Wholesale Inventory CSV saved successfully.", Toast.LENGTH_SHORT).show()
+            } catch (e: Exception) {
+                tactile.perform(TactileHapticRole.WarningReject)
+                Toast.makeText(context, "Save failed: ${e.localizedMessage}", Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+
     val importLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
     ) { uri ->
@@ -175,6 +195,19 @@ fun AdminCsvImportDialog(
                                 .fillMaxWidth()
                                 .testTag("csv_export_btn")
                         )
+                        HeroButton(
+                            onClick = {
+                                exportBundledWholesaleLauncher.launch("store_inventory_wholesale_philippines.csv")
+                            },
+                            text = "Save Translated PH Wholesale CSV",
+                            icon = Icons.Default.Download,
+                            color = HeroColor.Primary,
+                            variant = HeroButtonVariant.Flat,
+                            size = HeroSize.Sm,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("csv_export_bundled_ph_btn")
+                        )
                     }
                 }
 
@@ -188,7 +221,7 @@ fun AdminCsvImportDialog(
                     Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("2. Import & Upsert CSV", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                         Text(
-                            "Matches existing items by barcode or product name (including Size/Variant column). Blank prices default to 0.00 and missing categories are created automatically.",
+                            "Matches existing items by barcode or product name (including Variant / Size column). Supports both StorePoint CSVs and the 9-column PH Wholesale Distributor price sheet.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -204,6 +237,31 @@ fun AdminCsvImportDialog(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .testTag("csv_pick_file_btn")
+                        )
+                        HeroButton(
+                            onClick = {
+                                try {
+                                    val content = context.assets.open("store_inventory_wholesale_philippines.csv")
+                                        .bufferedReader(Charsets.UTF_8)
+                                        .use { it.readText() }
+                                    selectedFileName = "store_inventory_wholesale_philippines.csv"
+                                    viewModel.previewCatalogCsv(content) { parsed ->
+                                        preview = parsed
+                                    }
+                                    tactile.perform(TactileHapticRole.ConfirmSuccess)
+                                } catch (e: Exception) {
+                                    tactile.perform(TactileHapticRole.WarningReject)
+                                    Toast.makeText(context, "Unable to load bundled CSV: ${e.localizedMessage}", Toast.LENGTH_LONG).show()
+                                }
+                            },
+                            text = "Load Bundled PH Wholesale CSV (829 Items)",
+                            icon = Icons.Default.UploadFile,
+                            color = HeroColor.Primary,
+                            variant = HeroButtonVariant.Bordered,
+                            size = HeroSize.Sm,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("csv_load_bundled_ph_btn")
                         )
                     }
                 }

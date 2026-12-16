@@ -97,13 +97,38 @@ internal fun StorePointViewModel.authLoginWithBarcodeImpl(
     onFailure: (String) -> Unit
 ) {
     viewModelScope.launch {
-        val user = repository.getUserByBarcode(barcodeId.trim())
+        val now = System.currentTimeMillis()
+        val lockKey = "barcode_login"
+        val lockedUntil = prefs.getLong("${lockKey}_locked_until", 0L)
+        if (now < lockedUntil) {
+            val remainSec = ((lockedUntil - now) / 1000).toInt().coerceAtLeast(1)
+            onFailure("Too many unrecognized badge scans. Try again in ${remainSec}s.")
+            return@launch
+        }
+
+        val cleanCode = barcodeId.trim()
+        if (cleanCode.isEmpty()) {
+            onFailure("Scanned staff badge ID is empty.")
+            return@launch
+        }
+
+        val user = repository.getUserByBarcode(cleanCode)
         if (user != null) {
-            activeUser.value = user
-            playBeep()
-            onSuccess(user)
+            if (user.pinResetRequired) {
+                onFailure("${user.username} must set a new ${SecurityHelper.PIN_LENGTH}-digit PIN first.")
+                return@launch
+            }
+            prefs.edit().putInt("${lockKey}_fails", 0).putLong("${lockKey}_locked_until", 0L).apply()
+            authCompleteLoginImpl(user, onSuccess)
         } else {
-            onFailure("No staff member matches scanned barcode ID: $barcodeId")
+            val fails = prefs.getInt("${lockKey}_fails", 0) + 1
+            if (fails >= 5) {
+                prefs.edit().putInt("${lockKey}_fails", 0).putLong("${lockKey}_locked_until", now + 60_000L).apply()
+                onFailure("Too many unrecognized badge scans. Locked for 60 seconds.")
+            } else {
+                prefs.edit().putInt("${lockKey}_fails", fails).apply()
+                onFailure("No staff member matches scanned badge ID.")
+            }
         }
     }
 }

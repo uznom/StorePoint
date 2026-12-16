@@ -123,9 +123,13 @@ fun KioskStatusBar(
                     if (capacity > 0) {
                         batteryPercent = capacity.coerceIn(0, 100)
                     }
-                    val status = bm.getIntProperty(android.os.BatteryManager.BATTERY_PROPERTY_STATUS)
-                    isBatteryCharging = status == android.os.BatteryManager.BATTERY_STATUS_CHARGING ||
-                        status == android.os.BatteryManager.BATTERY_STATUS_FULL
+                    isBatteryCharging = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+                        val status = bm.getIntProperty(android.os.BatteryManager.BATTERY_PROPERTY_STATUS)
+                        status == android.os.BatteryManager.BATTERY_STATUS_CHARGING ||
+                            status == android.os.BatteryManager.BATTERY_STATUS_FULL
+                    } else {
+                        bm.isCharging
+                    }
                 }
             } catch (e: Exception) {
                 android.util.Log.w("KioskStatusBar", "Failed reading battery status: ${e.message}")

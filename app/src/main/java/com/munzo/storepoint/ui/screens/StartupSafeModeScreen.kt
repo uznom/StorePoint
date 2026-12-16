@@ -155,20 +155,42 @@ fun StartupSafeModeScreen(
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 // Header card
-                Card(
+                com.munzo.storepoint.ui.components.HeroCard(
                     shape = RoundedCornerShape(22.dp),
                     colors = CardDefaults.cardColors(containerColor = cs.errorContainer)
                 ) {
                     Column(
                         modifier = Modifier.padding(18.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Text(
-                            text = "STOREPOINT SAFE MODE",
-                            color = cs.onErrorContainer,
-                            style = ExpressiveType.labelSmall,
-                            letterSpacing = 1.2.sp
-                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Surface(
+                                shape = RoundedCornerShape(10.dp),
+                                color = cs.error.copy(alpha = 0.16f),
+                                modifier = Modifier
+                                    .widthIn(min = 36.dp, max = 36.dp)
+                                    .height(36.dp)
+                                    .testTag("safe_mode_status_badge")
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = Icons.Default.Warning,
+                                        contentDescription = "Safe Mode Recovery",
+                                        tint = cs.onErrorContainer,
+                                        modifier = Modifier.widthIn(max = 20.dp).height(20.dp)
+                                    )
+                                }
+                            }
+                            Text(
+                                text = "STOREPOINT SAFE MODE",
+                                color = cs.onErrorContainer,
+                                style = ExpressiveType.labelSmall,
+                                letterSpacing = 1.2.sp
+                            )
+                        }
                         Text(
                             text = "Startup Recovery Console",
                             color = cs.onErrorContainer,
@@ -205,7 +227,7 @@ fun StartupSafeModeScreen(
                 }
 
                 // Crash summary card
-                Card(
+                com.munzo.storepoint.ui.components.HeroCard(
                     shape = RoundedCornerShape(20.dp),
                     colors = CardDefaults.cardColors(containerColor = cs.surfaceContainerLow)
                 ) {
@@ -237,7 +259,7 @@ fun StartupSafeModeScreen(
                 }
 
                 // Log Viewer card
-                Card(
+                com.munzo.storepoint.ui.components.HeroCard(
                     shape = RoundedCornerShape(20.dp),
                     colors = CardDefaults.cardColors(containerColor = cs.surfaceContainerLow)
                 ) {
@@ -334,7 +356,7 @@ fun StartupSafeModeScreen(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            OutlinedButton(
+                            com.munzo.storepoint.ui.components.HeroButton(
                                 onClick = {
                                     try {
                                         val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
@@ -344,11 +366,13 @@ fun StartupSafeModeScreen(
                                         statusNotice = "Could not copy log: ${e.message}"
                                     }
                                 },
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Text("Copy Log", fontSize = 13.sp)
-                            }
-                            OutlinedButton(
+                                modifier = Modifier.weight(1f),
+                                text = "Copy Log",
+                                color = com.munzo.storepoint.ui.components.HeroColor.Primary,
+                                variant = com.munzo.storepoint.ui.components.HeroButtonVariant.Bordered,
+                                size = com.munzo.storepoint.ui.components.HeroSize.Sm
+                            )
+                            com.munzo.storepoint.ui.components.HeroButton(
                                 onClick = {
                                     try {
                                         val sendIntent = Intent(Intent.ACTION_SEND).apply {
@@ -361,10 +385,12 @@ fun StartupSafeModeScreen(
                                         statusNotice = "Share unavailable on this device: ${e.message}"
                                     }
                                 },
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Text("Share Log", fontSize = 13.sp)
-                            }
+                                modifier = Modifier.weight(1f),
+                                text = "Share Log",
+                                color = com.munzo.storepoint.ui.components.HeroColor.Primary,
+                                variant = com.munzo.storepoint.ui.components.HeroButtonVariant.Bordered,
+                                size = com.munzo.storepoint.ui.components.HeroSize.Sm
+                            )
                         }
                     }
                 }
@@ -372,7 +398,7 @@ fun StartupSafeModeScreen(
                 HorizontalDivider(color = cs.outlineVariant)
 
                 // Primary recovery actions
-                Button(
+                com.munzo.storepoint.ui.components.HeroButton(
                     onClick = {
                         StartupBootGuard.clearSafeModeForRetry(context)
                         onRetryNormalLaunch()
@@ -380,33 +406,24 @@ fun StartupSafeModeScreen(
                     enabled = !isResettingDb,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(52.dp)
                         .testTag("safe_mode_retry_btn"),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = cs.primary,
-                        contentColor = cs.onPrimary
-                    )
-                ) {
-                    Text("Retry Normal Launch", style = ExpressiveType.labelLarge)
-                }
+                    text = "Retry Normal Launch",
+                    color = com.munzo.storepoint.ui.components.HeroColor.Primary,
+                    variant = com.munzo.storepoint.ui.components.HeroButtonVariant.Solid,
+                    size = com.munzo.storepoint.ui.components.HeroSize.Lg
+                )
 
-                OutlinedButton(
+                com.munzo.storepoint.ui.components.HeroButton(
                     onClick = { showResetDbDialog = true },
                     enabled = !isResettingDb,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(48.dp)
                         .testTag("safe_mode_reset_db_btn"),
-                    shape = RoundedCornerShape(16.dp)
-                ) {
-                    Text(
-                        text = if (isResettingDb) "Quarantining Database..." else "Quarantine & Reset Corrupted Database",
-                        color = cs.error,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 14.sp
-                    )
-                }
+                    text = if (isResettingDb) "Quarantining Database..." else "Quarantine & Reset Corrupted Database",
+                    color = com.munzo.storepoint.ui.components.HeroColor.Danger,
+                    variant = com.munzo.storepoint.ui.components.HeroButtonVariant.Bordered,
+                    size = com.munzo.storepoint.ui.components.HeroSize.Lg
+                )
 
                 Spacer(modifier = Modifier.height(12.dp))
             }
@@ -431,7 +448,7 @@ fun StartupSafeModeScreen(
                 )
             },
             confirmButton = {
-                Button(
+                com.munzo.storepoint.ui.components.HeroButton(
                     onClick = {
                         isResettingDb = true
                         showResetDbDialog = false
@@ -454,18 +471,18 @@ fun StartupSafeModeScreen(
                             }
                         }
                     },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = cs.error,
-                        contentColor = cs.onError
-                    )
-                ) {
-                    Text("Quarantine & Reset")
-                }
+                    text = "Quarantine & Reset",
+                    color = com.munzo.storepoint.ui.components.HeroColor.Danger,
+                    variant = com.munzo.storepoint.ui.components.HeroButtonVariant.Solid
+                )
             },
             dismissButton = {
-                TextButton(onClick = { showResetDbDialog = false }) {
-                    Text("Cancel")
-                }
+                com.munzo.storepoint.ui.components.HeroButton(
+                    onClick = { showResetDbDialog = false },
+                    text = "Cancel",
+                    color = com.munzo.storepoint.ui.components.HeroColor.Default,
+                    variant = com.munzo.storepoint.ui.components.HeroButtonVariant.Light
+                )
             }
         )
     }

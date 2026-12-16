@@ -65,7 +65,6 @@ fun AdminStoreConfigSection(viewModel: StorePointViewModel) {
     val storeConfig by viewModel.storeConfig.collectAsStateWithLifecycle()
 
     var storeName by remember { mutableStateOf(storeConfig?.storeName ?: "") }
-    var currencySymbol by remember { mutableStateOf(storeConfig?.currencySymbol ?: "₱") }
     var taxPercentageText by remember {
         mutableStateOf(
             String.format(Locale.US, "%.2f", storeConfig?.taxPercentage ?: 12.0)
@@ -83,7 +82,6 @@ fun AdminStoreConfigSection(viewModel: StorePointViewModel) {
         val cfg = storeConfig ?: return@LaunchedEffect
         if (!isDirty) {
             storeName = cfg.storeName
-            currencySymbol = cfg.currencySymbol
             taxPercentageText = String.format(Locale.US, "%.2f", cfg.taxPercentage).removeSuffix(".00")
             hasGCash = cfg.hasGCash
             hasMaya = cfg.hasMaya
@@ -96,11 +94,7 @@ fun AdminStoreConfigSection(viewModel: StorePointViewModel) {
     val sampleGross = 100.0
     val sampleVatable = if (effectiveTax > 0.0) sampleGross / (1.0 + effectiveTax / 100.0) else sampleGross
     val sampleVat = sampleGross - sampleVatable
-    val previewCurrency = currencySymbol.trim().ifEmpty { "₱" }
-
-    val currencyPresets = remember {
-        listOf("₱" to "PHP (₱)", "$" to "USD ($)", "€" to "EUR (€)", "£" to "GBP (£)", "¥" to "JPY (¥)")
-    }
+    val previewCurrency = "₱"
 
     HeroCard(
         modifier = Modifier
@@ -157,68 +151,64 @@ fun AdminStoreConfigSection(viewModel: StorePointViewModel) {
                     .testTag("admin_store_name_input")
             )
 
-            // Currency presets & custom symbol
+            // Operating Currency (PHP only) & Inclusive VAT
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
                     text = "Operating Currency",
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold
                 )
-                Row(
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        .testTag("store_currency_preset_₱")
                 ) {
-                    currencyPresets.forEach { (sym, label) ->
-                        HeroFilterChip(
-                            selected = currencySymbol.trim() == sym,
-                            onClick = {
-                                tactile.perform(TactileHapticRole.Tap)
-                                currencySymbol = sym
-                                isDirty = true
-                                feedbackMessage = null
-                            },
-                            label = { Text(label, fontWeight = FontWeight.SemiBold) },
-                            modifier = Modifier.testTag("store_currency_preset_$sym")
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column {
+                            Text(
+                                text = "Philippine Peso (₱)",
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer
+                            )
+                            Text(
+                                text = "Locked to PHP for StorePoint retail & e-wallet registers",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
+                            )
+                        }
+                        Text(
+                            text = "PHP",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = MaterialTheme.colorScheme.primary
                         )
                     }
                 }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    HeroInput(
-                        value = currencySymbol,
-                        onValueChange = {
-                            if (it.length <= 4) {
-                                currencySymbol = it
-                                isDirty = true
-                                feedbackMessage = null
-                            }
-                        },
-                        label = { Text("Currency Symbol") },
-                        singleLine = true,
-                        modifier = Modifier
-                            .weight(1f)
-                            .testTag("admin_currency_symbol_input")
-                    )
-                    HeroInput(
-                        value = taxPercentageText,
-                        onValueChange = {
-                            taxPercentageText = it
-                            isDirty = true
-                            feedbackMessage = null
-                        },
-                        label = { Text("Inclusive VAT (%)") },
-                        leadingIcon = { Icon(Icons.Default.Percent, contentDescription = null, modifier = Modifier.size(18.dp)) },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        singleLine = true,
-                        modifier = Modifier
-                            .weight(1f)
-                            .testTag("admin_tax_rate_input")
-                    )
-                }
+                HeroInput(
+                    value = taxPercentageText,
+                    onValueChange = {
+                        taxPercentageText = it
+                        isDirty = true
+                        feedbackMessage = null
+                    },
+                    label = { Text("Inclusive VAT (%)") },
+                    leadingIcon = { Icon(Icons.Default.Percent, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    singleLine = true,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("admin_tax_rate_input")
+                )
 
                 // Quick VAT presets + inclusive preview
                 Row(
@@ -337,12 +327,6 @@ fun AdminStoreConfigSection(viewModel: StorePointViewModel) {
                         tactile.perform(TactileHapticRole.WarningReject)
                         return@HeroButton
                     }
-                    if (currencySymbol.isBlank()) {
-                        feedbackMessage = "Currency symbol cannot be empty."
-                        isErrorFeedback = true
-                        tactile.perform(TactileHapticRole.WarningReject)
-                        return@HeroButton
-                    }
                     if (taxVal == null || taxVal < 0.0 || taxVal > 100.0) {
                         feedbackMessage = "VAT percentage must be between 0% and 100%."
                         isErrorFeedback = true
@@ -352,7 +336,7 @@ fun AdminStoreConfigSection(viewModel: StorePointViewModel) {
 
                     viewModel.updateStoreProfileAndModules(
                         storeName = storeName,
-                        currencySymbol = currencySymbol,
+                        currencySymbol = "₱",
                         taxPercentage = taxVal,
                         hasGCash = hasGCash,
                         hasMaya = hasMaya,

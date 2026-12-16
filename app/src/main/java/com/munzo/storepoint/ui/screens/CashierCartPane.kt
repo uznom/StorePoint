@@ -50,6 +50,7 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -87,6 +88,7 @@ import com.munzo.storepoint.ui.theme.TactileHapticRole
 import com.munzo.storepoint.ui.theme.celebratePulse
 import com.munzo.storepoint.ui.theme.elasticValuePop
 import com.munzo.storepoint.ui.theme.rememberTactileFeedback
+import com.munzo.storepoint.ui.theme.tabular
 import java.util.Locale
 
 @Composable
@@ -112,6 +114,7 @@ internal fun CashierCartPane(
     checkoutPulseTrigger: Int,
     onOpenScanner: () -> Unit,
     onRequestBulkDelete: () -> Unit,
+    onRequestClearCart: () -> Unit,
     onLongPressCartItem: (Product) -> Unit,
     onRequestItemDelete: (Product) -> Unit,
     onRequestItemDiscount: (Product) -> Unit,
@@ -262,7 +265,7 @@ internal fun CashierCartPane(
                         )
                         Text(
                             "$curr${String.format(Locale.getDefault(), "%.2f", subtotal)}",
-                            style = com.munzo.storepoint.ui.theme.ExpressiveType.bodyMedium
+                            style = com.munzo.storepoint.ui.theme.ExpressiveType.bodyMedium.tabular
                         )
                     }
                     if (doubleTaxRate > 0.0) {
@@ -277,7 +280,7 @@ internal fun CashierCartPane(
                             )
                             Text(
                                 "$curr${String.format(Locale.getDefault(), "%.2f", taxAmount)}",
-                                style = com.munzo.storepoint.ui.theme.ExpressiveType.bodyMedium
+                                style = com.munzo.storepoint.ui.theme.ExpressiveType.bodyMedium.tabular
                             )
                         }
                     }
@@ -310,7 +313,7 @@ internal fun CashierCartPane(
                         ) { targetTotal ->
                             Text(
                                 text = "$curr${String.format(Locale.getDefault(), "%.2f", targetTotal)}",
-                                style = com.munzo.storepoint.ui.theme.ExpressiveType.titleLarge,
+                                style = com.munzo.storepoint.ui.theme.ExpressiveType.titleLarge.tabular,
                                 color = MaterialTheme.colorScheme.primary
                             )
                         }
@@ -318,19 +321,21 @@ internal fun CashierCartPane(
                 }
             }
 
-            // 4) Clear / Park & Charge Buttons
+            // 4) Clear / Park & Charge Buttons (Fitts's Law & Von Restorff: isolated 56dp Royal Blue primary CTA)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 HeroOutlinedButton(
                     onClick = {
-                        tactile.perform(TactileHapticRole.WarningReject)
-                        viewModel.clearCart()
+                        tactile.perform(TactileHapticRole.Tap)
+                        onRequestClearCart()
                     },
                     enabled = cartItems.isNotEmpty(),
                     color = HeroColor.Danger,
-                    modifier = Modifier.size(48.dp)
+                    modifier = Modifier
+                        .size(48.dp)
+                        .testTag("clear_cart_button")
                 ) {
                     Icon(
                         imageVector = Icons.Default.DeleteSweep,
@@ -342,17 +347,23 @@ internal fun CashierCartPane(
                 HeroOutlinedButton(
                     onClick = onRequestPark,
                     enabled = cartItems.isNotEmpty(),
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 48.dp),
                     icon = Icons.Default.Pause,
                     text = "Park"
                 )
             }
 
             HeroButton(
-                onClick = onRequestCharge,
+                onClick = {
+                    tactile.perform(TactileHapticRole.Tap)
+                    onRequestCharge()
+                },
                 enabled = activeCartItems.isNotEmpty() && hasActiveSession,
                 modifier = Modifier
                     .fillMaxWidth()
+                    .heightIn(min = 56.dp)
                     .celebratePulse(trigger = checkoutPulseTrigger)
                     .testTag("checkout_charge_button"),
                 text = "Charge $curr${String.format(Locale.getDefault(), "%.2f", totalAmount)} [F9]",
@@ -588,13 +599,15 @@ private fun CashierCartLineItemCard(
                         tactile.perform(TactileHapticRole.Tap)
                         onDelete()
                     },
-                    modifier = Modifier.size(32.dp)
+                    modifier = Modifier
+                        .minimumInteractiveComponentSize()
+                        .size(36.dp)
                 ) {
                     Icon(
                         Icons.Default.Delete,
                         contentDescription = "Delete item",
-                        tint = MaterialTheme.colorScheme.error.copy(alpha = 0.7f),
-                        modifier = Modifier.size(16.dp)
+                        tint = MaterialTheme.colorScheme.error.copy(alpha = 0.78f),
+                        modifier = Modifier.size(18.dp)
                     )
                 }
             }
@@ -650,12 +663,16 @@ private fun CashierCartLineItemCard(
                             color = MaterialTheme.colorScheme.outline
                         )
                         IconButton(
-                            onClick = onDiscountClick,
+                            onClick = {
+                                tactile.perform(TactileHapticRole.Tap)
+                                onDiscountClick()
+                            },
                             modifier = Modifier
-                                .size(24.dp)
+                                .minimumInteractiveComponentSize()
+                                .size(34.dp)
                                 .testTag("cart_discount_btn_${product.id}")
                         ) {
-                            Icon(Icons.Default.Percent, contentDescription = "Add Discount", tint = MaterialTheme.colorScheme.outline, modifier = Modifier.size(12.dp))
+                            Icon(Icons.Default.Percent, contentDescription = "Add Discount", tint = MaterialTheme.colorScheme.outline, modifier = Modifier.size(15.dp))
                         }
                     }
 
@@ -694,10 +711,10 @@ private fun CashierCartLineItemCard(
 
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Surface(
-                        shape = RoundedCornerShape(8.dp),
+                        shape = RoundedCornerShape(12.dp),
                         color = MaterialTheme.colorScheme.surfaceContainerHighest
                     ) {
                         Row(
@@ -709,16 +726,18 @@ private fun CashierCartLineItemCard(
                                     tactile.perform(TactileHapticRole.CartAdjust)
                                     viewModel.updateCartQuantity(product, qty - 1)
                                 },
-                                modifier = Modifier.size(28.dp)
+                                modifier = Modifier
+                                    .minimumInteractiveComponentSize()
+                                    .size(38.dp)
                             ) {
-                                Icon(Icons.Default.Remove, "Less", modifier = Modifier.size(13.dp))
+                                Icon(Icons.Default.Remove, "Less", modifier = Modifier.size(16.dp))
                             }
                             Text(
                                 text = "$qty",
-                                style = MaterialTheme.typography.labelMedium,
+                                style = MaterialTheme.typography.titleSmall.tabular,
                                 fontWeight = FontWeight.Bold,
                                 modifier = Modifier
-                                    .padding(horizontal = 4.dp)
+                                    .padding(horizontal = 6.dp)
                                     .elasticValuePop(qty)
                             )
                             IconButton(
@@ -726,9 +745,11 @@ private fun CashierCartLineItemCard(
                                     tactile.perform(TactileHapticRole.CartAdjust)
                                     viewModel.updateCartQuantity(product, qty + 1)
                                 },
-                                modifier = Modifier.size(28.dp)
+                                modifier = Modifier
+                                    .minimumInteractiveComponentSize()
+                                    .size(38.dp)
                             ) {
-                                Icon(Icons.Default.Add, "Add", modifier = Modifier.size(13.dp))
+                                Icon(Icons.Default.Add, "Add", modifier = Modifier.size(16.dp))
                             }
                         }
                     }
@@ -736,7 +757,7 @@ private fun CashierCartLineItemCard(
                     Text(
                         text = "$curr${String.format(Locale.getDefault(), "%.2f", linePriceTotal)}",
                         fontWeight = FontWeight.Black,
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = MaterialTheme.typography.bodyMedium.tabular,
                         color = if (isChecked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
                     )
                 }
