@@ -9,10 +9,19 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -21,8 +30,12 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -43,7 +56,6 @@ import com.munzo.storepoint.ui.screens.PinResetScreen
 import com.munzo.storepoint.ui.screens.SetupScreen
 import com.munzo.storepoint.ui.screens.StartupSafeModeScreen
 import com.munzo.storepoint.ui.theme.AppThemeMode
-import com.munzo.storepoint.ui.theme.ExpressiveMorphingLoader
 import com.munzo.storepoint.ui.theme.MyApplicationTheme
 import com.munzo.storepoint.util.CrashDiagnosticsManager
 import com.munzo.storepoint.util.StartupBootGuard
@@ -214,19 +226,14 @@ class MainActivity : FragmentActivity() {
                         AppThemeMode.LIGHT -> false
                         AppThemeMode.DARK -> true
                     }
-                    MyApplicationTheme(darkTheme = preflightDarkTheme) {
+                    MaterialTheme(
+                        colorScheme = if (preflightDarkTheme) darkColorScheme() else lightColorScheme()
+                    ) {
                         Surface(
                             modifier = Modifier.fillMaxSize(),
                             color = MaterialTheme.colorScheme.background
                         ) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .background(MaterialTheme.colorScheme.background),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                ExpressiveMorphingLoader(label = "Starting StorePoint POS...")
-                            }
+                            StartupLoadingView(label = "Starting StorePoint POS...")
                         }
                     }
                 }
@@ -245,12 +252,15 @@ class MainActivity : FragmentActivity() {
                             color = MaterialTheme.colorScheme.background
                         ) {
                             Box(modifier = Modifier.fillMaxSize()) {
-                                if (activeRecoveryPrompt != null) {
-                                    LaunchedEffect(Unit) {
+                                val recoveryPrompt = activeRecoveryPrompt
+                                if (recoveryPrompt != null) {
+                                    LaunchedEffect(recoveryPrompt) {
+                                        withFrameNanos { }
+                                        withFrameNanos { }
                                         StartupBootGuard.markBootHealthy(applicationContext)
                                     }
                                     DatabaseRecoveryPromptScreen(
-                                        prompt = activeRecoveryPrompt!!,
+                                        prompt = recoveryPrompt,
                                         viewModel = stage.viewModel,
                                         onContinueFresh = { activeRecoveryPrompt = null },
                                         onRestoreSucceeded = { activeRecoveryPrompt = null }
@@ -274,9 +284,12 @@ class MainActivity : FragmentActivity() {
         val isKioskActive by viewModel.isKioskModeActive.collectAsStateWithLifecycle()
         val isAlwaysOnEnabled by viewModel.isAlwaysOnEnabled.collectAsStateWithLifecycle()
 
-        // Mark boot healthy once DB initialization completes and primary Compose UI is live.
+        // Mark boot healthy only after DB initialization completes AND initial frames render,
+        // so layout/draw crashes on first launch still trip Safe Mode instead of looping.
         LaunchedEffect(isDatabaseReady) {
             if (isDatabaseReady) {
+                withFrameNanos { }
+                withFrameNanos { }
                 StartupBootGuard.markBootHealthy(applicationContext)
             }
         }
@@ -383,18 +396,12 @@ class MainActivity : FragmentActivity() {
         val navController = rememberNavController()
         val isOnboardingCompleted by viewModel.isOnboardingCompleted.collectAsStateWithLifecycle()
 
+        val currentStoreConfig = storeConfig
         if (!isDatabaseReady) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(MaterialTheme.colorScheme.background),
-                contentAlignment = Alignment.Center
-            ) {
-                ExpressiveMorphingLoader(label = "Optimizing StorePoint Database...")
-            }
+            StartupLoadingView(label = "Optimizing StorePoint Database...")
         } else if (!isOnboardingCompleted) {
             OnboardingScreen(viewModel = viewModel)
-        } else if (storeConfig == null || !storeConfig!!.setupCompleted) {
+        } else if (currentStoreConfig == null || !currentStoreConfig.setupCompleted) {
             SetupScreen(viewModel = viewModel)
         } else {
             NavHost(
@@ -408,24 +415,30 @@ class MainActivity : FragmentActivity() {
             ) {
                 composable("login") {
                     val activeUserState by viewModel.activeUser.collectAsStateWithLifecycle()
-                    LaunchedEffect(activeUserState) {
-                        if (activeUserState != null) {
-                            val dest = if (activeUserState?.role == "INVENTORY") "inventory_portal" else "cashier_pos"
+                    val navigateFromLogin: (String) -> Unit = { role ->
+                        if (navController.currentDestination?.route == "login") {
+                            val dest = if (role == "INVENTORY") "inventory_portal" else "cashier_pos"
                             navController.navigate(dest) {
                                 popUpTo("login") { inclusive = true }
+                                launchSingleTop = true
                             }
+                        }
+                    }
+                    LaunchedEffect(activeUserState) {
+                        val user = activeUserState
+                        if (user != null) {
+                            navigateFromLogin(user.role)
                         }
                     }
                     LoginScreen(
                         viewModel = viewModel,
-                        onAboutNavigate = { navController.navigate("about") },
-                        onPinResetNavigate = { navController.navigate("pin_reset") },
-                        onLoginSuccess = { role ->
-                            val dest = if (role == "INVENTORY") "inventory_portal" else "cashier_pos"
-                            navController.navigate(dest) {
-                                popUpTo("login") { inclusive = true }
-                            }
-                        }
+                        onAboutNavigate = {
+                            navController.navigate("about") { launchSingleTop = true }
+                        },
+                        onPinResetNavigate = {
+                            navController.navigate("pin_reset") { launchSingleTop = true }
+                        },
+                        onLoginSuccess = { role -> navigateFromLogin(role) }
                     )
                 }
 
@@ -446,10 +459,13 @@ class MainActivity : FragmentActivity() {
                 composable("cashier_pos") {
                     CashierPOSScreen(
                         viewModel = viewModel,
-                        onAdminDashboardNavigate = { navController.navigate("admin_dashboard") },
+                        onAdminDashboardNavigate = {
+                            navController.navigate("admin_dashboard") { launchSingleTop = true }
+                        },
                         onLogout = {
                             navController.navigate("login") {
-                                popUpTo("cashier_pos") { inclusive = true }
+                                popUpTo(0) { inclusive = true }
+                                launchSingleTop = true
                             }
                         }
                     )
@@ -459,11 +475,16 @@ class MainActivity : FragmentActivity() {
                     AdminDashboardScreen(
                         viewModel = viewModel,
                         onBackToPOS = {
-                            navController.navigate("cashier_pos") {
-                                popUpTo("admin_dashboard") { inclusive = true }
+                            if (!navController.popBackStack("cashier_pos", inclusive = false)) {
+                                navController.navigate("cashier_pos") {
+                                    popUpTo("admin_dashboard") { inclusive = true }
+                                    launchSingleTop = true
+                                }
                             }
                         },
-                        onNavigateToInventoryPortal = { navController.navigate("inventory_portal") }
+                        onNavigateToInventoryPortal = {
+                            navController.navigate("inventory_portal") { launchSingleTop = true }
+                        }
                     )
                 }
 
@@ -473,7 +494,8 @@ class MainActivity : FragmentActivity() {
                         onLogout = {
                             viewModel.logout()
                             navController.navigate("login") {
-                                popUpTo("inventory_portal") { inclusive = true }
+                                popUpTo(0) { inclusive = true }
+                                launchSingleTop = true
                             }
                         },
                         onBack = {
@@ -482,11 +504,43 @@ class MainActivity : FragmentActivity() {
                                 val fallback = if (isAdmin) "admin_dashboard" else "login"
                                 navController.navigate(fallback) {
                                     popUpTo("inventory_portal") { inclusive = true }
+                                    launchSingleTop = true
                                 }
                             }
                         }
                     )
                 }
+            }
+        }
+    }
+
+    @Composable
+    private fun StartupLoadingView(label: String) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.background),
+            contentAlignment = Alignment.Center
+        ) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(48.dp),
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontFamily = FontFamily.Default,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                LinearProgressIndicator(
+                    modifier = Modifier.width(180.dp),
+                    color = MaterialTheme.colorScheme.primary
+                )
             }
         }
     }
@@ -538,7 +592,6 @@ class MainActivity : FragmentActivity() {
             }
             startActivity(bringToFront)
             syncKioskLockTask(true)
-            android.util.Log.d("MainActivity", "Kiosk mode re-asserted LockTask lock successfully.")
         } catch (e: Throwable) {
             android.util.Log.w("MainActivity", "Kiosk lock reassert error: ${e.message}")
         }
@@ -558,12 +611,7 @@ class MainActivity : FragmentActivity() {
     private fun isOsLockTaskActive(): Boolean {
         val am = getSystemService(android.content.Context.ACTIVITY_SERVICE) as? android.app.ActivityManager
             ?: return false
-        return if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M) {
-            am.lockTaskModeState != android.app.ActivityManager.LOCK_TASK_MODE_NONE
-        } else {
-            @Suppress("DEPRECATION")
-            am.isInLockTaskMode
-        }
+        return am.lockTaskModeState != android.app.ActivityManager.LOCK_TASK_MODE_NONE
     }
 
     private fun syncKioskLockTask(kioskActive: Boolean): LockdownStrength {

@@ -96,27 +96,27 @@ internal fun StorePointViewModel.authLoginWithBarcodeImpl(
     onSuccess: (User) -> Unit,
     onFailure: (String) -> Unit
 ) {
-    viewModelScope.launch {
+    launchSafe {
         val now = System.currentTimeMillis()
         val lockKey = "barcode_login"
         val lockedUntil = prefs.getLong("${lockKey}_locked_until", 0L)
         if (now < lockedUntil) {
             val remainSec = ((lockedUntil - now) / 1000).toInt().coerceAtLeast(1)
             onFailure("Too many unrecognized badge scans. Try again in ${remainSec}s.")
-            return@launch
+            return@launchSafe
         }
 
         val cleanCode = barcodeId.trim()
         if (cleanCode.isEmpty()) {
             onFailure("Scanned staff badge ID is empty.")
-            return@launch
+            return@launchSafe
         }
 
         val user = repository.getUserByBarcode(cleanCode)
         if (user != null) {
             if (user.pinResetRequired) {
                 onFailure("${user.username} must set a new ${SecurityHelper.PIN_LENGTH}-digit PIN first.")
-                return@launch
+                return@launchSafe
             }
             prefs.edit().putInt("${lockKey}_fails", 0).putLong("${lockKey}_locked_until", 0L).apply()
             authCompleteLoginImpl(user, onSuccess)
@@ -156,18 +156,18 @@ internal fun StorePointViewModel.authSwitchCashierWithPinImpl(
     pin: String,
     onResult: (Boolean, String, User?) -> Unit
 ) {
-    viewModelScope.launch {
+    launchSafe {
         val now = System.currentTimeMillis()
         val lockKey = "quick_switch_pin"
         val lockedUntil = prefs.getLong("${lockKey}_locked_until", 0L)
         if (now < lockedUntil) {
             val remainSec = ((lockedUntil - now) / 1000).toInt().coerceAtLeast(1)
             onResult(false, "Too many invalid PIN attempts. Try again in ${remainSec}s.", null)
-            return@launch
+            return@launchSafe
         }
         if (!SecurityHelper.isValidPin(pin)) {
             onResult(false, "PIN must be exactly 4 numeric digits.", null)
-            return@launch
+            return@launchSafe
         }
         val users = repository.getAllUsersSync().ifEmpty { allUsers.value }
         val match = users.firstOrNull { !it.pinResetRequired && SecurityHelper.verifyPin(pin, it.pinHash).isMatch }
@@ -205,27 +205,27 @@ internal fun StorePointViewModel.authResetAdminPinImpl(
     newPin: String,
     onResult: (Boolean, String) -> Unit
 ) {
-    viewModelScope.launch {
+    launchSafe {
         val now = System.currentTimeMillis()
         val lockKey = "admin_pin_reset_$adminUsername"
         val lockedUntil = prefs.getLong("${lockKey}_locked_until", 0L)
         if (now < lockedUntil) {
             val remainSec = ((lockedUntil - now) / 1000).toInt().coerceAtLeast(1)
             onResult(false, "Too many failed attempts. Try again in ${remainSec}s.")
-            return@launch
+            return@launchSafe
         }
         if (!SecurityHelper.isValidPin(newPin)) {
             onResult(false, "New PIN must be exactly 4 digits.")
-            return@launch
+            return@launchSafe
         }
         if (SecurityHelper.isWeakPin(newPin)) {
             onResult(false, "That PIN is too easy to guess. ${SecurityHelper.pinPolicyHint()}")
-            return@launch
+            return@launchSafe
         }
         val user = repository.getUserByUsername(adminUsername)
         if (user == null || !user.role.equals("ADMIN", ignoreCase = true)) {
             onResult(false, "Invalid Administrator username specified.")
-            return@launch
+            return@launchSafe
         }
 
         val verification = SecurityHelper.verifyPinLenient(currentPinOrRecoveryKey, user.pinHash)
@@ -258,19 +258,19 @@ internal fun StorePointViewModel.authResetPinImpl(
     onSuccess: (User) -> Unit,
     onFailure: (String) -> Unit
 ) {
-    viewModelScope.launch {
+    launchSafe {
         if (!SecurityHelper.isValidPin(newPin)) {
             onFailure("PIN must be exactly ${SecurityHelper.PIN_LENGTH} digits.")
-            return@launch
+            return@launchSafe
         }
         if (SecurityHelper.isWeakPin(newPin)) {
             onFailure("That PIN is too easy to guess. ${SecurityHelper.pinPolicyHint()}")
-            return@launch
+            return@launchSafe
         }
         val user = repository.getUserByUsername(username)
         if (user == null) {
             onFailure("Account not found.")
-            return@launch
+            return@launchSafe
         }
         val updated = user.copy(
             pinHash = SecurityHelper.hashPin(newPin),
@@ -287,27 +287,27 @@ internal fun StorePointViewModel.authVerifyPinResetAuthorizationImpl(
     onSuccess: (User) -> Unit,
     onFailure: (String) -> Unit
 ) {
-    viewModelScope.launch {
+    launchSafe {
         val now = System.currentTimeMillis()
         val lockKey = "pinreset_$username"
         val lockedUntil = prefs.getLong("${lockKey}_locked_until", 0L)
         if (now < lockedUntil) {
             val remainSec = ((lockedUntil - now) / 1000).toInt().coerceAtLeast(1)
             onFailure("Too many attempts. Try again in ${remainSec}s.")
-            return@launch
+            return@launchSafe
         }
 
         val user = repository.getUserByUsername(username)
         if (user == null) {
             onFailure("Account not found.")
-            return@launch
+            return@launchSafe
         }
 
         val verification = SecurityHelper.verifyPinLenient(currentPin, user.pinHash)
         if (verification.isMatch) {
             prefs.edit().putInt("${lockKey}_fails", 0).putLong("${lockKey}_locked_until", 0L).apply()
             onSuccess(user)
-            return@launch
+            return@launchSafe
         }
 
         val fails = prefs.getInt("${lockKey}_fails", 0) + 1
@@ -330,7 +330,7 @@ internal fun StorePointViewModel.authLookupLoginAccountImpl(
     rawUsername: String,
     onResult: (com.munzo.storepoint.ui.screens.LoginAccountLookupResult) -> Unit
 ) {
-    viewModelScope.launch {
+    launchSafe {
         val users = repository.getAllUsersSync().ifEmpty { allUsers.value }
         val result = com.munzo.storepoint.ui.screens.LoginStageResolver.resolve(rawUsername, users)
         onResult(result)
@@ -343,14 +343,14 @@ internal fun StorePointViewModel.authLoginImpl(
     onSuccess: (User) -> Unit,
     onFailure: (String) -> Unit
 ) {
-    viewModelScope.launch {
+    launchSafe {
         val now = System.currentTimeMillis()
         val lockKey = "login_fail_$username"
         val lockedUntil = prefs.getLong("${lockKey}_locked_until", 0L)
         if (now < lockedUntil) {
             val remainSec = ((lockedUntil - now) / 1000).toInt().coerceAtLeast(1)
             onFailure("Too many failed attempts. Try again in ${remainSec}s.")
-            return@launch
+            return@launchSafe
         }
 
         val user = repository.getUserByUsername(username)
@@ -365,7 +365,7 @@ internal fun StorePointViewModel.authLoginImpl(
                 }
                 signedIn = authMaybeAutoEnrollBiometricImpl(signedIn)
                 authCompleteLoginImpl(signedIn, onSuccess)
-                return@launch
+                return@launchSafe
             }
         }
 
@@ -410,7 +410,7 @@ internal suspend fun StorePointViewModel.authMaybeAutoEnrollBiometricImpl(user: 
 }
 
 internal fun StorePointViewModel.authSetBiometricEnrolledForUserImpl(username: String, enrolled: Boolean) {
-    viewModelScope.launch {
+    launchSafe {
         repository.setBiometricEnrolled(username, enrolled)
     }
 }
@@ -421,11 +421,11 @@ internal fun StorePointViewModel.authVerifyKioskUnlockImpl(
     onFailure: (String) -> Unit,
     lockoutKey: String
 ) {
-    viewModelScope.launch {
+    launchSafe {
         val active = adminUnlockLockout.lockoutMessage(lockoutKey)
         if (active != null) {
             onFailure(active)
-            return@launch
+            return@launchSafe
         }
 
         val admins = repository.getAllUsersSync().filter { it.role.equals("ADMIN", ignoreCase = true) }
@@ -457,7 +457,7 @@ internal fun StorePointViewModel.authLoginWithBiometricImpl(
     onSuccess: (User) -> Unit,
     onFailure: (String) -> Unit
 ) {
-    viewModelScope.launch {
+    launchSafe {
         val requested = targetUsername?.takeIf { it.isNotBlank() }
             ?: prefs.getString("last_logged_in_user", null)
 
@@ -465,15 +465,15 @@ internal fun StorePointViewModel.authLoginWithBiometricImpl(
 
         if (user == null) {
             onFailure("No account found for fingerprint sign-in.")
-            return@launch
+            return@launchSafe
         }
         if (!user.biometricEnrolled) {
             onFailure("${user.username} has not enrolled a fingerprint. Use your PIN instead.")
-            return@launch
+            return@launchSafe
         }
         if (user.pinResetRequired) {
             onFailure("${user.username} must set a new ${SecurityHelper.PIN_LENGTH}-digit PIN first.")
-            return@launch
+            return@launchSafe
         }
 
         authCompleteLoginImpl(user, onSuccess)
@@ -487,7 +487,7 @@ internal fun StorePointViewModel.authLogoutImpl() {
 }
 
 internal fun StorePointViewModel.authSaveUserImpl(user: User) {
-    viewModelScope.launch {
+    launchSafe {
         repository.saveUser(user)
     }
 }
@@ -497,14 +497,14 @@ internal fun StorePointViewModel.authResetUserPinImpl(
     newPin: String,
     onResult: (Boolean, String) -> Unit
 ) {
-    viewModelScope.launch {
+    launchSafe {
         if (!SecurityHelper.isValidPin(newPin)) {
             onResult(false, "PIN must be exactly 4 numeric digits.")
-            return@launch
+            return@launchSafe
         }
         if (SecurityHelper.isWeakPin(newPin)) {
             onResult(false, "That PIN is too easy to guess. ${SecurityHelper.pinPolicyHint()}")
-            return@launch
+            return@launchSafe
         }
         val user = repository.getUserByUsername(username)
         if (user != null) {
@@ -521,7 +521,7 @@ internal fun StorePointViewModel.authResetUserPinImpl(
 }
 
 internal fun StorePointViewModel.authDeleteUserImpl(username: String) {
-    viewModelScope.launch {
+    launchSafe {
         repository.deleteUser(username)
         emitUiMessage("User profile removed.", UiMessageSeverity.INFO)
     }

@@ -24,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -77,6 +78,7 @@ fun DigitalServicesForm(
     defaultMayaBankFee: Double = 15.0
 ) {
     val context = LocalContext.current
+    val currentLocale = LocalLocale.current.platformLocale
     val defaultService = when {
         hasGCash -> "GCash"
         hasMaya -> "Maya"
@@ -404,13 +406,13 @@ fun DigitalServicesForm(
                     value = customFeeInput,
                     onValueChange = { customFeeInput = it },
                     label = { Text("Store Service Charge ($curr)") },
-                    placeholder = { Text(String.format(Locale.getDefault(), "%.2f", computedDefaultFee)) },
+                    placeholder = { Text(String.format(currentLocale, "%.2f", computedDefaultFee)) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.weight(1f).testTag("digital_fee_input"),
                     leadingIcon = { Icon(Icons.Default.PriceCheck, null, modifier = Modifier.size(16.dp)) },
                     supportingText = {
-                        val defStr = String.format(Locale.getDefault(), "%.2f", computedDefaultFee)
+                        val defStr = String.format(currentLocale, "%.2f", computedDefaultFee)
                         val feeDesc = if (selectedService == "Load") "Retailer markup" else "Tiered ₱1k brackets"
                         Text(if (customFeeInput.isEmpty()) "$feeDesc default: $curr$defStr" else "Custom charge active")
                     }
@@ -421,12 +423,12 @@ fun DigitalServicesForm(
                         value = customBankFeeInput,
                         onValueChange = { customBankFeeInput = it },
                         label = { Text("Maya Bank Fee ($curr)") },
-                        placeholder = { Text(String.format(Locale.getDefault(), "%.2f", defaultMayaBankFee)) },
+                        placeholder = { Text(String.format(currentLocale, "%.2f", defaultMayaBankFee)) },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         modifier = Modifier.weight(1f).testTag("digital_bank_fee_input"),
                         supportingText = {
-                            val bankStr = String.format(Locale.getDefault(), "%.2f", defaultMayaBankFee)
+                            val bankStr = String.format(currentLocale, "%.2f", defaultMayaBankFee)
                             Text(if (customBankFeeInput.isEmpty()) "Owner default: $curr$bankStr" else "Custom bank fee")
                         }
                     )
@@ -478,7 +480,7 @@ fun DigitalServicesForm(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Text("Base Retailing Amount:", style = MaterialTheme.typography.bodySmall)
-                        Text("$curr${String.format(Locale.getDefault(), "%.2f", amount)}", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
+                        Text("$curr${String.format(currentLocale, "%.2f", amount)}", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
                     }
 
                     if (selectedService != "Load") {
@@ -487,7 +489,7 @@ fun DigitalServicesForm(
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Text("Store Service Fee:", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary)
-                            Text("$curr${String.format(Locale.getDefault(), "%.2f", storeFee)}", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.secondary)
+                            Text("$curr${String.format(currentLocale, "%.2f", storeFee)}", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.secondary)
                         }
                         if (bankFee > 0.0) {
                             Row(
@@ -495,7 +497,7 @@ fun DigitalServicesForm(
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
                                 Text("Maya Transfer Bank Fee (via GCash):", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.tertiary)
-                                Text("$curr${String.format(Locale.getDefault(), "%.2f", bankFee)}", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.tertiary)
+                                Text("$curr${String.format(currentLocale, "%.2f", bankFee)}", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.tertiary)
                             }
                         }
                     } else { // Load
@@ -506,21 +508,21 @@ fun DigitalServicesForm(
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Text("Customer Surcharge (Store Fee):", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary)
-                            Text("$curr${String.format(Locale.getDefault(), "%.2f", storeFee)}", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.secondary)
+                            Text("$curr${String.format(currentLocale, "%.2f", storeFee)}", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.secondary)
                         }
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Text("Retailer Wallet Cost (2% Rebate):", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.tertiary)
-                            Text("$curr${String.format(Locale.getDefault(), "%.2f", loadWalletCost)}", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.tertiary)
+                            Text("$curr${String.format(currentLocale, "%.2f", loadWalletCost)}", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.tertiary)
                         }
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Text("Net Retailer Profit (Fee + 2%):", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
-                            Text("+$curr${String.format(Locale.getDefault(), "%.2f", loadProfit)}", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.primary)
+                            Text("+$curr${String.format(currentLocale, "%.2f", loadProfit)}", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.primary)
                         }
                     }
 
@@ -541,7 +543,7 @@ fun DigitalServicesForm(
 
                         Text(totalLabel, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
                         Text(
-                            text = "$curr${String.format(Locale.getDefault(), "%.2f", totalToPay)}",
+                            text = "$curr${String.format(currentLocale, "%.2f", totalToPay)}",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Black,
                             color = finalCostStyle
@@ -559,7 +561,7 @@ fun DigitalServicesForm(
                         } else {
                             currentBal + amount
                         }
-                        val displayedBal = if (isSensitiveDataVisible) "$curr${String.format(Locale.getDefault(), "%.2f", calculatedBal.coerceAtLeast(0.0))}" else "$curr••••"
+                        val displayedBal = if (isSensitiveDataVisible) "$curr${String.format(currentLocale, "%.2f", calculatedBal.coerceAtLeast(0.0))}" else "$curr••••"
                         Text(
                             text = "Estimated final $balLabel $displayedBal",
                             style = MaterialTheme.typography.labelSmall,
@@ -574,9 +576,9 @@ fun DigitalServicesForm(
                         val currentWalletBal = if (isSmartOrDito) smartLoadBalance else globeLoadBalance
                         val loadWalletCost = com.munzo.storepoint.data.StorePointRepository.roundMoney(amount * 0.98)
                         val calculatedBal = (currentWalletBal - loadWalletCost).coerceAtLeast(0.0)
-                        val displayedBal = if (isSensitiveDataVisible) "$curr${String.format(Locale.getDefault(), "%.2f", calculatedBal)}" else "$curr••••"
+                        val displayedBal = if (isSensitiveDataVisible) "$curr${String.format(currentLocale, "%.2f", calculatedBal)}" else "$curr••••"
                         Text(
-                            text = "Estimated final $walletName Wallet: $displayedBal (Cost: $curr${String.format(Locale.getDefault(), "%.2f", loadWalletCost)})",
+                            text = "Estimated final $walletName Wallet: $displayedBal (Cost: $curr${String.format(currentLocale, "%.2f", loadWalletCost)})",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.outline
                         )
@@ -614,7 +616,7 @@ fun DigitalServicesForm(
                             leadingIcon = { Icon(Icons.Default.Launch, null, modifier = Modifier.size(14.dp)) }
                         )
                         if (mobileNumber.isNotBlank()) {
-                            val smsMsg = "GCash $selectedAction: ₱${String.format(Locale.getDefault(), "%.2f", amount)}"
+                            val smsMsg = "GCash $selectedAction: ₱${String.format(currentLocale, "%.2f", amount)}"
                             AssistChip(
                                 onClick = { DigitalServicesHelper.launchSms(context, mobileNumber, smsMsg) },
                                 label = { Text("SMS Notice") },
@@ -628,7 +630,7 @@ fun DigitalServicesForm(
                             leadingIcon = { Icon(Icons.Default.Launch, null, modifier = Modifier.size(14.dp)) }
                         )
                         if (mobileNumber.isNotBlank()) {
-                            val smsMsg = "Maya $selectedAction: ₱${String.format(Locale.getDefault(), "%.2f", amount)}"
+                            val smsMsg = "Maya $selectedAction: ₱${String.format(currentLocale, "%.2f", amount)}"
                             AssistChip(
                                 onClick = { DigitalServicesHelper.launchSms(context, mobileNumber, smsMsg) },
                                 label = { Text("SMS Notice") },

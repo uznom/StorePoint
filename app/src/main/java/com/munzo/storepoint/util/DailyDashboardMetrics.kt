@@ -2,6 +2,7 @@ package com.munzo.storepoint.util
 
 import com.munzo.storepoint.data.Category
 import com.munzo.storepoint.data.Product
+import com.munzo.storepoint.data.ReturnTransaction
 import com.munzo.storepoint.data.StorePointRepository
 import com.munzo.storepoint.data.Transaction
 import com.munzo.storepoint.data.TransactionItem
@@ -97,7 +98,8 @@ object DailyDashboardMetricsCalculator {
         lowStockThreshold: Int = DEFAULT_LOW_STOCK_THRESHOLD,
         expiryWarningDays: Int = DEFAULT_EXPIRY_WARNING_DAYS,
         nowMs: Long = System.currentTimeMillis(),
-        timeZone: TimeZone = TimeZone.getDefault()
+        timeZone: TimeZone = TimeZone.getDefault(),
+        returns: List<ReturnTransaction> = emptyList()
     ): DailyDashboardSnapshot {
         val threshold = lowStockThreshold.coerceAtLeast(1)
         val expiryWindow = expiryWarningDays.coerceAtLeast(1)
@@ -122,8 +124,37 @@ object DailyDashboardMetricsCalculator {
         val todaySales = activeSales.filter { it.timestamp in todayStartMs until tomorrowStartMs }
         val yesterdaySales = activeSales.filter { it.timestamp in yesterdayStartMs until todayStartMs }
 
-        val todayGross = StorePointRepository.roundMoney(todaySales.sumOf { it.totalAmount })
-        val yesterdayGross = StorePointRepository.roundMoney(yesterdaySales.sumOf { it.totalAmount })
+        val todaySaleIds = todaySales.mapTo(HashSet()) { it.id }
+        val yesterdaySaleIds = yesterdaySales.mapTo(HashSet()) { it.id }
+
+        // Deduct partial refunds only for active (non-excluded) transactions so fully REFUNDED
+        // orders (already excluded via EXCLUDED_STATUSES) are never double-subtracted.
+        val todayPartialRefundsByTx = mutableMapOf<Int, Double>()
+        val yesterdayPartialRefundsByTx = mutableMapOf<Int, Double>()
+        for (ret in returns) {
+            val refundAmt = ret.totalRefundAmount.coerceAtLeast(0.0)
+            if (refundAmt <= 0.0) continue
+            if (ret.originalTransactionId in todaySaleIds) {
+                todayPartialRefundsByTx[ret.originalTransactionId] = StorePointRepository.roundMoney(
+                    (todayPartialRefundsByTx[ret.originalTransactionId] ?: 0.0) + refundAmt
+                )
+            } else if (ret.originalTransactionId in yesterdaySaleIds) {
+                yesterdayPartialRefundsByTx[ret.originalTransactionId] = StorePointRepository.roundMoney(
+                    (yesterdayPartialRefundsByTx[ret.originalTransactionId] ?: 0.0) + refundAmt
+                )
+            }
+        }
+
+        val todayGross = StorePointRepository.roundMoney(
+            todaySales.sumOf { tx ->
+                (tx.totalAmount - (todayPartialRefundsByTx[tx.id] ?: 0.0)).coerceAtLeast(0.0)
+            }
+        )
+        val yesterdayGross = StorePointRepository.roundMoney(
+            yesterdaySales.sumOf { tx ->
+                (tx.totalAmount - (yesterdayPartialRefundsByTx[tx.id] ?: 0.0)).coerceAtLeast(0.0)
+            }
+        )
         val todayOrderCount = todaySales.size
         val avgTicket = if (todayOrderCount > 0) {
             StorePointRepository.roundMoney(todayGross / todayOrderCount)
@@ -131,11 +162,29 @@ object DailyDashboardMetricsCalculator {
             0.0
         }
 
-        val todaySaleIds = todaySales.mapTo(HashSet()) { it.id }
         val todayItems = transactionItems.filter { it.transactionId in todaySaleIds }
+        val todayItemsByTx = todayItems.groupBy { it.transactionId }
         val todayUnits = todayItems.sumOf { it.quantity.coerceAtLeast(0) }
         val todayProfit = StorePointRepository.roundMoney(
-            todayItems.sumOf { (it.price - it.cost) * it.quantity }
+            todaySales.sumOf { tx ->
+                val txItems = todayItemsByTx[tx.id].orEmpty()
+                if (txItems.isEmpty()) {
+                    0.0
+                } else {
+                    val lineRevenue = StorePointRepository.roundMoney(txItems.sumOf { it.price * it.quantity })
+                    val lineCost = StorePointRepository.roundMoney(txItems.sumOf { it.cost * it.quantity })
+                    val orderLevelReduction = (lineRevenue - tx.totalAmount).coerceAtLeast(0.0)
+                    val preRefundProfit = (lineRevenue - lineCost) - orderLevelReduction
+                    val partialRefund = (todayPartialRefundsByTx[tx.id] ?: 0.0).coerceIn(0.0, tx.totalAmount.coerceAtLeast(0.0))
+                    val netTxProfit = if (partialRefund > 0.0 && tx.totalAmount > 0.0) {
+                        val retainedRatio = ((tx.totalAmount - partialRefund) / tx.totalAmount).coerceIn(0.0, 1.0)
+                        preRefundProfit * retainedRatio
+                    } else {
+                        preRefundProfit
+                    }
+                    netTxProfit
+                }
+            }
         )
 
         val salesDeltaPercent = if (yesterdayGross > 0.0) {
@@ -144,15 +193,42 @@ object DailyDashboardMetricsCalculator {
             null
         }
 
-        val channelTotals = todaySales
-            .groupBy { normalizePaymentChannel(it.paymentMethod) }
-            .map { (channel, txs) ->
-                val sum = StorePointRepository.roundMoney(txs.sumOf { it.totalAmount })
+        val channelAmounts = mutableMapOf<String, Double>()
+        val channelCounts = mutableMapOf<String, Int>()
+        for (tx in todaySales) {
+            val partialRefund = (todayPartialRefundsByTx[tx.id] ?: 0.0).coerceIn(0.0, tx.totalAmount.coerceAtLeast(0.0))
+            val netTxAmount = StorePointRepository.roundMoney((tx.totalAmount - partialRefund).coerceAtLeast(0.0))
+            val normalizedMethod = tx.paymentMethod.trim().uppercase()
+            if (normalizedMethod.startsWith("SPLIT")) {
+                val rawCash = StorePointRepository.roundMoney((tx.cashPaid - tx.changeAmount).coerceIn(0.0, tx.totalAmount))
+                val rawSecondary = StorePointRepository.roundMoney((tx.totalAmount - rawCash).coerceAtLeast(0.0))
+                val retainedRatio = if (tx.totalAmount > 0.0) netTxAmount / tx.totalAmount else 0.0
+                val netCash = StorePointRepository.roundMoney(rawCash * retainedRatio)
+                val netSecondary = StorePointRepository.roundMoney(rawSecondary * retainedRatio)
+                if (netCash > 0.0) {
+                    channelAmounts["Cash"] = StorePointRepository.roundMoney((channelAmounts["Cash"] ?: 0.0) + netCash)
+                    channelCounts["Cash"] = (channelCounts["Cash"] ?: 0) + 1
+                }
+                if (netSecondary > 0.0) {
+                    val secondaryChannel = normalizePaymentChannel(tx.paymentMethod)
+                    channelAmounts[secondaryChannel] = StorePointRepository.roundMoney(
+                        (channelAmounts[secondaryChannel] ?: 0.0) + netSecondary
+                    )
+                    channelCounts[secondaryChannel] = (channelCounts[secondaryChannel] ?: 0) + 1
+                }
+            } else {
+                val channel = normalizePaymentChannel(tx.paymentMethod)
+                channelAmounts[channel] = StorePointRepository.roundMoney((channelAmounts[channel] ?: 0.0) + netTxAmount)
+                channelCounts[channel] = (channelCounts[channel] ?: 0) + 1
+            }
+        }
+        val channelTotals = channelAmounts.entries
+            .map { (channel, sum) ->
                 val share = if (todayGross > 0.0) (sum / todayGross).toFloat().coerceIn(0f, 1f) else 0f
                 PaymentChannelTotal(
                     channel = channel,
                     amount = sum,
-                    transactionCount = txs.size,
+                    transactionCount = channelCounts[channel] ?: 0,
                     shareFraction = share
                 )
             }
@@ -162,9 +238,11 @@ object DailyDashboardMetricsCalculator {
         val hourlyCounts = IntArray(24)
         val hourCal = Calendar.getInstance(timeZone)
         todaySales.forEach { tx ->
+            val partialRefund = (todayPartialRefundsByTx[tx.id] ?: 0.0).coerceIn(0.0, tx.totalAmount.coerceAtLeast(0.0))
+            val netTxAmount = StorePointRepository.roundMoney((tx.totalAmount - partialRefund).coerceAtLeast(0.0))
             hourCal.timeInMillis = tx.timestamp
             val hour = hourCal.get(Calendar.HOUR_OF_DAY).coerceIn(0, 23)
-            hourlyTotals[hour] = StorePointRepository.roundMoney(hourlyTotals[hour] + tx.totalAmount)
+            hourlyTotals[hour] = StorePointRepository.roundMoney(hourlyTotals[hour] + netTxAmount)
             hourlyCounts[hour] += 1
         }
         val hourlyBuckets = (0 until 24).map { hour ->

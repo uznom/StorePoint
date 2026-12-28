@@ -287,10 +287,11 @@ fun AboutScreenContent(
                 ) {
                     HeroButton(
                         onClick = {
-                            try {
-                                val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/uznom/StorePoint"))
-                                context.startActivity(intent)
-                            } catch (_: Exception) {}
+                            com.munzo.storepoint.util.ExternalLinkHelper.openExternalUrl(
+                                context,
+                                "https://github.com/uznom/StorePoint",
+                                "AboutScreen"
+                            )
                         },
                         shape = CircleShape,
                         modifier = Modifier
@@ -306,10 +307,11 @@ fun AboutScreenContent(
                     ) {
                         HeroFilledTonalButton(
                             onClick = {
-                                try {
-                                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/uznom"))
-                                    context.startActivity(intent)
-                                } catch (_: Exception) {}
+                                com.munzo.storepoint.util.ExternalLinkHelper.openExternalUrl(
+                                    context,
+                                    "https://github.com/uznom",
+                                    "AboutScreen"
+                                )
                             },
                             shape = CircleShape,
                             modifier = Modifier
@@ -321,10 +323,11 @@ fun AboutScreenContent(
 
                         HeroOutlinedButton(
                             onClick = {
-                                try {
-                                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/uznom/StorePoint"))
-                                    context.startActivity(intent)
-                                } catch (_: Exception) {}
+                                com.munzo.storepoint.util.ExternalLinkHelper.openExternalUrl(
+                                    context,
+                                    "https://github.com/uznom/StorePoint",
+                                    "AboutScreen"
+                                )
                             },
                             shape = CircleShape,
                             modifier = Modifier

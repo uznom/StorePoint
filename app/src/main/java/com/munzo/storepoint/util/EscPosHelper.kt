@@ -76,9 +76,19 @@ object EscPosHelper {
 
     fun sanitizeForEscPos(text: String, currencySymbol: String = "P"): String {
         var clean = text
-        if (clean.contains("₱") || currencySymbol == "₱") {
-            clean = clean.replace("₱", "P")
+        val fallback = com.munzo.storepoint.data.RegionCatalog.asciiCurrencyFallback(currencySymbol)
+        if (currencySymbol.isNotBlank() && currencySymbol.any { it.code > 127 }) {
+            clean = clean.replace(currencySymbol, fallback)
         }
+        clean = clean
+            .replace("₱", "P")
+            .replace("€", "EUR ")
+            .replace("£", "GBP ")
+            .replace("¥", "JPY ")
+            .replace("₹", "INR ")
+            .replace("₩", "KRW ")
+            .replace("฿", "THB ")
+            .replace("₫", "VND ")
         return clean
             .replace('\u00A0', ' ')
             .replace('“', '"').replace('”', '"')
@@ -87,7 +97,7 @@ object EscPosHelper {
     }
 
     fun safeCurrencySymbol(symbol: String): String =
-        if (symbol.isBlank() || symbol == "₱") "P" else symbol.trim()
+        com.munzo.storepoint.data.RegionCatalog.asciiCurrencyFallback(symbol)
 
     fun buildDrawerKickBytes(): ByteArray {
         val out = ByteArrayOutputStream()
@@ -264,7 +274,9 @@ object EscPosHelper {
 
                 try {
                     if (adapter.isDiscovering) adapter.cancelDiscovery()
-                } catch (_: SecurityException) {}
+                } catch (e: SecurityException) {
+                    android.util.Log.w("EscPosHelper", "Bluetooth cancelDiscovery skipped: ${e.message}")
+                }
 
                 val device: BluetoothDevice = adapter.getRemoteDevice(macAddress)
                 var socket: BluetoothSocket? = null
@@ -278,7 +290,9 @@ object EscPosHelper {
                         socket = s1
                     } catch (e: Exception) {
                         lastEx = e
-                        try { s1?.close() } catch (_: Exception) {}
+                        runCatching { s1?.close() }.onFailure {
+                            android.util.Log.w("EscPosHelper", "Primary RFCOMM socket close failed: ${it.message}")
+                        }
                         socket = null
                     }
 
@@ -290,7 +304,9 @@ object EscPosHelper {
                             socket = s2
                         } catch (e: Exception) {
                             lastEx = e
-                            try { s2?.close() } catch (_: Exception) {}
+                            runCatching { s2?.close() }.onFailure {
+                                android.util.Log.w("EscPosHelper", "Insecure RFCOMM socket close failed: ${it.message}")
+                            }
                             socket = null
                         }
                     }
@@ -304,7 +320,9 @@ object EscPosHelper {
                             socket = s3
                         } catch (fallbackEx: Exception) {
                             lastEx = fallbackEx
-                            try { s3?.close() } catch (_: Exception) {}
+                            runCatching { s3?.close() }.onFailure {
+                                android.util.Log.w("EscPosHelper", "Fallback RFCOMM socket close failed: ${it.message}")
+                            }
                             socket = null
                         }
                     }

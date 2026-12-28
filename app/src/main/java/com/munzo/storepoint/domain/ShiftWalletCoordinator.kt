@@ -54,7 +54,8 @@ class ShiftWalletCoordinator(
             sessionTransactions.sumOf {
                 when {
                     it.paymentMethod.equals("CASH", ignoreCase = true) -> it.totalAmount
-                    it.paymentMethod.startsWith("SPLIT", ignoreCase = true) -> it.cashPaid.coerceIn(0.0, it.totalAmount)
+                    it.paymentMethod.startsWith("SPLIT", ignoreCase = true) ->
+                        StorePointRepository.roundMoney((it.cashPaid - it.changeAmount).coerceIn(0.0, it.totalAmount))
                     else -> 0.0
                 }
             }

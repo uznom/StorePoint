@@ -42,6 +42,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -85,6 +86,7 @@ fun CashierPaymentDialog(
     onDismiss: () -> Unit,
     onCheckoutSuccess: (Transaction, List<TransactionItem>, List<PendingDigitalService>) -> Unit
 ) {
+    val currentLocale = LocalLocale.current.platformLocale
     val validPaymentMethods = remember { setOf("CASH", "GCASH", "MAYA", "CARD", "SPLIT", "SUKI_CREDIT") }
     val initialPaymentMethod = remember {
         viewModel.sessionCache.lastPaymentMethod
@@ -106,13 +108,40 @@ fun CashierPaymentDialog(
     val submitTapGuard = rememberActionTapGuard(700L)
     var orderDiscountDraft by remember { mutableStateOf(OrderDiscountDraft()) }
     val storeConfig by viewModel.storeConfig.collectAsStateWithLifecycle()
-    val vatRate = storeConfig?.taxPercentage ?: 12.0
-    val discountEval = remember(totalAmount, orderDiscountDraft, vatRate, curr) {
+    val selectedCartUoms by viewModel.selectedCartUoms.collectAsStateWithLifecycle()
+    val cartItemDiscounts by viewModel.cartItemDiscounts.collectAsStateWithLifecycle()
+    val vatRate = com.munzo.storepoint.data.RegionCatalog.effectiveTaxRate(
+        storeConfig?.taxPercentage ?: 12.0,
+        storeConfig?.taxLabel
+    )
+    val taxLabel = storeConfig?.let { com.munzo.storepoint.data.RegionCatalog.normalizeTaxLabel(it.taxLabel) }
+        ?: com.munzo.storepoint.data.RegionCatalog.TAX_LABEL_VAT
+    val isTaxInclusive = storeConfig?.isTaxInclusive ?: true
+    val isPhilippinesRegion = storeConfig?.countryCode?.equals(com.munzo.storepoint.data.RegionCatalog.COUNTRY_PH, ignoreCase = true) ?: true
+    val cartDetailsForDiscount = remember(activeCartItems, selectedCartUoms, cartItemDiscounts) {
+        activeCartItems.map { (prod, qty) ->
+            val uom = selectedCartUoms[prod.id] ?: UomOption("Base Unit", 1, prod.price)
+            val disc = cartItemDiscounts[prod.id] ?: 0.0
+            com.munzo.storepoint.data.CartItemDetails(
+                product = prod,
+                quantity = qty,
+                uomName = uom.name,
+                multiplier = uom.multiplier,
+                selectedPrice = uom.price,
+                discountPerUnit = disc,
+                variantId = uom.variantId,
+                variantCost = uom.variantCost
+            )
+        }
+    }
+    val discountEval = remember(totalAmount, orderDiscountDraft, vatRate, isTaxInclusive, curr, cartDetailsForDiscount) {
         OrderDiscountEvaluator.evaluate(
             grossCartTotal = totalAmount,
             draft = orderDiscountDraft,
             vatRate = vatRate,
-            currencySymbol = curr
+            currencySymbol = curr,
+            cartItems = cartDetailsForDiscount,
+            isTaxInclusive = isTaxInclusive
         )
     }
     val effectiveTotal = if (totalAmount < 0.0) totalAmount else discountEval.totals.netTotal
@@ -274,6 +303,9 @@ fun CashierPaymentDialog(
                         evaluation = discountEval,
                         currencySymbol = curr,
                         vatRate = vatRate,
+                        taxLabel = taxLabel,
+                        isTaxInclusive = isTaxInclusive,
+                        showPhilippinesStatutoryDiscounts = isPhilippinesRegion,
                         onDraftChange = { orderDiscountDraft = it }
                     )
                 }
@@ -302,14 +334,14 @@ fun CashierPaymentDialog(
                             )
                             if (discountEval.totals.discountAmount > 0.0 || discountEval.totals.vatExemptSales > 0.0) {
                                 Text(
-                                    text = "Original: $curr${String.format(Locale.getDefault(), "%.2f", totalAmount)}",
+                                    text = "Original: $curr${String.format(currentLocale, "%.2f", totalAmount)}",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
                                 )
                             }
                         }
                         Text(
-                            "$curr${String.format(Locale.getDefault(), "%.2f", effectiveTotal)}",
+                            "$curr${String.format(currentLocale, "%.2f", effectiveTotal)}",
                             style = MaterialTheme.typography.headlineSmall,
                             fontWeight = FontWeight.ExtraBold,
                             color = MaterialTheme.colorScheme.primary,
@@ -460,12 +492,18 @@ fun CashierPaymentDialog(
                             viewModel = viewModel,
                             paymentMethod = finalMethod,
                             cashPaid = finalCash,
+                            nonCashPaid = if (selectedPaymentMethod == "SPLIT") splitWalletBalance else 0.0,
                             subtotal = effectiveSubtotal,
                             taxAmount = effectiveTax,
                             totalAmount = effectiveTotal,
                             cartLineItems = activeCartItems,
                             customerName = finalCustomer,
                             customerId = if (selectedPaymentMethod == "SUKI_CREDIT") resolvedSuki?.id else null,
+                            discountType = orderDiscountDraft.type.name,
+                            discountAmount = discountEval.totals.discountAmount,
+                            vatExemptSales = discountEval.totals.vatExemptSales,
+                            seniorPwdName = if (orderDiscountDraft.type.isStatutorySeniorPwd) orderDiscountDraft.beneficiaryName.trim() else "",
+                            seniorPwdId = if (orderDiscountDraft.type.isStatutorySeniorPwd) orderDiscountDraft.beneficiaryId.trim() else "",
                             onError = { _ ->
                                 isSubmitting = false
                                 tactile.perform(TactileHapticRole.WarningReject)
@@ -488,7 +526,7 @@ fun CashierPaymentDialog(
                         .fillMaxWidth()
                         .heightIn(min = 56.dp)
                         .testTag("payment_submit_button"),
-                    text = if (isSubmitting) "Processing..." else "Complete Checkout · $curr${String.format(Locale.getDefault(), "%.2f", effectiveTotal)}",
+                    text = if (isSubmitting) "Processing..." else "Complete Checkout · $curr${String.format(currentLocale, "%.2f", effectiveTotal)}",
                     icon = if (isSubmitting) null else Icons.Filled.CheckCircle,
                     color = HeroColor.Primary,
                     variant = HeroButtonVariant.Solid,
@@ -521,12 +559,18 @@ private fun executePaymentSubmission(
     viewModel: StorePointViewModel,
     paymentMethod: String,
     cashPaid: Double,
+    nonCashPaid: Double = 0.0,
     subtotal: Double,
     taxAmount: Double,
     totalAmount: Double,
     cartLineItems: List<Pair<Product, Int>>,
     customerName: String = "",
     customerId: Int? = null,
+    discountType: String = "NONE",
+    discountAmount: Double = 0.0,
+    vatExemptSales: Double = 0.0,
+    seniorPwdName: String = "",
+    seniorPwdId: String = "",
     onError: (String) -> Unit = {},
     onComplete: (Transaction, List<TransactionItem>) -> Unit
 ) {
@@ -576,6 +620,12 @@ private fun executePaymentSubmission(
         checkoutItems = cartLineItems,
         customerName = customerName,
         customerId = customerId,
+        nonCashPaid = nonCashPaid,
+        discountType = discountType,
+        discountAmount = discountAmount,
+        vatExemptSales = vatExemptSales,
+        seniorPwdName = seniorPwdName,
+        seniorPwdId = seniorPwdId,
         onError = onError,
         onSuccess = { createdTransaction ->
             val finalItems = itemsToSave.map { it.copy(transactionId = createdTransaction.id) }

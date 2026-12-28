@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -19,6 +20,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AttachMoney
 import androidx.compose.material.icons.filled.Badge
 import androidx.compose.material.icons.filled.Percent
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -58,7 +61,8 @@ import java.util.Locale
 data class OrderDiscountDraft(
     val type: PosCheckoutCoordinator.DiscountType = PosCheckoutCoordinator.DiscountType.NONE,
     val rawValueInput: String = "",
-    val beneficiaryId: String = ""
+    val beneficiaryId: String = "",
+    val beneficiaryName: String = ""
 )
 
 /**
@@ -79,9 +83,11 @@ object OrderDiscountEvaluator {
         grossCartTotal: Double,
         draft: OrderDiscountDraft,
         vatRate: Double,
-        currencySymbol: String
+        currencySymbol: String,
+        cartItems: List<CartItemDetails> = emptyList(),
+        isTaxInclusive: Boolean = true
     ): OrderDiscountEvaluation {
-        if (grossCartTotal <= 0.0) {
+        if (grossCartTotal <= 0.0 && cartItems.isEmpty()) {
             return OrderDiscountEvaluation(
                 totals = PosCheckoutCoordinator.CheckoutTotals(
                     subtotal = grossCartTotal,
@@ -97,35 +103,48 @@ object OrderDiscountEvaluator {
         }
 
         val parsedValue = draft.rawValueInput.replace(',', '.').trim().toDoubleOrNull() ?: 0.0
-        val syntheticItem = CartItemDetails(
-            product = Product(
-                id = 0,
-                name = "Order",
-                categoryId = 0,
-                price = grossCartTotal,
-                stockCount = 1,
-                barcode = ""
-            ),
-            quantity = 1,
-            uomName = "Order",
-            multiplier = 1,
-            selectedPrice = grossCartTotal
-        )
+        val itemsForEval = if (cartItems.isNotEmpty()) {
+            cartItems
+        } else {
+            listOf(
+                CartItemDetails(
+                    product = Product(
+                        id = 0,
+                        name = "Order",
+                        categoryId = 0,
+                        price = grossCartTotal,
+                        stockCount = 1,
+                        barcode = ""
+                    ),
+                    quantity = 1,
+                    uomName = "Order",
+                    multiplier = 1,
+                    selectedPrice = grossCartTotal
+                )
+            )
+        }
 
         val totals = PosCheckoutCoordinator.computeCheckoutTotals(
-            items = listOf(syntheticItem),
+            items = itemsForEval,
             type = draft.type,
             discountValue = parsedValue,
-            isVatInclusive = true,
+            isVatInclusive = isTaxInclusive,
             vatRate = vatRate
         )
 
         val cleanId = draft.beneficiaryId.trim()
+        val cleanName = draft.beneficiaryName.trim()
+        val idPart = buildString {
+            if (cleanName.isNotEmpty()) append(" $cleanName")
+            if (cleanId.isNotEmpty()) append(" ID:$cleanId")
+        }
         val annotation = when (draft.type) {
             PosCheckoutCoordinator.DiscountType.NONE -> ""
             PosCheckoutCoordinator.DiscountType.SENIOR_PWD -> {
-                val idPart = if (cleanId.isNotEmpty()) " ID:$cleanId" else ""
                 "[SC/PWD 20% VAT-Exempt$idPart · -$currencySymbol${String.format(Locale.US, "%.2f", totals.discountAmount)}]"
+            }
+            PosCheckoutCoordinator.DiscountType.SENIOR_PWD_BNPC_5 -> {
+                "[SC/PWD 5% BNPC$idPart · -$currencySymbol${String.format(Locale.US, "%.2f", totals.discountAmount)}]"
             }
             PosCheckoutCoordinator.DiscountType.PERCENTAGE -> {
                 if (totals.discountAmount > 0.0) {
@@ -140,7 +159,7 @@ object OrderDiscountEvaluator {
             }
         }
 
-        val txSubtotal = if (draft.type == PosCheckoutCoordinator.DiscountType.SENIOR_PWD) {
+        val txSubtotal = if (draft.type == PosCheckoutCoordinator.DiscountType.SENIOR_PWD && totals.vatableSales <= 0.0) {
             totals.vatExemptSales
         } else {
             totals.vatableSales
@@ -169,7 +188,7 @@ object OrderDiscountEvaluator {
 }
 
 /**
- * M3E 1.5.0 Order Discount & Senior Citizen / PWD VAT-Exemption selector embedded
+ * M3E 1.5.0 Order Discount & Philippine BIR/DTI Statutory Exemption selector embedded
  * directly inside [CashierPaymentDialog].
  */
 @Composable
@@ -178,6 +197,9 @@ fun CheckoutDiscountPanel(
     evaluation: OrderDiscountEvaluation,
     currencySymbol: String,
     vatRate: Double,
+    taxLabel: String = "VAT",
+    isTaxInclusive: Boolean = true,
+    showPhilippinesStatutoryDiscounts: Boolean = true,
     onDraftChange: (OrderDiscountDraft) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -218,18 +240,28 @@ fun CheckoutDiscountPanel(
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
-                if (draft.type == PosCheckoutCoordinator.DiscountType.SENIOR_PWD) {
-                    HeroChip(
-                        text = stringResource(R.string.checkout_vat_exempt_badge),
-                        color = HeroColor.Success,
-                        variant = HeroChipVariant.Flat
-                    )
-                } else if (evaluation.totals.discountAmount > 0.0) {
-                    HeroChip(
-                        text = "-$currencySymbol${String.format(Locale.US, "%.2f", evaluation.totals.discountAmount)}",
-                        color = HeroColor.Primary,
-                        variant = HeroChipVariant.Flat
-                    )
+                when {
+                    draft.type == PosCheckoutCoordinator.DiscountType.SENIOR_PWD -> {
+                        HeroChip(
+                            text = stringResource(R.string.checkout_vat_exempt_badge),
+                            color = HeroColor.Success,
+                            variant = HeroChipVariant.Flat
+                        )
+                    }
+                    draft.type == PosCheckoutCoordinator.DiscountType.SENIOR_PWD_BNPC_5 -> {
+                        HeroChip(
+                            text = stringResource(R.string.checkout_bnpc_5_badge),
+                            color = HeroColor.Primary,
+                            variant = HeroChipVariant.Flat
+                        )
+                    }
+                    evaluation.totals.discountAmount > 0.0 -> {
+                        HeroChip(
+                            text = "-$currencySymbol${String.format(Locale.US, "%.2f", evaluation.totals.discountAmount)}",
+                            color = HeroColor.Primary,
+                            variant = HeroChipVariant.Flat
+                        )
+                    }
                 }
             }
 
@@ -246,23 +278,48 @@ fun CheckoutDiscountPanel(
                         onDraftChange(OrderDiscountDraft())
                     },
                     label = { Text("None", fontWeight = FontWeight.SemiBold) },
-                    modifier = Modifier.testTag("discount_type_none")
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .testTag("discount_type_none")
                 )
-                HeroFilterChip(
-                    selected = draft.type == PosCheckoutCoordinator.DiscountType.SENIOR_PWD,
-                    onClick = {
-                        tactile.perform(TactileHapticRole.CartAdjust)
-                        onDraftChange(
-                            draft.copy(
-                                type = PosCheckoutCoordinator.DiscountType.SENIOR_PWD,
-                                rawValueInput = "20"
+                if (showPhilippinesStatutoryDiscounts || draft.type == PosCheckoutCoordinator.DiscountType.SENIOR_PWD_BNPC_5) {
+                    HeroFilterChip(
+                        selected = draft.type == PosCheckoutCoordinator.DiscountType.SENIOR_PWD_BNPC_5,
+                        onClick = {
+                            tactile.perform(TactileHapticRole.CartAdjust)
+                            onDraftChange(
+                                draft.copy(
+                                    type = PosCheckoutCoordinator.DiscountType.SENIOR_PWD_BNPC_5,
+                                    rawValueInput = "5"
+                                )
                             )
-                        )
-                    },
-                    label = { Text("Senior / PWD", fontWeight = FontWeight.Bold) },
-                    leadingIcon = { Icon(Icons.Default.VerifiedUser, null, modifier = Modifier.size(16.dp)) },
-                    modifier = Modifier.testTag("discount_type_senior_pwd")
-                )
+                        },
+                        label = { Text("SC/PWD 5% BNPC", fontWeight = FontWeight.Bold) },
+                        leadingIcon = { Icon(Icons.Default.ShoppingCart, null, modifier = Modifier.size(16.dp)) },
+                        modifier = Modifier
+                            .heightIn(min = 48.dp)
+                            .testTag("discount_type_senior_pwd_bnpc_5")
+                    )
+                }
+                if (showPhilippinesStatutoryDiscounts || draft.type == PosCheckoutCoordinator.DiscountType.SENIOR_PWD) {
+                    HeroFilterChip(
+                        selected = draft.type == PosCheckoutCoordinator.DiscountType.SENIOR_PWD,
+                        onClick = {
+                            tactile.perform(TactileHapticRole.CartAdjust)
+                            onDraftChange(
+                                draft.copy(
+                                    type = PosCheckoutCoordinator.DiscountType.SENIOR_PWD,
+                                    rawValueInput = "20"
+                                )
+                            )
+                        },
+                        label = { Text("SC/PWD 20%", fontWeight = FontWeight.Bold) },
+                        leadingIcon = { Icon(Icons.Default.VerifiedUser, null, modifier = Modifier.size(16.dp)) },
+                        modifier = Modifier
+                            .heightIn(min = 48.dp)
+                            .testTag("discount_type_senior_pwd")
+                    )
+                }
                 HeroFilterChip(
                     selected = draft.type == PosCheckoutCoordinator.DiscountType.PERCENTAGE,
                     onClick = {
@@ -276,7 +333,9 @@ fun CheckoutDiscountPanel(
                     },
                     label = { Text("% Off", fontWeight = FontWeight.SemiBold) },
                     leadingIcon = { Icon(Icons.Default.Percent, null, modifier = Modifier.size(16.dp)) },
-                    modifier = Modifier.testTag("discount_type_percent")
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .testTag("discount_type_percent")
                 )
                 HeroFilterChip(
                     selected = draft.type == PosCheckoutCoordinator.DiscountType.FIXED,
@@ -291,7 +350,9 @@ fun CheckoutDiscountPanel(
                     },
                     label = { Text("Fixed", fontWeight = FontWeight.SemiBold) },
                     leadingIcon = { Icon(Icons.Default.AttachMoney, null, modifier = Modifier.size(16.dp)) },
-                    modifier = Modifier.testTag("discount_type_fixed")
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .testTag("discount_type_fixed")
                 )
             }
 
@@ -302,12 +363,31 @@ fun CheckoutDiscountPanel(
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     when (draft.type) {
-                        PosCheckoutCoordinator.DiscountType.SENIOR_PWD -> {
+                        PosCheckoutCoordinator.DiscountType.SENIOR_PWD,
+                        PosCheckoutCoordinator.DiscountType.SENIOR_PWD_BNPC_5 -> {
+                            HeroInput(
+                                value = draft.beneficiaryName,
+                                onValueChange = { onDraftChange(draft.copy(beneficiaryName = it.take(64))) },
+                                label = { Text(stringResource(R.string.checkout_senior_pwd_name_label)) },
+                                placeholder = { Text(stringResource(R.string.checkout_senior_pwd_name_placeholder)) },
+                                leadingIcon = {
+                                    Icon(
+                                        imageVector = Icons.Default.Person,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary
+                                    )
+                                },
+                                singleLine = true,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("senior_pwd_name_input"),
+                                shape = HeroUITheme.radius.md
+                            )
                             HeroInput(
                                 value = draft.beneficiaryId,
                                 onValueChange = { onDraftChange(draft.copy(beneficiaryId = it.take(32))) },
-                                label = { Text("OSCA / PWD ID Number (Optional)") },
-                                placeholder = { Text("e.g. OSCA-2026-0412") },
+                                label = { Text(stringResource(R.string.checkout_senior_pwd_id_label)) },
+                                placeholder = { Text(stringResource(R.string.checkout_senior_pwd_id_placeholder)) },
                                 leadingIcon = {
                                     Icon(
                                         imageVector = Icons.Default.Badge,
@@ -367,29 +447,73 @@ fun CheckoutDiscountPanel(
                         label = "Original Gross",
                         value = "$currencySymbol${String.format(Locale.US, "%.2f", evaluation.totals.subtotal)}"
                     )
-                    if (draft.type == PosCheckoutCoordinator.DiscountType.SENIOR_PWD) {
-                        DiscountSummaryRow(
-                            label = "VAT-Exempt Base (less ${String.format(Locale.US, "%.0f", vatRate)}% VAT)",
-                            value = "$currencySymbol${String.format(Locale.US, "%.2f", evaluation.totals.netTotal + evaluation.totals.discountAmount)}"
-                        )
-                        DiscountSummaryRow(
-                            label = "Statutory 20% Discount",
-                            value = "-$currencySymbol${String.format(Locale.US, "%.2f", evaluation.totals.discountAmount)}",
-                            highlight = true
-                        )
-                        DiscountSummaryRow(
-                            label = "VAT Payable",
-                            value = "${currencySymbol}0.00 (Exempt)"
-                        )
-                    } else {
-                        DiscountSummaryRow(
-                            label = "Order Discount",
-                            value = "-$currencySymbol${String.format(Locale.US, "%.2f", evaluation.totals.discountAmount)}",
-                            highlight = true
-                        )
-                        DiscountSummaryRow(
-                            label = "Included VAT (${String.format(Locale.US, "%.0f", vatRate)}%)",
-                            value = "$currencySymbol${String.format(Locale.US, "%.2f", evaluation.totals.vatAmount)}"
+                    val isTaxNone = vatRate <= 0.0 || com.munzo.storepoint.data.RegionCatalog.isTaxNone(taxLabel)
+                    val modeWord = if (isTaxInclusive) "Included" else "Added"
+                    val taxLineLabel = "$modeWord $taxLabel (${String.format(Locale.US, "%.1f", vatRate).removeSuffix(".0")}%)"
+                    when (draft.type) {
+                        PosCheckoutCoordinator.DiscountType.SENIOR_PWD -> {
+                            DiscountSummaryRow(
+                                label = if (isTaxNone) "Tax-Exempt Base" else "$taxLabel-Exempt Base (less ${String.format(Locale.US, "%.0f", vatRate)}% $taxLabel)",
+                                value = "$currencySymbol${String.format(Locale.US, "%.2f", evaluation.totals.vatExemptSales + evaluation.totals.discountAmount)}"
+                            )
+                            DiscountSummaryRow(
+                                label = "Statutory 20% Discount",
+                                value = "-$currencySymbol${String.format(Locale.US, "%.2f", evaluation.totals.discountAmount)}",
+                                highlight = true
+                            )
+                            DiscountSummaryRow(
+                                label = if (isTaxNone) "Tax Payable" else "$taxLabel Payable",
+                                value = if (evaluation.totals.vatAmount > 0.0) {
+                                    "$currencySymbol${String.format(Locale.US, "%.2f", evaluation.totals.vatAmount)}"
+                                } else {
+                                    "${currencySymbol}0.00 (Exempt)"
+                                }
+                            )
+                        }
+                        PosCheckoutCoordinator.DiscountType.SENIOR_PWD_BNPC_5 -> {
+                            DiscountSummaryRow(
+                                label = "BNPC Eligible Subtotal",
+                                value = "$currencySymbol${String.format(Locale.US, "%.2f", evaluation.totals.bnpcEligibleSubtotal)}"
+                            )
+                            DiscountSummaryRow(
+                                label = "Statutory 5% BNPC Discount",
+                                value = "-$currencySymbol${String.format(Locale.US, "%.2f", evaluation.totals.discountAmount)}",
+                                highlight = true
+                            )
+                            if (!isTaxNone) {
+                                DiscountSummaryRow(
+                                    label = taxLineLabel,
+                                    value = "$currencySymbol${String.format(Locale.US, "%.2f", evaluation.totals.vatAmount)}"
+                                )
+                            }
+                            if (evaluation.totals.bnpcCapApplied) {
+                                Text(
+                                    text = stringResource(R.string.checkout_bnpc_cap_notice),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.tertiary
+                                )
+                            }
+                        }
+                        else -> {
+                            DiscountSummaryRow(
+                                label = "Order Discount",
+                                value = "-$currencySymbol${String.format(Locale.US, "%.2f", evaluation.totals.discountAmount)}",
+                                highlight = true
+                            )
+                            if (!isTaxNone) {
+                                DiscountSummaryRow(
+                                    label = taxLineLabel,
+                                    value = "$currencySymbol${String.format(Locale.US, "%.2f", evaluation.totals.vatAmount)}"
+                                )
+                            }
+                        }
+                    }
+
+                    if (evaluation.totals.promoAntiStackingApplied) {
+                        Text(
+                            text = stringResource(R.string.checkout_anti_stacking_notice),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary
                         )
                     }
                 }

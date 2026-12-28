@@ -12,7 +12,7 @@ import kotlinx.coroutines.launch
 // --- Setup & Diagnostics Extensions ---
 
 internal fun StorePointViewModel.setupCheckDatabaseHealthImpl() {
-    viewModelScope.launch(Dispatchers.IO) {
+    launchSafe(Dispatchers.IO) {
         val report = AppDatabase.checkConnectionHealth(context)
         databaseHealth.value = report
         android.util.Log.i("StorePointViewModel", "Database Health Report: ${report.message}")
@@ -35,9 +35,12 @@ internal fun StorePointViewModel.setupCompleteInitialSetupImpl(
     loadServiceFee: Double = 2.0,
     gcashServiceFee: Double = 10.0,
     mayaServiceFee: Double = 10.0,
-    mayaBankFee: Double = 15.0
+    mayaBankFee: Double = 15.0,
+    countryCode: String = com.munzo.storepoint.data.RegionCatalog.COUNTRY_PH,
+    taxLabel: String = com.munzo.storepoint.data.RegionCatalog.TAX_LABEL_VAT,
+    isTaxInclusive: Boolean = true
 ) {
-    viewModelScope.launch {
+    launchSafe {
         val hashedPass = hashPin(adminPass)
         val user = User(
             username = adminUser,
@@ -55,11 +58,16 @@ internal fun StorePointViewModel.setupCompleteInitialSetupImpl(
             .putString("admin_name", adminName.trim())
             .apply()
 
+        val normalizedLabel = com.munzo.storepoint.data.RegionCatalog.normalizeTaxLabel(taxLabel)
+        val normalizedTax = com.munzo.storepoint.data.RegionCatalog.effectiveTaxRate(taxPercent, normalizedLabel)
+        val cleanCurrency = currency.ifBlank { "₱" }
+        val cleanCountry = countryCode.trim().uppercase().ifBlank { com.munzo.storepoint.data.RegionCatalog.COUNTRY_PH }
+
         // Save store config
         val config = StoreConfig(
             storeName = storeName,
-            currencySymbol = "₱",
-            taxPercentage = taxPercent,
+            currencySymbol = cleanCurrency,
+            taxPercentage = StorePointRepository.roundMoney(normalizedTax),
             setupCompleted = true,
             hasGCash = hasGCash,
             hasMaya = hasMaya,
@@ -69,7 +77,10 @@ internal fun StorePointViewModel.setupCompleteInitialSetupImpl(
             loadServiceFee = StorePointRepository.roundMoney(loadServiceFee),
             gcashServiceFee = StorePointRepository.roundMoney(gcashServiceFee),
             mayaServiceFee = StorePointRepository.roundMoney(mayaServiceFee),
-            mayaBankFee = StorePointRepository.roundMoney(mayaBankFee)
+            mayaBankFee = StorePointRepository.roundMoney(mayaBankFee),
+            countryCode = cleanCountry,
+            taxLabel = normalizedLabel,
+            isTaxInclusive = isTaxInclusive
         )
         repository.saveStoreConfig(config)
         

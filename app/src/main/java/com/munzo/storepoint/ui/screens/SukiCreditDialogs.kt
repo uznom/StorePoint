@@ -39,6 +39,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -83,6 +84,7 @@ fun CashierSukiTabDialog(
     onDismiss: () -> Unit
 ) {
     val metrics = LocalAdaptiveMetrics.current
+    val currentLocale = LocalLocale.current.platformLocale
     val customers by viewModel.allActiveCustomers.collectAsStateWithLifecycle()
     var searchQuery by remember { mutableStateOf("") }
     var showAddCustomer by remember { mutableStateOf(false) }
@@ -140,7 +142,7 @@ fun CashierSukiTabDialog(
                         Column {
                             Text("Suki Tab (Customer Credit)", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                             Text(
-                                "Total Unpaid Balance: $curr${String.format(Locale.getDefault(), "%.2f", totalOutstanding)}",
+                                "Total Unpaid Balance: $curr${String.format(currentLocale, "%.2f", totalOutstanding)}",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.primary,
                                 fontWeight = FontWeight.SemiBold
@@ -253,6 +255,7 @@ private fun SukiCustomerCompactRow(
     onRepay: () -> Unit,
     onHistory: () -> Unit
 ) {
+    val currentLocale = LocalLocale.current.platformLocale
     Surface(
         shape = RoundedCornerShape(14.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -275,14 +278,14 @@ private fun SukiCustomerCompactRow(
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = "${customer.phone.ifBlank { "No phone" }} • Limit $curr${String.format(Locale.getDefault(), "%.2f", customer.creditLimit)}",
+                    text = "${customer.phone.ifBlank { "No phone" }} • Limit $curr${String.format(currentLocale, "%.2f", customer.creditLimit)}",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = "Balance: $curr${String.format(Locale.getDefault(), "%.2f", customer.currentBalance)}",
+                    text = "Balance: $curr${String.format(currentLocale, "%.2f", customer.currentBalance)}",
                     style = MaterialTheme.typography.bodySmall,
                     fontWeight = FontWeight.ExtraBold,
                     color = if (customer.currentBalance > 0.01) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
@@ -417,6 +420,7 @@ fun SukiRepaymentDialog(
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
+    val currentLocale = LocalLocale.current.platformLocale
     val tactile = rememberTactileFeedback()
     var amountStr by remember(customer) {
         mutableStateOf(String.format(Locale.US, "%.2f", customer.currentBalance))
@@ -447,7 +451,7 @@ fun SukiRepaymentDialog(
                     Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(customer.name, fontWeight = FontWeight.Bold)
                         Text(
-                            "Current Unpaid Balance: $curr${String.format(Locale.getDefault(), "%.2f", customer.currentBalance)}",
+                            "Current Unpaid Balance: $curr${String.format(currentLocale, "%.2f", customer.currentBalance)}",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.error,
                             fontWeight = FontWeight.SemiBold
@@ -568,10 +572,11 @@ fun SukiLedgerHistoryDialog(
     viewModel: StorePointViewModel,
     onDismiss: () -> Unit
 ) {
+    val currentLocale = LocalLocale.current.platformLocale
     val entries by remember(customer.id) {
         viewModel.getCustomerCreditLedger(customer.id)
     }.collectAsStateWithLifecycle(initialValue = emptyList())
-    val dateFmt = remember { SimpleDateFormat("MMM dd, HH:mm", Locale.getDefault()) }
+    val dateFmt = remember(currentLocale) { SimpleDateFormat("MMM dd, HH:mm", currentLocale) }
     val ledgerListState = rememberLazyListState()
     val paginatedEntries = rememberPaginatedList(
         items = entries,
@@ -588,7 +593,7 @@ fun SukiLedgerHistoryDialog(
             Column {
                 Text("${customer.name} — Credit Ledger")
                 Text(
-                    "Balance: $curr${String.format(Locale.getDefault(), "%.2f", customer.currentBalance)} / Limit $curr${String.format(Locale.getDefault(), "%.2f", customer.creditLimit)}",
+                    "Balance: $curr${String.format(currentLocale, "%.2f", customer.currentBalance)} / Limit $curr${String.format(currentLocale, "%.2f", customer.creditLimit)}",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.primary
                 )
@@ -628,7 +633,7 @@ fun SukiLedgerHistoryDialog(
                                     color = if (isCharge) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
                                 )
                                 Text(
-                                    text = "${if (isCharge) "+" else "-"}$curr${String.format(Locale.getDefault(), "%.2f", entry.amount)}",
+                                    text = "${if (isCharge) "+" else "-"}$curr${String.format(currentLocale, "%.2f", entry.amount)}",
                                     style = MaterialTheme.typography.bodyMedium,
                                     fontWeight = FontWeight.ExtraBold,
                                     color = if (isCharge) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
@@ -644,7 +649,7 @@ fun SukiLedgerHistoryDialog(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                                 Text(
-                                    text = "Bal: $curr${String.format(Locale.getDefault(), "%.2f", entry.balanceAfter)}",
+                                    text = "Bal: $curr${String.format(currentLocale, "%.2f", entry.balanceAfter)}",
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.SemiBold
                                 )

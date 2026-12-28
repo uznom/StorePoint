@@ -88,8 +88,10 @@ internal object EscPosReceiptFormatter {
             out.write("${EscPosHelper.sanitizeForEscPos(storeAddress, curr)}\n".toByteArray(Charsets.US_ASCII))
         }
         if (!storeTin.isNullOrBlank()) {
-            val tinStr = if (storeTin.contains("TIN", ignoreCase = true)) storeTin else "VAT Reg. TIN: $storeTin"
-            out.write("${EscPosHelper.sanitizeForEscPos(tinStr, curr)}\n".toByteArray(Charsets.US_ASCII))
+            val tinStr = com.munzo.storepoint.data.RegionCatalog.formatTaxIdHeader(storeTin, storeConfig)
+            if (tinStr.isNotBlank()) {
+                out.write("${EscPosHelper.sanitizeForEscPos(tinStr, curr)}\n".toByteArray(Charsets.US_ASCII))
+            }
         }
         if (!customHeader.isNullOrBlank()) {
             out.write("${EscPosHelper.sanitizeForEscPos(customHeader, curr)}\n".toByteArray(Charsets.US_ASCII))
@@ -103,6 +105,12 @@ internal object EscPosReceiptFormatter {
         out.write("Cashier: ${EscPosHelper.sanitizeForEscPos(transaction.cashierUsername, curr)}\n".toByteArray(Charsets.US_ASCII))
         if (transaction.customerName.isNotBlank()) {
             out.write("Customer: ${EscPosHelper.sanitizeForEscPos(transaction.customerName, curr)}\n".toByteArray(Charsets.US_ASCII))
+        }
+        if (transaction.seniorPwdName.isNotBlank()) {
+            out.write("SC/PWD Name: ${EscPosHelper.sanitizeForEscPos(transaction.seniorPwdName, curr)}\n".toByteArray(Charsets.US_ASCII))
+        }
+        if (transaction.seniorPwdId.isNotBlank()) {
+            out.write("OSCA/PWD ID: ${EscPosHelper.sanitizeForEscPos(transaction.seniorPwdId, curr)}\n".toByteArray(Charsets.US_ASCII))
         }
         out.write("Payment: ${EscPosHelper.sanitizeForEscPos(transaction.paymentMethod, curr)}\n".toByteArray(Charsets.US_ASCII))
         out.write(EscPosHelper.dividerLine(totalCols).toByteArray(Charsets.US_ASCII))
@@ -135,12 +143,45 @@ internal object EscPosReceiptFormatter {
         out.write(EscPosHelper.dividerLine(totalCols).toByteArray(Charsets.US_ASCII))
 
         out.write(EscPosHelper.CMD_ALIGN_RIGHT)
-        val subtotalStr = "VATable Sales: $curr${String.format(Locale.US, "%.2f", transaction.subtotal)}"
-        out.write("$subtotalStr\n".toByteArray(Charsets.US_ASCII))
+        val taxLabel = com.munzo.storepoint.data.RegionCatalog.normalizeTaxLabel(storeConfig.taxLabel)
+        val isTaxExemptReceipt = com.munzo.storepoint.data.RegionCatalog.isTaxNone(taxLabel) ||
+            (storeConfig.taxPercentage <= 0.0 && transaction.taxAmount <= 0.0)
+        val taxableHeader = when {
+            isTaxExemptReceipt -> "Non-Taxable Sales"
+            taxLabel.equals("VAT", ignoreCase = true) -> "VATable Sales"
+            else -> "Taxable Sales"
+        }
+        val exemptHeader = if (taxLabel.equals("VAT", ignoreCase = true)) "VAT-Exempt Sales" else "Tax-Exempt Sales"
+        if (transaction.vatExemptSales > 0.0) {
+            val vatablePart = if (transaction.subtotal > 0.0 && transaction.taxAmount > 0.0) transaction.subtotal else 0.0
+            if (vatablePart > 0.0) {
+                val subtotalStr = "$taxableHeader: $curr${String.format(Locale.US, "%.2f", vatablePart)}"
+                out.write("$subtotalStr\n".toByteArray(Charsets.US_ASCII))
+            }
+            val exemptStr = "$exemptHeader: $curr${String.format(Locale.US, "%.2f", transaction.vatExemptSales)}"
+            out.write("$exemptStr\n".toByteArray(Charsets.US_ASCII))
+        } else {
+            val subtotalStr = "$taxableHeader: $curr${String.format(Locale.US, "%.2f", transaction.subtotal)}"
+            out.write("$subtotalStr\n".toByteArray(Charsets.US_ASCII))
+        }
 
         if (transaction.taxAmount > 0.0) {
-            val taxStr = "12% VAT (Inc.): $curr${String.format(Locale.US, "%.2f", transaction.taxAmount)}"
+            val ratePct = if (storeConfig.taxPercentage > 0.0) {
+                "${String.format(Locale.US, "%.1f", storeConfig.taxPercentage).removeSuffix(".0")}% "
+            } else ""
+            val modeStr = if (storeConfig.isTaxInclusive) "(Inc.)" else "(Add.)"
+            val taxStr = "$ratePct$taxLabel $modeStr: $curr${String.format(Locale.US, "%.2f", transaction.taxAmount)}"
             out.write("$taxStr\n".toByteArray(Charsets.US_ASCII))
+        }
+
+        if (transaction.discountAmount > 0.0) {
+            val discLabel = when (transaction.discountType.uppercase(Locale.US)) {
+                "SENIOR_PWD_BNPC_5" -> "Less SC/PWD 5% BNPC:"
+                "SENIOR_PWD" -> "Less SC/PWD 20%:"
+                else -> "Less Discount:"
+            }
+            val discStr = "$discLabel -$curr${String.format(Locale.US, "%.2f", transaction.discountAmount)}"
+            out.write("$discStr\n".toByteArray(Charsets.US_ASCII))
         }
 
         out.write(EscPosHelper.CMD_BOLD_ON)
@@ -153,6 +194,10 @@ internal object EscPosReceiptFormatter {
 
         val changeStr = "Change: $curr${String.format(Locale.US, "%.2f", transaction.changeAmount)}"
         out.write("$changeStr\n".toByteArray(Charsets.US_ASCII))
+        if (transaction.discountType.startsWith("SENIOR_PWD", ignoreCase = true)) {
+            out.write(EscPosHelper.CMD_ALIGN_LEFT)
+            out.write("\nSC/PWD Signature: _____________\n".toByteArray(Charsets.US_ASCII))
+        }
         out.write(EscPosHelper.dividerLine(totalCols).toByteArray(Charsets.US_ASCII))
 
         if (printBarcode && transaction.id > 0) {
@@ -217,8 +262,10 @@ internal object EscPosReceiptFormatter {
             out.write("${EscPosHelper.sanitizeForEscPos(storeAddress, curr)}\n".toByteArray(Charsets.US_ASCII))
         }
         if (!storeTin.isNullOrBlank()) {
-            val tinStr = if (storeTin.contains("TIN", ignoreCase = true)) storeTin else "VAT Reg. TIN: $storeTin"
-            out.write("${EscPosHelper.sanitizeForEscPos(tinStr, curr)}\n".toByteArray(Charsets.US_ASCII))
+            val tinStr = com.munzo.storepoint.data.RegionCatalog.formatTaxIdHeader(storeTin, storeConfig)
+            if (tinStr.isNotBlank()) {
+                out.write("${EscPosHelper.sanitizeForEscPos(tinStr, curr)}\n".toByteArray(Charsets.US_ASCII))
+            }
         }
         if (!customHeader.isNullOrBlank()) {
             out.write("${EscPosHelper.sanitizeForEscPos(customHeader, curr)}\n".toByteArray(Charsets.US_ASCII))

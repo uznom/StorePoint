@@ -61,6 +61,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -107,6 +108,8 @@ internal fun CashierCartPane(
     onManualBarcodeChange: (String) -> Unit,
     curr: String,
     doubleTaxRate: Double,
+    taxLabel: String = "VAT",
+    isTaxInclusive: Boolean = true,
     subtotal: Double,
     taxAmount: Double,
     totalAmount: Double,
@@ -123,6 +126,7 @@ internal fun CashierCartPane(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val currentLocale = LocalLocale.current.platformLocale
     val tactile = rememberTactileFeedback()
     val metrics = LocalAdaptiveMetrics.current
 
@@ -254,32 +258,38 @@ internal fun CashierCartPane(
                         .padding(horizontal = 14.dp, vertical = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
+                    val isTaxExemptCart = doubleTaxRate <= 0.0 ||
+                        com.munzo.storepoint.data.RegionCatalog.isTaxNone(taxLabel)
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Text(
-                            "VATable Sales (Net)",
+                            text = when {
+                                isTaxExemptCart -> "Subtotal (No Tax)"
+                                taxLabel.equals("VAT", ignoreCase = true) -> "VATable Sales (Net)"
+                                else -> "Taxable Subtotal (Net)"
+                            },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Text(
-                            "$curr${String.format(Locale.getDefault(), "%.2f", subtotal)}",
+                            "$curr${String.format(currentLocale, "%.2f", subtotal)}",
                             style = com.munzo.storepoint.ui.theme.ExpressiveType.bodyMedium.tabular
                         )
                     }
-                    if (doubleTaxRate > 0.0) {
+                    if (!isTaxExemptCart) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Text(
-                                "VAT (${String.format(Locale.US, "%.1f", doubleTaxRate)}% Included)",
+                                text = "$taxLabel (${String.format(Locale.US, "%.1f", doubleTaxRate)}% ${if (isTaxInclusive) "Included" else "Added"})",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             Text(
-                                "$curr${String.format(Locale.getDefault(), "%.2f", taxAmount)}",
+                                "$curr${String.format(currentLocale, "%.2f", taxAmount)}",
                                 style = com.munzo.storepoint.ui.theme.ExpressiveType.bodyMedium.tabular
                             )
                         }
@@ -291,7 +301,11 @@ internal fun CashierCartPane(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "TOTAL AMOUNT (VAT Inc.)",
+                            text = when {
+                                isTaxExemptCart -> "TOTAL AMOUNT"
+                                isTaxInclusive -> "TOTAL AMOUNT ($taxLabel Inc.)"
+                                else -> "TOTAL AMOUNT (incl. $taxLabel)"
+                            },
                             style = com.munzo.storepoint.ui.theme.ExpressiveType.titleSmall,
                             color = MaterialTheme.colorScheme.primary
                         )
@@ -312,7 +326,7 @@ internal fun CashierCartPane(
                             modifier = Modifier.elasticValuePop(totalAmount)
                         ) { targetTotal ->
                             Text(
-                                text = "$curr${String.format(Locale.getDefault(), "%.2f", targetTotal)}",
+                                text = "$curr${String.format(currentLocale, "%.2f", targetTotal)}",
                                 style = com.munzo.storepoint.ui.theme.ExpressiveType.titleLarge.tabular,
                                 color = MaterialTheme.colorScheme.primary
                             )
@@ -366,7 +380,7 @@ internal fun CashierCartPane(
                     .heightIn(min = 56.dp)
                     .celebratePulse(trigger = checkoutPulseTrigger)
                     .testTag("checkout_charge_button"),
-                text = "Charge $curr${String.format(Locale.getDefault(), "%.2f", totalAmount)} [F9]",
+                text = "Charge $curr${String.format(currentLocale, "%.2f", totalAmount)} [F9]",
                 icon = Icons.Default.ShoppingBag,
                 color = HeroColor.Primary,
                 variant = HeroButtonVariant.Solid,
@@ -389,6 +403,7 @@ private fun CashierInlineScannerRow(
     onOpenScanner: () -> Unit
 ) {
     val context = LocalContext.current
+    val currentLocale = LocalLocale.current.platformLocale
     val tactile = rememberTactileFeedback()
 
     Row(
@@ -485,7 +500,7 @@ private fun CashierInlineScannerRow(
                                         )
                                     }
                                     Text(
-                                        text = "$curr${String.format(Locale.getDefault(), "%.2f", prod.price)}",
+                                        text = "$curr${String.format(currentLocale, "%.2f", prod.price)}",
                                         style = MaterialTheme.typography.labelMedium,
                                         fontWeight = FontWeight.Bold,
                                         color = MaterialTheme.colorScheme.primary,
@@ -546,6 +561,7 @@ private fun CashierCartLineItemCard(
     modifier: Modifier = Modifier
 ) {
     val tactile = rememberTactileFeedback()
+    val currentLocale = LocalLocale.current.platformLocale
     val effectivePrice = (activeUom.price - itemDiscount).coerceAtLeast(0.0)
     val linePriceTotal = effectivePrice * qty
 
@@ -625,12 +641,12 @@ private fun CashierCartLineItemCard(
                     if (itemDiscount > 0.0) {
                         Column {
                             Text(
-                                text = "$curr${String.format(Locale.getDefault(), "%.2f", activeUom.price)}",
+                                text = "$curr${String.format(currentLocale, "%.2f", activeUom.price)}",
                                 style = MaterialTheme.typography.labelSmall.copy(textDecoration = TextDecoration.LineThrough),
                                 color = MaterialTheme.colorScheme.outline
                             )
                             Text(
-                                text = "$curr${String.format(Locale.getDefault(), "%.2f", effectivePrice)}",
+                                text = "$curr${String.format(currentLocale, "%.2f", effectivePrice)}",
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.primary
@@ -649,7 +665,7 @@ private fun CashierCartLineItemCard(
                                 Icon(Icons.Default.Percent, null, modifier = Modifier.size(10.dp), tint = MaterialTheme.colorScheme.onTertiaryContainer)
                                 Spacer(modifier = Modifier.width(2.dp))
                                 Text(
-                                    text = "-$curr${String.format(Locale.getDefault(), "%.2f", itemDiscount)}",
+                                    text = "-$curr${String.format(currentLocale, "%.2f", itemDiscount)}",
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.onTertiaryContainer
@@ -658,7 +674,7 @@ private fun CashierCartLineItemCard(
                         }
                     } else {
                         Text(
-                            text = "$curr${String.format(Locale.getDefault(), "%.2f", activeUom.price)}",
+                            text = "$curr${String.format(currentLocale, "%.2f", activeUom.price)}",
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.outline
                         )
@@ -696,7 +712,7 @@ private fun CashierCartLineItemCard(
                             DropdownMenu(expanded = showUomMenu, onDismissRequest = { showUomMenu = false }) {
                                 uomsList.forEach { option ->
                                     DropdownMenuItem(
-                                        text = { Text("${option.name} ($curr${String.format(Locale.getDefault(), "%.2f", option.price)})") },
+                                        text = { Text("${option.name} ($curr${String.format(currentLocale, "%.2f", option.price)})") },
                                         onClick = {
                                             tactile.perform(TactileHapticRole.CartAdjust)
                                             viewModel.selectCartUom(product.id, option)
@@ -755,7 +771,7 @@ private fun CashierCartLineItemCard(
                     }
 
                     Text(
-                        text = "$curr${String.format(Locale.getDefault(), "%.2f", linePriceTotal)}",
+                        text = "$curr${String.format(currentLocale, "%.2f", linePriceTotal)}",
                         fontWeight = FontWeight.Black,
                         style = MaterialTheme.typography.bodyMedium.tabular,
                         color = if (isChecked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline

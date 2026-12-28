@@ -10,6 +10,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -30,6 +31,7 @@ fun ReceivePurchaseOrderDialog(
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
+    val currentLocale = LocalLocale.current.platformLocale
     var paymentStatusInput by remember { mutableStateOf("PAID") }
     var scheduleBillInCalendar by remember { mutableStateOf(false) }
     var poItems by remember { mutableStateOf<List<PurchaseOrderItem>>(emptyList()) }
@@ -69,7 +71,7 @@ fun ReceivePurchaseOrderDialog(
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(item.productName, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
-                                Text("Ordered: ${item.quantityOrdered} ${item.uomName} • Unit: $curr${String.format(Locale.getDefault(), "%.2f", item.unitCost)}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+                                Text("Ordered: ${item.quantityOrdered} ${item.uomName} • Unit: $curr${String.format(currentLocale, "%.2f", item.unitCost)}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
                             }
                             HeroInput(
                                 value = currentRec.toString(),
@@ -136,7 +138,7 @@ fun ReceivePurchaseOrderDialog(
                         paymentStatus = paymentStatusInput,
                         onSuccess = {
                             if (paymentStatusInput == "UNPAID" && scheduleBillInCalendar) {
-                                val dueDateStr = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date(System.currentTimeMillis() + 86400000L * 7))
+                                val dueDateStr = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(System.currentTimeMillis() + 86400000L * 7))
                                 viewModel.addPaymentSchedule(
                                     title = "${po.supplierName} (${po.poNumber})",
                                     amount = po.totalCost,

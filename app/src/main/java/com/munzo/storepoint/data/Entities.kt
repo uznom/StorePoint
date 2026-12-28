@@ -3,6 +3,7 @@ package com.munzo.storepoint.data
 import androidx.room.Embedded
 import androidx.room.Entity
 import androidx.room.ForeignKey
+import androidx.room.Fts4
 import androidx.room.Index
 import androidx.room.PrimaryKey
 import androidx.room.Relation
@@ -24,7 +25,10 @@ data class StoreConfig(
     val loadServiceFee: Double = 2.0,
     val gcashServiceFee: Double = 10.0,
     val mayaServiceFee: Double = 10.0,
-    val mayaBankFee: Double = 15.0
+    val mayaBankFee: Double = 15.0,
+    val countryCode: String = "PH",
+    val taxLabel: String = "VAT",
+    val isTaxInclusive: Boolean = true
 )
 
 @Entity(tableName = "user_accounts")
@@ -113,7 +117,21 @@ data class Product(
     val baseUom: String = "pc",
     val trackInventory: Boolean = true,
     val isArchived: Boolean = false,
-    val isQuickSellPinned: Boolean = false
+    val isQuickSellPinned: Boolean = false,
+    val isBnpcEligible: Boolean = false,
+    val isVatExempt: Boolean = false
+)
+
+/**
+ * Native SQLite FTS4 full-text search virtual table backed by [Product].
+ * Synchronized automatically via SQLite triggers for sub-millisecond prefix search.
+ */
+@Fts4(contentEntity = Product::class)
+@Entity(tableName = "products_fts")
+data class ProductFts(
+    val name: String,
+    val barcode: String,
+    val baseUom: String
 )
 
 @Entity(
@@ -284,7 +302,12 @@ data class Transaction(
     val cashPaid: Double,
     val changeAmount: Double,
     val status: String = "COMPLETED", // "COMPLETED", "PARTIALLY_REFUNDED", "REFUNDED"
-    val customerName: String = ""
+    val customerName: String = "",
+    val discountType: String = "NONE", // "NONE", "PERCENTAGE", "FIXED", "SENIOR_PWD", "SENIOR_PWD_BNPC_5"
+    val discountAmount: Double = 0.0,
+    val vatExemptSales: Double = 0.0,
+    val seniorPwdName: String = "",
+    val seniorPwdId: String = ""
 )
 
 @Entity(
@@ -490,9 +513,7 @@ data class PaymentSchedule(
     val paymentMethod: String = "CASH" // "CASH" or "GCASH"
 )
 
-// =========================================================================
 // Room Relational Models (@Embedded + @Relation)
-// =========================================================================
 
 data class CategoryWithProducts(
     @Embedded val category: Category,
@@ -566,9 +587,7 @@ data class ParkedTransactionWithItems(
     val items: List<ParkedTransactionItem>
 )
 
-// =========================================================================
 // Shift Reconciliation & Production BOM Subsystems (v17 Evolution)
-// =========================================================================
 
 @Entity(
     tableName = "shift_reconciliations",

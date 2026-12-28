@@ -21,7 +21,7 @@ fun StorePointViewModel.executeRepackagingProduction(
     notes: String = "",
     onComplete: (Boolean, String, ProductionLogEntity?) -> Unit
 ) {
-    viewModelScope.launch {
+    launchSafe {
         try {
             val allProds = repository.allProducts.firstOrNull() ?: emptyList()
             val rawProd = allProds.firstOrNull { it.id == rawMaterialProductId }
@@ -29,23 +29,23 @@ fun StorePointViewModel.executeRepackagingProduction(
 
             if (rawProd == null) {
                 onComplete(false, "Source raw material product not found.", null)
-                return@launch
+                return@launchSafe
             }
             if (targetProd == null) {
                 onComplete(false, "Target retail SKU product not found.", null)
-                return@launch
+                return@launchSafe
             }
             if (rawMaterialQtyUsed <= 0.0) {
                 onComplete(false, "Raw material usage must be greater than zero.", null)
-                return@launch
+                return@launchSafe
             }
             if (targetRetailQtyProduced <= 0.0) {
                 onComplete(false, "Produced target yield must be greater than zero.", null)
-                return@launch
+                return@launchSafe
             }
             if (rawProd.stockCount < rawMaterialQtyUsed.toInt()) {
                 onComplete(false, "Insufficient stock of ${rawProd.name}. In stock: ${rawProd.stockCount}, required: ${rawMaterialQtyUsed.toInt()}.", null)
-                return@launch
+                return@launchSafe
             }
 
             val totalRawCost = StorePointRepository.roundMoney(rawMaterialQtyUsed * rawProd.cost)
@@ -87,7 +87,7 @@ fun StorePointViewModel.saveBomRecipe(
     bom: BillOfMaterials,
     onComplete: (Boolean, String) -> Unit
 ) {
-    viewModelScope.launch {
+    launchSafe {
         try {
             repository.saveBOM(bom)
             onComplete(true, "Standard BOM Recipe saved successfully.")
@@ -101,7 +101,7 @@ fun StorePointViewModel.deleteBomRecipe(
     id: Int,
     onComplete: (Boolean) -> Unit
 ) {
-    viewModelScope.launch {
+    launchSafe {
         try {
             repository.deleteBOM(id)
             onComplete(true)

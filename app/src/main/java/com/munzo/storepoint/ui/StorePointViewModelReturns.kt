@@ -9,7 +9,7 @@ import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.launch
 
 internal fun StorePointViewModel.returnsGetTransactionWithItemsImpl(txId: Int, onResult: (Transaction?, List<TransactionItem>) -> Unit) {
-    viewModelScope.launch {
+    launchSafe {
         val tx = repository.getTransactionById(txId)
         val items = repository.getTransactionItemsSync(txId)
         onResult(tx, items)
@@ -17,7 +17,7 @@ internal fun StorePointViewModel.returnsGetTransactionWithItemsImpl(txId: Int, o
 }
 
 internal fun StorePointViewModel.returnsGetReturnItemsForReturnTxImpl(returnTxId: Int, onResult: (List<ReturnItem>) -> Unit) {
-    viewModelScope.launch {
+    launchSafe {
         val items = repository.getReturnItemsSync(returnTxId)
         onResult(items)
     }
@@ -33,35 +33,54 @@ internal fun StorePointViewModel.returnsProcessReturnImpl(
     onSuccess: (ReturnTransaction) -> Unit,
     onFailure: (String) -> Unit
 ) {
-    viewModelScope.launch {
+    launchSafe {
         try {
             if (returnedItems.isEmpty()) {
                 onFailure("No items selected for return.")
-                return@launch
+                return@launchSafe
             }
-            val totalRefund = returnedItems.sumOf { it.returnQuantity * it.unitRefundPrice }
-            val cashier = activeUser.value?.username ?: "system_user"
-
-            val returnItems = returnedItems.map { draft ->
-                ReturnItem(
-                    returnTransactionId = 0, // Overridden by processReturnAtomic's raw SQL insert
-                    productId = draft.originalItem.productId,
-                    productName = draft.originalItem.productName,
-                    quantity = draft.returnQuantity,
-                    unitPrice = draft.unitRefundPrice,
-                    refundAmount = draft.returnQuantity * draft.unitRefundPrice,
-                    uomName = draft.originalItem.uomName,
-                    restockToInventory = draft.restockToInventory,
-                    variantId = draft.originalItem.variantId
-                )
-            }
-
+            val originalTx = repository.getTransactionById(originalTransactionId)
             val originalItems = repository.getTransactionItemsSync(originalTransactionId)
             val totalOriginalQty = originalItems.sumOf { it.quantity }
             val pastReturns = repository.getReturnsForTransaction(originalTransactionId).firstOrNull() ?: emptyList()
             val previouslyReturnedQty = pastReturns.sumOf { pastReturn ->
                 repository.getReturnItemsSync(pastReturn.id).sumOf { it.quantity }
             }
+            val previouslyRefundedTotal = com.munzo.storepoint.data.StorePointRepository.roundMoney(
+                pastReturns.sumOf { it.totalRefundAmount }
+            )
+            val rawRequestedRefund = com.munzo.storepoint.data.StorePointRepository.roundMoney(
+                returnedItems.sumOf { it.returnQuantity * it.unitRefundPrice }
+            )
+            val maxRemainingRefund = if (originalTx != null) {
+                com.munzo.storepoint.data.StorePointRepository.roundMoney(
+                    (originalTx.totalAmount - previouslyRefundedTotal).coerceAtLeast(0.0)
+                )
+            } else {
+                rawRequestedRefund
+            }
+            val totalRefund = rawRequestedRefund.coerceAtMost(maxRemainingRefund)
+            val cashier = activeUser.value?.username ?: "system_user"
+
+            val scaleRatio = if (rawRequestedRefund > 0.0 && totalRefund < rawRequestedRefund) {
+                totalRefund / rawRequestedRefund
+            } else 1.0
+            val returnItems = returnedItems.map { draft ->
+                val adjustedUnit = com.munzo.storepoint.data.StorePointRepository.roundMoney(draft.unitRefundPrice * scaleRatio)
+                val adjustedLine = com.munzo.storepoint.data.StorePointRepository.roundMoney(draft.returnQuantity * adjustedUnit)
+                ReturnItem(
+                    returnTransactionId = 0, // Overridden by processReturnAtomic's raw SQL insert
+                    productId = draft.originalItem.productId,
+                    productName = draft.originalItem.productName,
+                    quantity = draft.returnQuantity,
+                    unitPrice = adjustedUnit,
+                    refundAmount = adjustedLine,
+                    uomName = draft.originalItem.uomName,
+                    restockToInventory = draft.restockToInventory,
+                    variantId = draft.originalItem.variantId
+                )
+            }
+
             val totalReturnedQty = previouslyReturnedQty + returnedItems.sumOf { it.returnQuantity }
             val newStatus = if (totalReturnedQty >= totalOriginalQty) "REFUNDED" else "PARTIALLY_REFUNDED"
 

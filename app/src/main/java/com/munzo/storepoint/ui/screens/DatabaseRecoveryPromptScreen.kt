@@ -54,7 +54,7 @@ import org.json.JSONObject
 /**
  * Guided recovery prompt displayed immediately after [DatabaseRecoveryManager] detects
  * a corrupted local database, safely quarantines the damaged SQLite files, and initializes
- * a clean v20 database.
+ * a clean v25 database.
  */
 @Composable
 fun DatabaseRecoveryPromptScreen(

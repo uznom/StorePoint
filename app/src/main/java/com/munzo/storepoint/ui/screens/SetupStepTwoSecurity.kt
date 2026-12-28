@@ -328,9 +328,15 @@ fun SetupStageSecurityPanel(
                     value = formData.storeName.trim().ifEmpty { "Not set" },
                     onEdit = { onJumpToStage(SetupStage.STORE) }
                 )
+                val taxSummary = if (com.munzo.storepoint.data.RegionCatalog.isTaxNone(formData.taxLabel)) {
+                    "No Tax"
+                } else {
+                    val mode = if (formData.isTaxInclusive) "inclusive" else "exclusive"
+                    "${formData.taxPercentageStr.trim().ifEmpty { "0" }}% ${formData.taxLabel} ($mode)"
+                }
                 ReviewRow(
-                    label = "Currency & VAT",
-                    value = "${formData.currencySymbol} · ${formData.taxPercentageStr.trim().ifEmpty { "0" }}% inclusive",
+                    label = "Region & Tax",
+                    value = "${formData.countryCode} · ${formData.currencySymbol.trim()} · $taxSummary",
                     onEdit = { onJumpToStage(SetupStage.TAX) }
                 )
                 val enabledServices = buildList {

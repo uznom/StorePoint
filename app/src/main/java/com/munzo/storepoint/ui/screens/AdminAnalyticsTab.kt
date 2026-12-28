@@ -20,6 +20,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -46,20 +47,74 @@ fun AnalyticsTab(
     smartLoadBalance: Double = 0.0,
     globeLoadBalance: Double = 0.0,
     storeConfig: StoreConfig? = null,
-    viewModel: StorePointViewModel? = null
+    viewModel: StorePointViewModel? = null,
+    returns: List<ReturnTransaction> = emptyList()
 ) {
     val context = LocalContext.current
+    val currentLocale = LocalLocale.current.platformLocale
     val activeSales = remember(transactions) {
         transactions.filter {
-            it.status != "VOIDED" && it.status != "CANCELLED" && it.status != "REFUNDED"
+            !it.status.equals("VOIDED", ignoreCase = true) &&
+                !it.status.equals("CANCELLED", ignoreCase = true) &&
+                !it.status.equals("REFUNDED", ignoreCase = true)
         }
     }
     val activeSaleIds = remember(activeSales) { activeSales.map { it.id }.toSet() }
     val activeSaleItems = remember(transactionItems, activeSaleIds) {
         transactionItems.filter { it.transactionId in activeSaleIds }
     }
-    val totalRevenue = StorePointRepository.roundMoney(activeSales.sumOf { it.totalAmount })
-    val totalProfit = StorePointRepository.roundMoney(activeSaleItems.sumOf { (it.price - it.cost) * it.quantity })
+    val partialRefundByTxId = remember(returns, activeSaleIds) {
+        returns
+            .filter { it.originalTransactionId in activeSaleIds }
+            .groupBy { it.originalTransactionId }
+            .mapValues { (_, list) -> StorePointRepository.roundMoney(list.sumOf { it.totalRefundAmount }) }
+    }
+    val itemsByTxId = remember(activeSaleItems) {
+        activeSaleItems.groupBy { it.transactionId }
+    }
+    val totalRevenue = remember(activeSales, partialRefundByTxId) {
+        StorePointRepository.roundMoney(
+            activeSales.sumOf { tx ->
+                val refunded = partialRefundByTxId[tx.id] ?: 0.0
+                (tx.totalAmount - refunded).coerceAtLeast(0.0)
+            }
+        )
+    }
+    val totalProfit = remember(activeSales, itemsByTxId, partialRefundByTxId) {
+        StorePointRepository.roundMoney(
+            activeSales.sumOf { tx ->
+                val txItems = itemsByTxId[tx.id].orEmpty()
+                val rawCost = txItems.sumOf { it.cost * it.quantity }
+                val refunded = partialRefundByTxId[tx.id] ?: 0.0
+                val netTxRevenue = (tx.totalAmount - refunded).coerceAtLeast(0.0)
+                val retainedRatio = if (tx.totalAmount > 0.0) {
+                    (netTxRevenue / tx.totalAmount).coerceIn(0.0, 1.0)
+                } else {
+                    0.0
+                }
+                netTxRevenue - (rawCost * retainedRatio)
+            }
+        )
+    }
+    val totalVatCollected = remember(activeSales, partialRefundByTxId) {
+        StorePointRepository.roundMoney(
+            activeSales.sumOf { tx ->
+                val refunded = partialRefundByTxId[tx.id] ?: 0.0
+                val retainedRatio = if (tx.totalAmount > 0.0) {
+                    ((tx.totalAmount - refunded).coerceAtLeast(0.0) / tx.totalAmount).coerceIn(0.0, 1.0)
+                } else 0.0
+                tx.taxAmount * retainedRatio
+            }
+        )
+    }
+    val totalVatExemptSales = remember(activeSales) {
+        StorePointRepository.roundMoney(activeSales.sumOf { it.vatExemptSales })
+    }
+    val totalStatutoryAndOrderDiscounts = remember(activeSales, activeSaleItems) {
+        val orderDiscounts = activeSales.sumOf { it.discountAmount }
+        val lineDiscounts = activeSaleItems.sumOf { it.discountAmount }
+        StorePointRepository.roundMoney(orderDiscounts + lineDiscounts)
+    }
     val avgTransaction = if (activeSales.isNotEmpty()) StorePointRepository.roundMoney(totalRevenue / activeSales.size) else 0.0
     val stockSummary = viewModel?.catalogStockSummary?.collectAsState()?.value
     val lowStockCount = if (stockSummary != null && stockSummary.totalCount == products.size && products.isNotEmpty()) {
@@ -73,15 +128,15 @@ fun AnalyticsTab(
         remember(products) { products.count { it.stockCount <= 0 } }
     }
 
-    // Top-performing products calculation
+    // Top-performing products calculation (accounting for per-line discounts)
     val topProducts = remember(activeSaleItems) {
         activeSaleItems
             .groupBy { it.productName }
             .map { (name, items) ->
                 val totalQty = items.sumOf { it.quantity }
-                val totalSales = StorePointRepository.roundMoney(items.sumOf { it.price * it.quantity })
-                val totalProfit = StorePointRepository.roundMoney(items.sumOf { (it.price - it.cost) * it.quantity })
-                Triple(name, totalQty, Pair(totalSales, totalProfit))
+                val totalSales = StorePointRepository.roundMoney(items.sumOf { (it.price * it.quantity - it.discountAmount).coerceAtLeast(0.0) })
+                val totalProfitItem = StorePointRepository.roundMoney(items.sumOf { ((it.price * it.quantity - it.discountAmount).coerceAtLeast(0.0)) - (it.cost * it.quantity) })
+                Triple(name, totalQty, Pair(totalSales, totalProfitItem))
             }
             .sortedByDescending { it.third.first } // Ranked by sales revenue
             .take(5)
@@ -102,7 +157,7 @@ fun AnalyticsTab(
         ) {
             ExpressiveMetricCard(
                 modifier = Modifier.weight(1f),
-                title = "Daily Gross Sales",
+                title = "Total Net Sales",
                 value = "$curr${String.format(Locale.US, "%.2f", totalRevenue)}",
                 icon = Icons.Default.TrendingUp,
                 accentColor = MaterialTheme.colorScheme.primary
@@ -138,6 +193,57 @@ fun AnalyticsTab(
                 accentColor = if (outOfStockCount > 0) MaterialTheme.colorScheme.error else expressive.warning,
                 subtitle = if (outOfStockCount > 0) "$outOfStockCount out of stock" else "$lowStockCount low stock"
             )
+        }
+
+        // PH Tax & Statutory Discounts Summary Card
+        HeroCard(
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("analytics_tax_summary_card"),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+            shape = RoundedCornerShape(22.dp)
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    text = "Tax & Statutory Discount Summary",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("VAT Collected", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(
+                            "$curr${String.format(Locale.US, "%.2f", totalVatCollected)}",
+                            style = MaterialTheme.typography.bodyMedium.tabular,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("VAT-Exempt Sales", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(
+                            "$curr${String.format(Locale.US, "%.2f", totalVatExemptSales)}",
+                            style = MaterialTheme.typography.bodyMedium.tabular,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Total Discounts", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(
+                            "$curr${String.format(Locale.US, "%.2f", totalStatutoryAndOrderDiscounts)}",
+                            style = MaterialTheme.typography.bodyMedium.tabular,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
+            }
         }
 
         // Sales Revenue Trend Plot
@@ -646,8 +752,8 @@ fun AnalyticsTab(
                         ) {
                             Column {
                                 Text("Cashier: ${session.cashierUsername.uppercase()}", fontWeight = FontWeight.Bold)
-                                val stTime = SimpleDateFormat("MM-dd HH:mm", Locale.getDefault()).format(Date(session.startTime))
-                                val edTime = if (session.endTime != null) SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(session.endTime)) else "Active shift"
+                                val stTime = SimpleDateFormat("MM-dd HH:mm", currentLocale).format(Date(session.startTime))
+                                val edTime = if (session.endTime != null) SimpleDateFormat("HH:mm", currentLocale).format(Date(session.endTime)) else "Active shift"
                                 Text("Time frame: $stTime - $edTime", style = MaterialTheme.typography.labelSmall)
                             }
 

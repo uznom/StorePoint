@@ -25,9 +25,7 @@ data class LastPrintedReceiptPayload(
     val createdAt: Long = System.currentTimeMillis()
 )
 
-// =========================================================================
 // Shared ESC/POS Dispatch + Automatic Offline Queue Fallback
-// =========================================================================
 
 internal suspend fun StorePointViewModel.offlineSendRawEscPosBytes(bytes: ByteArray): Result<String> {
     return when (printerType.value) {
@@ -58,7 +56,7 @@ internal fun StorePointViewModel.offlineDispatchEscPosOrQueueImpl(
     enqueueOnFailure: Boolean = true,
     onCompleted: (Boolean, String) -> Unit
 ) {
-    viewModelScope.launch {
+    launchSafe {
         val result = offlineSendRawEscPosBytes(bytes)
         result.fold(
             onSuccess = { msg -> onCompleted(true, msg) },
@@ -91,13 +89,13 @@ internal fun StorePointViewModel.offlineRetryPrintJobImpl(
     job: PendingPrintJob,
     onCompleted: (Boolean, String) -> Unit = { _, _ -> }
 ) {
-    viewModelScope.launch {
+    launchSafe {
         val bytes = try {
             Base64.decode(job.payloadBase64, Base64.DEFAULT)
         } catch (e: Exception) {
             repository.deletePrintJob(job.id)
             onCompleted(false, "Corrupted print payload removed.")
-            return@launch
+            return@launchSafe
         }
         val res = offlineSendRawEscPosBytes(bytes)
         res.fold(
@@ -117,7 +115,7 @@ internal fun StorePointViewModel.offlineRetryPrintJobImpl(
 internal fun StorePointViewModel.offlineRetryAllPendingPrintJobsImpl(
     onCompleted: (Int, Int) -> Unit = { _, _ -> }
 ) {
-    viewModelScope.launch {
+    launchSafe {
         val jobs = repository.getAllPendingPrintJobsSync()
         var succeeded = 0
         var failed = 0
@@ -143,17 +141,17 @@ internal fun StorePointViewModel.offlineRetryAllPendingPrintJobsImpl(
 }
 
 internal fun StorePointViewModel.offlineDeletePrintJobImpl(jobId: Int) {
-    viewModelScope.launch { repository.deletePrintJob(jobId) }
+    launchSafe { repository.deletePrintJob(jobId) }
 }
 
 internal fun StorePointViewModel.offlineClearPrintQueueImpl() {
-    viewModelScope.launch { repository.clearAllPrintJobs() }
+    launchSafe { repository.clearAllPrintJobs() }
 }
 
 internal fun StorePointViewModel.offlineReprintLastReceiptImpl(
     onCompleted: (Boolean, String) -> Unit
 ) {
-    viewModelScope.launch {
+    launchSafe {
         // When Android System Print Spooler is selected, route directly to PDF/System Print
         // instead of failing inside thermal ESC/POS dispatch.
         if (printerType.value == EscPosHelper.PrinterType.SYSTEM_SPOOLER.name) {
@@ -161,7 +159,7 @@ internal fun StorePointViewModel.offlineReprintLastReceiptImpl(
             val cfg = storeConfig.value ?: repository.getStoreConfigSync()
             if (latestTx == null || cfg == null) {
                 onCompleted(false, "No recent receipt available to reprint.")
-                return@launch
+                return@launchSafe
             }
             val items = repository.getTransactionItemsSync(latestTx.id)
             emitUiEvent(
@@ -172,7 +170,7 @@ internal fun StorePointViewModel.offlineReprintLastReceiptImpl(
                 )
             )
             onCompleted(true, "Opened Receipt #TX-${latestTx.id} in Android System Print.")
-            return@launch
+            return@launchSafe
         }
 
         val cached = lastPrintedReceipt.value
@@ -184,7 +182,7 @@ internal fun StorePointViewModel.offlineReprintLastReceiptImpl(
                 enqueueOnFailure = true,
                 onCompleted = onCompleted
             )
-            return@launch
+            return@launchSafe
         }
         // Cold-start fallback: query the most recent transaction directly from SQLite so reprint
         // never depends on whether the lazy allTransactions StateFlow has an active collector.
@@ -192,7 +190,7 @@ internal fun StorePointViewModel.offlineReprintLastReceiptImpl(
         val cfg = storeConfig.value ?: repository.getStoreConfigSync()
         if (latestTx == null || cfg == null) {
             onCompleted(false, "No recent receipt available to reprint.")
-            return@launch
+            return@launchSafe
         }
         val items = repository.getTransactionItemsSync(latestTx.id)
         val bytes = EscPosHelper.buildReceiptEscPos(
@@ -219,18 +217,16 @@ internal fun StorePointViewModel.offlineReprintLastReceiptImpl(
     }
 }
 
-// =========================================================================
 // Suki Tab (Offline Customer Credit / Utang)
-// =========================================================================
 
 internal fun StorePointViewModel.offlineSaveCustomerAccountImpl(
     account: CustomerAccount,
     onResult: (Boolean, String, Long?) -> Unit = { _, _, _ -> }
 ) {
-    viewModelScope.launch {
+    launchSafe {
         if (account.name.isBlank()) {
             onResult(false, "Customer name is required.", null)
-            return@launch
+            return@launchSafe
         }
         try {
             val id = repository.saveCustomerAccount(account)
@@ -245,12 +241,12 @@ internal fun StorePointViewModel.offlineDeleteCustomerAccountImpl(
     customerId: Int,
     onResult: (Boolean, String) -> Unit = { _, _ -> }
 ) {
-    viewModelScope.launch {
+    launchSafe {
         try {
             val existing = repository.getCustomerByIdSync(customerId)
             if (existing != null && existing.currentBalance > 0.01) {
                 onResult(false, "Cannot delete ${existing.name} with an unpaid balance. Settle balance first.")
-                return@launch
+                return@launchSafe
             }
             repository.deleteCustomerAccount(customerId)
             onResult(true, "Customer account deleted.")
@@ -268,7 +264,7 @@ internal fun StorePointViewModel.offlineRecordCustomerPaymentImpl(
     printSlip: Boolean = false,
     onResult: (Boolean, String, CustomerCreditEntry?) -> Unit = { _, _, _ -> }
 ) {
-    viewModelScope.launch {
+    launchSafe {
         val actor = activeUser.value?.username ?: "cashier"
         try {
             val entry = repository.recordCustomerPayment(
@@ -308,14 +304,12 @@ internal fun StorePointViewModel.offlineRecordCustomerPaymentImpl(
 internal fun StorePointViewModel.offlineGetCustomerCreditLedgerImpl(customerId: Int): Flow<List<CustomerCreditEntry>> =
     repository.getLedgerForCustomer(customerId)
 
-// =========================================================================
 // Mid-Shift Live X-Reading (Non-Resetting)
-// =========================================================================
 
 internal fun StorePointViewModel.offlineComputeActiveShiftXReadingImpl(
     onResult: (ShiftXReadingSummary?) -> Unit
 ) {
-    viewModelScope.launch {
+    launchSafe {
         val summary = repository.computeActiveShiftXReading()
         onResult(summary)
     }
@@ -344,15 +338,13 @@ internal fun StorePointViewModel.offlinePrintXReadingHardwareImpl(
     )
 }
 
-// =========================================================================
 // Pinned Quick-Sell & Offline CSV Bulk Import / Export
-// =========================================================================
 
 internal fun StorePointViewModel.offlineSetProductQuickSellPinnedImpl(
     productId: Int,
     pinned: Boolean
 ) {
-    viewModelScope.launch {
+    launchSafe {
         repository.updateQuickSellPinned(productId, pinned)
         val msg = if (pinned) "Pinned to Quick-Sell bar" else "Removed from Quick-Sell bar"
         emitUiMessage(msg, UiMessageSeverity.INFO)
@@ -366,7 +358,7 @@ internal fun StorePointViewModel.offlinePreviewCatalogCsvImpl(
     csvContent: String,
     onResult: (CatalogCsvImportPreview) -> Unit
 ) {
-    viewModelScope.launch {
+    launchSafe {
         val preview = withContext(Dispatchers.IO) {
             val existing = db.productDao.getAllProductsIncludingArchivedSync()
             CatalogCsvCodec.parseAndPreview(csvContent, existing)
@@ -379,10 +371,10 @@ internal fun StorePointViewModel.offlineCommitCatalogCsvImportImpl(
     rows: List<CatalogCsvRow>,
     onResult: (Boolean, String, CsvCatalogImportResult?) -> Unit
 ) {
-    viewModelScope.launch {
+    launchSafe {
         if (rows.isEmpty()) {
             onResult(false, "No valid rows to import.", null)
-            return@launch
+            return@launchSafe
         }
         try {
             val result = repository.applyCatalogCsvImport(rows)

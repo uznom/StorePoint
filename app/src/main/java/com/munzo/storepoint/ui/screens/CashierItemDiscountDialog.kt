@@ -12,6 +12,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -35,6 +36,7 @@ fun CashierItemDiscountDialog(
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
+    val currentLocale = LocalLocale.current.platformLocale
     val basePrice = activeUom.price
 
     var discountMode by remember { mutableIntStateOf(0) } // 0 = Percent, 1 = Fixed Amount
@@ -66,7 +68,7 @@ fun CashierItemDiscountDialog(
                     style = ExpressiveType.titleMedium
                 )
                 Text(
-                    text = "Original Unit Price: $curr${String.format(Locale.getDefault(), "%.2f", basePrice)} (${activeUom.name})",
+                    text = "Original Unit Price: $curr${String.format(currentLocale, "%.2f", basePrice)} (${activeUom.name})",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -147,7 +149,7 @@ fun CashierItemDiscountDialog(
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Text("Discount per unit:", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Text(
-                                "-$curr${String.format(Locale.getDefault(), "%.2f", calculatedDiscount)}",
+                                "-$curr${String.format(currentLocale, "%.2f", calculatedDiscount)}",
                                 style = MaterialTheme.typography.bodyMedium.tabular,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.error
@@ -156,7 +158,7 @@ fun CashierItemDiscountDialog(
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Text("Discounted Price:", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
                             Text(
-                                "$curr${String.format(Locale.getDefault(), "%.2f", discountedPrice)}",
+                                "$curr${String.format(currentLocale, "%.2f", discountedPrice)}",
                                 style = ExpressiveType.titleMedium.tabular,
                                 color = MaterialTheme.colorScheme.primary
                             )
@@ -170,7 +172,7 @@ fun CashierItemDiscountDialog(
                 onClick = {
                     viewModel.setItemDiscount(product.id, calculatedDiscount)
                     onDismiss()
-                    Toast.makeText(context, "Discount applied: -$curr${String.format(Locale.getDefault(), "%.2f", calculatedDiscount)}/unit", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, "Discount applied: -$curr${String.format(currentLocale, "%.2f", calculatedDiscount)}/unit", Toast.LENGTH_SHORT).show()
                 },
                 modifier = Modifier.testTag("apply_discount_btn")
             ) {

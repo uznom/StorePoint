@@ -26,6 +26,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.munzo.storepoint.data.ShiftXReadingSummary
 import com.munzo.storepoint.ui.StorePointViewModel
 import com.munzo.storepoint.ui.components.ExpressiveDialog
@@ -55,6 +56,7 @@ fun ShiftXReadingDialog(
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
+    val storeConfig by viewModel.storeConfig.collectAsStateWithLifecycle()
     val tactile = rememberTactileFeedback()
     var summary by remember { mutableStateOf<ShiftXReadingSummary?>(null) }
     var isLoading by remember { mutableStateOf(true) }
@@ -162,8 +164,25 @@ fun ShiftXReadingDialog(
                             color = MaterialTheme.colorScheme.primary
                         )
                         XReadingRow("Gross Sales", "$curr${fmt2(s.grossSales)}", bold = true)
-                        XReadingRow("Line Discounts", "-$curr${fmt2(s.totalDiscounts)}")
-                        XReadingRow("VAT / Tax Included", "$curr${fmt2(s.totalTax)}")
+                        if (s.totalRefunds > 0.0) {
+                            XReadingRow("Returns / Refunds", "-$curr${fmt2(s.totalRefunds)}")
+                            XReadingRow("Net Sales", "$curr${fmt2(s.netSales)}", bold = true)
+                        }
+                        XReadingRow("Total Discounts", "-$curr${fmt2(s.totalDiscounts)}")
+                        val cfgTaxLabel = storeConfig?.taxLabel ?: com.munzo.storepoint.data.RegionCatalog.TAX_LABEL_VAT
+                        val isNoneTax = com.munzo.storepoint.data.RegionCatalog.isTaxNone(cfgTaxLabel)
+                        if (s.vatExemptSales > 0.0) {
+                            XReadingRow(
+                                label = if (cfgTaxLabel.equals("VAT", ignoreCase = true)) "VAT-Exempt Sales" else "Tax-Exempt Sales",
+                                value = "$curr${fmt2(s.vatExemptSales)}"
+                            )
+                        }
+                        if (!isNoneTax || s.totalTax > 0.0) {
+                            XReadingRow(
+                                label = "$cfgTaxLabel (${if (storeConfig?.isTaxInclusive != false) "Included" else "Added"})",
+                                value = "$curr${fmt2(s.totalTax)}"
+                            )
+                        }
                         HeroDivider(modifier = Modifier.padding(vertical = 4.dp))
                         XReadingRow("Cash Sales", "$curr${fmt2(s.cashSales)}")
                         XReadingRow("GCash Sales", "$curr${fmt2(s.gcashSales)}")

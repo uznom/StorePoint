@@ -9,14 +9,19 @@ import com.munzo.storepoint.data.AppDatabase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
+import java.io.BufferedInputStream
+import java.io.BufferedOutputStream
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
+import java.io.InputStream
 import java.security.MessageDigest
 import java.security.SecureRandom
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.zip.GZIPInputStream
+import java.util.zip.GZIPOutputStream
 import javax.crypto.Cipher
 import javax.crypto.Mac
 import javax.crypto.SecretKeyFactory
@@ -27,6 +32,7 @@ import javax.crypto.spec.SecretKeySpec
 object DatabaseBackupManager {
 
     private const val TAG = "DatabaseBackupManager"
+    private const val STREAM_BUFFER_BYTES = 16 * 1024
 
     data class RestoreSummary(
         val success: Boolean,
@@ -48,13 +54,8 @@ object DatabaseBackupManager {
         val isEncrypted: Boolean = false
     )
 
-    private val dateFormat = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US)
     private val fileDateFormat = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US)
     private const val BACKUP_PBKDF2_ITERATIONS = 120_000
-
-    private fun formatDate(date: Date): String = synchronized(dateFormat) {
-        dateFormat.format(date)
-    }
 
     private fun formatFileDate(date: Date): String = synchronized(fileDateFormat) {
         fileDateFormat.format(date)
@@ -70,6 +71,45 @@ object DatabaseBackupManager {
         val spec = PBEKeySpec(passphrase.toCharArray(), salt, BACKUP_PBKDF2_ITERATIONS, 512)
         val material = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).encoded
         return Pair(material.copyOfRange(0, 32), material.copyOfRange(32, 64))
+    }
+
+    /**
+     * Opens [file] as a buffered stream, automatically wrapping in [GZIPInputStream] when
+     * the file starts with GZIP magic bytes (`0x1F 0x8B`).
+     */
+    fun openBackupInputStream(file: File): InputStream {
+        val buffered = BufferedInputStream(FileInputStream(file), STREAM_BUFFER_BYTES)
+        buffered.mark(2)
+        val b0 = buffered.read()
+        val b1 = buffered.read()
+        buffered.reset()
+        return if (b0 == 0x1F && b1 == 0x8B) {
+            GZIPInputStream(buffered, STREAM_BUFFER_BYTES)
+        } else {
+            buffered
+        }
+    }
+
+    /**
+     * Reads UTF-8 backup JSON text from either a plain `.json` or GZIP-compressed `.json.gz` file.
+     */
+    suspend fun readBackupFileText(file: File): String = withContext(Dispatchers.IO) {
+        openBackupInputStream(file).use { stream ->
+            stream.bufferedReader(Charsets.UTF_8).readText()
+        }
+    }
+
+    private fun isBackupFileName(file: File): Boolean {
+        val lower = file.name.lowercase(Locale.US)
+        return lower.endsWith(".json") || lower.endsWith(".json.gz")
+    }
+
+    private fun copyFileStreaming(source: File, destination: File) {
+        BufferedInputStream(FileInputStream(source), STREAM_BUFFER_BYTES).use { input ->
+            BufferedOutputStream(FileOutputStream(destination), STREAM_BUFFER_BYTES).use { output ->
+                input.copyTo(output, STREAM_BUFFER_BYTES)
+            }
+        }
     }
 
     suspend fun encryptBackupJson(jsonContent: String, passphrase: String): Result<String> =
@@ -150,7 +190,33 @@ object DatabaseBackupManager {
         }
 
     suspend fun exportBackupJson(db: AppDatabase): String =
-        BackupJsonExporter.export(db = db, formattedDate = formatDate(Date()))
+        BackupJsonExporter.export(db = db, formattedDate = TimestampFormatters.formatIsoDateTime(Date()))
+
+    /**
+     * Streams the entire database backup directly to [targetFile] in O(1) heap memory without
+     * building an in-memory JSON DOM or full-database String.
+     *
+     * When [compressGzip] is true, wraps the stream in [GZIPOutputStream] (typically 75–85% smaller).
+     */
+    suspend fun exportBackupToFile(
+        db: AppDatabase,
+        targetFile: File,
+        compressGzip: Boolean = false
+    ): File = withContext(Dispatchers.IO) {
+        targetFile.parentFile?.let { if (!it.exists()) it.mkdirs() }
+        val formattedDate = TimestampFormatters.formatIsoDateTime(Date())
+        FileOutputStream(targetFile).use { fileOut ->
+            if (compressGzip) {
+                GZIPOutputStream(BufferedOutputStream(fileOut, STREAM_BUFFER_BYTES)).use { gzOut ->
+                    BackupJsonExporter.exportToStream(db, formattedDate, gzOut)
+                    gzOut.finish()
+                }
+            } else {
+                BackupJsonExporter.exportToStream(db, formattedDate, fileOut)
+            }
+        }
+        targetFile
+    }
 
     suspend fun importAndRestoreBackupJson(
         context: Context,
@@ -158,21 +224,57 @@ object DatabaseBackupManager {
         jsonContent: String
     ): RestoreSummary = BackupJsonImporter.importAndRestore(db = db, jsonContent = jsonContent)
 
+    /**
+     * Restores a backup directly from [file], transparently supporting both plain `.json` and
+     * GZIP-compressed `.json.gz` files.
+     */
+    suspend fun importAndRestoreFromFile(
+        context: Context,
+        db: AppDatabase,
+        file: File
+    ): RestoreSummary = withContext(Dispatchers.IO) {
+        try {
+            val content = readBackupFileText(file)
+            BackupJsonImporter.importAndRestore(db = db, jsonContent = content)
+        } catch (e: Exception) {
+            RestoreSummary(false, "Failed to read backup file: ${e.localizedMessage}")
+        }
+    }
+
     suspend fun saveBackupToFile(context: Context, jsonContent: String): File = withContext(Dispatchers.IO) {
         val backupDir = File(context.filesDir, "backups").apply { if (!exists()) mkdirs() }
         val filename = "storepoint_backup_${formatFileDate(Date())}.json"
         val file = File(backupDir, filename)
-        FileOutputStream(file).use { out ->
+        BufferedOutputStream(FileOutputStream(file), STREAM_BUFFER_BYTES).use { out ->
             out.write(jsonContent.toByteArray(Charsets.UTF_8))
         }
         file
     }
 
+    /**
+     * Streams a fresh unencrypted backup directly into the app's backups directory in O(1) RAM.
+     */
+    suspend fun exportBackupDirectToAppDir(
+        context: Context,
+        db: AppDatabase,
+        compressGzip: Boolean = false
+    ): File = withContext(Dispatchers.IO) {
+        val backupDir = File(context.filesDir, "backups").apply { if (!exists()) mkdirs() }
+        val ext = if (compressGzip) "json.gz" else "json"
+        val file = File(backupDir, "storepoint_backup_${formatFileDate(Date())}.$ext")
+        exportBackupToFile(db = db, targetFile = file, compressGzip = compressGzip)
+    }
+
     fun shareBackupFile(context: Context, file: File) {
         val authority = "${context.packageName}.fileprovider"
         val uri: Uri = FileProvider.getUriForFile(context, authority, file)
+        val mimeType = if (file.name.endsWith(".gz", ignoreCase = true)) {
+            "application/gzip"
+        } else {
+            "application/json"
+        }
         val intent = Intent(Intent.ACTION_SEND).apply {
-            type = "application/json"
+            type = mimeType
             putExtra(Intent.EXTRA_STREAM, uri)
             putExtra(Intent.EXTRA_SUBJECT, "StorePoint POS Backup - ${file.name}")
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
@@ -183,43 +285,54 @@ object DatabaseBackupManager {
     fun getPersistentBackupDirectory(context: Context): File =
         File(context.filesDir, "backups").apply { if (!exists()) mkdirs() }
 
+    /**
+     * Streams the live database once directly to a temporary vault file in O(1) RAM, atomically
+     * swaps `storepoint_vault_latest.json`, and duplicates via buffered stream copies (eliminating
+     * full-database `String` and triple `toByteArray()` heap spikes).
+     */
     suspend fun savePersistentSnapshot(context: Context, db: AppDatabase, txId: Int? = null): File? =
         withContext(Dispatchers.IO) {
             try {
-                val json = exportBackupJson(db)
                 val targetDir = getPersistentBackupDirectory(context)
                 if (!targetDir.exists()) targetDir.mkdirs()
 
                 val canonicalFile = File(targetDir, "storepoint_vault_latest.json")
                 val tempFile = File(targetDir, "storepoint_vault_latest.tmp")
-                FileOutputStream(tempFile).use { it.write(json.toByteArray(Charsets.UTF_8)) }
+                exportBackupToFile(db = db, targetFile = tempFile, compressGzip = false)
                 if (canonicalFile.exists()) canonicalFile.delete()
-                tempFile.renameTo(canonicalFile)
+                if (!tempFile.renameTo(canonicalFile)) {
+                    copyFileStreaming(tempFile, canonicalFile)
+                    tempFile.delete()
+                }
 
+                val stamp = formatFileDate(Date())
                 if (txId != null) {
-                    val txFile = File(targetDir, "storepoint_tx_${txId}_${formatFileDate(Date())}.json")
-                    FileOutputStream(txFile).use { it.write(json.toByteArray(Charsets.UTF_8)) }
+                    val txFile = File(targetDir, "storepoint_tx_${txId}_$stamp.json")
+                    copyFileStreaming(canonicalFile, txFile)
                 }
 
                 try {
                     val localDir = File(context.filesDir, "backups").apply { if (!exists()) mkdirs() }
-                    val localFile = File(localDir, "storepoint_backup_${formatFileDate(Date())}.json")
-                    FileOutputStream(localFile).use { it.write(json.toByteArray(Charsets.UTF_8)) }
-                } catch (_: Exception) {}
+                    val localFile = File(localDir, "storepoint_backup_$stamp.json")
+                    copyFileStreaming(canonicalFile, localFile)
+                } catch (e: Exception) {
+                    Log.w(TAG, "Local backup mirror copy skipped: ${e.message}")
+                }
 
                 val allTxFiles = targetDir.listFiles { file ->
-                    file.name.startsWith("storepoint_tx_") && file.name.endsWith(".json")
+                    file.name.startsWith("storepoint_tx_") && isBackupFileName(file)
                 }?.sortedByDescending { it.lastModified() }
 
                 if (allTxFiles != null && allTxFiles.size > 50) {
                     for (i in 50 until allTxFiles.size) {
                         try {
                             allTxFiles[i].delete()
-                        } catch (_: Exception) {}
+                        } catch (e: Exception) {
+                            Log.w(TAG, "Old transaction backup cleanup skipped: ${e.message}")
+                        }
                     }
                 }
 
-                Log.d(TAG, "Silent persistent snapshot saved successfully: ${canonicalFile.absolutePath}")
                 canonicalFile
             } catch (e: Exception) {
                 Log.e(TAG, "Persistent snapshot error: ${e.message}", e)
@@ -233,7 +346,7 @@ object DatabaseBackupManager {
         if (canonical.exists() && canonical.length() > 0) return canonical
 
         val persistentFiles = persistentDir.listFiles { file ->
-            file.extension.equals("json", ignoreCase = true) && file.length() > 0
+            isBackupFileName(file) && file.length() > 0
         }?.sortedByDescending { it.lastModified() }
 
         if (!persistentFiles.isNullOrEmpty()) return persistentFiles.first()
@@ -241,52 +354,17 @@ object DatabaseBackupManager {
         return listLocalSnapshots(context).firstOrNull()
     }
 
+    /**
+     * Streams [file] in O(1) memory (< 32 KB buffer) to extract backup metadata without loading
+     * the file into a `String` or `JSONObject` DOM. Supports both `.json` and `.json.gz`.
+     */
     fun peekBackupMetadata(file: File): BackupMetadata? {
         if (!file.exists() || file.length() == 0L) return null
-        return try {
-            val content = FileInputStream(file).use { stream ->
-                stream.bufferedReader(Charsets.UTF_8).readText()
-            }
-            val root = JSONObject(content)
-            val isEncrypted = root.optInt("enc", 0) == 1
-            val dateTime = root.optString("dateTime", formatDate(Date(file.lastModified())))
-            val checksum = root.optString("checksum", "")
-
-            var storeName = if (isEncrypted) "Encrypted Vault Backup" else "StorePoint Store"
-            var prodCount = 0
-            var txCount = 0
-            var userCount = 0
-
-            if (root.has("tables")) {
-                val tables = root.getJSONObject("tables")
-                if (tables.has("store_config")) {
-                    storeName = tables.getJSONObject("store_config").optString("storeName", storeName)
-                }
-                if (tables.has("products")) {
-                    prodCount = tables.getJSONArray("products").length()
-                }
-                if (tables.has("transactions")) {
-                    txCount = tables.getJSONArray("transactions").length()
-                }
-                if (tables.has("users")) {
-                    userCount = tables.getJSONArray("users").length()
-                }
-            }
-
-            BackupMetadata(
-                dateTime = dateTime,
-                storeName = storeName,
-                productsCount = prodCount,
-                transactionsCount = txCount,
-                usersCount = userCount,
-                checksum = checksum,
-                file = file,
-                isEncrypted = isEncrypted
-            )
-        } catch (e: Exception) {
-            Log.w(TAG, "Error peeking backup metadata for ${file.name}: ${e.message}")
-            null
-        }
+        val fallbackDate = TimestampFormatters.formatIsoDateTime(Date(file.lastModified()))
+        val streamed = StreamingBackupMetadataPeeker.peek(file, fallbackDate)
+        if (streamed != null) return streamed
+        Log.w(TAG, "Error peeking backup metadata for ${file.name}")
+        return null
     }
 
     suspend fun autoCreateLocalSnapshot(context: Context, db: AppDatabase) = withContext(Dispatchers.IO) {
@@ -309,13 +387,13 @@ object DatabaseBackupManager {
     fun listLocalSnapshots(context: Context): List<File> {
         val persistentFiles = try {
             getPersistentBackupDirectory(context)
-                .listFiles()?.filter { it.extension.equals("json", ignoreCase = true) } ?: emptyList()
+                .listFiles()?.filter { isBackupFileName(it) } ?: emptyList()
         } catch (_: Exception) {
             emptyList()
         }
         val localFiles = try {
             File(context.filesDir, "backups")
-                .listFiles()?.filter { it.extension.equals("json", ignoreCase = true) } ?: emptyList()
+                .listFiles()?.filter { isBackupFileName(it) } ?: emptyList()
         } catch (_: Exception) {
             emptyList()
         }

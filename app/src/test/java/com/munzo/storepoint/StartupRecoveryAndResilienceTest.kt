@@ -197,11 +197,15 @@ class StartupRecoveryAndResilienceTest {
     fun appDatabase_configureConnectionPragmas_usesQueryForRowReturningPragmas() {
         val execCalls = mutableListOf<String>()
         val queryCalls = mutableListOf<String>()
+        var fkMethodCalled = false
 
         val dbProxy = java.lang.reflect.Proxy.newProxyInstance(
             androidx.sqlite.db.SupportSQLiteDatabase::class.java.classLoader,
             arrayOf(androidx.sqlite.db.SupportSQLiteDatabase::class.java)
         ) { _, method, args ->
+            if (method.name == "setForeignKeyConstraintsEnabled") {
+                fkMethodCalled = true
+            }
             if (args != null && args.isNotEmpty() && args[0] is String) {
                 val sql = (args[0] as String).trim()
                 if (method.name == "execSQL") execCalls.add(sql)
@@ -212,21 +216,41 @@ class StartupRecoveryAndResilienceTest {
 
         com.munzo.storepoint.data.AppDatabase.configureConnectionPragmas(dbProxy, isMigrating = false)
 
-        assertTrue(
-            "mmap_size must be executed via query(), not execSQL()",
-            queryCalls.any { it.contains("mmap_size", ignoreCase = true) }
+        assertFalse(
+            "mmap_size must NOT be enabled to prevent native SIGBUS crashes on Android emulators/filesystems",
+            queryCalls.any { it.contains("mmap_size", ignoreCase = true) } ||
+                execCalls.any { it.contains("mmap_size", ignoreCase = true) }
+        )
+        assertFalse(
+            "setForeignKeyConstraintsEnabled should not be called directly inside pragma setup",
+            fkMethodCalled
         )
         assertTrue(
             "busy_timeout must be executed via query(), not execSQL()",
             queryCalls.any { it.contains("busy_timeout", ignoreCase = true) }
         )
         assertFalse(
-            "mmap_size must NOT be executed via execSQL()",
-            execCalls.any { it.contains("mmap_size", ignoreCase = true) }
-        )
-        assertFalse(
             "busy_timeout must NOT be executed via execSQL()",
             execCalls.any { it.contains("busy_timeout", ignoreCase = true) }
         )
+    }
+
+    @Test
+    fun bundledStaticFontFamilies_doNotAttachVariableAxisSettings() {
+        val families = listOf(
+            com.munzo.storepoint.ui.theme.PlusJakartaSansFontFamily,
+            com.munzo.storepoint.ui.theme.InterFontFamily
+        )
+        for (family in families) {
+            val fontList = family as androidx.compose.ui.text.font.FontListFontFamily
+            assertTrue("Font family should declare static font entry", fontList.fonts.isNotEmpty())
+            for (font in fontList.fonts) {
+                val resFont = font as androidx.compose.ui.text.font.ResourceFont
+                assertTrue(
+                    "Static TTF ${resFont.resId} must not pass FontVariation.Settings",
+                    resFont.variationSettings.settings.isEmpty()
+                )
+            }
+        }
     }
 }

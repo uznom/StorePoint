@@ -133,6 +133,7 @@ fun AdminDashboardScreen(
                     "dashboard" -> {
                         val transactions by viewModel.allTransactions.collectAsStateWithLifecycle()
                         val transactionItems by viewModel.allTransactionItems.collectAsStateWithLifecycle()
+                        val returns by viewModel.allReturns.collectAsStateWithLifecycle()
                         MainDashboardTab(
                             storeConfig = storeConfig,
                             transactions = transactions,
@@ -143,6 +144,7 @@ fun AdminDashboardScreen(
                             currencySymbol = curr,
                             lowStockThreshold = lowStockThreshold,
                             expiryWarningDays = expiryWarningDays,
+                            returns = returns,
                             onRestockProduct = { productToRestock = it },
                             onEditProduct = {
                                 editingProduct = it
@@ -156,6 +158,7 @@ fun AdminDashboardScreen(
                         val transactions by viewModel.allTransactions.collectAsStateWithLifecycle()
                         val transactionItems by viewModel.allTransactionItems.collectAsStateWithLifecycle()
                         val sessions by viewModel.allCashierSessions.collectAsStateWithLifecycle()
+                        val returns by viewModel.allReturns.collectAsStateWithLifecycle()
                         AnalyticsTab(
                             transactions = transactions,
                             transactionItems = transactionItems,
@@ -166,7 +169,8 @@ fun AdminDashboardScreen(
                             smartLoadBalance = storeConfig?.smartLoadBalance ?: 0.0,
                             globeLoadBalance = storeConfig?.globeLoadBalance ?: 0.0,
                             storeConfig = storeConfig,
-                            viewModel = viewModel
+                            viewModel = viewModel,
+                            returns = returns
                         )
                     }
                     "products" -> ProductsTab(
@@ -298,7 +302,8 @@ fun AdminDashboardScreen(
                 onSubmit = { name, categoryId, price, stock, barcode, expirationDate,
                              hasStick10s, priceStick10s, hasStick20s, priceStick20s, hasReam, priceReam, hasMasterCase, priceMasterCase,
                              hasCustomUom, customUomName, customUomMultiplier, customUomPrice,
-                             barcode10s, barcode20s, barcodeReam, barcodeMasterCase, barcodeCustomUom, cost, baseUom, trackInventory ->
+                             barcode10s, barcode20s, barcodeReam, barcodeMasterCase, barcodeCustomUom, cost, baseUom, trackInventory,
+                             isBnpcEligible, isVatExempt ->
                     val prod = (editingProduct ?: Product(
                         name = name,
                         categoryId = categoryId,
@@ -308,7 +313,9 @@ fun AdminDashboardScreen(
                         expirationDate = expirationDate,
                         cost = cost,
                         baseUom = baseUom,
-                        trackInventory = trackInventory
+                        trackInventory = trackInventory,
+                        isBnpcEligible = isBnpcEligible,
+                        isVatExempt = isVatExempt
                     )).copy(
                         name = name,
                         categoryId = categoryId,
@@ -335,7 +342,9 @@ fun AdminDashboardScreen(
                         barcodeCustomUom = barcodeCustomUom,
                         cost = cost,
                         baseUom = baseUom,
-                        trackInventory = trackInventory
+                        trackInventory = trackInventory,
+                        isBnpcEligible = isBnpcEligible,
+                        isVatExempt = isVatExempt
                     )
                     viewModel.saveProduct(prod)
                     showProductDialog = false

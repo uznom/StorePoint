@@ -14,7 +14,7 @@ internal fun StorePointViewModel.updatesCheckForAppUpdatesImpl(currentVersion: S
     if (updateCheckInProgress.value) return
     updateCheckInProgress.value = true
     updateErrorMessage.value = null
-    viewModelScope.launch {
+    launchSafe {
         val result = AppUpdateManager.checkForUpdates(currentVersionName = currentVersion)
         updateCheckInProgress.value = false
         result.onSuccess { info ->
@@ -28,7 +28,7 @@ internal fun StorePointViewModel.updatesCheckForAppUpdatesImpl(currentVersion: S
 }
 
 internal fun StorePointViewModel.updatesStartUpdateDownloadImpl(context: Context, downloadUrl: String, fileName: String = "StorePoint-update.apk") {
-    viewModelScope.launch {
+    launchSafe {
         AppUpdateManager.downloadApk(
             context = context,
             downloadUrl = downloadUrl,

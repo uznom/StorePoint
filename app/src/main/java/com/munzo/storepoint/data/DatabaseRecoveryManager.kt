@@ -16,7 +16,7 @@ import java.util.Locale
  *
  * When a terminal's local SQLite file is corrupted (e.g. sudden power loss mid-write) or fails
  * Room's schema integrity verification, this manager safely moves the damaged database and WAL
- * sidecars into a timestamped internal quarantine directory, initializes a clean v20 database,
+ * sidecars into a timestamped internal quarantine directory, initializes a clean v25 database,
  * and returns a [DatabaseRecoveryPromptState] so the operator can restore their latest backup
  * or start fresh instead of suffering an infinite crash loop.
  */
@@ -101,7 +101,9 @@ object DatabaseRecoveryManager {
                     Log.w(TAG, "Failed moving ${src.name} to quarantine: ${e.message}")
                     try {
                         src.delete()
-                    } catch (_: Exception) {}
+                    } catch (deleteErr: Exception) {
+                        Log.w(TAG, "Fallback delete skipped for ${src.name}: ${deleteErr.message}")
+                    }
                 }
             }
         }
@@ -167,7 +169,7 @@ object DatabaseRecoveryManager {
             val quarantineRoot = File(appContext.filesDir, QUARANTINE_ROOT_NAME)
             val result = quarantineDatabaseFiles(dbFile, quarantineRoot)
 
-            // Re-open fresh Room v20 database and verify it accepts queries cleanly.
+            // Re-open fresh Room v25 database and verify it accepts queries cleanly.
             val freshDb = AppDatabase.getDatabase(appContext)
             freshDb.openHelper.writableDatabase.query("SELECT 1").use { it.moveToFirst() }
             result.copy(reason = reason)
@@ -206,11 +208,15 @@ object DatabaseRecoveryManager {
      * Probes SQLite connection open, `SELECT 1`, `PRAGMA quick_check(1)`, and core table readability.
      * Returns `null` when healthy, or a human-readable diagnostic reason string when unhealthy.
      */
-    private fun probeDatabaseHealth(context: Context): String? {
+    private fun probeDatabaseHealth(context: Context, allowClosedPoolRetry: Boolean = true): String? {
         return try {
             val db = AppDatabase.getDatabase(context)
             val sdb = db.openHelper.writableDatabase
             if (!sdb.isOpen) {
+                if (allowClosedPoolRetry) {
+                    AppDatabase.resetInstance()
+                    return probeDatabaseHealth(context, allowClosedPoolRetry = false)
+                }
                 return "SQLite database connection failed to open."
             }
             var selectOk = false
@@ -239,6 +245,14 @@ object DatabaseRecoveryManager {
             }
             null
         } catch (t: Throwable) {
+            val msg = t.message.orEmpty()
+            val isClosedPool = t is IllegalStateException &&
+                (msg.contains("connection pool has been closed", ignoreCase = true) ||
+                    msg.contains("already-closed", ignoreCase = true))
+            if (isClosedPool && allowClosedPoolRetry) {
+                AppDatabase.resetInstance()
+                return probeDatabaseHealth(context, allowClosedPoolRetry = false)
+            }
             try {
                 CrashDiagnosticsManager.logException(context, t)
             } catch (_: Throwable) {}

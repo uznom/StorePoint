@@ -192,6 +192,38 @@ interface ProductDao {
 
     @Query(
         """
+        SELECT products.* FROM products
+        INNER JOIN products_fts ON products.id = products_fts.docid
+        WHERE products.isArchived = 0
+          AND (:categoryId IS NULL OR products.categoryId = :categoryId)
+          AND products_fts MATCH :ftsQuery
+        ORDER BY products.name ASC
+        LIMIT :limit OFFSET :offset
+        """
+    )
+    suspend fun searchProductsFtsPageSync(
+        categoryId: Int?,
+        ftsQuery: String,
+        limit: Int,
+        offset: Int
+    ): List<Product>
+
+    @Query(
+        """
+        SELECT COUNT(*) FROM products
+        INNER JOIN products_fts ON products.id = products_fts.docid
+        WHERE products.isArchived = 0
+          AND (:categoryId IS NULL OR products.categoryId = :categoryId)
+          AND products_fts MATCH :ftsQuery
+        """
+    )
+    suspend fun countProductsFtsSync(
+        categoryId: Int?,
+        ftsQuery: String
+    ): Int
+
+    @Query(
+        """
         SELECT
             COUNT(*) AS totalCount,
             COALESCE(SUM(CASE WHEN trackInventory = 0 OR stockCount > :lowStockThreshold THEN 1 ELSE 0 END), 0) AS inStockCount,

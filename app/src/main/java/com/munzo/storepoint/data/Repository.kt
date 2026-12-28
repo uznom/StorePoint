@@ -63,6 +63,14 @@ class StorePointRepository(private val db: AppDatabase) {
             val vat = calculateVatFromInclusive(amount, vatPercent)
             return roundMoney(amount - vat)
         }
+
+        fun calculateExclusiveTax(netTaxableAmount: Double, taxPercent: Double): Double {
+            if (netTaxableAmount <= 0.0 || taxPercent <= 0.0 ||
+                netTaxableAmount.isNaN() || netTaxableAmount.isInfinite() ||
+                taxPercent.isNaN() || taxPercent.isInfinite()
+            ) return 0.0
+            return roundMoney(netTaxableAmount * (taxPercent / 100.0))
+        }
     }
 
     private val catalog = CatalogInventoryRepository(db)
@@ -192,7 +200,13 @@ class StorePointRepository(private val db: AppDatabase) {
         globeLoadNotes: String? = null,
         customerId: Int? = null,
         mayaDelta: Double = 0.0,
-        mayaNotes: String? = null
+        mayaNotes: String? = null,
+        nonCashPaid: Double = 0.0,
+        discountType: String = "NONE",
+        discountAmount: Double = 0.0,
+        vatExemptSales: Double = 0.0,
+        seniorPwdName: String = "",
+        seniorPwdId: String = ""
     ): Transaction = sales.checkout(
         cashierUsername = cashierUsername,
         cartItems = cartItems,
@@ -210,7 +224,13 @@ class StorePointRepository(private val db: AppDatabase) {
         globeLoadNotes = globeLoadNotes,
         customerId = customerId,
         mayaDelta = mayaDelta,
-        mayaNotes = mayaNotes
+        mayaNotes = mayaNotes,
+        nonCashPaid = nonCashPaid,
+        discountType = discountType,
+        discountAmount = discountAmount,
+        vatExemptSales = vatExemptSales,
+        seniorPwdName = seniorPwdName,
+        seniorPwdId = seniorPwdId
     )
 
     // --- Drawer Transactions ---

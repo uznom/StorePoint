@@ -35,6 +35,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -70,6 +71,7 @@ internal fun CashPaymentPanel(
     onAmountPaidChange: (String) -> Unit
 ) {
     val tactile = rememberTactileFeedback()
+    val currentLocale = LocalLocale.current.platformLocale
     Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
         Text("Quick-Pay Cash Denominations:", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
         Row(
@@ -113,7 +115,7 @@ internal fun CashPaymentPanel(
             value = amountPaidInput,
             onValueChange = onAmountPaidChange,
             label = { Text("Tendered Cash Paid Amount ($curr)") },
-            placeholder = { Text(String.format(Locale.getDefault(), "%.2f", if (effectiveTotal < 0.0) 0.0 else effectiveTotal)) },
+            placeholder = { Text(String.format(currentLocale, "%.2f", if (effectiveTotal < 0.0) 0.0 else effectiveTotal)) },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             modifier = Modifier
                 .fillMaxWidth()
@@ -151,7 +153,7 @@ internal fun CashPaymentPanel(
                         color = MaterialTheme.colorScheme.onPrimaryContainer
                     )
                     Text(
-                        text = "$curr${String.format(Locale.getDefault(), "%.2f", calculatedChange)}",
+                        text = "$curr${String.format(currentLocale, "%.2f", calculatedChange)}",
                         fontWeight = FontWeight.ExtraBold,
                         style = MaterialTheme.typography.titleLarge.tabular,
                         color = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -166,7 +168,7 @@ internal fun CashPaymentPanel(
             exit = fadeOut() + shrinkVertically()
         ) {
             Text(
-                "Insufficient tender cash paid (Short by $curr${String.format(Locale.getDefault(), "%.2f", effectiveTotal - parsedPayAmount)}).",
+                "Insufficient tender cash paid (Short by $curr${String.format(currentLocale, "%.2f", effectiveTotal - parsedPayAmount)}).",
                 color = MaterialTheme.colorScheme.error,
                 style = MaterialTheme.typography.bodySmall
             )
@@ -185,6 +187,7 @@ internal fun DigitalWalletPaymentPanel(
     ewalletRefNumber: String,
     onRefChange: (String) -> Unit
 ) {
+    val currentLocale = LocalLocale.current.platformLocale
     Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
         HeroCard(
             colors = CardDefaults.cardColors(containerColor = brandColor.copy(alpha = 0.12f)),
@@ -198,7 +201,7 @@ internal fun DigitalWalletPaymentPanel(
                     Text("$brandName Digital Payment Settlement", fontWeight = FontWeight.Bold, color = brandColor)
                 }
                 Text(
-                    "Collect exact amount $curr${String.format(Locale.getDefault(), "%.2f", effectiveTotal)} via customer $brandName transfer or QR code.",
+                    "Collect exact amount $curr${String.format(currentLocale, "%.2f", effectiveTotal)} via customer $brandName transfer or QR code.",
                     style = MaterialTheme.typography.bodySmall
                 )
             }
@@ -224,6 +227,7 @@ internal fun CardQrphPaymentPanel(
     refNumber: String,
     onRefChange: (String) -> Unit
 ) {
+    val currentLocale = LocalLocale.current.platformLocale
     val subtypeLabel = when (selectedCardSubtype) {
         "QRPH" -> "QRPh National QR"
         "BANK_TRANSFER" -> "Bank Transfer"
@@ -242,7 +246,7 @@ internal fun CardQrphPaymentPanel(
                     Text("$subtypeLabel Settlement", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.tertiary)
                 }
                 Text(
-                    "Charge exact amount $curr${String.format(Locale.getDefault(), "%.2f", effectiveTotal)} on your card terminal, QRPh standee, or bank transfer.",
+                    "Charge exact amount $curr${String.format(currentLocale, "%.2f", effectiveTotal)} on your card terminal, QRPh standee, or bank transfer.",
                     style = MaterialTheme.typography.bodySmall
                 )
             }
@@ -293,6 +297,7 @@ internal fun SplitTenderPaymentPanel(
     onSelectSplitWallet: (String) -> Unit,
     onRefChange: (String) -> Unit
 ) {
+    val currentLocale = LocalLocale.current.platformLocale
     Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
         Text("Split Bill: Part Cash + Part E-Wallet / Card", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
 
@@ -356,16 +361,16 @@ internal fun SplitTenderPaymentPanel(
             Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text("Cash Paid:", style = MaterialTheme.typography.bodySmall)
-                    Text("$curr${String.format(Locale.getDefault(), "%.2f", parsedSplitCash)}", fontWeight = FontWeight.Bold)
+                    Text("$curr${String.format(currentLocale, "%.2f", parsedSplitCash)}", fontWeight = FontWeight.Bold)
                 }
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text("Balance via $selectedSplitWallet:", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
-                    Text("$curr${String.format(Locale.getDefault(), "%.2f", splitWalletBalance)}", fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.primary)
+                    Text("$curr${String.format(currentLocale, "%.2f", splitWalletBalance)}", fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.primary)
                 }
                 if (splitCashChange > 0.0) {
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text("Cash Change:", style = MaterialTheme.typography.bodySmall)
-                        Text("$curr${String.format(Locale.getDefault(), "%.2f", splitCashChange)}", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                        Text("$curr${String.format(currentLocale, "%.2f", splitCashChange)}", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                     }
                 }
             }
@@ -393,6 +398,7 @@ internal fun SukiCreditPaymentPanel(
     onSelectCustomer: (CustomerAccount) -> Unit,
     onRequestQuickAdd: () -> Unit
 ) {
+    val currentLocale = LocalLocale.current.platformLocale
     val debouncedSukiQuery = rememberDebouncedQuery(sukiSearchQuery)
     val filteredSuki = remember(activeSukiCustomers, debouncedSukiQuery) {
         val q = debouncedSukiQuery.trim()
@@ -470,12 +476,12 @@ internal fun SukiCreditPaymentPanel(
                             }
                             Column(horizontalAlignment = Alignment.End) {
                                 Text(
-                                    "Bal: $curr${String.format(Locale.getDefault(), "%.2f", acct.currentBalance)}",
+                                    "Bal: $curr${String.format(currentLocale, "%.2f", acct.currentBalance)}",
                                     style = MaterialTheme.typography.labelMedium,
                                     fontWeight = FontWeight.Bold
                                 )
                                 Text(
-                                    "Limit: $curr${String.format(Locale.getDefault(), "%.2f", acct.creditLimit)}",
+                                    "Limit: $curr${String.format(currentLocale, "%.2f", acct.creditLimit)}",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -498,19 +504,19 @@ internal fun SukiCreditPaymentPanel(
                 Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text("Current Balance:", style = MaterialTheme.typography.bodySmall)
-                        Text("$curr${String.format(Locale.getDefault(), "%.2f", currentPicked.currentBalance)}", fontWeight = FontWeight.Bold)
+                        Text("$curr${String.format(currentLocale, "%.2f", currentPicked.currentBalance)}", fontWeight = FontWeight.Bold)
                     }
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text("New Projected Balance:", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
                         Text(
-                            "$curr${String.format(Locale.getDefault(), "%.2f", projectedBalance)}",
+                            "$curr${String.format(currentLocale, "%.2f", projectedBalance)}",
                             fontWeight = FontWeight.ExtraBold,
                             color = if (limitExceeded) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
                         )
                     }
                     if (limitExceeded) {
                         Text(
-                            "Exceeds credit limit ($curr${String.format(Locale.getDefault(), "%.2f", currentPicked.creditLimit)}). Increase limit or record a payment first.",
+                            "Exceeds credit limit ($curr${String.format(currentLocale, "%.2f", currentPicked.creditLimit)}). Increase limit or record a payment first.",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.error,
                             fontWeight = FontWeight.SemiBold

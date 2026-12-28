@@ -9,7 +9,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextContains
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -202,13 +202,15 @@ class CashierCheckoutShiftUiTest {
         assertEquals(12.0, vm.cartItemDiscounts.value[savedCoffee.id] ?: 0.0, 0.01)
 
         // Step 3: Apply Senior/PWD statutory discount (VAT exempt + 20% off)
-        // ₱200 / 1.12 = 178.57 VAT-exempt, less 20% = ₱142.86 net total
+        // BIR "No Double Discount / Whichever is Higher" rule (RA 9994 / RR 7-2010):
+        // Original ₱224 / 1.12 = ₱200.00 VAT-exempt, less 20% (₱40.00) = ₱160.00 net total
+        // (beats the ₱200.00 promo price; does NOT stack Senior/PWD on top of the ₱12/unit promo).
         composeRule.waitUntilTagExists("discount_type_senior_pwd").performClick()
         composeRule.waitForIdle()
         composeRule.waitUntilTagExists("senior_pwd_id_input").performTextInput("OSCA-9981")
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("payment_effective_total_value")
-            .assertTextContains("142.86", substring = true)
+            .assertTextContains("160.00", substring = true)
 
         composeRule.waitUntilTagExists("tendered_cash_input").safeScrollTo()
         composeRule.waitForIdle()
@@ -223,8 +225,10 @@ class CashierCheckoutShiftUiTest {
         // Step 4: Verify Receipt Dialog renders persisted transaction & stock dropped from 20 -> 18
         composeRule.waitUntilTagExists("receipt_done")
         assertNotNull(completedTx)
-        assertEquals(142.86, completedTx!!.totalAmount, 0.02)
+        assertEquals(160.00, completedTx!!.totalAmount, 0.02)
         assertEquals(0.0, completedTx!!.taxAmount, 0.01)
+        assertEquals("SENIOR_PWD", completedTx!!.discountType)
+        assertEquals("OSCA-9981", completedTx!!.seniorPwdId)
         assertTrue(completedTx!!.customerName.contains("OSCA-9981"))
 
         val updatedCoffee = runBlocking {

@@ -76,15 +76,11 @@ object UsbPrinterHelper {
         for (device in usbManager.deviceList.values) {
             if (isPrinterDevice(device)) {
                 val prodName = try {
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-                        device.productName ?: ""
-                    } else ""
+                    device.productName ?: ""
                 } catch (_: Exception) { "" }
 
                 val manName = try {
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-                        device.manufacturerName ?: ""
-                    } else ""
+                    device.manufacturerName ?: ""
                 } catch (_: Exception) { "" }
 
                 result.add(
@@ -191,7 +187,9 @@ object UsbPrinterHelper {
                     if (isUnregistered.compareAndSet(false, true)) {
                         try {
                             context.unregisterReceiver(this)
-                        } catch (_: Exception) {}
+                        } catch (e: Exception) {
+                            android.util.Log.w("UsbPrinterHelper", "USB receiver already unregistered: ${e.message}")
+                        }
                     }
                     val granted = intent.getBooleanExtra(UsbManager.EXTRA_PERMISSION_GRANTED, false)
                     onResult(granted)
@@ -203,7 +201,9 @@ object UsbPrinterHelper {
             if (isUnregistered.compareAndSet(false, true)) {
                 try {
                     context.unregisterReceiver(receiver)
-                } catch (_: Exception) {}
+                } catch (e: Exception) {
+                    android.util.Log.w("UsbPrinterHelper", "USB timeout receiver already unregistered: ${e.message}")
+                }
                 onResult(false)
             }
         }
@@ -290,7 +290,11 @@ object UsbPrinterHelper {
         } catch (e: Exception) {
             Result.failure(e)
         } finally {
-            try { connection.close() } catch (_: Exception) {}
+            try {
+                connection.close()
+            } catch (e: Exception) {
+                android.util.Log.w("UsbPrinterHelper", "USB connection close failed: ${e.message}")
+            }
         }
     }
 }

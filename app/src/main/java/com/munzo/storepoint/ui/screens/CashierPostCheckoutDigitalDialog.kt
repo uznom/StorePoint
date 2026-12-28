@@ -13,6 +13,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.munzo.storepoint.ui.components.ExpressiveAlertDialog
@@ -35,6 +36,7 @@ fun CashierPostCheckoutDigitalDialog(
     onAllCompleted: () -> Unit
 ) {
     val context = LocalContext.current
+    val currentLocale = LocalLocale.current.platformLocale
     val adminPrefs = remember { context.getSharedPreferences(DigitalServicesHelper.PREFS_NAME, Context.MODE_PRIVATE) }
     val preferredLoadApp = remember(adminPrefs) { DigitalServicesHelper.getPreferredLoadApp(adminPrefs) }
 
@@ -87,7 +89,7 @@ fun CashierPostCheckoutDigitalDialog(
                                     }
                                 )
                                 Text(
-                                    text = "$curr${String.format(Locale.getDefault(), "%.2f", item.amount)}",
+                                    text = "$curr${String.format(currentLocale, "%.2f", item.amount)}",
                                     fontWeight = FontWeight.ExtraBold,
                                     style = MaterialTheme.typography.titleSmall
                                 )
@@ -95,13 +97,13 @@ fun CashierPostCheckoutDigitalDialog(
 
                             if (item.action == "Cash Out") {
                                 Text(
-                                    text = "Verify customer transferred $curr${String.format(Locale.getDefault(), "%.2f", item.amount)} to store wallet before releasing cash.",
+                                    text = "Verify customer transferred $curr${String.format(currentLocale, "%.2f", item.amount)} to store wallet before releasing cash.",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.error
                                 )
                             } else {
                                 Text(
-                                    text = "Customer paid fee. Send $curr${String.format(Locale.getDefault(), "%.2f", item.amount)} to recipient.",
+                                    text = "Customer paid fee. Send $curr${String.format(currentLocale, "%.2f", item.amount)} to recipient.",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.primary
                                 )
@@ -146,13 +148,13 @@ fun CashierPostCheckoutDigitalDialog(
                                         Spacer(modifier = Modifier.width(6.dp))
                                         Text(
                                             if (item.action == "Cash Out") "Open GCash (Verify Transfer)"
-                                            else "Open GCash (Send $curr${String.format(Locale.getDefault(), "%.2f", item.amount)})"
+                                            else "Open GCash (Send $curr${String.format(currentLocale, "%.2f", item.amount)})"
                                         )
                                     }
                                     if (item.mobileNumber.isNotBlank()) {
                                         HeroOutlinedButton(
                                             onClick = {
-                                                val smsMsg = "GCash ${item.action}: $curr${String.format(Locale.getDefault(), "%.2f", item.amount)} processed at store."
+                                                val smsMsg = "GCash ${item.action}: $curr${String.format(currentLocale, "%.2f", item.amount)} processed at store."
                                                 DigitalServicesHelper.launchSms(context, item.mobileNumber, smsMsg)
                                             },
                                             modifier = Modifier.fillMaxWidth()
@@ -174,13 +176,13 @@ fun CashierPostCheckoutDigitalDialog(
                                         Spacer(modifier = Modifier.width(6.dp))
                                         Text(
                                             if (item.action == "Cash Out") "Open Maya (Verify Transfer)"
-                                            else "Open Maya (Send $curr${String.format(Locale.getDefault(), "%.2f", item.amount)})"
+                                            else "Open Maya (Send $curr${String.format(currentLocale, "%.2f", item.amount)})"
                                         )
                                     }
                                     if (item.mobileNumber.isNotBlank()) {
                                         HeroOutlinedButton(
                                             onClick = {
-                                                val smsMsg = "Maya ${item.action}: $curr${String.format(Locale.getDefault(), "%.2f", item.amount)} processed at store."
+                                                val smsMsg = "Maya ${item.action}: $curr${String.format(currentLocale, "%.2f", item.amount)} processed at store."
                                                 DigitalServicesHelper.launchSms(context, item.mobileNumber, smsMsg)
                                             },
                                             modifier = Modifier.fillMaxWidth()

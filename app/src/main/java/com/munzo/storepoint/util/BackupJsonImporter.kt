@@ -2,6 +2,7 @@ package com.munzo.storepoint.util
 
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.munzo.storepoint.data.AppDatabase
+import com.munzo.storepoint.data.RegionCatalog
 import com.munzo.storepoint.data.StoreConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -45,7 +46,9 @@ internal object BackupJsonImporter {
             // running it inside a transaction is silently ignored by SQLite.
             try {
                 sqlDb.execSQL("PRAGMA foreign_keys = OFF;")
-            } catch (_: Exception) {}
+            } catch (e: Exception) {
+                android.util.Log.w("BackupJsonImporter", "Could not disable foreign_keys before restore: ${e.message}")
+            }
 
             try {
                 db.runInTransaction {
@@ -65,11 +68,18 @@ internal object BackupJsonImporter {
                     restorePaymentSchedules(sqlDb, tables)
                     restoreCustomerCreditLedger(sqlDb, tables)
                     BackupJsonExtendedTables.restoreAll(sqlDb, tables)
+                    try {
+                        sqlDb.execSQL("INSERT INTO products_fts(products_fts) VALUES('rebuild')")
+                    } catch (e: Exception) {
+                        android.util.Log.w("BackupJsonImporter", "FTS rebuild skipped after restore: ${e.message}")
+                    }
                 }
             } finally {
                 try {
                     sqlDb.execSQL("PRAGMA foreign_keys = ON;")
-                } catch (_: Exception) {}
+                } catch (e: Exception) {
+                    android.util.Log.w("BackupJsonImporter", "Could not re-enable foreign_keys after restore: ${e.message}")
+                }
             }
 
             try {
@@ -78,7 +88,9 @@ internal object BackupJsonImporter {
                         fkViolationCount++
                     }
                 }
-            } catch (_: Exception) {}
+            } catch (e: Exception) {
+                android.util.Log.w("BackupJsonImporter", "PRAGMA foreign_key_check skipped: ${e.message}")
+            }
 
             val exportErrCount = root.optJSONArray("exportErrors")?.length() ?: 0
             val warnings = buildString {
@@ -112,7 +124,7 @@ internal object BackupJsonImporter {
         val cfg = StoreConfig(
             id = cfgObj.optInt("id", 1),
             storeName = cfgObj.getString("storeName"),
-            currencySymbol = "₱",
+            currencySymbol = cfgObj.optString("currencySymbol", "₱").ifBlank { "₱" },
             taxPercentage = cfgObj.optDouble("taxPercentage", 0.0),
             setupCompleted = cfgObj.optBoolean("setupCompleted", true),
             gcashBalance = cfgObj.optDouble("gcashBalance", 0.0),
@@ -125,22 +137,27 @@ internal object BackupJsonImporter {
             loadServiceFee = cfgObj.optDouble("loadServiceFee", 2.0),
             gcashServiceFee = cfgObj.optDouble("gcashServiceFee", 10.0),
             mayaServiceFee = cfgObj.optDouble("mayaServiceFee", 10.0),
-            mayaBankFee = cfgObj.optDouble("mayaBankFee", 15.0)
+            mayaBankFee = cfgObj.optDouble("mayaBankFee", 15.0),
+            countryCode = cfgObj.optString("countryCode", RegionCatalog.COUNTRY_PH).ifBlank { RegionCatalog.COUNTRY_PH },
+            taxLabel = RegionCatalog.normalizeTaxLabel(cfgObj.optString("taxLabel", RegionCatalog.TAX_LABEL_VAT)),
+            isTaxInclusive = cfgObj.optBoolean("isTaxInclusive", true)
         )
         sqlDb.execSQL(
             """
             INSERT OR REPLACE INTO store_config (
                 id, storeName, currencySymbol, taxPercentage, setupCompleted,
                 gcashBalance, mayaBalance, hasGCash, hasMaya, hasLoad, smartLoadBalance, globeLoadBalance,
-                loadServiceFee, gcashServiceFee, mayaServiceFee, mayaBankFee
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                loadServiceFee, gcashServiceFee, mayaServiceFee, mayaBankFee,
+                countryCode, taxLabel, isTaxInclusive
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """.trimIndent(),
             arrayOf<Any?>(
                 cfg.id, cfg.storeName, cfg.currencySymbol, cfg.taxPercentage,
                 if (cfg.setupCompleted) 1 else 0, cfg.gcashBalance, cfg.mayaBalance,
                 if (cfg.hasGCash) 1 else 0, if (cfg.hasMaya) 1 else 0,
                 if (cfg.hasLoad) 1 else 0, cfg.smartLoadBalance, cfg.globeLoadBalance,
-                cfg.loadServiceFee, cfg.gcashServiceFee, cfg.mayaServiceFee, cfg.mayaBankFee
+                cfg.loadServiceFee, cfg.gcashServiceFee, cfg.mayaServiceFee, cfg.mayaBankFee,
+                cfg.countryCode, cfg.taxLabel, if (cfg.isTaxInclusive) 1 else 0
             )
         )
     }
@@ -199,8 +216,8 @@ internal object BackupJsonImporter {
                     hasStick10s, priceStick10s, hasStick20s, priceStick20s, hasReam, priceReam, hasMasterCase, priceMasterCase,
                     hasCustomUom, customUomName, customUomMultiplier, customUomPrice,
                     barcode10s, barcode20s, barcodeReam, barcodeMasterCase, barcodeCustomUom, baseUom,
-                    trackInventory, isArchived, isQuickSellPinned
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    trackInventory, isArchived, isQuickSellPinned, isBnpcEligible, isVatExempt
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """.trimIndent(),
                 arrayOf<Any?>(
                     p.getInt("id"),
@@ -231,7 +248,9 @@ internal object BackupJsonImporter {
                     p.optString("baseUom", "pc"),
                     if (p.optBoolean("trackInventory", true)) 1 else 0,
                     if (p.optBoolean("isArchived", false)) 1 else 0,
-                    if (p.optBoolean("isQuickSellPinned", false)) 1 else 0
+                    if (p.optBoolean("isQuickSellPinned", false)) 1 else 0,
+                    if (p.optBoolean("isBnpcEligible", false)) 1 else 0,
+                    if (p.optBoolean("isVatExempt", false)) 1 else 0
                 )
             )
         }
@@ -264,7 +283,7 @@ internal object BackupJsonImporter {
         for (i in 0 until txArr.length()) {
             val tx = txArr.getJSONObject(i)
             sqlDb.execSQL(
-                "INSERT OR REPLACE INTO transactions (id, timestamp, cashierUsername, subtotal, taxAmount, totalAmount, paymentMethod, cashPaid, changeAmount, status, customerName) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                "INSERT OR REPLACE INTO transactions (id, timestamp, cashierUsername, subtotal, taxAmount, totalAmount, paymentMethod, cashPaid, changeAmount, status, customerName, discountType, discountAmount, vatExemptSales, seniorPwdName, seniorPwdId) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 arrayOf<Any?>(
                     tx.getInt("id"),
                     tx.getLong("timestamp"),
@@ -276,7 +295,12 @@ internal object BackupJsonImporter {
                     tx.getDouble("cashPaid"),
                     tx.getDouble("changeAmount"),
                     tx.optString("status", "COMPLETED"),
-                    tx.optString("customerName", "")
+                    tx.optString("customerName", ""),
+                    tx.optString("discountType", "NONE"),
+                    tx.optDouble("discountAmount", 0.0),
+                    tx.optDouble("vatExemptSales", 0.0),
+                    tx.optString("seniorPwdName", ""),
+                    tx.optString("seniorPwdId", "")
                 )
             )
         }

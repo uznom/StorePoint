@@ -18,6 +18,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -42,6 +43,7 @@ fun CreatePurchaseOrderDialog(
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
+    val currentLocale = LocalLocale.current.platformLocale
     var selectedSupplier by remember { mutableStateOf(suppliers.firstOrNull()) }
     var poNotes by remember { mutableStateOf("") }
     var expectedDeliveryDaysOffset by remember { mutableStateOf(3) }
@@ -104,7 +106,7 @@ fun CreatePurchaseOrderDialog(
 
                     // Expected Delivery Date Presets
                     val targetExpectedDeliveryDate = System.currentTimeMillis() + 86400000L * expectedDeliveryDaysOffset
-                    val expectedDateFormatted = SimpleDateFormat("EEE, MMM dd, yyyy", Locale.getDefault()).format(Date(targetExpectedDeliveryDate))
+                    val expectedDateFormatted = SimpleDateFormat("EEE, MMM dd, yyyy", currentLocale).format(Date(targetExpectedDeliveryDate))
 
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Row(
@@ -240,7 +242,7 @@ fun CreatePurchaseOrderDialog(
 
                                         if (isSelected) {
                                             Text(
-                                                "$curr${String.format(Locale.getDefault(), "%.2f", currentQty * currentCost)}",
+                                                "$curr${String.format(currentLocale, "%.2f", currentQty * currentCost)}",
                                                 fontWeight = FontWeight.Bold,
                                                 color = MaterialTheme.colorScheme.primary
                                             )
@@ -297,7 +299,7 @@ fun CreatePurchaseOrderDialog(
                     ) {
                         Text("Total PO Cost:", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                         Text(
-                            "$curr${String.format(Locale.getDefault(), "%.2f", totalPoCost)}",
+                            "$curr${String.format(currentLocale, "%.2f", totalPoCost)}",
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.primary

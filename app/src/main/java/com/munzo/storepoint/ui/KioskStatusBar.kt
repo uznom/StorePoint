@@ -56,7 +56,6 @@ import com.munzo.storepoint.ui.theme.expressiveColors
 import com.munzo.storepoint.ui.theme.tactileBounce
 import kotlinx.coroutines.delay
 
-// Helper extension to find the Activity from a Context
 private fun Context.findActivity(): android.app.Activity? {
     var context = this
     while (context is android.content.ContextWrapper) {
@@ -163,7 +162,6 @@ fun KioskStatusBar(
         }
     }
 
-    // Handler for admin protected actions
     fun executeAdminProtectedAction(actionTitle: String, action: () -> Unit) {
         if (isAdmin) {
             action()

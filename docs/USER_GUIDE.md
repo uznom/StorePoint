@@ -1,159 +1,97 @@
 # StorePoint User Guide & Cashier Manual
 
-A guide for store owners, managers, and cashiers using the StorePoint Point of Sale and Inventory Management System.
+A practical guide for store owners, managers, and cashiers using **StorePoint** (`v1.0.2.6`), an offline-first Point of Sale and Inventory Management terminal.
 
 ---
 
 ## Table of Contents
-1. [Initial Setup Wizard](#1-initial-setup-wizard)
-2. [Cashier Operations](#2-cashier-operations)
-   - [Starting a Shift (Opening Float)](#starting-a-shift)
-   - [Adding Products to Cart](#adding-products-to-cart)
-   - [Packaging Units & Tingi (Multi-UOM)](#packaging-units--tingi)
-   - [Discounts & Senior/PWD Exemptions](#discounts--seniorpwd-exemptions)
-   - [Parking & Resuming Transactions](#parking--resuming-transactions)
-   - [Completing a Sale](#completing-a-sale)
-   - [Handling Returns & Refunds](#handling-returns--refunds)
-   - [Closing a Shift (Z-Reading)](#closing-a-shift)
-3. [E-Wallet & Telco Load Ledgers](#3-e-wallet--telco-load-ledgers)
-4. [Admin & Inventory Management](#4-admin--inventory-management)
-   - [Adding & Editing Products](#adding--editing-products)
-   - [Managing Product Variants (Pack Sizes)](#managing-product-variants)
-   - [Suppliers & Purchase Orders](#suppliers--purchase-orders)
-   - [User Accounts & Staff PINs](#user-accounts--staff-pins)
-5. [Hardware Configuration](#5-hardware-configuration)
-   - [Setting Up a Bluetooth Thermal Printer](#setting-up-a-bluetooth-thermal-printer)
-   - [Configuring Barcode Scanners](#configuring-barcode-scanners)
-6. [Data Backup & Maintenance](#6-data-backup--maintenance)
+1. [Onboarding & Initial Setup Wizard](#1-onboarding--initial-setup-wizard)
+2. [Signing In & Fast Cashier Switch](#2-signing-in--fast-cashier-switch)
+3. [Cashier POS Operations](#3-cashier-pos-operations)
+4. [Inventory & Stocktake Audit Portal](#4-inventory--stocktake-audit-portal)
+5. [E-Wallet, Telco Load & Suki Credit Ledgers](#5-e-wallet-telco-load--suki-credit-ledgers)
+6. [Admin Dashboard & Catalog Management](#6-admin-dashboard--catalog-management)
+7. [Hardware Configuration](#7-hardware-configuration)
+8. [Backups, Recovery & Safe Mode](#8-backups-recovery--safe-mode)
 
 ---
 
-## 1. Initial Setup Wizard
+## 1. Onboarding & Initial Setup Wizard
 
-When launching StorePoint for the first time, the **Setup Wizard** will guide you through the essentials:
-1. **Store Name**: Enter your shop name (e.g., *Aling Nena's Sari-Sari Store*).
-2. **Currency**: Set your store's currency symbol (defaults to `₱` Philippine Peso).
-3. **Admin PIN**: Create a secure 4 to 6 digit Master PIN used to access inventory, reports, and administrative settings.
-4. **Initial Services**: Enable GCash, Maya, or Telco Load features if your store offers digital cash-in/out services.
+On first launch, swipe through the introduction slides, scroll to the bottom of **Terms & Conditions**, accept the agreement, and complete the 5-stage **Setup Wizard**:
+1. **Store Identity**: Enter your business name shown on receipts and reports.
+2. **Currency & Tax**: Select your operating currency (defaults to `₱` PHP) and inclusive VAT rate (e.g., `12%`).
+3. **Digital Services**: Enable GCash, Maya, or Prepaid Load modules and tune default service fees.
+4. **Admin Account**: Create the master administrator profile, username, and 4-digit security PIN.
+5. **Terminal Security & Launch**: Optionally activate Device Administrator kiosk protection and review your configuration.
 
 ---
 
-## 2. Cashier Operations
+## 2. Signing In & Fast Cashier Switch
+
+- **2-Stage Staff Sign In**: Enter your assigned username, then authenticate with your **PIN**, **staff QR/barcode ID badge**, or enrolled **fingerprint** (when available).
+- **Fast Cashier Switch**: From the POS navigation drawer, tap **Switch Staff / Cashier** to hand off the register cleanly to an incoming staff member.
+
+---
+
+## 3. Cashier POS Operations
 
 ### Starting a Shift
-1. Log in with your Cashier PIN or name.
-2. Enter the **Opening Cash Float** (the cash bills and coins already inside the cash drawer before sales start).
-3. Tap **Start Shift**.
+After signing in, enter your **Opening Cash Float** (and active digital wallet starting balances if enabled) and confirm to open the register.
 
-### Adding Products to Cart
-- **Tap Product Card**: Tap any item in the catalog grid.
-- **Search Bar**: Type the product name or brand to filter instantly.
-- **Barcode Scanner**: Tap the **Barcode Icon** in the top bar to activate the camera scanner, or simply trigger an external USB/Bluetooth scanner gun.
+### Adding Products & Multi-UOM (*Tingi*) Variants
+- On compact phones, switch between **Cart**, **Catalog**, and **Digital** tabs; on tablets, catalog and checkout appear side by side.
+- Tap any product card, search by name/token (powered by SQLite FTS4), launch the **Camera Barcode Scanner**, or scan with a USB/Bluetooth HID scanner gun.
+- Items with multiple packaging formats (*piece/tingi*, *pack*, *ream*, *case*) open a variant picker that applies the right price, barcode, and base-unit stock multiplier.
 
-### Packaging Units & Tingi
-For products sold in multiple formats (e.g. single stick vs. pack of 20, or single sachet vs. 12-pack strip):
-1. Tap the product card bearing the **UOM** badge.
-2. A variant modal will appear showing the available packaging units, multipliers, and prices.
-3. Select the desired packaging format. The app automatically multiplies the price and accurately decrements the underlying stock count.
+### Discounts & Statutory Exemptions
+- **Item Discounts**: Apply per-line percentage or fixed-amount discounts directly in the cart.
+- **Order Discounts**: In the payment dialog, apply promo discounts, **Senior Citizen / PWD (20% + VAT Exempt)**, or **5% BNPC** grocery discounts with beneficiary name/OSCA/PWD ID recording and BIR anti-stacking rules.
 
-### Discounts & Senior/PWD Exemptions
-1. In the cart pane, tap **Add Discount**.
-2. Choose between:
-   - **Percentage (%)**: e.g., 5% or 10% off the total.
-   - **Fixed Amount (₱)**: e.g., ₱20 off.
-   - **Senior Citizen / PWD Exemption**: Automatically applies statutory VAT exemption and 20% discount on qualified commodities. Enter the customer's ID number for audit logs.
+### Parking, Checkout & Receipts
+- Tap **Park** to hold an active order with a note and resume it later from the top bar.
+- Tap **Charge [F9]** to settle via **Cash**, **GCash**, **Maya**, **Card / QRPh**, **Split Tender**, or **Suki Tab (*Utang*)**.
+- Complete checkout to view/print the receipt or search past transactions in **Receipt History & Reprint**.
 
-### Parking & Resuming Transactions
-- If a customer needs to pick up more items while at the counter, tap the **Park / Hold** icon.
-- Enter an optional note (e.g. *"Customer in blue shirt"*).
-- The cart clears so you can serve the next customer.
-- When ready, tap the **Parked Orders** button to resume the held cart.
-
-### Completing a Sale
-1. Tap **Checkout** at the bottom of the cart.
-2. Select payment method:
-   - **Cash**: Enter the amount tendered. The screen displays the exact change to give the customer.
-   - **GCash / Maya**: Prompts for reference number and verifies digital wallet balance.
-   - **Store Credit (*Utang*)**: Select an existing customer account or enter customer name.
-3. Tap **Complete Sale**. If a Bluetooth thermal printer is connected, a receipt will print automatically.
-
-### Handling Returns & Refunds
-1. Open the drawer navigation menu or tap the **Returns Icon** in the top bar.
-2. Search for the transaction using the Receipt ID or customer name.
-3. Select the returned items and quantities.
-4. Choose the return reason (*Defective / Spoiled*, *Wrong Item*, *Customer Return*).
-5. Toggle **Restock to Inventory** if the item is undamaged and can be resold.
-6. Select refund mode (**Cash**, **Store Credit**, or **Exchange**).
-
-### Closing a Shift
-1. At the end of the day or cashier rotation, open the drawer and tap **Close Shift**.
-2. Count the physical cash in the drawer and enter the amount.
-3. StorePoint performs automated reconciliation (Opening Float + Cash Sales + Paid In - Paid Out) and highlights any cash overage or shortage.
-4. Tap **Finalize & Print Z-Reading** to produce the end-of-shift report.
+### Returns, Bulk Repackaging (BOM) & Closing Shift
+- Use **Returns & Refunds** from the top bar or drawer to process itemized refunds with restock vs. shrinkage control.
+- Use **Bulk Repackaging (BOM)** to convert wholesale bulk stock into retail units automatically.
+- Use **Mid-Shift X-Reading** to preview expected drawer totals, and **End of Day Close Shift** to perform blind reconciliation and generate a **Z-Reading**.
 
 ---
 
-## 3. E-Wallet & Telco Load Ledgers
+## 4. Inventory & Stocktake Audit Portal
 
-StorePoint includes dedicated cash-in and cash-out ledgers for micro-retailers:
-- **GCash / Maya Cash-In**: Customer hands cash to the store; store sends digital money to the customer's mobile number. The app adds the service fee and increases physical cash while decreasing the store's digital balance.
-- **GCash / Maya Cash-Out**: Customer sends digital money to the store; store hands out cash bills. The app deducts the physical cash drawer and increases the digital balance.
-
----
-
-## 4. Admin & Inventory Management
-
-Access the **Admin Dashboard** via the side menu (requires Admin PIN).
-
-### Adding & Editing Products
-1. Go to **Products** tab.
-2. Tap **+ Add Product**.
-3. Fill in:
-   - **Name** & **Category**
-   - **Cost Price** & **Selling Price** (The profit margin percentage updates live)
-   - **Stock Count** & **Low Stock Alert Threshold**
-   - **Expiration Date** (optional)
-   - **Barcode** (scan with camera or type)
-
-### Managing Product Variants
-In the product edit screen, tap **Manage Variants** to add custom unit conversions (e.g., *Sachet*, *Box of 10*, *Case of 50*). Set specific prices and multipliers so that selling a "Box of 10" automatically deducts 10 units from single-piece stock.
-
-### Suppliers & Purchase Orders
-1. Go to **Suppliers & POs** in the Admin Dashboard.
-2. **Suppliers**: Add contact details, address, and credit terms for distributors.
-3. **Purchase Orders**: Tap **+ New PO**, select a supplier, and add order line items with expected costs.
-4. **Receiving Deliveries**: When the shipment arrives, open the PO, tap **Receive Items**, verify quantities, and confirm. Stock levels update immediately.
-
-### User Accounts & Staff PINs
-Navigate to **Users & Security** to manage staff accounts. Assign roles:
-- **Cashier**: Can only access the POS sales terminal and their own shift drawer.
-- **Manager / Admin**: Has full access to inventory, costs, supplier orders, reports, and settings.
+Staff can access the dedicated **Inventory Portal** for:
+- **Price Check**: Instant barcode/name lookup for selling prices and variant pricing.
+- **Stocktake Audit**: Enter physical counts, review variance deltas, and commit audited stock adjustments.
+- **Barcode Audit**: Spot missing or colliding barcodes and assign barcodes on the spot.
+- **Quick Share**: Share formatted stock sheets via the Android Share Sheet.
 
 ---
 
-## 5. Hardware Configuration
+## 5. E-Wallet, Telco Load & Suki Credit Ledgers
 
-### Setting Up a Bluetooth Thermal Printer
-1. Turn on your 58mm or 80mm Bluetooth thermal receipt printer.
-2. On your Android tablet or phone, open **Android Settings → Bluetooth** and pair with the printer (PIN is typically `0000` or `1234`).
-3. In StorePoint, open **Admin Dashboard → Printer Settings**.
-4. Tap **Scan for Paired Printers** and select your printer from the list.
-5. Tap **Print Test Receipt** to verify connection.
-
-### Configuring Barcode Scanners
-- **Camera Scanning**: No configuration required. Ensure camera permissions are granted.
-- **Physical USB / Bluetooth Scanners**: Plug in the USB dongle or pair the Bluetooth scanner gun. StorePoint detects incoming scanner inputs natively without extra drivers.
+- **GCash / Maya / E-Load**: Track Cash-In, Cash-Out, and Load wallet transactions with automated service fees and running balance ledgers.
+- **Suki Tab (*Utang*)**: Manage customer credit profiles, credit limits, charge histories, and partial or full repayments.
 
 ---
 
-## 6. Data Backup & Maintenance
+## 6. Admin Dashboard & Catalog Management
 
-### Creating a Backup
-1. In Admin Dashboard, go to **Settings → Database Backup & Restore**.
-2. Tap **Export Backup (JSON)**.
-3. Save the file to your device storage, an SD card, or upload it to Google Drive / flash drive.
+Authorized admins can open **Admin Dashboard** from the top bar or drawer to monitor today's sales, hourly pulse, payment mix, low-stock and expiry alerts, stock movement audit logs, shift Z-readings, returns history, products/categories/variants, suppliers & purchase orders, staff PINs, and printer/theme/alert settings.
 
-### Restoring a Backup
-1. On the new or reset device, open **Settings → Database Backup & Restore**.
-2. Tap **Import Backup**.
-3. Select the previously exported `.json` file and confirm.
+---
+
+## 7. Hardware Configuration
+
+- **Thermal Printers**: Pair a 58mm or 80mm Bluetooth printer in Android Settings (or attach a supported USB printer), select it in **Admin Dashboard → Settings**, and test print. Failed jobs wait in the **Thermal Print Queue** for retry.
+- **Barcode Scanners**: Grant camera permission for camera scanning, or connect a USB/Bluetooth HID scanner gun natively.
+
+---
+
+## 8. Backups, Recovery & Safe Mode
+
+- **Encrypted Backups**: Export and restore JSON snapshots from **Admin Dashboard → Settings → Database Backup & Restore** (protected with AES-GCM encryption and HMAC-SHA256 integrity checks).
+- **Automatic Database Recovery**: If SQLite corruption is detected on launch, StorePoint quarantines the damaged files inside internal storage and offers a guided restore prompt.
+- **Startup Safe Mode**: If consecutive startup failures occur, StorePoint launches a minimal recovery console where you can inspect/copy crash logs, retry launch, or reset/restore the database.

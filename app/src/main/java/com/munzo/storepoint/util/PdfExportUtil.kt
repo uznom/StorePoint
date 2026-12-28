@@ -19,11 +19,7 @@ import java.util.Locale
 
 object PdfExportUtil {
 
-    private val df = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault())
-
-    fun formatDate(date: Date): String = synchronized(df) {
-        df.format(date)
-    }
+    fun formatDate(date: Date): String = TimestampFormatters.formatIsoDateTime(date)
 
     fun shareFile(context: Context, file: File, mimeType: String = "application/pdf") {
         try {
@@ -40,9 +36,7 @@ object PdfExportUtil {
         }
     }
 
-    // =========================================================================
-    // CSV EXPORT ENGINE
-    // =========================================================================
+    // CSV export engine
 
     internal fun sanitizeCsvText(raw: String): String {
         val trimmedStart = raw.trimStart()
@@ -130,9 +124,7 @@ object PdfExportUtil {
         }
     }
 
-    // =========================================================================
-    // PDF EXPORT ENGINE (Delegated Renderers)
-    // =========================================================================
+    // PDF export engine (delegated renderers)
 
     fun exportReceiptPdf(
         context: Context,

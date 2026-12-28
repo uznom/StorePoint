@@ -129,7 +129,7 @@ internal fun StorePointViewModel.cartHandleBarcodeScanImpl(
     if (trimmedBarcode.isEmpty()) return
     if (applyCooldown && !posScanCooldownGuard.shouldProcess(trimmedBarcode)) return
 
-    viewModelScope.launch {
+    launchSafe {
         var product: Product? = null
         var matchedUom: UomOption? = null
         val normalized = trimmedBarcode.lowercase()
@@ -199,7 +199,7 @@ internal fun StorePointViewModel.cartHandleBarcodeScanImpl(
                 val err = cartStockLimitError(product, safeUom, prevQty + safeQty)
                 if (err != null) {
                     emitUiMessage(err, UiMessageSeverity.WARNING)
-                    return@launch
+                    return@launchSafe
                 }
                 val uomMap = _selectedCartUoms.value.toMutableMap()
                 uomMap[product.id] = safeUom
@@ -223,7 +223,7 @@ internal fun StorePointViewModel.cartParkActiveTransactionImpl(note: String) {
         emitUiMessage("Cannot park an empty cart.", UiMessageSeverity.WARNING)
         return
     }
-    viewModelScope.launch {
+    launchSafe {
         val uomsSnapshot = _selectedCartUoms.value
         val discountsSnapshot = _cartItemDiscounts.value
         val detailedItems = _cartMap.value.values.map { (product, qty) ->
@@ -247,7 +247,7 @@ internal fun StorePointViewModel.cartParkActiveTransactionImpl(note: String) {
 }
 
 internal fun StorePointViewModel.cartResumeParkedTransactionImpl(parkedId: Int, onComplete: () -> Unit = {}) {
-    viewModelScope.launch {
+    launchSafe {
         val items = repository.getParkedItems(parkedId)
         val liveVariantsById = repository.getAllVariantsSync().associateBy { it.id }
         val resumedCartItems = mutableListOf<Pair<Product, Int>>()
@@ -298,7 +298,7 @@ internal fun StorePointViewModel.cartResumeParkedTransactionImpl(parkedId: Int, 
 }
 
 internal fun StorePointViewModel.cartDeleteParkedTransactionImpl(parkedId: Int) {
-    viewModelScope.launch {
+    launchSafe {
         repository.deleteParkedTransaction(parkedId)
         emitUiMessage("Parked transaction cleared.", UiMessageSeverity.INFO)
     }
@@ -313,6 +313,12 @@ internal fun StorePointViewModel.cartExecuteCheckoutImpl(
     checkoutItems: List<Pair<Product, Int>>? = null,
     customerName: String = "",
     customerId: Int? = null,
+    nonCashPaid: Double = 0.0,
+    discountType: String = "NONE",
+    discountAmount: Double = 0.0,
+    vatExemptSales: Double = 0.0,
+    seniorPwdName: String = "",
+    seniorPwdId: String = "",
     onError: (String) -> Unit = {},
     onSuccess: (Transaction) -> Unit
 ) {
@@ -324,7 +330,7 @@ internal fun StorePointViewModel.cartExecuteCheckoutImpl(
         return
     }
 
-    viewModelScope.launch {
+    launchSafe {
         val cashier = activeUser.value?.username ?: "system_user"
 
         val mappedItemsForCheckout = itemsToProcess.map { item ->
@@ -419,7 +425,13 @@ internal fun StorePointViewModel.cartExecuteCheckoutImpl(
                 globeLoadDelta = normGlobeLoadDelta,
                 customerName = customerName.trim(),
                 customerId = customerId,
-                mayaDelta = normMayaDelta
+                mayaDelta = normMayaDelta,
+                nonCashPaid = nonCashPaid,
+                discountType = discountType,
+                discountAmount = discountAmount,
+                vatExemptSales = vatExemptSales,
+                seniorPwdName = seniorPwdName,
+                seniorPwdId = seniorPwdId
             )
 
             if (checkoutItems != null) {
@@ -433,7 +445,7 @@ internal fun StorePointViewModel.cartExecuteCheckoutImpl(
             onSuccess(tx)
 
             // Silently persist auto-backup snapshot to public internal storage for disaster recovery
-            viewModelScope.launch(Dispatchers.IO) {
+            launchSafe(Dispatchers.IO) {
                 try {
                     DatabaseBackupManager.savePersistentSnapshot(context, db, tx.id)
                 } catch (e: Throwable) {

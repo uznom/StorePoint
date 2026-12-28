@@ -13,6 +13,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         User::class,
         Category::class,
         Product::class,
+        ProductFts::class,
         CashierSession::class,
         Transaction::class,
         TransactionItem::class,
@@ -35,7 +36,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         CustomerCreditEntry::class,
         PendingPrintJob::class
     ],
-    version = 23,
+    version = 26,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -86,6 +87,9 @@ abstract class AppDatabase : RoomDatabase() {
         val MIGRATION_20_21 get() = DatabaseMigrationsV21.MIGRATION_20_21
         val MIGRATION_21_22 get() = DatabaseMigrationsV22.MIGRATION_21_22
         val MIGRATION_22_23 get() = DatabaseMigrationsV23.MIGRATION_22_23
+        val MIGRATION_23_24 get() = DatabaseMigrationsV24.MIGRATION_23_24
+        val MIGRATION_24_25 get() = DatabaseMigrationsV25.MIGRATION_24_25
+        val MIGRATION_25_26 get() = DatabaseMigrationsV26.MIGRATION_25_26
 
         const val DATABASE_NAME = "storepoint_pos_db"
 
@@ -95,15 +99,17 @@ abstract class AppDatabase : RoomDatabase() {
          * when `execSQL` is called on row-returning statements (`mmap_size`, `busy_timeout`,
          * `wal_autocheckpoint`).
          */
+        private fun logWarnSafe(message: String) {
+            runCatching { android.util.Log.w("AppDatabase", message) }
+        }
+
         internal fun executePragmaQuery(db: SupportSQLiteDatabase, pragma: String) {
             try {
                 db.query(pragma)?.use { cursor ->
                     cursor.moveToFirst()
                 }
             } catch (e: Throwable) {
-                try {
-                    android.util.Log.w("AppDatabase", "SQLite pragma query note ($pragma): ${e.message}")
-                } catch (_: Throwable) {}
+                logWarnSafe("SQLite pragma query note ($pragma): ${e.message}")
             }
         }
 
@@ -111,9 +117,7 @@ abstract class AppDatabase : RoomDatabase() {
             try {
                 db.execSQL(pragma)
             } catch (e: Throwable) {
-                try {
-                    android.util.Log.w("AppDatabase", "SQLite pragma exec note ($pragma): ${e.message}")
-                } catch (_: Throwable) {}
+                logWarnSafe("SQLite pragma exec note ($pragma): ${e.message}")
             }
         }
 
@@ -122,26 +126,21 @@ abstract class AppDatabase : RoomDatabase() {
             // In SQLite, dropping a table while foreign_keys=ON triggers cascading deletes on child tables
             // (e.g. purchase_order_items). Foreign keys are enabled post-migration in Room Callback.onOpen.
             if (!isMigrating) {
-                try {
-                    db.setForeignKeyConstraintsEnabled(true)
-                } catch (_: Throwable) {}
                 executePragmaStatement(db, "PRAGMA foreign_keys = ON;")
             }
             val is64Bit = try {
-                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M) {
-                    android.os.Process.is64Bit()
-                } else false
+                android.os.Process.is64Bit()
             } catch (_: Throwable) {
                 false
             }
-            // Right-size cache: 16MB native page cache per connection holds active working set
-            val cacheKb = if (is64Bit) -16384 else -8192
+            // Right-size page cache (8MB on 64-bit, 4MB on 32-bit) for fast indexed queries without heap pressure.
+            // NOTE: Intentionally omit `PRAGMA mmap_size` — large memory-mapped SQLite windows can trigger
+            // native SIGBUS crashes on Android emulators, FUSE storage, or during WAL truncation.
+            val cacheKb = if (is64Bit) -8192 else -4096
             executePragmaStatement(db, "PRAGMA cache_size = $cacheKb;")
             executePragmaStatement(db, "PRAGMA temp_store = MEMORY;")
             executePragmaStatement(db, "PRAGMA synchronous = NORMAL;")
             // Row-returning pragmas MUST use query() on Android Framework SQLite.
-            val mmapSize = if (is64Bit) 134217728L else 33554432L
-            executePragmaQuery(db, "PRAGMA mmap_size = $mmapSize;")
             executePragmaQuery(db, "PRAGMA busy_timeout = 5000;")
         }
 
@@ -180,11 +179,10 @@ abstract class AppDatabase : RoomDatabase() {
                         .addCallback(object : RoomDatabase.Callback() {
                             override fun onOpen(db: SupportSQLiteDatabase) {
                                 super.onOpen(db)
-                                try {
-                                    db.setForeignKeyConstraintsEnabled(true)
-                                } catch (_: Exception) {}
+                                // Enable foreign keys via PRAGMA (not setForeignKeyConstraintsEnabled,
+                                // which can trigger SQLiteConnectionPool.reconfigure while onOpen holds
+                                // the primary connection on Android Framework SQLite).
                                 executePragmaStatement(db, "PRAGMA foreign_keys = ON;")
-                                configureConnectionPragmas(db, isMigrating = false)
                                 executePragmaQuery(db, "PRAGMA wal_autocheckpoint = 1000;")
                             }
                         })
@@ -237,7 +235,9 @@ abstract class AppDatabase : RoomDatabase() {
                             cacheKb = if (raw < 0) -raw else (raw * 4096) / 1024
                         }
                     }
-                } catch (_: Exception) {}
+                } catch (e: Exception) {
+                    logWarnSafe("Unable to read PRAGMA cache_size: ${e.message}")
+                }
                 if (cacheKb <= 0L) cacheKb = 16384L
 
                 DatabaseHealthReport(
@@ -276,9 +276,7 @@ abstract class AppDatabase : RoomDatabase() {
                 }
                 true
             } catch (e: Throwable) {
-                try {
-                    android.util.Log.w("AppDatabase", "WAL checkpoint failed: ${e.message}")
-                } catch (_: Throwable) {}
+                logWarnSafe("WAL checkpoint failed: ${e.message}")
                 false
             }
         }

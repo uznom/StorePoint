@@ -31,11 +31,6 @@ object CrashDiagnosticsManager {
 
     private const val MAX_CRASH_LOGS = 30
     private const val CRASH_FILE_NAME = "crash_logs.json"
-    private val dateFormat = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US)
-
-    private fun formatDate(date: Date): String = synchronized(dateFormat) {
-        dateFormat.format(date)
-    }
 
     @Volatile
     var currentCashier: String = "None"
@@ -77,7 +72,7 @@ object CrashDiagnosticsManager {
 
         val record = JSONObject().apply {
             put("timestamp", System.currentTimeMillis())
-            put("dateFormatted", formatDate(Date()))
+            put("dateFormatted", TimestampFormatters.formatIsoDateTime(Date()))
             put("exceptionName", throwable.javaClass.simpleName)
             put("message", throwable.localizedMessage ?: "No error message provided")
             put("stackTrace", stackTrace)
@@ -175,7 +170,7 @@ object CrashDiagnosticsManager {
     ): String {
         val sb = StringBuilder()
         sb.append("=== STOREPOINT POS SYSTEM DIAGNOSTICS ===\n")
-        sb.append("Generated: ${formatDate(Date())}\n\n")
+        sb.append("Generated: ${TimestampFormatters.formatIsoDateTime(Date())}\n\n")
 
         // Hardware & OS
         sb.append("--- HARDWARE & OS ---\n")

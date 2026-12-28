@@ -304,6 +304,27 @@ private fun AdminProductTableRow(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
+            if (item.isBnpcEligible || item.isVatExempt) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.padding(top = 2.dp)
+                ) {
+                    if (item.isBnpcEligible) {
+                        ExpressivePillBadge(
+                            text = "BNPC 5%",
+                            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                        )
+                    }
+                    if (item.isVatExempt) {
+                        ExpressivePillBadge(
+                            text = "VAT-EXEMPT",
+                            containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onTertiaryContainer
+                        )
+                    }
+                }
+            }
         }
 
         Text(
@@ -471,6 +492,27 @@ private fun AdminProductCardItem(
                         maxLines = 1,
                         softWrap = false
                     )
+                    if (item.isBnpcEligible || item.isVatExempt) {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            modifier = Modifier.padding(top = 4.dp)
+                        ) {
+                            if (item.isBnpcEligible) {
+                                ExpressivePillBadge(
+                                    text = "BNPC 5%",
+                                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                                )
+                            }
+                            if (item.isVatExempt) {
+                                ExpressivePillBadge(
+                                    text = "VAT-EXEMPT",
+                                    containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                                    contentColor = MaterialTheme.colorScheme.onTertiaryContainer
+                                )
+                            }
+                        }
+                    }
                 }
 
                 ExpressivePillBadge(

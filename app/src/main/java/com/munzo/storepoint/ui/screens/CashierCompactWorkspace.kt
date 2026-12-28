@@ -43,6 +43,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -85,6 +86,7 @@ internal fun CashierCompactWorkspace(
 ) {
     val tactile = rememberTactileFeedback()
     val reduceMotion = LocalReduceMotion.current
+    val currentLocale = LocalLocale.current.platformLocale
     val selectedIndex = if (!showDigital && activePortraitTab == 2) 1 else activePortraitTab
 
     val tabs = buildList {
@@ -252,7 +254,7 @@ internal fun CashierCompactWorkspace(
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = "$curr${String.format(Locale.getDefault(), "%.2f", totalAmount)}",
+                            text = "$curr${String.format(currentLocale, "%.2f", totalAmount)}",
                             style = ExpressiveType.titleMedium.tabular,
                             color = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.elasticValuePop(totalAmount)

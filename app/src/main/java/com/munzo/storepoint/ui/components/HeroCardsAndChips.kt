@@ -58,9 +58,7 @@ import com.munzo.storepoint.ui.theme.rememberExpressiveShape
 import com.munzo.storepoint.ui.theme.rememberTactileFeedback
 import com.munzo.storepoint.ui.theme.springStretchPress
 
-// =========================================================================
-// 2. HeroCard Compound Component (M3E 1.5.0 surfaceContainer hierarchy)
-// =========================================================================
+// HeroCard Compound Component (M3E 1.5.0 surfaceContainer hierarchy)
 
 @Composable
 fun HeroCard(
@@ -224,9 +222,7 @@ fun HeroCardFooter(
     }
 }
 
-// =========================================================================
-// 3. HeroChip (M3E 1.5.0 Pill Tags with Press Morphing)
-// =========================================================================
+// HeroChip (M3E 1.5.0 Pill Tags with Press Morphing)
 
 @Composable
 fun HeroChip(
@@ -449,9 +445,7 @@ fun HeroFilterChip(
     }
 }
 
-// =========================================================================
-// 4. HeroSegmentedTabs (M3E 1.5.0 Sliding Pills)
-// =========================================================================
+// HeroSegmentedTabs (M3E 1.5.0 Sliding Pills)
 
 @Composable
 fun <T> HeroSegmentedTabs(
@@ -549,9 +543,7 @@ fun <T> HeroSegmentedTabs(
     }
 }
 
-// =========================================================================
-// 5. Responsive Screen Layout Classes (Backed by LocalAdaptiveMetrics)
-// =========================================================================
+// Responsive Screen Layout Classes (Backed by LocalAdaptiveMetrics)
 
 enum class HeroWindowSize {
     Compact,

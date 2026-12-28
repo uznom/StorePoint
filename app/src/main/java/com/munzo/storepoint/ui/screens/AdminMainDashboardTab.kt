@@ -41,6 +41,7 @@ import com.example.R
 import com.munzo.storepoint.data.CashierSession
 import com.munzo.storepoint.data.Category
 import com.munzo.storepoint.data.Product
+import com.munzo.storepoint.data.ReturnTransaction
 import com.munzo.storepoint.data.StoreConfig
 import com.munzo.storepoint.data.Transaction
 import com.munzo.storepoint.data.TransactionItem
@@ -74,6 +75,7 @@ fun MainDashboardTab(
     currencySymbol: String,
     lowStockThreshold: Int = DailyDashboardMetricsCalculator.DEFAULT_LOW_STOCK_THRESHOLD,
     expiryWarningDays: Int = DailyDashboardMetricsCalculator.DEFAULT_EXPIRY_WARNING_DAYS,
+    returns: List<ReturnTransaction> = emptyList(),
     onRestockProduct: (Product) -> Unit,
     onEditProduct: (Product) -> Unit,
     onNavigateTab: (String) -> Unit,
@@ -83,14 +85,15 @@ fun MainDashboardTab(
     var alertThreshold by remember(lowStockThreshold) { mutableIntStateOf(lowStockThreshold) }
     var alertFilter by remember { mutableStateOf(StockAlertFilter.ALL) }
 
-    val snapshot = remember(transactions, transactionItems, products, categories, alertThreshold, expiryWarningDays) {
+    val snapshot = remember(transactions, transactionItems, products, categories, alertThreshold, expiryWarningDays, returns) {
         DailyDashboardMetricsCalculator.compute(
             transactions = transactions,
             transactionItems = transactionItems,
             products = products,
             categories = categories,
             lowStockThreshold = alertThreshold,
-            expiryWarningDays = expiryWarningDays
+            expiryWarningDays = expiryWarningDays,
+            returns = returns
         )
     }
 

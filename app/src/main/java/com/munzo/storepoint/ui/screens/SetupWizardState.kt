@@ -19,8 +19,8 @@ enum class SetupStage(
     ),
     TAX(
         shortLabel = "Tax",
-        title = "Currency & Tax",
-        subtitle = "Philippine Peso (₱) currency and inclusive VAT configuration"
+        title = "Region, Currency & Tax",
+        subtitle = "Choose your country, currency, tax label, and inclusive or exclusive pricing"
     ),
     SERVICES(
         shortLabel = "Services",
@@ -51,7 +51,10 @@ enum class SetupStage(
  */
 data class SetupFormData(
     val storeName: String = "",
+    val countryCode: String = "PH",
     val currencySymbol: String = "₱",
+    val taxLabel: String = "VAT",
+    val isTaxInclusive: Boolean = true,
     val taxPercentageStr: String = "12.0",
     val hasGCash: Boolean = true,
     val hasMaya: Boolean = true,
@@ -79,9 +82,8 @@ data class InclusiveVatSample(
  */
 object SetupStageValidator {
 
-    val supportedCurrencies: List<Pair<String, String>> = listOf(
-        "₱" to "PHP"
-    )
+    val supportedCurrencies: List<Pair<String, String>> =
+        com.munzo.storepoint.data.RegionCatalog.CURRENCIES.map { it.symbol to it.code }
 
     fun parseNonNegativeDouble(raw: String): Double? {
         val parsed = raw.trim().toDoubleOrNull() ?: return null
@@ -96,7 +98,8 @@ object SetupStageValidator {
     ): Boolean = when (stage) {
         SetupStage.STORE -> data.storeName.trim().isNotEmpty()
         SetupStage.TAX -> {
-            val tax = parseNonNegativeDouble(data.taxPercentageStr)
+            val isNone = com.munzo.storepoint.data.RegionCatalog.isTaxNone(data.taxLabel)
+            val tax = if (isNone) 0.0 else parseNonNegativeDouble(data.taxPercentageStr)
             data.currencySymbol.isNotBlank() && tax != null && tax <= 100.0
         }
         SetupStage.SERVICES -> {
@@ -181,18 +184,38 @@ object SetupStageValidator {
     }
 
     /**
-     * Computes an inclusive VAT breakdown for a retail sample price (default 100.00):
-     * net = gross / (1 + rate), vat = gross - net.
+     * Computes a tax breakdown for a retail sample price (default 100.00):
+     * - Inclusive: net = gross / (1 + rate), tax = gross - net
+     * - Exclusive: net = base, tax = base * rate, total = base + tax
      */
-    fun computeInclusiveVatSample(grossAmount: Double = 100.0, taxPercent: Double): InclusiveVatSample {
+    fun computeInclusiveVatSample(grossAmount: Double = 100.0, taxPercent: Double): InclusiveVatSample =
+        computeTaxSample(amount = grossAmount, taxPercent = taxPercent, isTaxInclusive = true)
+
+    fun computeTaxSample(
+        amount: Double = 100.0,
+        taxPercent: Double,
+        isTaxInclusive: Boolean
+    ): InclusiveVatSample {
         val safeRate = taxPercent.coerceIn(0.0, 100.0) / 100.0
-        val rawNet = if (safeRate == 0.0) grossAmount else grossAmount / (1.0 + safeRate)
-        val roundedNet = (rawNet * 100.0).roundToInt() / 100.0
-        val roundedVat = ((grossAmount - roundedNet) * 100.0).roundToInt() / 100.0
-        return InclusiveVatSample(
-            grossAmount = grossAmount,
-            netAmount = roundedNet,
-            vatAmount = roundedVat
-        )
+        return if (safeRate == 0.0) {
+            InclusiveVatSample(grossAmount = amount, netAmount = amount, vatAmount = 0.0)
+        } else if (isTaxInclusive) {
+            val rawNet = amount / (1.0 + safeRate)
+            val roundedNet = (rawNet * 100.0).roundToInt() / 100.0
+            val roundedVat = ((amount - roundedNet) * 100.0).roundToInt() / 100.0
+            InclusiveVatSample(
+                grossAmount = amount,
+                netAmount = roundedNet,
+                vatAmount = roundedVat
+            )
+        } else {
+            val roundedTax = ((amount * safeRate) * 100.0).roundToInt() / 100.0
+            val roundedTotal = ((amount + roundedTax) * 100.0).roundToInt() / 100.0
+            InclusiveVatSample(
+                grossAmount = roundedTotal,
+                netAmount = amount,
+                vatAmount = roundedTax
+            )
+        }
     }
 }

@@ -25,6 +25,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -52,6 +53,7 @@ fun CashierVariantPickerDialog(
     onDismiss: () -> Unit
 ) {
     val tactile = rememberTactileFeedback()
+    val currentLocale = LocalLocale.current.platformLocale
     val allProductVariants by viewModel.allProductVariants.collectAsStateWithLifecycle()
     val productVariants = remember(allProductVariants, product.id) {
         allProductVariants.filter { it.productId == product.id }
@@ -275,7 +277,7 @@ fun CashierVariantPickerDialog(
                             }
                             Column(horizontalAlignment = Alignment.End) {
                                 Text(
-                                    text = "$curr${String.format(Locale.getDefault(), "%.2f", opt.price)}",
+                                    text = "$curr${String.format(currentLocale, "%.2f", opt.price)}",
                                     fontWeight = FontWeight.ExtraBold,
                                     style = MaterialTheme.typography.titleMedium.tabular,
                                     color = if (hasEnoughStock) MaterialTheme.colorScheme.primary
@@ -283,7 +285,7 @@ fun CashierVariantPickerDialog(
                                 )
                                 if (selectedQty > 1) {
                                     Text(
-                                        text = "Total $curr${String.format(Locale.getDefault(), "%.2f", totalLinePrice)}",
+                                        text = "Total $curr${String.format(currentLocale, "%.2f", totalLinePrice)}",
                                         style = MaterialTheme.typography.labelSmall.tabular,
                                         fontWeight = FontWeight.SemiBold,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant

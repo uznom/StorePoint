@@ -50,8 +50,10 @@ internal object EscPosShiftFormatter {
         out.write(EscPosHelper.CMD_BOLD_OFF)
 
         if (!storeTin.isNullOrBlank()) {
-            val tinFormatted = if (storeTin.contains("TIN", ignoreCase = true)) storeTin else "VAT Reg. TIN: $storeTin"
-            out.write("${EscPosHelper.sanitizeForEscPos(tinFormatted, curr)}\n".toByteArray(Charsets.US_ASCII))
+            val tinFormatted = com.munzo.storepoint.data.RegionCatalog.formatTaxIdHeader(storeTin, storeConfig)
+            if (tinFormatted.isNotBlank()) {
+                out.write("${EscPosHelper.sanitizeForEscPos(tinFormatted, curr)}\n".toByteArray(Charsets.US_ASCII))
+            }
         }
         if (!customHeader.isNullOrBlank()) {
             out.write("${EscPosHelper.sanitizeForEscPos(customHeader, curr)}\n".toByteArray(Charsets.US_ASCII))
@@ -198,8 +200,19 @@ internal object EscPosShiftFormatter {
         writePair(out, "Gross Sales:", "$curr${String.format(Locale.US, "%.2f", totalSales)}", totalCols)
         writePair(out, " - Cash Sales:", "$curr${String.format(Locale.US, "%.2f", cashSales)}", totalCols)
         writePair(out, " - Non-Cash / Digital:", "$curr${String.format(Locale.US, "%.2f", nonCashSales)}", totalCols)
-        writePair(out, "VATable Sales (Net):", "$curr${String.format(Locale.US, "%.2f", vatableSales)}", totalCols)
-        writePair(out, "12% VAT Collected:", "$curr${String.format(Locale.US, "%.2f", vatAmount)}", totalCols)
+        val taxLabel = com.munzo.storepoint.data.RegionCatalog.normalizeTaxLabel(storeConfig.taxLabel)
+        val isTaxExempt = com.munzo.storepoint.data.RegionCatalog.isTaxNone(taxLabel) ||
+            (storeConfig.taxPercentage <= 0.0 && vatAmount <= 0.0)
+        if (isTaxExempt) {
+            writePair(out, "Non-Taxable Sales:", "$curr${String.format(Locale.US, "%.2f", vatableSales)}", totalCols)
+        } else {
+            val taxableLabel = if (taxLabel.equals("VAT", ignoreCase = true)) "VATable Sales (Net):" else "Taxable Sales (Net):"
+            val ratePct = if (storeConfig.taxPercentage > 0.0) {
+                "${String.format(Locale.US, "%.1f", storeConfig.taxPercentage).removeSuffix(".0")}% "
+            } else ""
+            writePair(out, taxableLabel, "$curr${String.format(Locale.US, "%.2f", vatableSales)}", totalCols)
+            writePair(out, "$ratePct$taxLabel Collected:", "$curr${String.format(Locale.US, "%.2f", vatAmount)}", totalCols)
+        }
         if (payouts != 0.0) {
             writePair(out, "Supplier Payouts:", "$curr${String.format(Locale.US, "%.2f", payouts)}", totalCols)
         }

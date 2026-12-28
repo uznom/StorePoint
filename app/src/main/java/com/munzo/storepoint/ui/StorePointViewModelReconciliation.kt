@@ -29,12 +29,12 @@ fun StorePointViewModel.reconcileShiftAndClose(
     expectedMaya: Double = 0.0,
     onComplete: (Boolean, String, ShiftReconciliation?) -> Unit
 ) {
-    viewModelScope.launch {
+    launchSafe {
         try {
             val session = repository.getActiveSessionSync()
             if (session == null) {
                 onComplete(false, "No active shift session to reconcile.", null)
-                return@launch
+                return@launchSafe
             }
 
             val cashVariance = StorePointRepository.roundMoney(totalCountedCash - expectedCash)
@@ -51,7 +51,7 @@ fun StorePointViewModel.reconcileShiftAndClose(
 
             if (hasDiscrepancy && !managerOverrideApproved) {
                 onComplete(false, "Variance exceeds discrepancy threshold. Manager override PIN and explanation required.", null)
-                return@launch
+                return@launchSafe
             }
 
             val now = System.currentTimeMillis()

@@ -11,6 +11,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -29,6 +30,7 @@ fun ReceiveInventoryDialog(
     onDismiss: () -> Unit,
     onConfirm: (quantity: Int, multiplier: Int, totalCost: Double?, payFromDrawer: Boolean) -> Unit
 ) {
+    val currentLocale = LocalLocale.current.platformLocale
     var quantityStr by remember { mutableStateOf("1") }
     var totalCostStr by remember { mutableStateOf("") }
     var payFromDrawer by remember { mutableStateOf(false) }
@@ -224,7 +226,7 @@ fun ReceiveInventoryDialog(
                                     modifier = Modifier.size(16.dp)
                                 )
                                 Text(
-                                    text = "Payout Error: Cash register drawer holds $currencySymbol${String.format(Locale.getDefault(), "%.2f", drawerCash)}, which is insufficient to pay total cost of $currencySymbol${String.format(Locale.getDefault(), "%.2f", totalCost)}.",
+                                    text = "Payout Error: Cash register drawer holds $currencySymbol${String.format(currentLocale, "%.2f", drawerCash)}, which is insufficient to pay total cost of $currencySymbol${String.format(currentLocale, "%.2f", totalCost)}.",
                                     color = MaterialTheme.colorScheme.error,
                                     fontWeight = FontWeight.Bold,
                                     style = MaterialTheme.typography.bodySmall
@@ -266,7 +268,7 @@ fun ReceiveInventoryDialog(
                         
                         if (calculatedUnitCost != null) {
                             Text(
-                                text = "• Invoice Cost / Base Unit: $currencySymbol${String.format(Locale.getDefault(), "%.2f", calculatedUnitCost)}",
+                                text = "• Invoice Cost / Base Unit: $currencySymbol${String.format(currentLocale, "%.2f", calculatedUnitCost)}",
                                 style = MaterialTheme.typography.bodySmall,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.primary
@@ -274,7 +276,7 @@ fun ReceiveInventoryDialog(
                             if (product.stockCount > 0 && product.cost > 0.0) {
                                 val wac = ((product.stockCount * product.cost) + (totalCost ?: 0.0)) / (product.stockCount + totalBaseUnits)
                                 Text(
-                                    text = "• Weighted Avg Cost (COGS): $currencySymbol${String.format(Locale.getDefault(), "%.2f", wac)}",
+                                    text = "• Weighted Avg Cost (COGS): $currencySymbol${String.format(currentLocale, "%.2f", wac)}",
                                     style = MaterialTheme.typography.bodySmall,
                                     fontWeight = FontWeight.SemiBold,
                                     color = MaterialTheme.colorScheme.secondary
@@ -282,7 +284,7 @@ fun ReceiveInventoryDialog(
                             }
                         } else {
                             Text(
-                                text = "• Current Cost / Base Unit (COGS): $currencySymbol${String.format(Locale.getDefault(), "%.2f", product.cost)} (Unchanged)",
+                                text = "• Current Cost / Base Unit (COGS): $currencySymbol${String.format(currentLocale, "%.2f", product.cost)} (Unchanged)",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.outline
                             )

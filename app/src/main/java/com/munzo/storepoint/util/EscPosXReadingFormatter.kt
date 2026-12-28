@@ -50,9 +50,22 @@ object EscPosXReadingFormatter {
 
         writePair(out, "Gross Sales:", money(curr, summary.grossSales), totalCols)
         if (summary.totalDiscounts > 0.0) {
-            writePair(out, "Line Discounts:", "-${money(curr, summary.totalDiscounts)}", totalCols)
+            writePair(out, "Total Discounts:", "-${money(curr, summary.totalDiscounts)}", totalCols)
         }
-        writePair(out, "VAT Collected:", money(curr, summary.totalTax), totalCols)
+        if (summary.totalRefunds > 0.0) {
+            writePair(out, "Returns/Refunds:", "-${money(curr, summary.totalRefunds)}", totalCols)
+            writePair(out, "Net Sales:", money(curr, summary.netSales), totalCols)
+        }
+        val taxLabel = com.munzo.storepoint.data.RegionCatalog.normalizeTaxLabel(storeConfig.taxLabel)
+        val isTaxExempt = com.munzo.storepoint.data.RegionCatalog.isTaxNone(taxLabel) ||
+            (storeConfig.taxPercentage <= 0.0 && summary.totalTax <= 0.0)
+        if (summary.vatExemptSales > 0.0) {
+            val exemptLabel = if (taxLabel.equals("VAT", ignoreCase = true)) "VAT-Exempt Sales:" else "Tax-Exempt Sales:"
+            writePair(out, exemptLabel, money(curr, summary.vatExemptSales), totalCols)
+        }
+        if (!isTaxExempt || summary.totalTax > 0.0) {
+            writePair(out, "$taxLabel Collected:", money(curr, summary.totalTax), totalCols)
+        }
         out.write(divider.toByteArray(Charsets.US_ASCII))
 
         out.write(EscPosHelper.CMD_BOLD_ON)

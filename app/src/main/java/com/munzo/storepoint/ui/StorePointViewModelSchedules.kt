@@ -7,7 +7,7 @@ import kotlinx.coroutines.launch
 
 // --- Payment Schedule methods ---
 internal fun StorePointViewModel.schedulesAddPaymentScheduleImpl(title: String, amount: Double, dueDate: String, category: String, priority: String, paymentMethod: String = "CASH") {
-    viewModelScope.launch {
+    launchSafe {
         val schedule = PaymentSchedule(
             title = title,
             amount = amount,
@@ -22,7 +22,7 @@ internal fun StorePointViewModel.schedulesAddPaymentScheduleImpl(title: String, 
 }
 
 internal fun StorePointViewModel.schedulesTogglePaymentScheduleStatusImpl(schedule: PaymentSchedule) {
-    viewModelScope.launch {
+    launchSafe {
         val updated = schedule.copy(isPaid = !schedule.isPaid)
         repository.updatePaymentSchedule(updated)
         
@@ -78,7 +78,7 @@ internal fun StorePointViewModel.schedulesTogglePaymentScheduleStatusImpl(schedu
 }
 
 internal fun StorePointViewModel.schedulesDeletePaymentScheduleImpl(schedule: PaymentSchedule) {
-    viewModelScope.launch {
+    launchSafe {
         repository.deletePaymentSchedule(schedule)
     }
 }

@@ -12,6 +12,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -44,6 +45,7 @@ fun CashierReceiptDialog(
     onOpenDigitalServices: () -> Unit
 ) {
     val context = LocalContext.current
+    val currentLocale = LocalLocale.current.platformLocale
     val tactile = rememberTactileFeedback()
     val expressive = expressiveColors()
     val celebrateTrigger by remember { mutableIntStateOf(1) }
@@ -147,7 +149,7 @@ fun CashierReceiptDialog(
                                 color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
                             )
                             Text(
-                                text = "$curr${String.format(Locale.getDefault(), "%.2f", transaction.changeAmount)}",
+                                text = "$curr${String.format(currentLocale, "%.2f", transaction.changeAmount)}",
                                 style = ExpressiveType.headlineMedium.tabular,
                                 color = MaterialTheme.colorScheme.primary
                             )
@@ -191,7 +193,7 @@ fun CashierReceiptDialog(
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Text("Total Amount", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Text(
-                                "$curr${String.format(Locale.getDefault(), "%.2f", transaction.totalAmount)}",
+                                "$curr${String.format(currentLocale, "%.2f", transaction.totalAmount)}",
                                 style = ExpressiveType.titleSmall.tabular,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
@@ -199,7 +201,7 @@ fun CashierReceiptDialog(
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Text("Amount Tendered", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Text(
-                                "$curr${String.format(Locale.getDefault(), "%.2f", transaction.cashPaid)}",
+                                "$curr${String.format(currentLocale, "%.2f", transaction.cashPaid)}",
                                 style = MaterialTheme.typography.bodyMedium.tabular,
                                 fontWeight = FontWeight.SemiBold
                             )
@@ -207,7 +209,7 @@ fun CashierReceiptDialog(
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Text("Change", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Text(
-                                "$curr${String.format(Locale.getDefault(), "%.2f", transaction.changeAmount)}",
+                                "$curr${String.format(currentLocale, "%.2f", transaction.changeAmount)}",
                                 style = ExpressiveType.titleSmall.tabular,
                                 color = MaterialTheme.colorScheme.primary
                             )

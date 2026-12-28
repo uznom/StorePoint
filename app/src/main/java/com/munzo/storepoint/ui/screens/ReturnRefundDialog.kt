@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -30,6 +31,7 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.munzo.storepoint.data.ReturnTransaction
 import com.munzo.storepoint.data.ReturnItem
+import com.munzo.storepoint.data.StorePointRepository
 import com.munzo.storepoint.data.Transaction
 import com.munzo.storepoint.data.TransactionItem
 import com.munzo.storepoint.ui.StorePointViewModel
@@ -46,6 +48,7 @@ fun ReturnRefundDialog(
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
+    val currentLocale = LocalLocale.current.platformLocale
     val storeConfig by viewModel.storeConfig.collectAsStateWithLifecycle()
     val allTransactions by viewModel.allTransactions.collectAsStateWithLifecycle()
     val curr = storeConfig?.currencySymbol ?: "₱"
@@ -88,6 +91,13 @@ fun ReturnRefundDialog(
             isLoadingTx = false
             loadedTx = tx
             loadedItems = items
+            refundMethod = if (tx?.paymentMethod.equals("SUKI_CREDIT", ignoreCase = true)) {
+                "SUKI_CREDIT"
+            } else if (refundMethod == "SUKI_CREDIT") {
+                "CASH"
+            } else {
+                refundMethod
+            }
         }
     }
 
@@ -143,7 +153,7 @@ fun ReturnRefundDialog(
                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                 Text("Total Refunded:")
                                 Text(
-                                    "$curr${String.format(Locale.getDefault(), "%.2f", ret.totalRefundAmount)}",
+                                    "$curr${String.format(currentLocale, "%.2f", ret.totalRefundAmount)}",
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.primary
                                 )
@@ -265,7 +275,7 @@ fun ReturnRefundDialog(
                                 ) {
                                     items(recentTransactions) { tx ->
                                         val isSelected = selectedTransactionId == tx.id
-                                        val dateStr = SimpleDateFormat("MMM dd, HH:mm", Locale.getDefault()).format(Date(tx.timestamp))
+                                        val dateStr = SimpleDateFormat("MMM dd, HH:mm", currentLocale).format(Date(tx.timestamp))
                                         HeroCard(
                                             modifier = Modifier
                                                 .fillMaxWidth()
@@ -304,7 +314,7 @@ fun ReturnRefundDialog(
                                                     }
                                                 }
                                                 Text(
-                                                    "$curr${String.format(Locale.getDefault(), "%.2f", tx.totalAmount)}",
+                                                    "$curr${String.format(currentLocale, "%.2f", tx.totalAmount)}",
                                                     fontWeight = FontWeight.Bold,
                                                     color = MaterialTheme.colorScheme.primary
                                                 )
@@ -376,7 +386,7 @@ fun ReturnRefundDialog(
                                                 verticalAlignment = Alignment.CenterVertically
                                             ) {
                                                 Text("Tx #${loadedTx!!.id} (${loadedTx!!.paymentMethod})", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium)
-                                                Text("Original Total: $curr${String.format(Locale.getDefault(), "%.2f", loadedTx!!.totalAmount)}", style = MaterialTheme.typography.labelSmall)
+                                                Text("Original Total: $curr${String.format(currentLocale, "%.2f", loadedTx!!.totalAmount)}", style = MaterialTheme.typography.labelSmall)
                                             }
                                         }
                                     }
@@ -428,13 +438,22 @@ fun ReturnRefundDialog(
                                                             )
                                                             Column(modifier = Modifier.weight(1f)) {
                                                                 Text(item.productName, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
-                                                                Text("Sold: ${item.quantity} • Unit: $curr${String.format(Locale.getDefault(), "%.2f", item.price)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
+                                                                Text("Sold: ${item.quantity} • Unit: $curr${String.format(currentLocale, "%.2f", item.price)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
                                                             }
                                                         }
-                                                        Text(
-                                                            "$curr${String.format(Locale.getDefault(), "%.2f", item.price * (if (isChecked) returnQty else item.quantity))}",
-                                                            fontWeight = FontWeight.Bold
-                                                        )
+                                                    val itemsNetSubtotal = loadedItems.sumOf { li ->
+                                                        (li.price * li.quantity - li.discountAmount).coerceAtLeast(0.0)
+                                                    }
+                                                    val paidRatio = if (loadedTx != null && itemsNetSubtotal > 0.0) {
+                                                        (loadedTx!!.totalAmount / itemsNetSubtotal).coerceIn(0.0, 1.0)
+                                                    } else 1.0
+                                                    val effectiveUnitPrice = StorePointRepository.roundMoney(
+                                                        ((item.price * item.quantity - item.discountAmount).coerceAtLeast(0.0) / item.quantity.coerceAtLeast(1)) * paidRatio
+                                                    )
+                                                    Text(
+                                                        "$curr${String.format(currentLocale, "%.2f", effectiveUnitPrice * (if (isChecked) returnQty else item.quantity))}",
+                                                        fontWeight = FontWeight.Bold
+                                                    )
                                                     }
 
                                                     if (isChecked) {
@@ -443,7 +462,7 @@ fun ReturnRefundDialog(
                                                             horizontalArrangement = Arrangement.SpaceBetween,
                                                             verticalAlignment = Alignment.CenterVertically
                                                         ) {
-                                                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                                                                 Text("Return Qty:", style = MaterialTheme.typography.bodySmall)
                                                                 IconButton(
                                                                     onClick = {
@@ -451,9 +470,9 @@ fun ReturnRefundDialog(
                                                                             returnSelections[item.id] = Pair(returnQty - 1, restock)
                                                                         }
                                                                     },
-                                                                    modifier = Modifier.size(28.dp)
+                                                                    modifier = Modifier.testTag("return_qty_dec_${item.id}")
                                                                 ) {
-                                                                    Icon(Icons.Default.Remove, contentDescription = "Decrease", modifier = Modifier.size(16.dp))
+                                                                    Icon(Icons.Default.Remove, contentDescription = "Decrease", modifier = Modifier.size(18.dp))
                                                                 }
                                                                 Text("$returnQty", fontWeight = FontWeight.Bold)
                                                                 IconButton(
@@ -462,9 +481,9 @@ fun ReturnRefundDialog(
                                                                             returnSelections[item.id] = Pair(returnQty + 1, restock)
                                                                         }
                                                                     },
-                                                                    modifier = Modifier.size(28.dp)
+                                                                    modifier = Modifier.testTag("return_qty_inc_${item.id}")
                                                                 ) {
-                                                                    Icon(Icons.Default.Add, contentDescription = "Increase", modifier = Modifier.size(16.dp))
+                                                                    Icon(Icons.Default.Add, contentDescription = "Increase", modifier = Modifier.size(18.dp))
                                                                 }
                                                             }
 
@@ -484,11 +503,24 @@ fun ReturnRefundDialog(
                                         }
                                     }
 
-                                    // Return summary & details
-                                    val totalRefundAmount = returnSelections.entries.sumOf { (itemId, selection) ->
-                                        val item = loadedItems.find { it.id == itemId }
-                                        if (item != null) item.price * selection.first else 0.0
+                                    // Return summary & details (proportionally scaled to actual paid amount on discounted/SC-PWD sales)
+                                    val txItemsNetSubtotal = loadedItems.sumOf { li ->
+                                        (li.price * li.quantity - li.discountAmount).coerceAtLeast(0.0)
                                     }
+                                    val txPaidRatio = if (loadedTx != null && txItemsNetSubtotal > 0.0) {
+                                        (loadedTx!!.totalAmount / txItemsNetSubtotal).coerceIn(0.0, 1.0)
+                                    } else 1.0
+                                    val totalRefundAmount = StorePointRepository.roundMoney(
+                                        returnSelections.entries.sumOf { (itemId, selection) ->
+                                            val item = loadedItems.find { it.id == itemId }
+                                            if (item != null) {
+                                                val effUnit = StorePointRepository.roundMoney(
+                                                    ((item.price * item.quantity - item.discountAmount).coerceAtLeast(0.0) / item.quantity.coerceAtLeast(1)) * txPaidRatio
+                                                )
+                                                effUnit * selection.first
+                                            } else 0.0
+                                        }.coerceAtMost(loadedTx?.totalAmount ?: Double.MAX_VALUE)
+                                    )
 
                                     Column(
                                         modifier = Modifier
@@ -501,6 +533,9 @@ fun ReturnRefundDialog(
                                         var reasonExpanded by remember { mutableStateOf(false) }
 
                                         val methods = buildList {
+                                            if (loadedTx?.paymentMethod.equals("SUKI_CREDIT", ignoreCase = true)) {
+                                                add("SUKI_CREDIT" to "Suki Tab Reversal")
+                                            }
                                             add("CASH" to "Cash Drawer")
                                             if (storeConfig?.hasGCash == true) {
                                                 add("GCASH" to "GCash Wallet")
@@ -612,7 +647,7 @@ fun ReturnRefundDialog(
                                         ) {
                                             Text("Refund Total:", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                                             Text(
-                                                "$curr${String.format(Locale.getDefault(), "%.2f", totalRefundAmount)}",
+                                                "$curr${String.format(currentLocale, "%.2f", totalRefundAmount)}",
                                                 style = MaterialTheme.typography.titleLarge,
                                                 fontWeight = FontWeight.Bold,
                                                 color = MaterialTheme.colorScheme.primary
@@ -629,10 +664,13 @@ fun ReturnRefundDialog(
                                                 val drafts = returnSelections.mapNotNull { (itemId, sel) ->
                                                     val item = loadedItems.find { it.id == itemId }
                                                     if (item != null) {
+                                                        val effUnit = StorePointRepository.roundMoney(
+                                                            ((item.price * item.quantity - item.discountAmount).coerceAtLeast(0.0) / item.quantity.coerceAtLeast(1)) * txPaidRatio
+                                                        )
                                                         StorePointViewModel.ReturnItemDraft(
                                                             originalItem = item,
                                                             returnQuantity = sel.first,
-                                                            unitRefundPrice = item.price,
+                                                            unitRefundPrice = effUnit,
                                                             restockToInventory = sel.second
                                                         )
                                                     } else null
@@ -673,7 +711,7 @@ fun ReturnRefundDialog(
                                             text = if (isSubmittingReturn) {
                                                 "Processing Return..."
                                             } else {
-                                                "Complete Return ($curr${String.format(Locale.getDefault(), "%.2f", totalRefundAmount)})"
+                                                "Complete Return ($curr${String.format(currentLocale, "%.2f", totalRefundAmount)})"
                                             },
                                             icon = Icons.Default.AssignmentReturn,
                                             enabled = returnSelections.isNotEmpty() && !isSubmittingReturn,

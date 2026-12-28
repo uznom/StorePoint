@@ -8,7 +8,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -89,7 +89,7 @@ class InventoryVariantsBomCsvUiTest {
                         editingProduct = null,
                         categories = categories,
                         onDismiss = {},
-                        onSubmit = { name, catId, price, stock, barcode, exp, h10, p10, h20, p20, hReam, pReam, hMaster, pMaster, hCustom, cName, cMult, cPrice, b10, b20, bReam, bMaster, bCustom, cost, baseUom, trackInv ->
+                        onSubmit = { name, catId, price, stock, barcode, exp, h10, p10, h20, p20, hReam, pReam, hMaster, pMaster, hCustom, cName, cMult, cPrice, b10, b20, bReam, bMaster, bCustom, cost, baseUom, trackInv, isBnpc, isVatExempt ->
                             vm.saveProduct(
                                 Product(
                                     name = name,
@@ -117,7 +117,9 @@ class InventoryVariantsBomCsvUiTest {
                                     barcodeMasterCase = bMaster,
                                     barcodeCustomUom = bCustom,
                                     baseUom = baseUom,
-                                    trackInventory = trackInv
+                                    trackInventory = trackInv,
+                                    isBnpcEligible = isBnpc,
+                                    isVatExempt = isVatExempt
                                 )
                             )
                         }

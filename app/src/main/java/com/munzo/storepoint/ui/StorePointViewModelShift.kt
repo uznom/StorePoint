@@ -14,10 +14,10 @@ internal fun StorePointViewModel.shiftStartCashierShiftImpl(
     startingGCash: Double? = null,
     startingMaya: Double? = null
 ) {
-    viewModelScope.launch {
+    launchSafe {
         if (!startingCash.isFinite() || startingCash < 0.0) {
             emitUiMessage("Starting cash must be zero or greater.", UiMessageSeverity.WARNING)
-            return@launch
+            return@launchSafe
         }
         val username = activeUser.value?.username ?: "system_user"
         val normCash = StorePointRepository.roundMoney(startingCash)
@@ -51,10 +51,10 @@ internal fun StorePointViewModel.shiftCloseCashierShiftImpl(
     endingGlobeLoad: Double? = null,
     endingMaya: Double? = null
 ) {
-    viewModelScope.launch {
+    launchSafe {
         if (!endingCash.isFinite() || endingCash < 0.0) {
             emitUiMessage("Ending cash must be zero or greater.", UiMessageSeverity.WARNING)
-            return@launch
+            return@launchSafe
         }
         val actor = activeUser.value?.username ?: "shift-close"
         shiftWalletCoordinator.closeShiftWithWallets(
@@ -101,14 +101,14 @@ internal fun StorePointViewModel.shiftReloadWalletImpl(
     onSuccess: (Double) -> Unit = {},
     onFailure: (String) -> Unit = {}
 ) {
-    viewModelScope.launch {
+    launchSafe {
         if (!shiftIsAdminActorImpl()) {
             onFailure("Only an Admin can reload a wallet float.")
-            return@launch
+            return@launchSafe
         }
         if (amount.isNaN() || amount.isInfinite() || amount <= 0.0) {
             onFailure("Enter an amount greater than zero.")
-            return@launch
+            return@launchSafe
         }
         val actor = activeUser.value?.username ?: "admin"
         val newBalance = repository.reloadWallet(
@@ -137,10 +137,10 @@ internal fun StorePointViewModel.shiftReconcileWalletBalanceImpl(
     onSuccess: (Double) -> Unit = {},
     onFailure: (String) -> Unit = {}
 ) {
-    viewModelScope.launch {
+    launchSafe {
         if (countedBalance.isNaN() || countedBalance.isInfinite() || countedBalance < 0.0) {
             onFailure("Enter a valid counted balance (zero or greater).")
-            return@launch
+            return@launchSafe
         }
         val actor = activeUser.value?.username ?: "shift-close"
         val newBalance = repository.reconcileWallet(
@@ -179,7 +179,7 @@ internal fun StorePointViewModel.shiftUpdateDigitalServiceFeesImpl(
     mayaFee: Double,
     mayaBankFee: Double
 ) {
-    viewModelScope.launch {
+    launchSafe {
         val currentConfig = repository.getStoreConfigSync()
         if (currentConfig != null) {
             val updated = currentConfig.copy(
@@ -201,30 +201,43 @@ internal fun StorePointViewModel.shiftUpdateStoreProfileAndModulesImpl(
     hasGCash: Boolean,
     hasMaya: Boolean,
     hasLoad: Boolean,
+    countryCode: String? = null,
+    taxLabel: String? = null,
+    isTaxInclusive: Boolean? = null,
     onResult: (Boolean, String) -> Unit = { _, _ -> }
 ) {
-    viewModelScope.launch {
+    launchSafe {
         val cleanName = storeName.trim()
         if (cleanName.isEmpty()) {
             onResult(false, "Store name cannot be empty.")
-            return@launch
+            return@launchSafe
         }
         if (!taxPercentage.isFinite() || taxPercentage < 0.0 || taxPercentage > 100.0) {
             onResult(false, "Tax rate must be between 0% and 100%.")
-            return@launch
+            return@launchSafe
         }
         val currentConfig = repository.getStoreConfigSync()
         if (currentConfig == null) {
             onResult(false, "Store configuration not initialized yet.")
-            return@launch
+            return@launchSafe
         }
+        val resolvedLabel = com.munzo.storepoint.data.RegionCatalog.normalizeTaxLabel(taxLabel ?: currentConfig.taxLabel)
+        val resolvedTax = com.munzo.storepoint.data.RegionCatalog.effectiveTaxRate(taxPercentage, resolvedLabel)
+        val resolvedCurrency = currencySymbol.ifBlank { currentConfig.currencySymbol }.ifBlank { "₱" }
+        val resolvedCountry = (countryCode ?: currentConfig.countryCode)
+            .trim()
+            .uppercase()
+            .ifBlank { com.munzo.storepoint.data.RegionCatalog.COUNTRY_PH }
         val updated = currentConfig.copy(
             storeName = cleanName,
-            currencySymbol = "₱",
-            taxPercentage = StorePointRepository.roundMoney(taxPercentage),
+            currencySymbol = resolvedCurrency,
+            taxPercentage = StorePointRepository.roundMoney(resolvedTax),
             hasGCash = hasGCash,
             hasMaya = hasMaya,
-            hasLoad = hasLoad
+            hasLoad = hasLoad,
+            countryCode = resolvedCountry,
+            taxLabel = resolvedLabel,
+            isTaxInclusive = isTaxInclusive ?: currentConfig.isTaxInclusive
         )
         repository.saveStoreConfig(updated)
         emitUiMessage("Store profile and module settings saved.", UiMessageSeverity.SUCCESS)

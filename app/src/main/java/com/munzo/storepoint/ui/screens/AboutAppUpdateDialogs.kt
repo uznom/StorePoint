@@ -157,7 +157,7 @@ fun AboutAppUpdateDialogs(
                                         if (updateInfo.assetSize > 0) {
                                             val mb = updateInfo.assetSize / (1024.0 * 1024.0)
                                             Text(
-                                                String.format("%.1f MB", mb),
+                                                String.format(java.util.Locale.US, "%.1f MB", mb),
                                                 style = ExpressiveType.labelMedium.tabular,
                                                 color = MaterialTheme.colorScheme.onPrimaryContainer
                                             )
@@ -234,11 +234,11 @@ fun AboutAppUpdateDialogs(
                                         horizontalArrangement = Arrangement.SpaceBetween
                                     ) {
                                         Text(
-                                            String.format("%.1f MB / %.1f MB", downloadedMb, totalMb),
+                                            String.format(java.util.Locale.US, "%.1f MB / %.1f MB", downloadedMb, totalMb),
                                             style = MaterialTheme.typography.bodySmall.tabular
                                         )
                                         Text(
-                                            String.format("%.0f%%", progress * 100),
+                                            String.format(java.util.Locale.US, "%.0f%%", progress * 100),
                                             style = ExpressiveType.labelMedium.tabular,
                                             fontWeight = FontWeight.Bold
                                         )
@@ -246,7 +246,7 @@ fun AboutAppUpdateDialogs(
                                 } else {
                                     ExpressiveSquiggleLinearProgress(modifier = Modifier.fillMaxWidth())
                                     Text(
-                                        String.format("%.1f MB downloaded...", downloadedMb),
+                                        String.format(java.util.Locale.US, "%.1f MB downloaded...", downloadedMb),
                                         style = MaterialTheme.typography.bodySmall.tabular
                                     )
                                 }

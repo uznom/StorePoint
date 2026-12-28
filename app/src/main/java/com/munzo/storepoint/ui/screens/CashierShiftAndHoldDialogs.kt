@@ -35,6 +35,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -363,6 +364,7 @@ internal fun ResumeParkedTransactionsDialog(
     onDelete: (Int) -> Unit,
     onDismiss: () -> Unit
 ) {
+    val currentLocale = LocalLocale.current.platformLocale
     ExpressiveAlertDialog(
         onDismissRequest = onDismiss,
         adaptiveSheetOnCompact = true,
@@ -399,7 +401,7 @@ internal fun ResumeParkedTransactionsDialog(
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(item.note, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                                 Text(
-                                    "Held: ${SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(Date(item.timestamp))}",
+                                    "Held: ${SimpleDateFormat("HH:mm:ss", currentLocale).format(Date(item.timestamp))}",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )

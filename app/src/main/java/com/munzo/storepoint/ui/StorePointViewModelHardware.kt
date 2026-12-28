@@ -87,7 +87,7 @@ internal fun StorePointViewModel.hardwareSetAutoKickDrawerEnabledImpl(enabled: B
 }
 
 internal fun StorePointViewModel.hardwareTestPrinterImpl(onResult: (Boolean, String) -> Unit) {
-    viewModelScope.launch {
+    launchSafe {
         val testBytes = EscPosHelper.buildTestTicket(
             is80mm = is80mmThermal.value,
             kickDrawer = isAutoKickDrawerEnabled.value,
@@ -123,7 +123,7 @@ internal fun StorePointViewModel.hardwareTestPrinterImpl(onResult: (Boolean, Str
 }
 
 internal fun StorePointViewModel.hardwareKickCashDrawerImpl(onResult: (Boolean, String) -> Unit) {
-    viewModelScope.launch {
+    launchSafe {
         val kickBytes = EscPosHelper.buildDrawerKickBytes()
         when (printerType.value) {
             EscPosHelper.PrinterType.NETWORK_ESCPOS.name -> {
@@ -159,10 +159,10 @@ internal fun StorePointViewModel.hardwarePrintReceiptImpl(
     items: List<TransactionItem>,
     onCompleted: (Boolean, String) -> Unit
 ) {
-    viewModelScope.launch {
+    launchSafe {
         val cfg = storeConfig.value ?: run {
             onCompleted(false, "Store configuration not found.")
-            return@launch
+            return@launchSafe
         }
         val type = printerType.value
         val autoKick = isAutoKickDrawerEnabled.value
@@ -199,10 +199,10 @@ internal fun StorePointViewModel.hardwarePrintRefundReceiptImpl(
     items: List<ReturnItem>,
     onCompleted: (Boolean, String) -> Unit
 ) {
-    viewModelScope.launch {
+    launchSafe {
         val cfg = storeConfig.value ?: run {
             onCompleted(false, "Store configuration not found.")
-            return@launch
+            return@launchSafe
         }
         val type = printerType.value
         val autoKick = isAutoKickDrawerEnabled.value && returnTransaction.refundMethod.contains("CASH", ignoreCase = true)
@@ -238,10 +238,10 @@ internal fun StorePointViewModel.hardwarePrintDrawerSlipImpl(
     balanceAfter: Double? = null,
     onCompleted: (Boolean, String) -> Unit = { _, _ -> }
 ) {
-    viewModelScope.launch {
+    launchSafe {
         val cfg = storeConfig.value ?: run {
             onCompleted(false, "Store configuration not found.")
-            return@launch
+            return@launchSafe
         }
         val type = printerType.value
         val is80 = is80mmThermal.value
@@ -277,15 +277,15 @@ internal fun StorePointViewModel.hardwareLogCashInOutDrawerTransactionImpl(
     printSlip: Boolean = true,
     onResult: (Boolean, String) -> Unit = { _, _ -> }
 ) {
-    viewModelScope.launch {
+    launchSafe {
         val session = activeSession.value
         if (session == null) {
             onResult(false, "No active cashier shift session. Open a session before drawer cash movements.")
-            return@launch
+            return@launchSafe
         }
         if (amount <= 0.0) {
             onResult(false, "Amount must be greater than zero.")
-            return@launch
+            return@launchSafe
         }
         val cleanReason = reason.trim().ifBlank {
             if (type == "CASH_IN") "Petty cash float injection" else "Operational cash disbursement"
@@ -296,7 +296,7 @@ internal fun StorePointViewModel.hardwareLogCashInOutDrawerTransactionImpl(
         if (isCashOut && currentCash < amount) {
             val curr = storeConfig.value?.currencySymbol ?: "₱"
             onResult(false, "Insufficient cash in drawer (Available: $curr${String.format(java.util.Locale.US, "%.2f", currentCash)}, Required: $curr${String.format(java.util.Locale.US, "%.2f", amount)})")
-            return@launch
+            return@launchSafe
         }
 
         val signedAmount = if (isCashOut) -StorePointRepository.roundMoney(amount) else StorePointRepository.roundMoney(amount)

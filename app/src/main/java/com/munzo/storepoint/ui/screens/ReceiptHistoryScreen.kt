@@ -453,6 +453,18 @@ private fun ReceiptHistoryRowCard(
                         color = HeroColor.Primary,
                         variant = HeroChipVariant.Flat
                     )
+                    val statutoryBadge = when (transaction.discountType.uppercase()) {
+                        "SENIOR_PWD" -> "SC/PWD 20%"
+                        "SENIOR_PWD_BNPC_5" -> "SC/PWD 5% BNPC"
+                        else -> null
+                    }
+                    if (statutoryBadge != null) {
+                        HeroChip(
+                            text = statutoryBadge,
+                            color = HeroColor.Success,
+                            variant = HeroChipVariant.Flat
+                        )
+                    }
                 }
                 Text(
                     text = "$curr${String.format(Locale.US, "%.2f", transaction.totalAmount)}",
@@ -482,7 +494,20 @@ private fun ReceiptHistoryRowCard(
                 )
             }
 
-            if (transaction.customerName.isNotBlank()) {
+            val beneficiarySummary = buildList {
+                if (transaction.seniorPwdName.isNotBlank()) add("SC/PWD: ${transaction.seniorPwdName}")
+                if (transaction.seniorPwdId.isNotBlank()) add("ID: ${transaction.seniorPwdId}")
+            }.joinToString(" · ")
+            if (beneficiarySummary.isNotBlank()) {
+                Text(
+                    text = beneficiarySummary,
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.primary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            } else if (transaction.customerName.isNotBlank()) {
                 Text(
                     text = transaction.customerName,
                     style = MaterialTheme.typography.labelSmall,
@@ -540,7 +565,44 @@ private fun ReceiptDetailSheetContent(
             )
         }
 
-        if (transaction.customerName.isNotBlank()) {
+        if (transaction.seniorPwdName.isNotBlank() || transaction.seniorPwdId.isNotBlank()) {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(14.dp),
+                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
+            ) {
+                Column(
+                    modifier = Modifier.padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    Text(
+                        text = if (transaction.discountType.equals("SENIOR_PWD_BNPC_5", ignoreCase = true)) {
+                            "Senior / PWD 5% BNPC Grocery Discount"
+                        } else {
+                            "Senior / PWD 20% Statutory Discount"
+                        },
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    if (transaction.seniorPwdName.isNotBlank()) {
+                        Text(
+                            text = "Beneficiary: ${transaction.seniorPwdName}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                    if (transaction.seniorPwdId.isNotBlank()) {
+                        Text(
+                            text = "OSCA / PWD ID: ${transaction.seniorPwdId}",
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                }
+            }
+        } else if (transaction.customerName.isNotBlank()) {
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(14.dp),
@@ -599,8 +661,19 @@ private fun ReceiptDetailSheetContent(
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
         ReceiptTotalRow("Subtotal / Net Base", "$curr${String.format(Locale.US, "%.2f", transaction.subtotal)}")
+        if (transaction.discountAmount > 0.0) {
+            val discLabel = when (transaction.discountType.uppercase()) {
+                "SENIOR_PWD" -> "Less SC/PWD 20%"
+                "SENIOR_PWD_BNPC_5" -> "Less SC/PWD 5% BNPC"
+                else -> "Order Discount"
+            }
+            ReceiptTotalRow(discLabel, "-$curr${String.format(Locale.US, "%.2f", transaction.discountAmount)}")
+        }
+        if (transaction.vatExemptSales > 0.0) {
+            ReceiptTotalRow("VAT-Exempt Sales", "$curr${String.format(Locale.US, "%.2f", transaction.vatExemptSales)}")
+        }
         ReceiptTotalRow(
-            if (transaction.taxAmount <= 0.0 && transaction.customerName.contains("VAT-Exempt", ignoreCase = true)) "VAT (Exempt)" else "Included VAT",
+            if (transaction.taxAmount <= 0.0 && (transaction.vatExemptSales > 0.0 || transaction.customerName.contains("VAT-Exempt", ignoreCase = true))) "VAT (Exempt)" else "Included VAT",
             "$curr${String.format(Locale.US, "%.2f", transaction.taxAmount)}"
         )
         ReceiptTotalRow("Total Paid (${transaction.paymentMethod})", "$curr${String.format(Locale.US, "%.2f", transaction.totalAmount)}", bold = true)

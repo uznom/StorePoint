@@ -27,7 +27,7 @@ import androidx.graphics.shapes.pill
 import androidx.graphics.shapes.rectangle
 import androidx.graphics.shapes.star
 
-// ---------------------------------------------------------------- Material 3 Expressive 1.5.0 corner tokens
+// Material 3 Expressive 1.5.0 corner tokens
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 val ExpressiveShapes = Shapes(
@@ -60,7 +60,7 @@ val ExpressiveSearchBarShape = RoundedCornerShape(28.dp)
 val ExpressiveChipShape = RoundedCornerShape(12.dp)
 val ExpressiveFabShape = RoundedCornerShape(20.dp)
 
-// ---------------------------------------------------------------- polygon presets (M3E 1.5.0 MaterialShapes)
+// Polygon presets (M3E 1.5.0 MaterialShapes)
 
 /** Expressive polygon shape vocabulary aligned with Material 3 Expressive 1.5.0. */
 enum class ExpressiveShapeKind {

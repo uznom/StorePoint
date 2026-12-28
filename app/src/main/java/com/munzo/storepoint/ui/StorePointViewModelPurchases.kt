@@ -9,7 +9,7 @@ import kotlinx.coroutines.launch
 
 // --- Suppliers & Purchase Orders ---
 internal fun StorePointViewModel.purchasesSaveSupplierImpl(supplier: Supplier, onSuccess: () -> Unit = {}) {
-    viewModelScope.launch {
+    launchSafe {
         if (supplier.id == 0) {
             repository.saveSupplier(supplier)
         } else {
@@ -20,7 +20,7 @@ internal fun StorePointViewModel.purchasesSaveSupplierImpl(supplier: Supplier, o
 }
 
 internal fun StorePointViewModel.purchasesDeleteSupplierImpl(supplierId: Int, onSuccess: () -> Unit = {}) {
-    viewModelScope.launch {
+    launchSafe {
         repository.deleteSupplier(supplierId)
         onSuccess()
     }
@@ -33,7 +33,7 @@ internal fun StorePointViewModel.purchasesCreatePurchaseOrderImpl(
     notes: String,
     onSuccess: (PurchaseOrder) -> Unit
 ) {
-    viewModelScope.launch {
+    launchSafe {
         val totalCost = items.sumOf { it.second.first * it.second.second }
         val poNumber = "PO-" + SimpleDateFormat("yyyyMMdd-HHmm", Locale.getDefault()).format(Date())
 
@@ -75,7 +75,7 @@ internal fun StorePointViewModel.purchasesReceivePurchaseOrderImpl(
     paymentStatus: String, // "PAID" or "UNPAID"
     onSuccess: () -> Unit
 ) {
-    viewModelScope.launch {
+    launchSafe {
         try {
             val poItems = repository.getPurchaseOrderItemsSync(poId)
             val lines = receivedItems
@@ -110,14 +110,14 @@ internal fun StorePointViewModel.purchasesReceivePurchaseOrderImpl(
 }
 
 internal fun StorePointViewModel.purchasesDeletePurchaseOrderImpl(poId: Int, onSuccess: () -> Unit = {}) {
-    viewModelScope.launch {
+    launchSafe {
         repository.deletePurchaseOrder(poId)
         onSuccess()
     }
 }
 
 internal fun StorePointViewModel.purchasesCancelPurchaseOrderImpl(poId: Int, onSuccess: () -> Unit = {}) {
-    viewModelScope.launch {
+    launchSafe {
         repository.updatePurchaseOrderStatus(poId, "CANCELED")
         onSuccess()
     }

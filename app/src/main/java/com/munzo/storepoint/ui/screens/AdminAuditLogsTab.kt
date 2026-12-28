@@ -39,6 +39,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -75,6 +76,7 @@ fun AdminAuditLogsTab(
     onRequestReturn: () -> Unit
 ) {
     val context = LocalContext.current
+    val currentLocale = LocalLocale.current.platformLocale
     val tactile = rememberTactileFeedback()
     val reconciliations by viewModel.allShiftReconciliations.collectAsStateWithLifecycle()
     val sessions by viewModel.allCashierSessions.collectAsStateWithLifecycle()
@@ -115,7 +117,7 @@ fun AdminAuditLogsTab(
         AuditHistoryFilter.summarizeReturns(filteredReturns)
     }
 
-    val dateFormatter = remember { SimpleDateFormat("MMM dd, yyyy · hh:mm a", Locale.getDefault()) }
+    val dateFormatter = remember(currentLocale) { SimpleDateFormat("MMM dd, yyyy · hh:mm a", currentLocale) }
 
     Column(
         modifier = Modifier
@@ -198,7 +200,7 @@ fun AdminAuditLogsTab(
                 val cashVarPrefix = if (shiftSummary.netCashVariance > 0.005) "+" else ""
                 AuditMetricTile(
                     label = "Net Cash Var",
-                    value = "$cashVarPrefix$curr${String.format(Locale.getDefault(), "%.2f", shiftSummary.netCashVariance)}",
+                    value = "$cashVarPrefix$curr${String.format(currentLocale, "%.2f", shiftSummary.netCashVariance)}",
                     highlight = abs(shiftSummary.netCashVariance) >= 0.01,
                     modifier = Modifier.weight(1f)
                 )
@@ -311,7 +313,7 @@ fun AdminAuditLogsTab(
                 )
                 AuditMetricTile(
                     label = "Refunded",
-                    value = "$curr${String.format(Locale.getDefault(), "%.2f", returnSummary.totalRefunded)}",
+                    value = "$curr${String.format(currentLocale, "%.2f", returnSummary.totalRefunded)}",
                     highlight = returnSummary.totalRefunded > 0.0,
                     modifier = Modifier.weight(1f)
                 )

@@ -62,9 +62,7 @@ import com.munzo.storepoint.ui.theme.LocalReduceMotion
 import com.munzo.storepoint.ui.theme.TactileHapticRole
 import com.munzo.storepoint.ui.theme.rememberTactileFeedback
 
-// =========================================================================
-// 6. HeroInput / HeroTextField (M3E 1.5.0 Inputs)
-// =========================================================================
+// HeroInput / HeroTextField (M3E 1.5.0 Inputs)
 
 enum class HeroInputVariant {
     Bordered,
@@ -213,9 +211,7 @@ fun HeroInput(
     )
 }
 
-// =========================================================================
-// 7. HeroSwitch (M3E Animated Switches with haptic cue)
-// =========================================================================
+// HeroSwitch (M3E Animated Switches with haptic cue)
 
 @Composable
 fun HeroSwitch(
@@ -293,9 +289,7 @@ fun HeroSwitch(
     }
 }
 
-// =========================================================================
-// 8. HeroCheckbox (M3E Checkboxes with haptic cue)
-// =========================================================================
+// HeroCheckbox (M3E Checkboxes with haptic cue)
 
 @Composable
 fun HeroCheckbox(
@@ -355,9 +349,7 @@ fun HeroCheckbox(
     }
 }
 
-// =========================================================================
-// 9. HeroAlert (M3E Alert Callouts)
-// =========================================================================
+// HeroAlert (M3E Alert Callouts)
 
 @Composable
 fun HeroAlert(
@@ -422,9 +414,7 @@ fun HeroAlert(
     }
 }
 
-// =========================================================================
-// 10. HeroDivider (M3E Micro-Border Separators)
-// =========================================================================
+// HeroDivider (M3E Micro-Border Separators)
 
 @Composable
 fun HeroDivider(
@@ -439,9 +429,7 @@ fun HeroDivider(
     )
 }
 
-// =========================================================================
-// 11. HeroSpinner (M3E 1.5.0 Morphing LoadingIndicator)
-// =========================================================================
+// HeroSpinner (M3E 1.5.0 Morphing LoadingIndicator)
 
 @Composable
 fun HeroSpinner(
@@ -465,9 +453,7 @@ fun HeroSpinner(
     )
 }
 
-// =========================================================================
-// 12. HeroModal (M3E 1.5.0 Adaptive & Spring-Animated Modals)
-// =========================================================================
+// HeroModal (M3E 1.5.0 Adaptive & Spring-Animated Modals)
 
 @Composable
 fun HeroModal(

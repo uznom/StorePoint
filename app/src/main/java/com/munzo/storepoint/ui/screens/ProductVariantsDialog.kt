@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -47,6 +48,7 @@ fun ProductVariantsDialog(
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
+    val currentLocale = LocalLocale.current.platformLocale
     val storeConfig by viewModel.storeConfig.collectAsStateWithLifecycle()
     val allVariants by viewModel.allProductVariants.collectAsStateWithLifecycle()
     val curr = storeConfig?.currencySymbol ?: "₱"
@@ -84,8 +86,8 @@ fun ProductVariantsDialog(
         variantNameInput = variant.variantName
         uomNameInput = variant.uomName
         multiplierInput = variant.multiplier.toString()
-        priceInput = String.format(Locale.getDefault(), "%.2f", variant.price)
-        costInput = String.format(Locale.getDefault(), "%.2f", variant.cost)
+        priceInput = String.format(Locale.US, "%.2f", variant.price)
+        costInput = String.format(Locale.US, "%.2f", variant.cost)
         barcodeInput = variant.barcode
         stockCountInput = variant.stockCount.toString()
         isAddingOrEditing = true
@@ -119,7 +121,7 @@ fun ProductVariantsDialog(
                                     overflow = TextOverflow.Ellipsis
                                 )
                                 Text(
-                                    "${product.name} (Base: $curr${String.format(Locale.getDefault(), "%.2f", product.price)})",
+                                    "${product.name} (Base: $curr${String.format(currentLocale, "%.2f", product.price)})",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.outline,
                                     maxLines = 1,
@@ -498,7 +500,7 @@ fun ProductVariantsDialog(
 
                                                 Column(horizontalAlignment = Alignment.End) {
                                                     Text(
-                                                        "$curr${String.format(Locale.getDefault(), "%.2f", variant.price)}",
+                                                        "$curr${String.format(currentLocale, "%.2f", variant.price)}",
                                                         fontWeight = FontWeight.Black,
                                                         style = MaterialTheme.typography.titleMedium,
                                                         color = MaterialTheme.colorScheme.primary,
@@ -507,7 +509,7 @@ fun ProductVariantsDialog(
                                                     )
                                                     if (variant.cost > 0.0) {
                                                         Text(
-                                                            "Cost: $curr${String.format(Locale.getDefault(), "%.2f", variant.cost)}",
+                                                            "Cost: $curr${String.format(currentLocale, "%.2f", variant.cost)}",
                                                             style = MaterialTheme.typography.labelSmall,
                                                             color = MaterialTheme.colorScheme.outline
                                                         )
@@ -544,15 +546,7 @@ fun ProductVariantsDialog(
             onBarcodeScanned = { code ->
                 barcodeInput = code
                 showBarcodeScanner = false
-                try {
-                    val toneG = android.media.ToneGenerator(android.media.AudioManager.STREAM_MUSIC, 100)
-                    toneG.startTone(android.media.ToneGenerator.TONE_PROP_BEEP, 120)
-                    android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
-                        try { toneG.release() } catch (ignored: Exception) {}
-                    }, 250)
-                } catch (e: Exception) {
-                    android.util.Log.w("VariantsDialog", "Tone generation failed: ${e.message}")
-                }
+                com.munzo.storepoint.util.ScannerAudioHelper.playScanBeep("VariantsDialog")
             },
             onDismiss = { showBarcodeScanner = false }
         )

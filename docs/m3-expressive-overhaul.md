@@ -1,65 +1,26 @@
-# StorePoint — M3 Expressive Overhaul Notes
+# StorePoint — Material 3 Expressive Design System Notes
 
-Date: 2026-09-21 · Target: Material 3 Expressive (Android 16/17 design language), Compose material3 1.4.0
+Updated: 2026-12-27 · Target: Material 3 Expressive (`androidx.compose.material3:material3:1.5.0-alpha17`, Compose BOM `2026.06.01`, `androidx.graphics:graphics-shapes:1.1.0`)
 
 ## 1. Design Token Set (single source of truth)
 
 | Token group | File | Contents |
 |---|---|---|
-| Shape scale | `ui/theme/Shape.kt` | Classic M3 `Shapes` (8/14/20/28/40dp — larger, softer radii) + polygon scale `ExpressiveShapeKind` (SQUIRCLE, CIRCLE, PILL, COOKIE, CLOVER, HEXAGON, SQUARE) built on `androidx.graphics:graphics-shapes` `RoundedPolygon`, with true spring-animated morphing via `MorphShape` / `rememberMorphShape` |
-| Motion | `ui/theme/ExpressiveMotion.kt` | M3E spring roles: `springBouncy` (fast spatial), `springSnappy` (default effects), `springFluid` (slow spatial), `pressSpring` (fast effects) + `rememberPressScale` overshoot settle + `LocalReduceMotion` / `readSystemReduceMotion` (honors system animator-duration-scale = 0) |
-| Color | `ui/theme/Color.kt` | Material You dynamic color (API 31+) with expressive indigo fallback palettes; **expanded roles**: surface containers lowest→highest, semantic success/warning/info (+ containers), **primary/secondary/tertiary fixed & fixed-dim**, surfaceDim, inverseSurface/inverseOnSurface, POS channel accents (GCash/Maya/Load/Credit) — all via `ExpressiveColorRoles` / `LocalExpressiveColors` / `expressiveColors()`. No hardcoded hex in components. |
-| Type | `ui/theme/Type.kt` | M3E type scale: bolder display (Black/ExtraBold) & headline weights, tighter display tracking, bold labels |
-| Adaptive | `ui/layout/AdaptiveLayout.kt` | `WindowLayout` Compact (<600dp) / Medium (600–839) / Expanded (840+) — all screens derive responsive behavior from this |
+| Shape scale | `ui/theme/Shape.kt` | Expressive `Shapes` + `ExpressiveShapeKind` (`SQUIRCLE`, `CIRCLE`, `PILL`, `COOKIE`, `CLOVER`, `HEXAGON`, `ARCH`, etc.) built on public `MaterialShapes` presets (`Square`, `Circle`, `Pill`, `Cookie9Sided`, `Clover4Leaf`, `Gem`, `Arch`) and `androidx.graphics:graphics-shapes:1.1.0` `RoundedPolygon` with spring morphing via `rememberExpressiveShape` / `expressiveMorphShape` / `rememberMorphShape`. |
+| Motion | `ui/theme/ExpressiveMotion.kt` | Spring roles (`fastSpatial`, `defaultEffects`, `tactileStretchSpring`, etc.) honoring `LocalReduceMotion` (wired to system animator duration scale = 0). |
+| Loaders | `ui/theme/ExpressiveLoaders.kt` | Native M3E `1.5.0-alpha17` `ContainedLoadingIndicator`, `LoadingIndicator` (`ExpressiveInlineLoadingIndicator`), `LinearWavyProgressIndicator` (`ExpressiveSquiggleLinearProgress`), and `CircularWavyProgressIndicator` (`ExpressiveSquiggleCircularProgress`), with clean fallbacks under `LocalReduceMotion`. |
+| Color | `ui/theme/Color.kt` | Material You dynamic color (API 31+) with light/dark fallback palettes, surface container tiers, semantic success/warning/info roles, and POS channel accents (GCash, Maya, Load, Credit). |
+| Type | `ui/theme/Type.kt` | Full 30-role M3E typography scale (15 baseline + 15 emphasized roles via `ExpressiveType`) backed by bundled static `plus_jakarta_sans.ttf` and `inter.ttf` (with orphaned `STAT` v1.1 tables stripped for full Android compatibility) and `tabular` (`tnum`) figures for aligned POS totals. |
+| Tactile / Micro-interactions | `ui/theme/MicroInteractions.kt` | `TactileHapticRole` dispatcher, `Modifier.springStretchPress`, `Modifier.elasticValuePop`, and `Modifier.celebratePulse`. |
+| Adaptive | `ui/layout/AdaptiveLayout.kt` | `WindowLayout` (`Compact` / `Medium` / `Expanded`) and `LocalAdaptiveMetrics` driving split-pane POS, `NavigationRail` vs bottom bar, and dialog sizing. |
 
-## 2. Reusable Expressive Component Library
+## 2. Core UI Component Systems
 
-File: `ui/components/ExpressiveComponents.kt`
+- **`Hero*` Expressive Primitives** (`ui/components/HeroUIComponents.kt`, `HeroInputsAndModals.kt`): `HeroButton` (press-state corner morphing `28dp -> 12dp`), `HeroOutlinedButton`, `HeroCard`, `HeroChip`, `HeroFilterChip`, `HeroInput`, `HeroDivider`, and `HeroSpinner` (`ExpressiveInlineLoadingIndicator`).
+- **Expressive Overlays & Navigation** (`ui/components/ExpressiveOverlays.kt`, `ExpressiveNavigationControls.kt`): `ExpressiveDialog`, empty states with `MaterialShapes` backdrops, `ExpressiveLoadingIndicator`, and adaptive controls with enforced `>=48dp` minimum touch targets.
+- **Top-Anchored Event Banners** (`ui/components/StorePointUiEventHost.kt`): Severity-styled snackbar host docked at `TopCenter` below the status bar so bottom checkout and dialog action buttons are never covered or blocked.
 
-| Component | Spec implemented |
-|---|---|
-| `ExpressiveButton` | All 5 variants (filled/tonal/outlined/elevated/text) × sizes **XS–XL**; idle **pill → squircle shape morph** on press; bouncy press scale; ≥48dp touch targets; optional error/danger `containerColor` override |
-| `ExpressiveButtonGroup` | M3E connected button group (uses `SingleChoiceSegmentedButtonRow` with active primaryContainer) and spaced-pill mode |
-| `ExpressiveFabMenu` | Morphing FAB: circle ↔ pill on expand, squircle on press; expands into staggered springy menu of actions (30ms per-item stagger); reduce-motion aware |
-| `ExpressiveNavigationBar` | Animated **pill indicator** that springs between destinations, icon scale overshoot on select, surface-container tonal bar (no heavy shadows) |
-| `ExpressiveChip` | Selection morph squircle ↔ pill + 1.04x springy select scale |
-| `ExpressiveSlider` | 48dp min touch target, thumb grows 1.35× while dragging |
-| `ExpressiveSwitch` / `ExpressiveCheckbox` | Springy settle overshoot on toggle; M3 tonal colors |
-| `ExpressiveDialog` | Squircle corners, spring scale-in (0.85→1), tonal surface (no drop shadows) |
-| `ExpressiveModalBottomSheet` | 32dp top corners, expressive drag handle, M3 sheet motion |
-| `ExpressiveLoadingIndicator` | Organic squiggle progress (existing `ExpressiveSquiggleCircularProgress`); note: material3 1.4.0 stable does **not** ship the public `LoadingIndicator` composable (internal tokens only) |
-| `Modifier.staggeredEnter(index)` | Staggered springy fade+rise enter for lists/grids (≤8-step stagger), snaps under reduce-motion |
-| `ExpressiveSnackbarShape` / `ExpressiveLargeAppBarTitle` | Pill snackbar shape; large expressive top-app-bar title |
+## 3. Startup & Safe-Mode Isolation
 
-## 3. Theme wiring
-
-- `StorePointTheme` now provides `LocalReduceMotion` (from system "Remove animations" setting) and `LocalExpressiveColors`.
-- Note: `MaterialExpressiveTheme` / `MotionScheme` are **internal** in material3 1.4.0 stable — we keep `MaterialTheme` and implement the same expressive motion contract with our own springs; the call sites are ready to switch to `MaterialExpressiveTheme(MotionScheme.expressive())` when the team bumps to a release where these are public.
-- Added dependency: `androidx.graphics:graphics-shapes:1.0.1` (Morphing shapes).
-
-## 4. Component-by-component: Before → After
-
-| Component | Before | After |
-|---|---|---|
-| Buttons (Login) | `CircleShape` 50dp stock `Button`/`OutlinedButton` with hand-rolled Icon+Text rows | `ExpressiveButton` FILLED-L (Scan badge, Sign In), TONAL-L (Biometric), OUTLINED-M (About); pill↔squircle press morph + spring scale; test tags preserved |
-| Login cards | `RoundedCornerShape(24.dp)` | `ExpressiveCardShape` (28dp) |
-| Username field | `RoundedCornerShape(16.dp)` | theme `shapes.medium` (20dp) |
-| Charge CTA (POS) | stock `Button` 48dp | `ExpressiveButton` FILLED-L, spring morph |
-| Drawer End-Shift / Logout (POS) | stock error Button / OutlinedButton | `ExpressiveButton` with `error` container / outlined, 48dp targets |
-| Park / item-delete / bulk-delete / shift-start / shift-close dialogs (POS) | stock dialog `Button`s | `ExpressiveButton` M; destructive confirms use error colors |
-| Admin dialogs (Delete / Category Save / User Save) | stock `Button`s | `ExpressiveButton` (error where destructive) |
-| Admin catalog header (compact + wide) | stock `Button`s with hand-rolled icon rows | `ExpressiveButton` S/M tonal/filled |
-| Audit Sync-All (compact + wide) + per-item Correct | stock small `Button`s | `ExpressiveButton` XS |
-| Loading | `CircularProgressIndicator` on splash | morphing `ExpressiveMorphingLoader` + squiggle progress (pre-existing) |
-| Adaptive layout | — | existing `WindowLayout` contract (Compact/Medium/Expanded) retained; components adapt via it |
-
-## 5. Remaining migration targets (documented, not yet migrated)
-
-Remaining stock `Button`/`TextButton` instances in lower-traffic dialogs (GCash/Globe balance adjusters in the POS drawer, ProductCrudDialog, ProductVariantsDialog, ReceiveInventoryDialog, ReturnRefundDialog, SuppliersAndPurchasesScreen, InventoryPortalScreen, OnboardingScreen, SetupScreen, AboutScreen, Admin*Tab files) follow the identical recipe: replace stock `Button(onClick) { Icon(); Text() }` with `ExpressiveButton(onClick, label, icon, variant, size)`; replace hardcoded `RoundedCornerShape(...)` with `Expressive*Shape` tokens or `rememberMorphShape`; wrap dialogs in `ExpressiveDialog`; use `ExpressiveFabMenu` where a FAB opens an action list; use `ExpressiveChip` for filters and `ExpressiveButtonGroup` for tab-like toggles.
-
-## 6. Accessibility
-
-- All expressive buttons enforce ≥48dp min touch targets (`heightIn(min = 48.dp)`).
-- Reduce-motion: every spring/animation in the new library checks `LocalReduceMotion` (wired to the OS animator duration scale) and snaps instead of animating.
-- Tonal elevation (surface container tiers) is the primary depth cue; shadows are used sparingly (FAB only).
-- Contrast: dynamic color + the AA-tuned fallback palettes keep on-color pairings; testTags retained for UI test parity.
+- `StartupLoadingView` (during `Preflight`) and `StartupSafeModeScreen` intentionally use **stock `MaterialTheme`** (no custom fonts, `HeroUITheme`, or expressive animations) so recovery always renders cleanly even if a theme or subsystem fails.
+- All expressive loaders and polygon morphs are continuously verified under `GraphicsMode.NATIVE` with `LocalReduceMotion = false` in `ExpressiveNativeMotionDebugTest`.

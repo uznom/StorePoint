@@ -484,15 +484,7 @@ internal fun AdminUserCrudDialog(
                             inputBarcodeId = code
                             showStaffCameraScanner = false
                             tactile.perform(TactileHapticRole.ScanSuccess)
-                            try {
-                                val toneG = ToneGenerator(AudioManager.STREAM_MUSIC, 100)
-                                toneG.startTone(ToneGenerator.TONE_PROP_BEEP, 120)
-                                Handler(Looper.getMainLooper()).postDelayed({
-                                    try { toneG.release() } catch (_: Exception) {}
-                                }, 250)
-                            } catch (e: Exception) {
-                                Log.w("AdminDashboard", "Tone generation failed: ${e.message}")
-                            }
+                            com.munzo.storepoint.util.ScannerAudioHelper.playScanBeep("AdminCrudDialogs")
                         },
                         onDismiss = { showStaffCameraScanner = false }
                     )

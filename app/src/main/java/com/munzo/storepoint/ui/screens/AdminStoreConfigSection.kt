@@ -58,6 +58,7 @@ import java.util.Locale
  * Post-Setup Store Profile, Currency, Inclusive VAT Rate & Digital Services Module toggles
  * rendered in Admin Settings.
  */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun AdminStoreConfigSection(viewModel: StorePointViewModel) {
     val context = LocalContext.current
@@ -65,6 +66,10 @@ fun AdminStoreConfigSection(viewModel: StorePointViewModel) {
     val storeConfig by viewModel.storeConfig.collectAsStateWithLifecycle()
 
     var storeName by remember { mutableStateOf(storeConfig?.storeName ?: "") }
+    var countryCode by remember { mutableStateOf(storeConfig?.countryCode ?: com.munzo.storepoint.data.RegionCatalog.COUNTRY_PH) }
+    var currencySymbol by remember { mutableStateOf(storeConfig?.currencySymbol ?: "₱") }
+    var taxLabel by remember { mutableStateOf(storeConfig?.taxLabel ?: com.munzo.storepoint.data.RegionCatalog.TAX_LABEL_VAT) }
+    var isTaxInclusive by remember { mutableStateOf(storeConfig?.isTaxInclusive ?: true) }
     var taxPercentageText by remember {
         mutableStateOf(
             String.format(Locale.US, "%.2f", storeConfig?.taxPercentage ?: 12.0)
@@ -82,6 +87,10 @@ fun AdminStoreConfigSection(viewModel: StorePointViewModel) {
         val cfg = storeConfig ?: return@LaunchedEffect
         if (!isDirty) {
             storeName = cfg.storeName
+            countryCode = cfg.countryCode
+            currencySymbol = cfg.currencySymbol
+            taxLabel = cfg.taxLabel
+            isTaxInclusive = cfg.isTaxInclusive
             taxPercentageText = String.format(Locale.US, "%.2f", cfg.taxPercentage).removeSuffix(".00")
             hasGCash = cfg.hasGCash
             hasMaya = cfg.hasMaya
@@ -89,12 +98,23 @@ fun AdminStoreConfigSection(viewModel: StorePointViewModel) {
         }
     }
 
-    val parsedTax = taxPercentageText.replace(',', '.').toDoubleOrNull()
-    val effectiveTax = (parsedTax ?: 0.0).coerceIn(0.0, 100.0)
-    val sampleGross = 100.0
-    val sampleVatable = if (effectiveTax > 0.0) sampleGross / (1.0 + effectiveTax / 100.0) else sampleGross
-    val sampleVat = sampleGross - sampleVatable
-    val previewCurrency = "₱"
+    val isTaxNone = com.munzo.storepoint.data.RegionCatalog.isTaxNone(taxLabel)
+    val parsedTax = if (isTaxNone) 0.0 else taxPercentageText.replace(',', '.').toDoubleOrNull()
+    val effectiveTax = com.munzo.storepoint.data.RegionCatalog.effectiveTaxRate(parsedTax ?: 0.0, taxLabel)
+    val sampleAmount = 100.0
+    val sampleNet = when {
+        effectiveTax <= 0.0 -> sampleAmount
+        isTaxInclusive -> sampleAmount / (1.0 + effectiveTax / 100.0)
+        else -> sampleAmount
+    }
+    val sampleTax = when {
+        effectiveTax <= 0.0 -> 0.0
+        isTaxInclusive -> sampleAmount - sampleNet
+        else -> sampleAmount * (effectiveTax / 100.0)
+    }
+    val sampleTotal = if (isTaxInclusive) sampleAmount else sampleAmount + sampleTax
+    val previewCurrency = currencySymbol.ifBlank { "$" }
+    val activeRegion = com.munzo.storepoint.data.RegionCatalog.regionByCode(countryCode)
 
     HeroCard(
         modifier = Modifier
@@ -128,7 +148,7 @@ fun AdminStoreConfigSection(viewModel: StorePointViewModel) {
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
-                        text = stringResource(R.string.settings_store_profile_subtitle),
+                        text = "Configure store name, region, currency, tax rules, and active digital modules",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -143,7 +163,7 @@ fun AdminStoreConfigSection(viewModel: StorePointViewModel) {
                     feedbackMessage = null
                 },
                 label = { Text("Store / Business Name") },
-                placeholder = { Text("e.g. StorePoint Sari-Sari Mart") },
+                placeholder = { Text("e.g. StorePoint Retail Mart") },
                 leadingIcon = { Icon(Icons.Default.Store, contentDescription = null) },
                 singleLine = true,
                 modifier = Modifier
@@ -151,83 +171,169 @@ fun AdminStoreConfigSection(viewModel: StorePointViewModel) {
                     .testTag("admin_store_name_input")
             )
 
-            // Operating Currency (PHP only) & Inclusive VAT
+            // Country / Region
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = "Country / Region",
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = "Philippine-specific statutory discounts (SC/PWD) and Peso cash drawer counts are shown only for Philippines.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                androidx.compose.foundation.layout.FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    com.munzo.storepoint.data.RegionCatalog.REGIONS.forEach { region ->
+                        val selected = countryCode.equals(region.countryCode, ignoreCase = true)
+                        HeroFilterChip(
+                            selected = selected,
+                            onClick = {
+                                tactile.perform(TactileHapticRole.Tap)
+                                countryCode = region.countryCode
+                                currencySymbol = region.defaultCurrencySymbol
+                                taxLabel = region.defaultTaxLabel
+                                isTaxInclusive = region.defaultTaxInclusive
+                                taxPercentageText = if (region.defaultTaxRate == 0.0) "0"
+                                else String.format(Locale.US, "%.2f", region.defaultTaxRate).removeSuffix(".00")
+                                isDirty = true
+                                feedbackMessage = null
+                            },
+                            label = { Text(region.displayName, fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold) },
+                            modifier = Modifier.testTag("store_region_preset_${region.countryCode}")
+                        )
+                    }
+                }
+            }
+
+            // Operating Currency
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
                     text = "Operating Currency",
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold
                 )
-                Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("store_currency_preset_₱")
+                androidx.compose.foundation.layout.FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 14.dp, vertical = 12.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column {
-                            Text(
-                                text = "Philippine Peso (₱)",
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer
-                            )
-                            Text(
-                                text = "Locked to PHP for StorePoint retail & e-wallet registers",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
-                            )
-                        }
-                        Text(
-                            text = "PHP",
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = MaterialTheme.colorScheme.primary
+                    com.munzo.storepoint.data.RegionCatalog.CURRENCIES.forEach { currency ->
+                        val selected = currencySymbol == currency.symbol
+                        HeroFilterChip(
+                            selected = selected,
+                            onClick = {
+                                tactile.perform(TactileHapticRole.Tap)
+                                currencySymbol = currency.symbol
+                                isDirty = true
+                                feedbackMessage = null
+                            },
+                            label = {
+                                Text(
+                                    "${currency.symbol.trim()} ${currency.code}",
+                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                                )
+                            },
+                            modifier = Modifier.testTag("store_currency_preset_${currency.symbol.trim()}")
                         )
                     }
                 }
-                HeroInput(
-                    value = taxPercentageText,
-                    onValueChange = {
-                        taxPercentageText = it
-                        isDirty = true
-                        feedbackMessage = null
-                    },
-                    label = { Text("Inclusive VAT (%)") },
-                    leadingIcon = { Icon(Icons.Default.Percent, contentDescription = null, modifier = Modifier.size(18.dp)) },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    singleLine = true,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("admin_tax_rate_input")
-                )
+            }
 
-                // Quick VAT presets + inclusive preview
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
+            // Tax Label & Mode
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = "Tax Label & Pricing Mode",
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold
+                )
+                androidx.compose.foundation.layout.FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    listOf("0" to "Non-VAT (0%)", "12" to "PH VAT (12%)").forEach { (rate, label) ->
+                    com.munzo.storepoint.data.RegionCatalog.TAX_LABELS.forEach { label ->
+                        val selected = taxLabel.equals(label, ignoreCase = true)
                         HeroFilterChip(
-                            selected = parsedTax != null && kotlin.math.abs(parsedTax - rate.toDouble()) < 0.01,
+                            selected = selected,
                             onClick = {
                                 tactile.perform(TactileHapticRole.Tap)
-                                taxPercentageText = rate
+                                taxLabel = label
+                                if (com.munzo.storepoint.data.RegionCatalog.isTaxNone(label)) {
+                                    taxPercentageText = "0"
+                                } else if ((taxPercentageText.toDoubleOrNull() ?: 0.0) <= 0.0 && activeRegion.defaultTaxRate > 0.0) {
+                                    taxPercentageText = String.format(Locale.US, "%.2f", activeRegion.defaultTaxRate).removeSuffix(".00")
+                                }
                                 isDirty = true
                                 feedbackMessage = null
                             },
                             label = { Text(label, fontWeight = FontWeight.SemiBold) },
-                            modifier = Modifier.testTag("store_vat_preset_$rate")
+                            modifier = Modifier.testTag("store_tax_label_${label.lowercase(Locale.US).replace(' ', '_')}")
                         )
+                    }
+                }
+
+                if (!isTaxNone) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        listOf(true to "Tax Inclusive", false to "Tax Exclusive").forEach { (inclusive, label) ->
+                            HeroFilterChip(
+                                selected = isTaxInclusive == inclusive,
+                                onClick = {
+                                    tactile.perform(TactileHapticRole.Tap)
+                                    isTaxInclusive = inclusive
+                                    isDirty = true
+                                    feedbackMessage = null
+                                },
+                                label = { Text(label, fontWeight = FontWeight.SemiBold) },
+                                modifier = Modifier.testTag(if (inclusive) "store_tax_mode_inclusive" else "store_tax_mode_exclusive")
+                            )
+                        }
+                    }
+
+                    HeroInput(
+                        value = taxPercentageText,
+                        onValueChange = {
+                            taxPercentageText = it
+                            isDirty = true
+                            feedbackMessage = null
+                        },
+                        label = { Text("$taxLabel Rate (%) — ${if (isTaxInclusive) "Inclusive" else "Exclusive"}") },
+                        leadingIcon = { Icon(Icons.Default.Percent, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        singleLine = true,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("admin_tax_rate_input")
+                    )
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        val defaultPresetRate = if (activeRegion.defaultTaxRate > 0.0) activeRegion.defaultTaxRate else 12.0
+                        val defaultPresetStr = String.format(Locale.US, "%.2f", defaultPresetRate).removeSuffix(".00")
+                        listOf(
+                            "0" to "Tax-Exempt (0%)",
+                            defaultPresetStr to "${activeRegion.countryCode} $taxLabel ($defaultPresetStr%)"
+                        ).distinctBy { it.first }.forEach { (rate, label) ->
+                            HeroFilterChip(
+                                selected = parsedTax != null && kotlin.math.abs(parsedTax - rate.toDouble()) < 0.01,
+                                onClick = {
+                                    tactile.perform(TactileHapticRole.Tap)
+                                    taxPercentageText = rate
+                                    isDirty = true
+                                    feedbackMessage = null
+                                },
+                                label = { Text(label, fontWeight = FontWeight.SemiBold) },
+                                modifier = Modifier.testTag("store_vat_preset_$rate")
+                            )
+                        }
                     }
                 }
 
@@ -245,12 +351,16 @@ fun AdminStoreConfigSection(viewModel: StorePointViewModel) {
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "Preview ($previewCurrency 100.00 sale)",
+                            text = "Preview ($previewCurrency${String.format(Locale.US, "%.2f", sampleAmount)} tag)",
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Text(
-                            text = "VATable $previewCurrency${String.format(Locale.US, "%.2f", sampleVatable)} · VAT $previewCurrency${String.format(Locale.US, "%.2f", sampleVat)}",
+                            text = if (isTaxNone || effectiveTax <= 0.0) {
+                                "No Tax · Total $previewCurrency${String.format(Locale.US, "%.2f", sampleTotal)}"
+                            } else {
+                                "Net $previewCurrency${String.format(Locale.US, "%.2f", sampleNet)} · $taxLabel $previewCurrency${String.format(Locale.US, "%.2f", sampleTax)} · Total $previewCurrency${String.format(Locale.US, "%.2f", sampleTotal)}"
+                            },
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.primary
@@ -320,7 +430,7 @@ fun AdminStoreConfigSection(viewModel: StorePointViewModel) {
 
             HeroButton(
                 onClick = {
-                    val taxVal = taxPercentageText.replace(',', '.').toDoubleOrNull()
+                    val taxVal = if (isTaxNone) 0.0 else taxPercentageText.replace(',', '.').toDoubleOrNull()
                     if (storeName.isBlank()) {
                         feedbackMessage = "Store name cannot be empty."
                         isErrorFeedback = true
@@ -328,7 +438,7 @@ fun AdminStoreConfigSection(viewModel: StorePointViewModel) {
                         return@HeroButton
                     }
                     if (taxVal == null || taxVal < 0.0 || taxVal > 100.0) {
-                        feedbackMessage = "VAT percentage must be between 0% and 100%."
+                        feedbackMessage = "Tax percentage must be between 0% and 100%."
                         isErrorFeedback = true
                         tactile.perform(TactileHapticRole.WarningReject)
                         return@HeroButton
@@ -336,11 +446,14 @@ fun AdminStoreConfigSection(viewModel: StorePointViewModel) {
 
                     viewModel.updateStoreProfileAndModules(
                         storeName = storeName,
-                        currencySymbol = "₱",
+                        currencySymbol = currencySymbol,
                         taxPercentage = taxVal,
                         hasGCash = hasGCash,
                         hasMaya = hasMaya,
-                        hasLoad = hasLoad
+                        hasLoad = hasLoad,
+                        countryCode = countryCode,
+                        taxLabel = taxLabel,
+                        isTaxInclusive = isTaxInclusive
                     ) { ok, message ->
                         isErrorFeedback = !ok
                         feedbackMessage = message

@@ -179,7 +179,7 @@ internal fun StorePointViewModel.inventoryImportPackageDetailedImpl(
     onSuccess: (catCount: Int, prodCount: Int) -> Unit,
     onFailure: (String) -> Unit
 ) {
-    viewModelScope.launch {
+    launchSafe {
         try {
             withContext(Dispatchers.Default) {
                 // Strip app-only header if present
@@ -331,28 +331,28 @@ internal fun StorePointViewModel.inventoryImportPackageDetailedImpl(
 
 // --- Product & Category Management (CRUD with full access logs) ---
 internal fun StorePointViewModel.inventorySaveCategoryImpl(category: Category) {
-    viewModelScope.launch {
+    launchSafe {
         repository.saveCategory(category)
         emitUiMessage("Category saved successfully.", UiMessageSeverity.SUCCESS)
     }
 }
 
 internal fun StorePointViewModel.inventoryDeleteCategoryImpl(id: Int) {
-    viewModelScope.launch {
+    launchSafe {
         repository.deleteCategory(id)
         emitUiMessage("Category removed.", UiMessageSeverity.INFO)
     }
 }
 
 internal fun StorePointViewModel.inventorySaveProductImpl(product: Product) {
-    viewModelScope.launch {
+    launchSafe {
         repository.saveProduct(product)
         emitUiMessage("Product inventory registry updated.", UiMessageSeverity.SUCCESS)
     }
 }
 
 internal fun StorePointViewModel.inventoryDeleteProductImpl(id: Int) {
-    viewModelScope.launch {
+    launchSafe {
         repository.deleteProduct(id)
         emitUiMessage("Product removed from database.", UiMessageSeverity.INFO)
     }
@@ -366,14 +366,14 @@ internal fun StorePointViewModel.inventoryRestockProductWithUomImpl(
     payFromDrawer: Boolean = false,
     onPayoutError: (String) -> Unit = {}
 ) {
-    viewModelScope.launch {
+    launchSafe {
         if (quantity <= 0 || multiplier <= 0) {
             onPayoutError("Quantity and multiplier must be greater than zero.")
-            return@launch
+            return@launchSafe
         }
         if (totalCost != null && (totalCost.isNaN() || totalCost.isInfinite() || totalCost < 0.0)) {
             onPayoutError("Total restock cost must be a valid non-negative amount.")
-            return@launch
+            return@launchSafe
         }
 
         val baseUnitsAdded = quantity * multiplier
@@ -396,12 +396,12 @@ internal fun StorePointViewModel.inventoryRestockProductWithUomImpl(
             val session = activeSession.value
             if (session == null) {
                 onPayoutError("No active cashier shift session found to payout from.")
-                return@launch
+                return@launchSafe
             }
             val currentCash = getCurrentDrawerCash()
             if (currentCash < normTotalCost) {
-                onPayoutError("Insufficient cash in drawer to pay supplier (Drawer: $currSymbol${String.format("%.2f", currentCash)}, Required: $currSymbol${String.format("%.2f", normTotalCost)}).")
-                return@launch
+                onPayoutError("Insufficient cash in drawer to pay supplier (Drawer: $currSymbol${String.format(java.util.Locale.US, "%.2f", currentCash)}, Required: $currSymbol${String.format(java.util.Locale.US, "%.2f", normTotalCost)}).")
+                return@launchSafe
             }
             actor = activeUser.value?.username ?: session.cashierUsername
             drawerPayout = DrawerTransaction(
@@ -470,7 +470,7 @@ internal fun StorePointViewModel.inventoryBatchSyncStockAuditImpl(
         onComplete(0)
         return
     }
-    viewModelScope.launch {
+    launchSafe {
         val actor = activeUser.value?.username ?: "staff"
         val updatedCount = repository.batchUpdateStockAuditAtomic(
             adjustments = adjustments,
@@ -491,21 +491,21 @@ internal fun StorePointViewModel.inventoryGetVariantsForProductImpl(productId: I
 }
 
 internal fun StorePointViewModel.inventorySaveProductVariantImpl(variant: ProductVariant, onSuccess: () -> Unit = {}) {
-    viewModelScope.launch {
+    launchSafe {
         repository.saveProductVariant(variant)
         onSuccess()
     }
 }
 
 internal fun StorePointViewModel.inventoryDeleteProductVariantImpl(id: Int, onSuccess: () -> Unit = {}) {
-    viewModelScope.launch {
+    launchSafe {
         repository.deleteProductVariant(id)
         onSuccess()
     }
 }
 
 internal fun StorePointViewModel.inventoryUpdateVariantStockImpl(id: Int, newStock: Int, onSuccess: () -> Unit = {}) {
-    viewModelScope.launch {
+    launchSafe {
         repository.updateVariantStock(id, newStock)
         onSuccess()
     }

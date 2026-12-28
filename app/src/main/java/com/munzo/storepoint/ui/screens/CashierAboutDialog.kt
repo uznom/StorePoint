@@ -80,10 +80,11 @@ fun CashierAboutDialog(
                     Spacer(Modifier.height(6.dp))
                     HeroTextButton(
                         onClick = {
-                            try {
-                                val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/uznom"))
-                                context.startActivity(intent)
-                            } catch (_: Exception) {}
+                            com.munzo.storepoint.util.ExternalLinkHelper.openExternalUrl(
+                                context,
+                                "https://github.com/uznom",
+                                "CashierAboutDialog"
+                            )
                         }
                     ) {
                         Text(
@@ -95,10 +96,11 @@ fun CashierAboutDialog(
                     Spacer(Modifier.height(4.dp))
                     HeroButton(
                         onClick = {
-                            try {
-                                val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/uznom/StorePoint"))
-                                context.startActivity(intent)
-                            } catch (_: Exception) {}
+                            com.munzo.storepoint.util.ExternalLinkHelper.openExternalUrl(
+                                context,
+                                "https://github.com/uznom/StorePoint",
+                                "CashierAboutDialog"
+                            )
                         },
                         modifier = Modifier.testTag("cashier_about_star_github_btn")
                     ) {

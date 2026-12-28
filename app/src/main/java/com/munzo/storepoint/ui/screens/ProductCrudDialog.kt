@@ -14,8 +14,10 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.example.R
 import com.munzo.storepoint.data.Category
 import com.munzo.storepoint.data.Product
 import com.munzo.storepoint.ui.BarcodeScannerDialog
@@ -58,7 +60,9 @@ fun ProductCrudDialog(
         barcodeCustomUom: String,
         cost: Double,
         baseUom: String,
-        trackInventory: Boolean
+        trackInventory: Boolean,
+        isBnpcEligible: Boolean,
+        isVatExempt: Boolean
     ) -> Unit
 ) {
     var activeEditingProduct by remember(editingProduct) { mutableStateOf(editingProduct) }
@@ -71,6 +75,8 @@ fun ProductCrudDialog(
     var pPriceStr by remember(activeEditingProduct) { mutableStateOf(activeEditingProduct?.price?.toString() ?: "") }
     var pStockStr by remember(activeEditingProduct) { mutableStateOf(activeEditingProduct?.stockCount?.toString() ?: "") }
     var pTrackInventory by remember(activeEditingProduct) { mutableStateOf(activeEditingProduct?.trackInventory ?: true) }
+    var pIsBnpcEligible by remember(activeEditingProduct) { mutableStateOf(activeEditingProduct?.isBnpcEligible ?: false) }
+    var pIsVatExempt by remember(activeEditingProduct) { mutableStateOf(activeEditingProduct?.isVatExempt ?: false) }
     var pBarcode by remember(activeEditingProduct, seedBarcode) { mutableStateOf(seedBarcode) }
     var pExpirationDate by remember(activeEditingProduct) { mutableStateOf(activeEditingProduct?.expirationDate ?: "") }
     var pCostStr by remember(activeEditingProduct) { mutableStateOf(activeEditingProduct?.cost?.toString() ?: "") }
@@ -180,7 +186,9 @@ fun ProductCrudDialog(
                             barcodeCustomUom.trim(),
                             cost,
                             pBaseUom.trim().ifBlank { "pc" },
-                            pTrackInventory
+                            pTrackInventory,
+                            pIsBnpcEligible,
+                            pIsVatExempt
                         )
                     }
                 },
@@ -301,6 +309,68 @@ fun ProductCrudDialog(
                             onCheckedChange = { pTrackInventory = it },
                             modifier = Modifier.testTag("add_ptrack_inventory_switch")
                         )
+                    }
+                }
+
+                // Philippine Statutory Tax & BNPC Eligibility Toggles
+                HeroCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                    shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp)
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                                Text(
+                                    stringResource(R.string.product_bnpc_eligible_title),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold
+                                )
+                                Text(
+                                    stringResource(R.string.product_bnpc_eligible_subtitle),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.outline
+                                )
+                            }
+                            HeroSwitch(
+                                checked = pIsBnpcEligible,
+                                onCheckedChange = { pIsBnpcEligible = it },
+                                modifier = Modifier.testTag("add_pbnpc_switch")
+                            )
+                        }
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                                Text(
+                                    stringResource(R.string.product_vat_exempt_title),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold
+                                )
+                                Text(
+                                    stringResource(R.string.product_vat_exempt_subtitle),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.outline
+                                )
+                            }
+                            HeroSwitch(
+                                checked = pIsVatExempt,
+                                onCheckedChange = { pIsVatExempt = it },
+                                modifier = Modifier.testTag("add_pvat_exempt_switch")
+                            )
+                        }
                     }
                 }
 
@@ -435,15 +505,7 @@ fun ProductCrudDialog(
                                 "custom" -> barcodeCustomUom = code
                             }
                             activeScanningTarget = null
-                            try {
-                                val toneG = android.media.ToneGenerator(android.media.AudioManager.STREAM_MUSIC, 100)
-                                toneG.startTone(android.media.ToneGenerator.TONE_PROP_BEEP, 120)
-                                android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
-                                    try { toneG.release() } catch (ignored: Exception) {}
-                                }, 250)
-                            } catch (e: Exception) {
-                                android.util.Log.w("AdminDashboard", "Tone generation failed: ${e.message}")
-                            }
+                            com.munzo.storepoint.util.ScannerAudioHelper.playScanBeep("ProductCrudDialog")
                         },
                         onDismiss = { activeScanningTarget = null }
                     )

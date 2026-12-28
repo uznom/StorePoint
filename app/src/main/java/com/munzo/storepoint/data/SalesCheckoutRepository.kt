@@ -67,14 +67,23 @@ internal class SalesCheckoutRepository(private val db: AppDatabase) {
         globeLoadNotes: String? = null,
         customerId: Int? = null,
         mayaDelta: Double = 0.0,
-        mayaNotes: String? = null
+        mayaNotes: String? = null,
+        nonCashPaid: Double = 0.0,
+        discountType: String = "NONE",
+        discountAmount: Double = 0.0,
+        vatExemptSales: Double = 0.0,
+        seniorPwdName: String = "",
+        seniorPwdId: String = ""
     ): Transaction = withContext(Dispatchers.IO) {
         require(cartItems.isNotEmpty()) { "Cannot checkout with an empty cart." }
         require(
             !subtotal.isNaN() && !subtotal.isInfinite() && subtotal >= 0.0 &&
                 !taxAmount.isNaN() && !taxAmount.isInfinite() && taxAmount >= 0.0 &&
                 !totalAmount.isNaN() && !totalAmount.isInfinite() && totalAmount >= 0.0 &&
-                !cashPaid.isNaN() && !cashPaid.isInfinite() && cashPaid >= 0.0
+                !cashPaid.isNaN() && !cashPaid.isInfinite() && cashPaid >= 0.0 &&
+                !nonCashPaid.isNaN() && !nonCashPaid.isInfinite() && nonCashPaid >= 0.0 &&
+                !discountAmount.isNaN() && !discountAmount.isInfinite() && discountAmount >= 0.0 &&
+                !vatExemptSales.isNaN() && !vatExemptSales.isInfinite() && vatExemptSales >= 0.0
         ) {
             "Checkout monetary amounts must be valid non-negative numbers."
         }
@@ -94,19 +103,41 @@ internal class SalesCheckoutRepository(private val db: AppDatabase) {
         val normTax = StorePointRepository.roundMoney(taxAmount)
         val normTotal = StorePointRepository.roundMoney(totalAmount)
         val normCashPaid = StorePointRepository.roundMoney(cashPaid)
+        val normNonCashPaid = StorePointRepository.roundMoney(nonCashPaid)
+        val normDiscountAmount = StorePointRepository.roundMoney(discountAmount)
+        val normVatExemptSales = StorePointRepository.roundMoney(vatExemptSales)
+        val cleanDiscountType = discountType.trim().uppercase().ifBlank { "NONE" }
+        val cleanSeniorName = seniorPwdName.trim()
+        val cleanSeniorId = seniorPwdId.trim()
         val normGcashDelta = StorePointRepository.roundMoney(gcashDelta)
         val normMayaDelta = StorePointRepository.roundMoney(mayaDelta)
         val normSmartDelta = StorePointRepository.roundMoney(smartLoadDelta)
         val normGlobeDelta = StorePointRepository.roundMoney(globeLoadDelta)
-        val normChange = if (paymentMethod == "CASH") {
-            StorePointRepository.roundMoney(normCashPaid - normTotal)
-        } else 0.0
+        val isSplitTender = paymentMethod.trim().startsWith("SPLIT", ignoreCase = true)
+        val normChange = when {
+            paymentMethod.equals("CASH", ignoreCase = true) ->
+                StorePointRepository.roundMoney((normCashPaid - normTotal).coerceAtLeast(0.0))
+            isSplitTender && normNonCashPaid > 0.0 -> {
+                val cashRequired = StorePointRepository.roundMoney((normTotal - normNonCashPaid).coerceAtLeast(0.0))
+                StorePointRepository.roundMoney((normCashPaid - cashRequired).coerceAtLeast(0.0))
+            }
+            isSplitTender ->
+                StorePointRepository.roundMoney((normCashPaid - normTotal).coerceAtLeast(0.0))
+            else -> 0.0
+        }
         var resolvedCustomerName = customerName
 
         db.withTransaction {
             if (paymentMethod == "CASH" && normTotal > 0.0 && normCashPaid < normTotal) {
                 throw IllegalArgumentException(
                     "Insufficient payment: received $normCashPaid but the total is $normTotal."
+                )
+            }
+            if (isSplitTender && normNonCashPaid > 0.0 && normTotal > 0.0 &&
+                StorePointRepository.roundMoney(normCashPaid + normNonCashPaid) < normTotal - 0.009
+            ) {
+                throw IllegalArgumentException(
+                    "Insufficient split payment: cash ($normCashPaid) + non-cash ($normNonCashPaid) is less than total $normTotal."
                 )
             }
 
@@ -187,10 +218,11 @@ internal class SalesCheckoutRepository(private val db: AppDatabase) {
             }
 
             db.openHelper.writableDatabase.execSQL(
-                "INSERT INTO transactions (timestamp, cashierUsername, subtotal, taxAmount, totalAmount, paymentMethod, cashPaid, changeAmount, status, customerName) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                "INSERT INTO transactions (timestamp, cashierUsername, subtotal, taxAmount, totalAmount, paymentMethod, cashPaid, changeAmount, status, customerName, discountType, discountAmount, vatExemptSales, seniorPwdName, seniorPwdId) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 arrayOf<Any?>(
                     timestamp, cashierUsername, normSubtotal, normTax, normTotal,
-                    paymentMethod, normCashPaid, normChange, "COMPLETED", resolvedCustomerName
+                    paymentMethod, normCashPaid, normChange, "COMPLETED", resolvedCustomerName,
+                    cleanDiscountType, normDiscountAmount, normVatExemptSales, cleanSeniorName, cleanSeniorId
                 )
             )
             createdTransactionId = lastInsertRowId()
@@ -396,7 +428,12 @@ internal class SalesCheckoutRepository(private val db: AppDatabase) {
             cashPaid = normCashPaid,
             changeAmount = normChange,
             status = "COMPLETED",
-            customerName = resolvedCustomerName
+            customerName = resolvedCustomerName,
+            discountType = cleanDiscountType,
+            discountAmount = normDiscountAmount,
+            vatExemptSales = normVatExemptSales,
+            seniorPwdName = cleanSeniorName,
+            seniorPwdId = cleanSeniorId
         )
     }
 

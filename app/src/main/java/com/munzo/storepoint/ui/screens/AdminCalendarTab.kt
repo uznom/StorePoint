@@ -22,6 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -43,11 +44,12 @@ fun CalendarTab(viewModel: StorePointViewModel) {
     val config by viewModel.storeConfig.collectAsStateWithLifecycle()
     val curr = config?.currencySymbol ?: "₱"
 
+    val currentLocale = LocalLocale.current.platformLocale
     val todayCalendar = java.util.Calendar.getInstance()
     val currentYear = todayCalendar.get(java.util.Calendar.YEAR)
     val currentMonth = todayCalendar.get(java.util.Calendar.MONTH) + 1
     val currentDay = todayCalendar.get(java.util.Calendar.DAY_OF_MONTH)
-    val todayDateStr = String.format("%04d-%02d-%02d", currentYear, currentMonth, currentDay)
+    val todayDateStr = String.format(Locale.US, "%04d-%02d-%02d", currentYear, currentMonth, currentDay)
 
     // Calendar state
     var selectedYear by remember { mutableStateOf(currentYear) }
@@ -135,7 +137,7 @@ fun CalendarTab(viewModel: StorePointViewModel) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             HeroChip(
-                text = "$monthName $selectedYear: $unpaidMonthCount Unpaid ($curr${String.format(Locale.getDefault(), "%.2f", unpaidMonthTotal)})",
+                text = "$monthName $selectedYear: $unpaidMonthCount Unpaid ($curr${String.format(currentLocale, "%.2f", unpaidMonthTotal)})",
                 color = if (unpaidMonthCount > 0) HeroColor.Warning else HeroColor.Primary,
                 variant = HeroChipVariant.Flat
             )
@@ -232,7 +234,7 @@ fun CalendarTab(viewModel: StorePointViewModel) {
                         items(days.size) { index ->
                             val day = days[index]
                             if (day != null) {
-                                val dateStr = String.format("%04d-%02d-%02d", selectedYear, selectedMonth, day)
+                                val dateStr = String.format(Locale.US, "%04d-%02d-%02d", selectedYear, selectedMonth, day)
                                 val hasPaymentDue = items.any { it.dueDate == dateStr && !it.isPaid }
                                 val hasCriticalDue = items.any { it.dueDate == dateStr && !it.isPaid && (it.priority.equals("Critical", ignoreCase = true) || it.priority.equals("High", ignoreCase = true)) }
                                 val hasPaidPayment = items.any { it.dueDate == dateStr && it.isPaid }
@@ -316,7 +318,7 @@ fun CalendarTab(viewModel: StorePointViewModel) {
 
         @Composable
         fun ScheduleListCard(modifier: Modifier) {
-            val filterDateStr = selectedDay?.let { String.format("%04d-%02d-%02d", selectedYear, selectedMonth, it) }
+            val filterDateStr = selectedDay?.let { String.format(Locale.US, "%04d-%02d-%02d", selectedYear, selectedMonth, it) }
             val q = searchQuery.trim().lowercase()
 
             val filteredItems = items.filter { item ->
@@ -487,7 +489,7 @@ fun CalendarTab(viewModel: StorePointViewModel) {
                                         verticalArrangement = Arrangement.spacedBy(4.dp)
                                     ) {
                                         Text(
-                                            text = "$curr${String.format(Locale.getDefault(), "%.2f", item.amount)}",
+                                            text = "$curr${String.format(currentLocale, "%.2f", item.amount)}",
                                             style = ExpressiveType.titleMedium.tabular,
                                             color = if (item.isPaid) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary
                                         )
@@ -648,7 +650,7 @@ fun CalendarTab(viewModel: StorePointViewModel) {
                         val amt = newAmount.toDoubleOrNull() ?: 0.0
                         if (newTitle.isNotBlank() && amt > 0) {
                             val activeDay = selectedDay ?: 1
-                            val dateStr = String.format("%04d-%02d-%02d", selectedYear, selectedMonth, activeDay)
+                            val dateStr = String.format(Locale.US, "%04d-%02d-%02d", selectedYear, selectedMonth, activeDay)
                             viewModel.addPaymentSchedule(
                                 title = newTitle.trim(),
                                 amount = amt,

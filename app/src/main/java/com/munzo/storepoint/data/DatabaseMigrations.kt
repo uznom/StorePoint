@@ -218,22 +218,19 @@ object DatabaseMigrations {
                     )
                 """.trimIndent())
 
-                // Alter existing tables safely
-                try {
+                // Alter existing tables safely without swallowing unrelated SQLite errors
+                if (!db.columnExists("products", "baseUom")) {
                     db.execSQL("ALTER TABLE products ADD COLUMN baseUom TEXT NOT NULL DEFAULT 'pc'")
-                } catch (e: Exception) {}
-
-                try {
+                }
+                if (!db.columnExists("transactions", "status")) {
                     db.execSQL("ALTER TABLE transactions ADD COLUMN status TEXT NOT NULL DEFAULT 'COMPLETED'")
-                } catch (e: Exception) {}
-
-                try {
+                }
+                if (!db.columnExists("transactions", "customerName")) {
                     db.execSQL("ALTER TABLE transactions ADD COLUMN customerName TEXT NOT NULL DEFAULT ''")
-                } catch (e: Exception) {}
-
-                try {
+                }
+                if (!db.columnExists("transaction_items", "uomName")) {
                     db.execSQL("ALTER TABLE transaction_items ADD COLUMN uomName TEXT NOT NULL DEFAULT 'pc'")
-                } catch (e: Exception) {}
+                }
             }
         }
 
@@ -351,21 +348,29 @@ object DatabaseMigrations {
                 }
 
                 // 4. Ensure foreign key indices exist for performance and relational integrity
-                try { db.execSQL("CREATE INDEX IF NOT EXISTS `index_products_categoryId` ON `products` (`categoryId`)") } catch (e: Exception) {}
-                try { db.execSQL("CREATE INDEX IF NOT EXISTS `index_products_barcode` ON `products` (`barcode`)") } catch (e: Exception) {}
-                try { db.execSQL("CREATE INDEX IF NOT EXISTS `index_product_variants_productId` ON `product_variants` (`productId`)") } catch (e: Exception) {}
-                try { db.execSQL("CREATE INDEX IF NOT EXISTS `index_product_variants_barcode` ON `product_variants` (`barcode`)") } catch (e: Exception) {}
-                try { db.execSQL("CREATE INDEX IF NOT EXISTS `index_drawer_transactions_sessionId` ON `drawer_transactions` (`sessionId`)") } catch (e: Exception) {}
-                try { db.execSQL("CREATE INDEX IF NOT EXISTS `index_transaction_items_transactionId` ON `transaction_items` (`transactionId`)") } catch (e: Exception) {}
-                try { db.execSQL("CREATE INDEX IF NOT EXISTS `index_transaction_items_productId` ON `transaction_items` (`productId`)") } catch (e: Exception) {}
-                try { db.execSQL("CREATE INDEX IF NOT EXISTS `index_return_transactions_originalTransactionId` ON `return_transactions` (`originalTransactionId`)") } catch (e: Exception) {}
-                try { db.execSQL("CREATE INDEX IF NOT EXISTS `index_return_items_returnTransactionId` ON `return_items` (`returnTransactionId`)") } catch (e: Exception) {}
-                try { db.execSQL("CREATE INDEX IF NOT EXISTS `index_return_items_productId` ON `return_items` (`productId`)") } catch (e: Exception) {}
-                try { db.execSQL("CREATE INDEX IF NOT EXISTS `index_purchase_orders_supplierId` ON `purchase_orders` (`supplierId`)") } catch (e: Exception) {}
-                try { db.execSQL("CREATE INDEX IF NOT EXISTS `index_purchase_order_items_purchaseOrderId` ON `purchase_order_items` (`purchaseOrderId`)") } catch (e: Exception) {}
-                try { db.execSQL("CREATE INDEX IF NOT EXISTS `index_purchase_order_items_productId` ON `purchase_order_items` (`productId`)") } catch (e: Exception) {}
-                try { db.execSQL("CREATE INDEX IF NOT EXISTS `index_parked_transaction_items_parkedTransactionId` ON `parked_transaction_items` (`parkedTransactionId`)") } catch (e: Exception) {}
-                try { db.execSQL("CREATE INDEX IF NOT EXISTS `index_parked_transaction_items_productId` ON `parked_transaction_items` (`productId`)") } catch (e: Exception) {}
+                listOf(
+                    "CREATE INDEX IF NOT EXISTS `index_products_categoryId` ON `products` (`categoryId`)",
+                    "CREATE INDEX IF NOT EXISTS `index_products_barcode` ON `products` (`barcode`)",
+                    "CREATE INDEX IF NOT EXISTS `index_product_variants_productId` ON `product_variants` (`productId`)",
+                    "CREATE INDEX IF NOT EXISTS `index_product_variants_barcode` ON `product_variants` (`barcode`)",
+                    "CREATE INDEX IF NOT EXISTS `index_drawer_transactions_sessionId` ON `drawer_transactions` (`sessionId`)",
+                    "CREATE INDEX IF NOT EXISTS `index_transaction_items_transactionId` ON `transaction_items` (`transactionId`)",
+                    "CREATE INDEX IF NOT EXISTS `index_transaction_items_productId` ON `transaction_items` (`productId`)",
+                    "CREATE INDEX IF NOT EXISTS `index_return_transactions_originalTransactionId` ON `return_transactions` (`originalTransactionId`)",
+                    "CREATE INDEX IF NOT EXISTS `index_return_items_returnTransactionId` ON `return_items` (`returnTransactionId`)",
+                    "CREATE INDEX IF NOT EXISTS `index_return_items_productId` ON `return_items` (`productId`)",
+                    "CREATE INDEX IF NOT EXISTS `index_purchase_orders_supplierId` ON `purchase_orders` (`supplierId`)",
+                    "CREATE INDEX IF NOT EXISTS `index_purchase_order_items_purchaseOrderId` ON `purchase_order_items` (`purchaseOrderId`)",
+                    "CREATE INDEX IF NOT EXISTS `index_purchase_order_items_productId` ON `purchase_order_items` (`productId`)",
+                    "CREATE INDEX IF NOT EXISTS `index_parked_transaction_items_parkedTransactionId` ON `parked_transaction_items` (`parkedTransactionId`)",
+                    "CREATE INDEX IF NOT EXISTS `index_parked_transaction_items_productId` ON `parked_transaction_items` (`productId`)"
+                ).forEach { ddl ->
+                    try {
+                        db.execSQL(ddl)
+                    } catch (e: Exception) {
+                        android.util.Log.w("AppDatabase", "Index creation skipped in 9->10 ($ddl): ${e.message}")
+                    }
+                }
             }
         }
 
@@ -737,6 +742,9 @@ object DatabaseMigrations {
         DatabaseMigrationsV20.MIGRATION_19_20,
         DatabaseMigrationsV21.MIGRATION_20_21,
         DatabaseMigrationsV22.MIGRATION_21_22,
-        DatabaseMigrationsV23.MIGRATION_22_23
+        DatabaseMigrationsV23.MIGRATION_22_23,
+        DatabaseMigrationsV24.MIGRATION_23_24,
+        DatabaseMigrationsV25.MIGRATION_24_25,
+        DatabaseMigrationsV26.MIGRATION_25_26
     )
 }

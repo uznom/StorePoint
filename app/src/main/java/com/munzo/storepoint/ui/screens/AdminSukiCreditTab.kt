@@ -38,6 +38,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -69,6 +70,7 @@ fun AdminSukiCreditTab(
     curr: String
 ) {
     val context = LocalContext.current
+    val currentLocale = LocalLocale.current.platformLocale
     val customers by viewModel.allCustomers.collectAsStateWithLifecycle()
     var searchQuery by remember { mutableStateOf("") }
     var withBalanceOnly by remember { mutableStateOf(false) }
@@ -144,7 +146,7 @@ fun AdminSukiCreditTab(
         ) {
             SukiKpiMiniCard(
                 label = "Total Receivables",
-                value = "$curr${String.format(Locale.getDefault(), "%.2f", totalReceivables)}",
+                value = "$curr${String.format(currentLocale, "%.2f", totalReceivables)}",
                 accentColor = MaterialTheme.colorScheme.error,
                 modifier = Modifier.weight(1f)
             )
@@ -244,7 +246,7 @@ fun AdminSukiCreditTab(
                                     )
                                 }
                                 ExpressivePillBadge(
-                                    text = "$curr${String.format(Locale.getDefault(), "%.2f", customer.currentBalance)}",
+                                    text = "$curr${String.format(currentLocale, "%.2f", customer.currentBalance)}",
                                     containerColor = if (customer.currentBalance > 0.01) {
                                         MaterialTheme.colorScheme.errorContainer
                                     } else {
@@ -269,7 +271,7 @@ fun AdminSukiCreditTab(
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                     Text(
-                                        "Limit: $curr${String.format(Locale.getDefault(), "%.2f", customer.creditLimit)}",
+                                        "Limit: $curr${String.format(currentLocale, "%.2f", customer.creditLimit)}",
                                         style = MaterialTheme.typography.labelSmall,
                                         fontWeight = FontWeight.SemiBold
                                     )
@@ -381,7 +383,7 @@ fun AdminSukiCreditTab(
             text = {
                 Text(
                     if (target.currentBalance > 0.01) {
-                        "${target.name} still has an unpaid balance of $curr${String.format(Locale.getDefault(), "%.2f", target.currentBalance)}. Settle the balance before deleting."
+                        "${target.name} still has an unpaid balance of $curr${String.format(currentLocale, "%.2f", target.currentBalance)}. Settle the balance before deleting."
                     } else {
                         "Remove ${target.name} and their settled credit ledger permanently?"
                     }

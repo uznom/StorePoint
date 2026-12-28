@@ -21,6 +21,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -47,6 +48,7 @@ internal fun CashierDrawerBalancesCard(
     viewModel: StorePointViewModel,
     onCashInOut: () -> Unit
 ) {
+    val currentLocale = LocalLocale.current.platformLocale
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -56,7 +58,7 @@ internal fun CashierDrawerBalancesCard(
     ) {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text("Shift Started", style = MaterialTheme.typography.bodySmall)
-            val startTimeFormatted = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(session.startTime))
+            val startTimeFormatted = SimpleDateFormat("HH:mm", currentLocale).format(Date(session.startTime))
             Text(
                 text = if (isSensitiveDataVisible) startTimeFormatted else "••:••",
                 style = MaterialTheme.typography.bodySmall,
@@ -72,7 +74,7 @@ internal fun CashierDrawerBalancesCard(
             Column {
                 Text("Starting cash drawer", style = MaterialTheme.typography.bodySmall)
                 Text(
-                    text = if (isSensitiveDataVisible) "$curr${String.format(Locale.getDefault(), "%.2f", session.startingCash)}" else "$curr••••",
+                    text = if (isSensitiveDataVisible) "$curr${String.format(currentLocale, "%.2f", session.startingCash)}" else "$curr••••",
                     style = MaterialTheme.typography.bodySmall,
                     fontWeight = FontWeight.Bold
                 )
@@ -164,6 +166,7 @@ private fun WalletBalanceRowWithAdjust(
     valueColor: Color,
     onSave: (Double) -> Unit
 ) {
+    val currentLocale = LocalLocale.current.platformLocale
     var showDialog by remember { mutableStateOf(false) }
 
     Row(
@@ -174,7 +177,7 @@ private fun WalletBalanceRowWithAdjust(
         Column {
             Text(title, style = MaterialTheme.typography.bodySmall)
             Text(
-                text = if (isSensitiveDataVisible) "$curr${String.format(Locale.getDefault(), "%.2f", balance)}" else "$curr••••",
+                text = if (isSensitiveDataVisible) "$curr${String.format(currentLocale, "%.2f", balance)}" else "$curr••••",
                 style = MaterialTheme.typography.bodySmall,
                 fontWeight = FontWeight.Bold,
                 color = valueColor

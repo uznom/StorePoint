@@ -172,7 +172,8 @@ fun AuditBarcodeEditOverlays(
             onSubmit = { name, categoryId, price, stock, barcode, expirationDate,
                          hasStick10s, priceStick10s, hasStick20s, priceStick20s, hasReam, priceReam, hasMasterCase, priceMasterCase,
                          hasCustomUom, customUomName, customUomMultiplier, customUomPrice,
-                         barcode10s, barcode20s, barcodeReam, barcodeMasterCase, barcodeCustomUom, cost, baseUom, trackInventory ->
+                         barcode10s, barcode20s, barcodeReam, barcodeMasterCase, barcodeCustomUom, cost, baseUom, trackInventory,
+                         isBnpcEligible, isVatExempt ->
                 val baseProduct = state.editingProduct ?: Product(
                     name = name,
                     categoryId = categoryId,
@@ -182,7 +183,9 @@ fun AuditBarcodeEditOverlays(
                     expirationDate = expirationDate,
                     cost = cost,
                     baseUom = baseUom,
-                    trackInventory = trackInventory
+                    trackInventory = trackInventory,
+                    isBnpcEligible = isBnpcEligible,
+                    isVatExempt = isVatExempt
                 )
                 val updated = baseProduct.copy(
                     name = name,
@@ -210,7 +213,9 @@ fun AuditBarcodeEditOverlays(
                     barcodeCustomUom = barcodeCustomUom,
                     cost = cost,
                     baseUom = baseUom,
-                    trackInventory = trackInventory
+                    trackInventory = trackInventory,
+                    isBnpcEligible = isBnpcEligible,
+                    isVatExempt = isVatExempt
                 )
                 viewModel.saveProduct(updated)
                 tactile.perform(TactileHapticRole.ConfirmSuccess)

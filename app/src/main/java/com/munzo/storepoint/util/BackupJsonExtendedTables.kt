@@ -3,24 +3,295 @@ package com.munzo.storepoint.util
 import android.util.Log
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.munzo.storepoint.data.AppDatabase
-import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * Exports and restores the 6 audit, reconciliation, BOM/production, inventory movement, and
- * offline print queue tables so full StorePoint disaster recovery leaves zero orphaned ledgers.
+ * Streams and restores the 6 audit, reconciliation, BOM/production, inventory movement, and
+ * offline print queue tables so full StorePoint disaster recovery leaves zero orphaned ledgers
+ * with O(1) heap usage during export.
  */
 internal object BackupJsonExtendedTables {
 
     private const val TAG = "BackupJsonExtended"
 
-    fun exportAll(db: AppDatabase, tables: JSONObject, errors: MutableList<String>) {
-        exportWalletLedger(db, tables, errors)
-        exportShiftReconciliations(db, tables, errors)
-        exportBillOfMaterials(db, tables, errors)
-        exportProductionRuns(db, tables, errors)
-        exportInventoryMovements(db, tables, errors)
-        exportPendingPrintJobs(db, tables, errors)
+    fun streamBillOfMaterials(
+        db: AppDatabase,
+        writer: StreamingCanonicalJsonWriter,
+        errors: MutableList<String>
+    ) {
+        streamCursorTable(db, "bill_of_materials", "SELECT * FROM bill_of_materials", writer, errors) { c ->
+            val idIdx = c.getColumnIndexOrThrow("id")
+            val rawIdx = c.getColumnIndexOrThrow("rawMaterialProductId")
+            val targetIdx = c.getColumnIndexOrThrow("targetRetailProductId")
+            val rawQtyIdx = c.getColumnIndexOrThrow("rawQuantityNeeded")
+            val yieldIdx = c.getColumnIndexOrThrow("producedRetailYield")
+            val wasteIdx = c.getColumnIndexOrThrow("wasteLossPercentage")
+            val notesIdx = c.getColumnIndexOrThrow("notes")
+            var first = true
+            while (c.moveToNext()) {
+                writer.writeArraySeparator(first)
+                first = false
+                writer.writeSortedObject {
+                    add("id" to c.getInt(idIdx))
+                    add("rawMaterialProductId" to c.getInt(rawIdx))
+                    add("targetRetailProductId" to c.getInt(targetIdx))
+                    add("rawQuantityNeeded" to c.getDouble(rawQtyIdx))
+                    add("producedRetailYield" to c.getDouble(yieldIdx))
+                    add("wasteLossPercentage" to c.getDouble(wasteIdx))
+                    add("notes" to c.getString(notesIdx))
+                }
+            }
+        }
+    }
+
+    fun streamInventoryMovements(
+        db: AppDatabase,
+        writer: StreamingCanonicalJsonWriter,
+        errors: MutableList<String>
+    ) {
+        streamCursorTable(db, "inventory_movements", "SELECT * FROM inventory_movements", writer, errors) { c ->
+            val idIdx = c.getColumnIndexOrThrow("id")
+            val prodIdx = c.getColumnIndexOrThrow("productId")
+            val nameIdx = c.getColumnIndexOrThrow("productName")
+            val tsIdx = c.getColumnIndexOrThrow("timestamp")
+            val actorIdx = c.getColumnIndexOrThrow("actorUsername")
+            val typeIdx = c.getColumnIndexOrThrow("movementType")
+            val deltaIdx = c.getColumnIndexOrThrow("quantityDelta")
+            val beforeIdx = c.getColumnIndexOrThrow("stockBefore")
+            val afterIdx = c.getColumnIndexOrThrow("stockAfter")
+            val refIdx = c.getColumnIndexOrThrow("reference")
+            val notesIdx = c.getColumnIndexOrThrow("notes")
+            var first = true
+            while (c.moveToNext()) {
+                writer.writeArraySeparator(first)
+                first = false
+                writer.writeSortedObject {
+                    add("id" to c.getInt(idIdx))
+                    add("productId" to c.getInt(prodIdx))
+                    add("productName" to c.getString(nameIdx))
+                    add("timestamp" to c.getLong(tsIdx))
+                    add("actorUsername" to c.getString(actorIdx))
+                    add("movementType" to c.getString(typeIdx))
+                    add("quantityDelta" to c.getDouble(deltaIdx))
+                    add("stockBefore" to c.getInt(beforeIdx))
+                    add("stockAfter" to c.getInt(afterIdx))
+                    add("reference" to c.getString(refIdx))
+                    add("notes" to c.getString(notesIdx))
+                }
+            }
+        }
+    }
+
+    fun streamPendingPrintJobs(
+        db: AppDatabase,
+        writer: StreamingCanonicalJsonWriter,
+        errors: MutableList<String>
+    ) {
+        streamCursorTable(db, "pending_print_jobs", "SELECT * FROM pending_print_jobs", writer, errors) { c ->
+            val idIdx = c.getColumnIndexOrThrow("id")
+            val createdIdx = c.getColumnIndexOrThrow("createdAt")
+            val typeIdx = c.getColumnIndexOrThrow("jobType")
+            val labelIdx = c.getColumnIndexOrThrow("label")
+            val payloadIdx = c.getColumnIndexOrThrow("payloadBase64")
+            val errIdx = c.getColumnIndexOrThrow("lastError")
+            val retryIdx = c.getColumnIndexOrThrow("retryCount")
+            var first = true
+            while (c.moveToNext()) {
+                writer.writeArraySeparator(first)
+                first = false
+                writer.writeSortedObject {
+                    add("id" to c.getInt(idIdx))
+                    add("createdAt" to c.getLong(createdIdx))
+                    add("jobType" to c.getString(typeIdx))
+                    add("label" to c.getString(labelIdx))
+                    add("payloadBase64" to c.getString(payloadIdx))
+                    add("lastError" to c.getString(errIdx))
+                    add("retryCount" to c.getInt(retryIdx))
+                }
+            }
+        }
+    }
+
+    fun streamProductionRuns(
+        db: AppDatabase,
+        writer: StreamingCanonicalJsonWriter,
+        errors: MutableList<String>
+    ) {
+        streamCursorTable(db, "production_runs", "SELECT * FROM production_runs", writer, errors) { c ->
+            val idIdx = c.getColumnIndexOrThrow("id")
+            val codeIdx = c.getColumnIndexOrThrow("productionCode")
+            val rawIdIdx = c.getColumnIndexOrThrow("rawMaterialProductId")
+            val rawNameIdx = c.getColumnIndexOrThrow("rawMaterialName")
+            val rawQtyIdx = c.getColumnIndexOrThrow("rawMaterialQtyUsed")
+            val rawCostIdx = c.getColumnIndexOrThrow("rawMaterialUnitCost")
+            val targetIdIdx = c.getColumnIndexOrThrow("targetRetailProductId")
+            val targetNameIdx = c.getColumnIndexOrThrow("targetRetailProductName")
+            val targetQtyIdx = c.getColumnIndexOrThrow("targetRetailQtyProduced")
+            val derivedIdx = c.getColumnIndexOrThrow("derivedRetailUnitCost")
+            val priceIdx = c.getColumnIndexOrThrow("retailSellingPrice")
+            val wasteIdx = c.getColumnIndexOrThrow("wasteLossQty")
+            val opIdx = c.getColumnIndexOrThrow("operatorUsername")
+            val tsIdx = c.getColumnIndexOrThrow("timestamp")
+            val notesIdx = c.getColumnIndexOrThrow("notes")
+            var first = true
+            while (c.moveToNext()) {
+                writer.writeArraySeparator(first)
+                first = false
+                writer.writeSortedObject {
+                    add("id" to c.getInt(idIdx))
+                    add("productionCode" to c.getString(codeIdx))
+                    add("rawMaterialProductId" to c.getInt(rawIdIdx))
+                    add("rawMaterialName" to c.getString(rawNameIdx))
+                    add("rawMaterialQtyUsed" to c.getDouble(rawQtyIdx))
+                    add("rawMaterialUnitCost" to c.getDouble(rawCostIdx))
+                    add("targetRetailProductId" to c.getInt(targetIdIdx))
+                    add("targetRetailProductName" to c.getString(targetNameIdx))
+                    add("targetRetailQtyProduced" to c.getDouble(targetQtyIdx))
+                    add("derivedRetailUnitCost" to c.getDouble(derivedIdx))
+                    add("retailSellingPrice" to c.getDouble(priceIdx))
+                    add("wasteLossQty" to c.getDouble(wasteIdx))
+                    add("operatorUsername" to c.getString(opIdx))
+                    add("timestamp" to c.getLong(tsIdx))
+                    add("notes" to c.getString(notesIdx))
+                }
+            }
+        }
+    }
+
+    fun streamShiftReconciliations(
+        db: AppDatabase,
+        writer: StreamingCanonicalJsonWriter,
+        errors: MutableList<String>
+    ) {
+        streamCursorTable(db, "shift_reconciliations", "SELECT * FROM shift_reconciliations", writer, errors) { c ->
+            val idIdx = c.getColumnIndexOrThrow("id")
+            val sessIdx = c.getColumnIndexOrThrow("sessionId")
+            val userIdx = c.getColumnIndexOrThrow("cashierUsername")
+            val tsIdx = c.getColumnIndexOrThrow("timestamp")
+            val c1000Idx = c.getColumnIndexOrThrow("count1000")
+            val c500Idx = c.getColumnIndexOrThrow("count500")
+            val c200Idx = c.getColumnIndexOrThrow("count200")
+            val c100Idx = c.getColumnIndexOrThrow("count100")
+            val c50Idx = c.getColumnIndexOrThrow("count50")
+            val c20Idx = c.getColumnIndexOrThrow("count20")
+            val coinsIdx = c.getColumnIndexOrThrow("countCoins")
+            val totCashIdx = c.getColumnIndexOrThrow("totalCountedCash")
+            val expCashIdx = c.getColumnIndexOrThrow("expectedCash")
+            val varCashIdx = c.getColumnIndexOrThrow("cashVariance")
+            val cGcIdx = c.getColumnIndexOrThrow("countedGCash")
+            val eGcIdx = c.getColumnIndexOrThrow("expectedGCash")
+            val vGcIdx = c.getColumnIndexOrThrow("gcashVariance")
+            val cmIdx = c.getColumnIndex("countedMaya")
+            val emIdx = c.getColumnIndex("expectedMaya")
+            val mvIdx = c.getColumnIndex("mayaVariance")
+            val cSmIdx = c.getColumnIndexOrThrow("countedSmartLoad")
+            val eSmIdx = c.getColumnIndexOrThrow("expectedSmartLoad")
+            val vSmIdx = c.getColumnIndexOrThrow("smartLoadVariance")
+            val cGlIdx = c.getColumnIndexOrThrow("countedGlobeLoad")
+            val eGlIdx = c.getColumnIndexOrThrow("expectedGlobeLoad")
+            val vGlIdx = c.getColumnIndexOrThrow("globeLoadVariance")
+            val discIdx = c.getColumnIndexOrThrow("hasDiscrepancy")
+            val ovrIdx = c.getColumnIndexOrThrow("managerOverrideApproved")
+            val mgrIdx = c.getColumnIndexOrThrow("managerUsername")
+            val reasonIdx = c.getColumnIndexOrThrow("discrepancyReason")
+            val printIdx = c.getColumnIndexOrThrow("receiptPrinted")
+            var first = true
+            while (c.moveToNext()) {
+                writer.writeArraySeparator(first)
+                first = false
+                writer.writeSortedObject {
+                    add("id" to c.getInt(idIdx))
+                    add("sessionId" to c.getInt(sessIdx))
+                    add("cashierUsername" to c.getString(userIdx))
+                    add("timestamp" to c.getLong(tsIdx))
+                    add("count1000" to c.getInt(c1000Idx))
+                    add("count500" to c.getInt(c500Idx))
+                    add("count200" to c.getInt(c200Idx))
+                    add("count100" to c.getInt(c100Idx))
+                    add("count50" to c.getInt(c50Idx))
+                    add("count20" to c.getInt(c20Idx))
+                    add("countCoins" to c.getDouble(coinsIdx))
+                    add("totalCountedCash" to c.getDouble(totCashIdx))
+                    add("expectedCash" to c.getDouble(expCashIdx))
+                    add("cashVariance" to c.getDouble(varCashIdx))
+                    add("countedGCash" to c.getDouble(cGcIdx))
+                    add("expectedGCash" to c.getDouble(eGcIdx))
+                    add("gcashVariance" to c.getDouble(vGcIdx))
+                    add("countedMaya" to if (cmIdx >= 0) c.getDouble(cmIdx) else 0.0)
+                    add("expectedMaya" to if (emIdx >= 0) c.getDouble(emIdx) else 0.0)
+                    add("mayaVariance" to if (mvIdx >= 0) c.getDouble(mvIdx) else 0.0)
+                    add("countedSmartLoad" to c.getDouble(cSmIdx))
+                    add("expectedSmartLoad" to c.getDouble(eSmIdx))
+                    add("smartLoadVariance" to c.getDouble(vSmIdx))
+                    add("countedGlobeLoad" to c.getDouble(cGlIdx))
+                    add("expectedGlobeLoad" to c.getDouble(eGlIdx))
+                    add("globeLoadVariance" to c.getDouble(vGlIdx))
+                    add("hasDiscrepancy" to (c.getInt(discIdx) == 1))
+                    add("managerOverrideApproved" to (c.getInt(ovrIdx) == 1))
+                    add("managerUsername" to c.getString(mgrIdx))
+                    add("discrepancyReason" to c.getString(reasonIdx))
+                    add("receiptPrinted" to (c.getInt(printIdx) == 1))
+                }
+            }
+        }
+    }
+
+    fun streamWalletLedger(
+        db: AppDatabase,
+        writer: StreamingCanonicalJsonWriter,
+        errors: MutableList<String>
+    ) {
+        streamCursorTable(db, "wallet_ledger", "SELECT * FROM wallet_ledger", writer, errors) { c ->
+            val idIdx = c.getColumnIndexOrThrow("id")
+            val wtIdx = c.getColumnIndexOrThrow("walletType")
+            val tsIdx = c.getColumnIndexOrThrow("timestamp")
+            val actorIdx = c.getColumnIndexOrThrow("actorUsername")
+            val typeIdx = c.getColumnIndexOrThrow("type")
+            val deltaIdx = c.getColumnIndexOrThrow("delta")
+            val balIdx = c.getColumnIndexOrThrow("balanceAfter")
+            val refIdx = c.getColumnIndexOrThrow("reference")
+            val notesIdx = c.getColumnIndexOrThrow("notes")
+            var first = true
+            while (c.moveToNext()) {
+                writer.writeArraySeparator(first)
+                first = false
+                writer.writeSortedObject {
+                    add("id" to c.getInt(idIdx))
+                    add("walletType" to c.getString(wtIdx))
+                    add("timestamp" to c.getLong(tsIdx))
+                    add("actorUsername" to c.getString(actorIdx))
+                    add("type" to c.getString(typeIdx))
+                    add("delta" to c.getDouble(deltaIdx))
+                    add("balanceAfter" to c.getDouble(balIdx))
+                    add("reference" to c.getString(refIdx))
+                    add("notes" to c.getString(notesIdx))
+                }
+            }
+        }
+    }
+
+    private inline fun streamCursorTable(
+        db: AppDatabase,
+        tableName: String,
+        sql: String,
+        writer: StreamingCanonicalJsonWriter,
+        errors: MutableList<String>,
+        writeRows: (android.database.Cursor) -> Unit
+    ) {
+        try {
+            db.query(sql, null).use { cursor ->
+                writer.writeTableKey(tableName)
+                writer.beginArray()
+                try {
+                    writeRows(cursor)
+                } finally {
+                    writer.endArray()
+                }
+            }
+        } catch (e: Exception) {
+            errors.add("$tableName: ${e.localizedMessage}")
+            Log.w(TAG, "Error exporting $tableName: ${e.message}", e)
+        }
     }
 
     fun restoreAll(sqlDb: SupportSQLiteDatabase, tables: JSONObject) {
@@ -30,185 +301,6 @@ internal object BackupJsonExtendedTables {
         restoreProductionRuns(sqlDb, tables)
         restoreInventoryMovements(sqlDb, tables)
         restorePendingPrintJobs(sqlDb, tables)
-    }
-
-    private fun exportWalletLedger(db: AppDatabase, tables: JSONObject, errors: MutableList<String>) {
-        try {
-            db.query("SELECT * FROM wallet_ledger", null).use { c ->
-                val arr = JSONArray()
-                while (c.moveToNext()) {
-                    arr.put(JSONObject().apply {
-                        put("id", c.getInt(c.getColumnIndexOrThrow("id")))
-                        put("walletType", c.getString(c.getColumnIndexOrThrow("walletType")))
-                        put("timestamp", c.getLong(c.getColumnIndexOrThrow("timestamp")))
-                        put("actorUsername", c.getString(c.getColumnIndexOrThrow("actorUsername")))
-                        put("type", c.getString(c.getColumnIndexOrThrow("type")))
-                        put("delta", c.getDouble(c.getColumnIndexOrThrow("delta")))
-                        put("balanceAfter", c.getDouble(c.getColumnIndexOrThrow("balanceAfter")))
-                        put("reference", c.getString(c.getColumnIndexOrThrow("reference")))
-                        put("notes", c.getString(c.getColumnIndexOrThrow("notes")))
-                    })
-                }
-                tables.put("wallet_ledger", arr)
-            }
-        } catch (e: Exception) {
-            errors.add("wallet_ledger: ${e.localizedMessage}")
-            Log.w(TAG, "Error exporting wallet_ledger: ${e.message}", e)
-        }
-    }
-
-    private fun exportShiftReconciliations(db: AppDatabase, tables: JSONObject, errors: MutableList<String>) {
-        try {
-            db.query("SELECT * FROM shift_reconciliations", null).use { c ->
-                val arr = JSONArray()
-                while (c.moveToNext()) {
-                    arr.put(JSONObject().apply {
-                        put("id", c.getInt(c.getColumnIndexOrThrow("id")))
-                        put("sessionId", c.getInt(c.getColumnIndexOrThrow("sessionId")))
-                        put("cashierUsername", c.getString(c.getColumnIndexOrThrow("cashierUsername")))
-                        put("timestamp", c.getLong(c.getColumnIndexOrThrow("timestamp")))
-                        put("count1000", c.getInt(c.getColumnIndexOrThrow("count1000")))
-                        put("count500", c.getInt(c.getColumnIndexOrThrow("count500")))
-                        put("count200", c.getInt(c.getColumnIndexOrThrow("count200")))
-                        put("count100", c.getInt(c.getColumnIndexOrThrow("count100")))
-                        put("count50", c.getInt(c.getColumnIndexOrThrow("count50")))
-                        put("count20", c.getInt(c.getColumnIndexOrThrow("count20")))
-                        put("countCoins", c.getDouble(c.getColumnIndexOrThrow("countCoins")))
-                        put("totalCountedCash", c.getDouble(c.getColumnIndexOrThrow("totalCountedCash")))
-                        put("expectedCash", c.getDouble(c.getColumnIndexOrThrow("expectedCash")))
-                        put("cashVariance", c.getDouble(c.getColumnIndexOrThrow("cashVariance")))
-                        put("countedGCash", c.getDouble(c.getColumnIndexOrThrow("countedGCash")))
-                        put("expectedGCash", c.getDouble(c.getColumnIndexOrThrow("expectedGCash")))
-                        put("gcashVariance", c.getDouble(c.getColumnIndexOrThrow("gcashVariance")))
-                        val cmIdx = c.getColumnIndex("countedMaya")
-                        val emIdx = c.getColumnIndex("expectedMaya")
-                        val mvIdx = c.getColumnIndex("mayaVariance")
-                        put("countedMaya", if (cmIdx >= 0) c.getDouble(cmIdx) else 0.0)
-                        put("expectedMaya", if (emIdx >= 0) c.getDouble(emIdx) else 0.0)
-                        put("mayaVariance", if (mvIdx >= 0) c.getDouble(mvIdx) else 0.0)
-                        put("countedSmartLoad", c.getDouble(c.getColumnIndexOrThrow("countedSmartLoad")))
-                        put("expectedSmartLoad", c.getDouble(c.getColumnIndexOrThrow("expectedSmartLoad")))
-                        put("smartLoadVariance", c.getDouble(c.getColumnIndexOrThrow("smartLoadVariance")))
-                        put("countedGlobeLoad", c.getDouble(c.getColumnIndexOrThrow("countedGlobeLoad")))
-                        put("expectedGlobeLoad", c.getDouble(c.getColumnIndexOrThrow("expectedGlobeLoad")))
-                        put("globeLoadVariance", c.getDouble(c.getColumnIndexOrThrow("globeLoadVariance")))
-                        put("hasDiscrepancy", c.getInt(c.getColumnIndexOrThrow("hasDiscrepancy")) == 1)
-                        put("managerOverrideApproved", c.getInt(c.getColumnIndexOrThrow("managerOverrideApproved")) == 1)
-                        put("managerUsername", c.getString(c.getColumnIndexOrThrow("managerUsername")))
-                        put("discrepancyReason", c.getString(c.getColumnIndexOrThrow("discrepancyReason")))
-                        put("receiptPrinted", c.getInt(c.getColumnIndexOrThrow("receiptPrinted")) == 1)
-                    })
-                }
-                tables.put("shift_reconciliations", arr)
-            }
-        } catch (e: Exception) {
-            errors.add("shift_reconciliations: ${e.localizedMessage}")
-            Log.w(TAG, "Error exporting shift_reconciliations: ${e.message}", e)
-        }
-    }
-
-    private fun exportBillOfMaterials(db: AppDatabase, tables: JSONObject, errors: MutableList<String>) {
-        try {
-            db.query("SELECT * FROM bill_of_materials", null).use { c ->
-                val arr = JSONArray()
-                while (c.moveToNext()) {
-                    arr.put(JSONObject().apply {
-                        put("id", c.getInt(c.getColumnIndexOrThrow("id")))
-                        put("rawMaterialProductId", c.getInt(c.getColumnIndexOrThrow("rawMaterialProductId")))
-                        put("targetRetailProductId", c.getInt(c.getColumnIndexOrThrow("targetRetailProductId")))
-                        put("rawQuantityNeeded", c.getDouble(c.getColumnIndexOrThrow("rawQuantityNeeded")))
-                        put("producedRetailYield", c.getDouble(c.getColumnIndexOrThrow("producedRetailYield")))
-                        put("wasteLossPercentage", c.getDouble(c.getColumnIndexOrThrow("wasteLossPercentage")))
-                        put("notes", c.getString(c.getColumnIndexOrThrow("notes")))
-                    })
-                }
-                tables.put("bill_of_materials", arr)
-            }
-        } catch (e: Exception) {
-            errors.add("bill_of_materials: ${e.localizedMessage}")
-            Log.w(TAG, "Error exporting bill_of_materials: ${e.message}", e)
-        }
-    }
-
-    private fun exportProductionRuns(db: AppDatabase, tables: JSONObject, errors: MutableList<String>) {
-        try {
-            db.query("SELECT * FROM production_runs", null).use { c ->
-                val arr = JSONArray()
-                while (c.moveToNext()) {
-                    arr.put(JSONObject().apply {
-                        put("id", c.getInt(c.getColumnIndexOrThrow("id")))
-                        put("productionCode", c.getString(c.getColumnIndexOrThrow("productionCode")))
-                        put("rawMaterialProductId", c.getInt(c.getColumnIndexOrThrow("rawMaterialProductId")))
-                        put("rawMaterialName", c.getString(c.getColumnIndexOrThrow("rawMaterialName")))
-                        put("rawMaterialQtyUsed", c.getDouble(c.getColumnIndexOrThrow("rawMaterialQtyUsed")))
-                        put("rawMaterialUnitCost", c.getDouble(c.getColumnIndexOrThrow("rawMaterialUnitCost")))
-                        put("targetRetailProductId", c.getInt(c.getColumnIndexOrThrow("targetRetailProductId")))
-                        put("targetRetailProductName", c.getString(c.getColumnIndexOrThrow("targetRetailProductName")))
-                        put("targetRetailQtyProduced", c.getDouble(c.getColumnIndexOrThrow("targetRetailQtyProduced")))
-                        put("derivedRetailUnitCost", c.getDouble(c.getColumnIndexOrThrow("derivedRetailUnitCost")))
-                        put("retailSellingPrice", c.getDouble(c.getColumnIndexOrThrow("retailSellingPrice")))
-                        put("wasteLossQty", c.getDouble(c.getColumnIndexOrThrow("wasteLossQty")))
-                        put("operatorUsername", c.getString(c.getColumnIndexOrThrow("operatorUsername")))
-                        put("timestamp", c.getLong(c.getColumnIndexOrThrow("timestamp")))
-                        put("notes", c.getString(c.getColumnIndexOrThrow("notes")))
-                    })
-                }
-                tables.put("production_runs", arr)
-            }
-        } catch (e: Exception) {
-            errors.add("production_runs: ${e.localizedMessage}")
-            Log.w(TAG, "Error exporting production_runs: ${e.message}", e)
-        }
-    }
-
-    private fun exportInventoryMovements(db: AppDatabase, tables: JSONObject, errors: MutableList<String>) {
-        try {
-            db.query("SELECT * FROM inventory_movements", null).use { c ->
-                val arr = JSONArray()
-                while (c.moveToNext()) {
-                    arr.put(JSONObject().apply {
-                        put("id", c.getInt(c.getColumnIndexOrThrow("id")))
-                        put("productId", c.getInt(c.getColumnIndexOrThrow("productId")))
-                        put("productName", c.getString(c.getColumnIndexOrThrow("productName")))
-                        put("timestamp", c.getLong(c.getColumnIndexOrThrow("timestamp")))
-                        put("actorUsername", c.getString(c.getColumnIndexOrThrow("actorUsername")))
-                        put("movementType", c.getString(c.getColumnIndexOrThrow("movementType")))
-                        put("quantityDelta", c.getDouble(c.getColumnIndexOrThrow("quantityDelta")))
-                        put("stockBefore", c.getInt(c.getColumnIndexOrThrow("stockBefore")))
-                        put("stockAfter", c.getInt(c.getColumnIndexOrThrow("stockAfter")))
-                        put("reference", c.getString(c.getColumnIndexOrThrow("reference")))
-                        put("notes", c.getString(c.getColumnIndexOrThrow("notes")))
-                    })
-                }
-                tables.put("inventory_movements", arr)
-            }
-        } catch (e: Exception) {
-            errors.add("inventory_movements: ${e.localizedMessage}")
-            Log.w(TAG, "Error exporting inventory_movements: ${e.message}", e)
-        }
-    }
-
-    private fun exportPendingPrintJobs(db: AppDatabase, tables: JSONObject, errors: MutableList<String>) {
-        try {
-            db.query("SELECT * FROM pending_print_jobs", null).use { c ->
-                val arr = JSONArray()
-                while (c.moveToNext()) {
-                    arr.put(JSONObject().apply {
-                        put("id", c.getInt(c.getColumnIndexOrThrow("id")))
-                        put("createdAt", c.getLong(c.getColumnIndexOrThrow("createdAt")))
-                        put("jobType", c.getString(c.getColumnIndexOrThrow("jobType")))
-                        put("label", c.getString(c.getColumnIndexOrThrow("label")))
-                        put("payloadBase64", c.getString(c.getColumnIndexOrThrow("payloadBase64")))
-                        put("lastError", c.getString(c.getColumnIndexOrThrow("lastError")))
-                        put("retryCount", c.getInt(c.getColumnIndexOrThrow("retryCount")))
-                    })
-                }
-                tables.put("pending_print_jobs", arr)
-            }
-        } catch (e: Exception) {
-            errors.add("pending_print_jobs: ${e.localizedMessage}")
-            Log.w(TAG, "Error exporting pending_print_jobs: ${e.message}", e)
-        }
     }
 
     private fun restoreWalletLedger(sqlDb: SupportSQLiteDatabase, tables: JSONObject) {

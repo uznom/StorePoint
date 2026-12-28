@@ -112,7 +112,7 @@ val LowStockBadge = Color(0xFFDC2626)
 val ExpiringSoonBadge = Color(0xFFD97706)
 val InStockBadge = Color(0xFF16A34A)
 
-// ---------------------------------------------------------------- M3E extended roles
+// M3E extended roles
 
 /**
  * Expanded M3 Expressive color roles not carried by the base [ColorScheme]:

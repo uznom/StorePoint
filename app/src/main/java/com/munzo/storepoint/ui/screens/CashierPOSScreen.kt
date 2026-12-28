@@ -159,15 +159,33 @@ fun CashierPOSScreen(
     val activeCartItems by remember(cartItems, checkedCartItems) {
         derivedStateOf { cartItems.filter { checkedCartItems[it.first.id] != false } }
     }
-    val doubleTaxRate = storeConfig?.taxPercentage ?: 12.0
+    val effectiveTaxLabel = storeConfig?.let { com.munzo.storepoint.data.RegionCatalog.normalizeTaxLabel(it.taxLabel) }
+        ?: com.munzo.storepoint.data.RegionCatalog.TAX_LABEL_VAT
+    val isTaxInclusive = storeConfig?.isTaxInclusive ?: true
+    val doubleTaxRate = com.munzo.storepoint.data.RegionCatalog.effectiveTaxRate(
+        storeConfig?.taxPercentage ?: 12.0,
+        effectiveTaxLabel
+    )
     val grossCartTotal = activeCartItems.sumOf {
         val uom = selectedCartUoms[it.first.id] ?: UomOption("Base Unit", 1, it.first.price)
         val discount = cartItemDiscounts[it.first.id] ?: 0.0
         (uom.price - discount).coerceAtLeast(0.0) * it.second
     }
-    val taxAmount = StorePointRepository.calculateVatFromInclusive(grossCartTotal, doubleTaxRate)
-    val subtotal = StorePointRepository.calculateVatableSalesFromInclusive(grossCartTotal, doubleTaxRate)
-    val totalAmount = StorePointRepository.roundMoney(grossCartTotal)
+    val taxAmount = when {
+        doubleTaxRate <= 0.0 -> 0.0
+        isTaxInclusive -> StorePointRepository.calculateVatFromInclusive(grossCartTotal, doubleTaxRate)
+        else -> StorePointRepository.calculateExclusiveTax(grossCartTotal, doubleTaxRate)
+    }
+    val subtotal = when {
+        doubleTaxRate <= 0.0 -> StorePointRepository.roundMoney(grossCartTotal)
+        isTaxInclusive -> StorePointRepository.calculateVatableSalesFromInclusive(grossCartTotal, doubleTaxRate)
+        else -> StorePointRepository.roundMoney(grossCartTotal)
+    }
+    val totalAmount = if (!isTaxInclusive && doubleTaxRate > 0.0) {
+        StorePointRepository.roundMoney(grossCartTotal + taxAmount)
+    } else {
+        StorePointRepository.roundMoney(grossCartTotal)
+    }
 
     LaunchedEffect(activeSession, storeConfig) {
         if (activeSession == null) {
@@ -344,6 +362,8 @@ fun CashierPOSScreen(
                             onManualBarcodeChange = { manualBarcodeInput = it },
                             curr = curr,
                             doubleTaxRate = doubleTaxRate,
+                            taxLabel = effectiveTaxLabel,
+                            isTaxInclusive = isTaxInclusive,
                             subtotal = subtotal,
                             taxAmount = taxAmount,
                             totalAmount = totalAmount,

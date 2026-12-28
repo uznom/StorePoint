@@ -1,502 +1,707 @@
 package com.munzo.storepoint.util
 
+import android.database.Cursor
 import android.util.Log
 import com.munzo.storepoint.data.AppDatabase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import org.json.JSONArray
-import org.json.JSONObject
+import java.io.ByteArrayOutputStream
+import java.io.OutputStream
 
 /**
- * Serializes all StorePoint Room tables into the canonical versioned JSON backup envelope.
+ * Serializes all StorePoint Room tables into the canonical versioned JSON backup envelope
+ * using a single-pass O(1)-RAM streaming writer with simultaneous SHA-256 hashing.
  */
 internal object BackupJsonExporter {
 
     private const val TAG = "BackupJsonExporter"
 
     suspend fun export(db: AppDatabase, formattedDate: String): String = withContext(Dispatchers.IO) {
-        val root = JSONObject()
-        root.put("backupVersion", 1)
-        root.put("timestamp", System.currentTimeMillis())
-        root.put("dateTime", formattedDate)
-        root.put("appName", "StorePoint POS")
+        val out = ByteArrayOutputStream(32 * 1024)
+        exportToStream(db = db, formattedDate = formattedDate, outputStream = out)
+        out.toString(Charsets.UTF_8.name())
+    }
 
-        val tables = JSONObject()
+    /**
+     * Streams the entire canonical backup directly from SQLite cursors into [outputStream]
+     * without allocating an in-memory `JSONObject` DOM or full-database `String`.
+     *
+     * Table keys are emitted in strict lexicographical order so the inline SHA-256 digest
+     * matches [BackupIntegrityCodec.computeCanonicalChecksum] bit-for-bit.
+     */
+    suspend fun exportToStream(
+        db: AppDatabase,
+        formattedDate: String,
+        outputStream: OutputStream
+    ) = withContext(Dispatchers.IO) {
+        val writer = StreamingCanonicalJsonWriter(outputStream)
         val exportErrors = mutableListOf<String>()
 
-        exportStoreConfig(db, tables)
-        exportUsers(db, tables)
-        exportCategories(db, tables)
-        exportProducts(db, tables)
-        exportCashierSessions(db, tables, exportErrors)
-        exportTransactions(db, tables, exportErrors)
-        exportTransactionItems(db, tables, exportErrors)
-        exportDrawerTransactions(db, tables, exportErrors)
-        exportPaymentSchedules(db, tables, exportErrors)
-        exportProductVariants(db, tables, exportErrors)
-        exportReturns(db, tables, exportErrors)
-        exportSuppliersAndPurchaseOrders(db, tables, exportErrors)
-        exportParkedTransactions(db, tables, exportErrors)
-        exportCustomerCreditLedger(db, tables, exportErrors)
-        BackupJsonExtendedTables.exportAll(db, tables, exportErrors)
+        writer.beginEnvelope(
+            timestamp = System.currentTimeMillis(),
+            formattedDate = formattedDate
+        )
+        writer.beginTablesObjectAndStartHash()
 
-        root.put("tables", tables)
+        // Tables MUST be emitted in strict alphabetical order to match SHA-256-CANONICAL.
+        BackupJsonExtendedTables.streamBillOfMaterials(db, writer, exportErrors)
+        streamCashierSessions(db, writer, exportErrors)
+        streamCategories(db, writer, exportErrors)
+        streamCustomerAccounts(db, writer, exportErrors)
+        streamCustomerCreditLedger(db, writer, exportErrors)
+        streamDrawerTransactions(db, writer, exportErrors)
+        BackupJsonExtendedTables.streamInventoryMovements(db, writer, exportErrors)
+        streamParkedTransactionItems(db, writer, exportErrors)
+        streamParkedTransactions(db, writer, exportErrors)
+        streamPaymentSchedules(db, writer, exportErrors)
+        BackupJsonExtendedTables.streamPendingPrintJobs(db, writer, exportErrors)
+        streamProductVariants(db, writer, exportErrors)
+        BackupJsonExtendedTables.streamProductionRuns(db, writer, exportErrors)
+        streamProducts(db, writer, exportErrors)
+        streamPurchaseOrderItems(db, writer, exportErrors)
+        streamPurchaseOrders(db, writer, exportErrors)
+        streamReturnItems(db, writer, exportErrors)
+        streamReturnTransactions(db, writer, exportErrors)
+        BackupJsonExtendedTables.streamShiftReconciliations(db, writer, exportErrors)
+        streamStoreConfig(db, writer)
+        streamSuppliers(db, writer, exportErrors)
+        streamTransactionItems(db, writer, exportErrors)
+        streamTransactions(db, writer, exportErrors)
+        streamUsers(db, writer, exportErrors)
+        BackupJsonExtendedTables.streamWalletLedger(db, writer, exportErrors)
 
-        if (exportErrors.isNotEmpty()) {
-            val errorsJson = JSONArray()
-            exportErrors.forEach { errorsJson.put(it) }
-            root.put("exportErrors", errorsJson)
+        val checksum = writer.endTablesObjectAndFinishHash()
+        writer.finishEnvelope(exportErrors = exportErrors, checksum = checksum)
+    }
+
+    private suspend fun streamStoreConfig(db: AppDatabase, writer: StreamingCanonicalJsonWriter) {
+        val cfg = db.storeConfigDao.getStoreConfigSync() ?: return
+        writer.writeTableKey("store_config")
+        writer.writeSortedObject {
+            add("id" to cfg.id)
+            add("storeName" to cfg.storeName)
+            add("currencySymbol" to cfg.currencySymbol)
+            add("taxPercentage" to cfg.taxPercentage)
+            add("setupCompleted" to cfg.setupCompleted)
+            add("gcashBalance" to cfg.gcashBalance)
+            add("mayaBalance" to cfg.mayaBalance)
+            add("hasGCash" to cfg.hasGCash)
+            add("hasMaya" to cfg.hasMaya)
+            add("hasLoad" to cfg.hasLoad)
+            add("smartLoadBalance" to cfg.smartLoadBalance)
+            add("globeLoadBalance" to cfg.globeLoadBalance)
+            add("loadServiceFee" to cfg.loadServiceFee)
+            add("gcashServiceFee" to cfg.gcashServiceFee)
+            add("mayaServiceFee" to cfg.mayaServiceFee)
+            add("mayaBankFee" to cfg.mayaBankFee)
+            add("countryCode" to cfg.countryCode)
+            add("taxLabel" to cfg.taxLabel)
+            add("isTaxInclusive" to cfg.isTaxInclusive)
         }
-
-        val checksum = BackupIntegrityCodec.computeCanonicalChecksum(tables)
-        root.put("checksumAlgorithm", BackupIntegrityCodec.CHECKSUM_ALGO_CANONICAL)
-        root.put("checksum", checksum)
-
-        root.toString(2)
     }
 
-    private suspend fun exportStoreConfig(db: AppDatabase, tables: JSONObject) {
-        val storeConfig = db.storeConfigDao.getStoreConfigSync() ?: return
-        tables.put("store_config", JSONObject().apply {
-            put("id", storeConfig.id)
-            put("storeName", storeConfig.storeName)
-            put("currencySymbol", storeConfig.currencySymbol)
-            put("taxPercentage", storeConfig.taxPercentage)
-            put("setupCompleted", storeConfig.setupCompleted)
-            put("gcashBalance", storeConfig.gcashBalance)
-            put("mayaBalance", storeConfig.mayaBalance)
-            put("hasGCash", storeConfig.hasGCash)
-            put("hasMaya", storeConfig.hasMaya)
-            put("hasLoad", storeConfig.hasLoad)
-            put("smartLoadBalance", storeConfig.smartLoadBalance)
-            put("globeLoadBalance", storeConfig.globeLoadBalance)
-            put("loadServiceFee", storeConfig.loadServiceFee)
-            put("gcashServiceFee", storeConfig.gcashServiceFee)
-            put("mayaServiceFee", storeConfig.mayaServiceFee)
-            put("mayaBankFee", storeConfig.mayaBankFee)
-        })
-    }
-
-    private suspend fun exportUsers(db: AppDatabase, tables: JSONObject) {
-        val usersArray = JSONArray()
-        db.userDao.getAllUsersSync().forEach { u ->
-            usersArray.put(JSONObject().apply {
-                put("username", u.username)
-                put("pinHash", u.pinHash)
-                put("passwordHash", u.pinHash)
-                put("role", u.role)
-                put("barcodeId", u.barcodeId)
-                put("biometricEnrolled", u.biometricEnrolled)
-                put("pinResetRequired", u.pinResetRequired)
-            })
-        }
-        tables.put("users", usersArray)
-    }
-
-    private suspend fun exportCategories(db: AppDatabase, tables: JSONObject) {
-        val catArray = JSONArray()
-        db.categoryDao.getAllCategoriesIncludingArchivedSync().forEach { c ->
-            catArray.put(JSONObject().apply {
-                put("id", c.id)
-                put("name", c.name)
-                put("colorAccent", c.colorAccent)
-                put("iconBadge", c.iconBadge)
-                put("isArchived", c.isArchived)
-            })
-        }
-        tables.put("categories", catArray)
-    }
-
-    private suspend fun exportProducts(db: AppDatabase, tables: JSONObject) {
-        val prodArray = JSONArray()
-        db.productDao.getAllProductsIncludingArchivedSync().forEach { p ->
-            prodArray.put(JSONObject().apply {
-                put("id", p.id)
-                put("name", p.name)
-                put("categoryId", p.categoryId)
-                put("price", p.price)
-                put("stockCount", p.stockCount)
-                put("barcode", p.barcode)
-                put("expirationDate", p.expirationDate ?: "")
-                put("cost", p.cost)
-                put("hasStick10s", p.hasStick10s)
-                put("priceStick10s", p.priceStick10s)
-                put("hasStick20s", p.hasStick20s)
-                put("priceStick20s", p.priceStick20s)
-                put("hasReam", p.hasReam)
-                put("priceReam", p.priceReam)
-                put("hasMasterCase", p.hasMasterCase)
-                put("priceMasterCase", p.priceMasterCase)
-                put("hasCustomUom", p.hasCustomUom)
-                put("customUomName", p.customUomName)
-                put("customUomMultiplier", p.customUomMultiplier)
-                put("customUomPrice", p.customUomPrice)
-                put("barcode10s", p.barcode10s)
-                put("barcode20s", p.barcode20s)
-                put("barcodeReam", p.barcodeReam)
-                put("barcodeMasterCase", p.barcodeMasterCase)
-                put("barcodeCustomUom", p.barcodeCustomUom)
-                put("baseUom", p.baseUom)
-                put("trackInventory", p.trackInventory)
-                put("isArchived", p.isArchived)
-                put("isQuickSellPinned", p.isQuickSellPinned)
-            })
-        }
-        tables.put("products", prodArray)
-    }
-
-    private fun exportCashierSessions(db: AppDatabase, tables: JSONObject, errors: MutableList<String>) {
-        try {
-            db.query("SELECT * FROM cashier_sessions", null).use { c ->
-                val arr = JSONArray()
-                while (c.moveToNext()) {
-                    arr.put(JSONObject().apply {
-                        put("id", c.getInt(c.getColumnIndexOrThrow("id")))
-                        put("cashierUsername", c.getString(c.getColumnIndexOrThrow("cashierUsername")))
-                        put("startTime", c.getLong(c.getColumnIndexOrThrow("startTime")))
-                        val endIdx = c.getColumnIndexOrThrow("endTime")
-                        if (!c.isNull(endIdx)) put("endTime", c.getLong(endIdx))
-                        put("startingCash", c.getDouble(c.getColumnIndexOrThrow("startingCash")))
-                        val endCashIdx = c.getColumnIndexOrThrow("endingCash")
-                        if (!c.isNull(endCashIdx)) put("endingCash", c.getDouble(endCashIdx))
-                        put("status", c.getString(c.getColumnIndexOrThrow("status")))
-                    })
+    private fun streamUsers(db: AppDatabase, writer: StreamingCanonicalJsonWriter, errors: MutableList<String>) {
+        streamCursorTable(db, "users", "SELECT * FROM user_accounts", writer, errors) { c ->
+            val userIdx = c.getColumnIndexOrThrow("username")
+            val pinIdx = c.getColumnIndexOrThrow("pinHash")
+            val roleIdx = c.getColumnIndexOrThrow("role")
+            val barcodeIdx = c.getColumnIndexOrThrow("barcodeId")
+            val bioIdx = c.getColumnIndex("biometricEnrolled")
+            val resetIdx = c.getColumnIndex("pinResetRequired")
+            var first = true
+            while (c.moveToNext()) {
+                val pinHash = c.getString(pinIdx)
+                writer.writeArraySeparator(first)
+                first = false
+                writer.writeSortedObject {
+                    add("username" to c.getString(userIdx))
+                    add("pinHash" to pinHash)
+                    add("passwordHash" to pinHash)
+                    add("role" to c.getString(roleIdx))
+                    add("barcodeId" to c.getString(barcodeIdx))
+                    add("biometricEnrolled" to (bioIdx != -1 && c.getInt(bioIdx) == 1))
+                    add("pinResetRequired" to (resetIdx != -1 && c.getInt(resetIdx) == 1))
                 }
-                tables.put("cashier_sessions", arr)
+            }
+        }
+    }
+
+    private fun streamCategories(db: AppDatabase, writer: StreamingCanonicalJsonWriter, errors: MutableList<String>) {
+        streamCursorTable(db, "categories", "SELECT * FROM categories ORDER BY id ASC", writer, errors) { c ->
+            val idIdx = c.getColumnIndexOrThrow("id")
+            val nameIdx = c.getColumnIndexOrThrow("name")
+            val colorIdx = c.getColumnIndex("colorAccent")
+            val iconIdx = c.getColumnIndex("iconBadge")
+            val archIdx = c.getColumnIndex("isArchived")
+            var first = true
+            while (c.moveToNext()) {
+                writer.writeArraySeparator(first)
+                first = false
+                writer.writeSortedObject {
+                    add("id" to c.getInt(idIdx))
+                    add("name" to c.getString(nameIdx))
+                    add("colorAccent" to if (colorIdx != -1) c.getString(colorIdx) else "")
+                    add("iconBadge" to if (iconIdx != -1) c.getString(iconIdx) else "")
+                    add("isArchived" to (archIdx != -1 && c.getInt(archIdx) == 1))
+                }
+            }
+        }
+    }
+
+    private fun streamProducts(db: AppDatabase, writer: StreamingCanonicalJsonWriter, errors: MutableList<String>) {
+        streamCursorTable(db, "products", "SELECT * FROM products ORDER BY id ASC", writer, errors) { c ->
+            val idIdx = c.getColumnIndexOrThrow("id")
+            val nameIdx = c.getColumnIndexOrThrow("name")
+            val catIdx = c.getColumnIndexOrThrow("categoryId")
+            val priceIdx = c.getColumnIndexOrThrow("price")
+            val stockIdx = c.getColumnIndexOrThrow("stockCount")
+            val barcodeIdx = c.getColumnIndexOrThrow("barcode")
+            val expIdx = c.getColumnIndex("expirationDate")
+            val costIdx = c.getColumnIndex("cost")
+            val has10Idx = c.getColumnIndex("hasStick10s")
+            val p10Idx = c.getColumnIndex("priceStick10s")
+            val has20Idx = c.getColumnIndex("hasStick20s")
+            val p20Idx = c.getColumnIndex("priceStick20s")
+            val hasReamIdx = c.getColumnIndex("hasReam")
+            val pReamIdx = c.getColumnIndex("priceReam")
+            val hasCaseIdx = c.getColumnIndex("hasMasterCase")
+            val pCaseIdx = c.getColumnIndex("priceMasterCase")
+            val hasCustIdx = c.getColumnIndex("hasCustomUom")
+            val custNameIdx = c.getColumnIndex("customUomName")
+            val custMultIdx = c.getColumnIndex("customUomMultiplier")
+            val custPriceIdx = c.getColumnIndex("customUomPrice")
+            val b10Idx = c.getColumnIndex("barcode10s")
+            val b20Idx = c.getColumnIndex("barcode20s")
+            val bReamIdx = c.getColumnIndex("barcodeReam")
+            val bCaseIdx = c.getColumnIndex("barcodeMasterCase")
+            val bCustIdx = c.getColumnIndex("barcodeCustomUom")
+            val baseUomIdx = c.getColumnIndex("baseUom")
+            val trackIdx = c.getColumnIndex("trackInventory")
+            val archIdx = c.getColumnIndex("isArchived")
+            val pinIdx = c.getColumnIndex("isQuickSellPinned")
+            val bnpcIdx = c.getColumnIndex("isBnpcEligible")
+            val vatExIdx = c.getColumnIndex("isVatExempt")
+
+            var first = true
+            while (c.moveToNext()) {
+                writer.writeArraySeparator(first)
+                first = false
+                writer.writeSortedObject {
+                    add("id" to c.getInt(idIdx))
+                    add("name" to c.getString(nameIdx))
+                    add("categoryId" to c.getInt(catIdx))
+                    add("price" to c.getDouble(priceIdx))
+                    add("stockCount" to c.getInt(stockIdx))
+                    add("barcode" to c.getString(barcodeIdx))
+                    add("expirationDate" to if (expIdx != -1 && !c.isNull(expIdx)) c.getString(expIdx) else "")
+                    add("cost" to if (costIdx != -1) c.getDouble(costIdx) else 0.0)
+                    add("hasStick10s" to (has10Idx != -1 && c.getInt(has10Idx) == 1))
+                    add("priceStick10s" to if (p10Idx != -1) c.getDouble(p10Idx) else 0.0)
+                    add("hasStick20s" to (has20Idx != -1 && c.getInt(has20Idx) == 1))
+                    add("priceStick20s" to if (p20Idx != -1) c.getDouble(p20Idx) else 0.0)
+                    add("hasReam" to (hasReamIdx != -1 && c.getInt(hasReamIdx) == 1))
+                    add("priceReam" to if (pReamIdx != -1) c.getDouble(pReamIdx) else 0.0)
+                    add("hasMasterCase" to (hasCaseIdx != -1 && c.getInt(hasCaseIdx) == 1))
+                    add("priceMasterCase" to if (pCaseIdx != -1) c.getDouble(pCaseIdx) else 0.0)
+                    add("hasCustomUom" to (hasCustIdx != -1 && c.getInt(hasCustIdx) == 1))
+                    add("customUomName" to if (custNameIdx != -1) c.getString(custNameIdx) else "Pack")
+                    add("customUomMultiplier" to if (custMultIdx != -1) c.getInt(custMultIdx) else 1)
+                    add("customUomPrice" to if (custPriceIdx != -1) c.getDouble(custPriceIdx) else 0.0)
+                    add("barcode10s" to if (b10Idx != -1) c.getString(b10Idx) else "")
+                    add("barcode20s" to if (b20Idx != -1) c.getString(b20Idx) else "")
+                    add("barcodeReam" to if (bReamIdx != -1) c.getString(bReamIdx) else "")
+                    add("barcodeMasterCase" to if (bCaseIdx != -1) c.getString(bCaseIdx) else "")
+                    add("barcodeCustomUom" to if (bCustIdx != -1) c.getString(bCustIdx) else "")
+                    add("baseUom" to if (baseUomIdx != -1) c.getString(baseUomIdx) else "pc")
+                    add("trackInventory" to (trackIdx == -1 || c.getInt(trackIdx) == 1))
+                    add("isArchived" to (archIdx != -1 && c.getInt(archIdx) == 1))
+                    add("isQuickSellPinned" to (pinIdx != -1 && c.getInt(pinIdx) == 1))
+                    add("isBnpcEligible" to (bnpcIdx != -1 && c.getInt(bnpcIdx) == 1))
+                    add("isVatExempt" to (vatExIdx != -1 && c.getInt(vatExIdx) == 1))
+                }
+            }
+        }
+    }
+
+    private fun streamCashierSessions(db: AppDatabase, writer: StreamingCanonicalJsonWriter, errors: MutableList<String>) {
+        streamCursorTable(db, "cashier_sessions", "SELECT * FROM cashier_sessions", writer, errors) { c ->
+            val idIdx = c.getColumnIndexOrThrow("id")
+            val userIdx = c.getColumnIndexOrThrow("cashierUsername")
+            val startIdx = c.getColumnIndexOrThrow("startTime")
+            val endIdx = c.getColumnIndexOrThrow("endTime")
+            val startCashIdx = c.getColumnIndexOrThrow("startingCash")
+            val endCashIdx = c.getColumnIndexOrThrow("endingCash")
+            val statusIdx = c.getColumnIndexOrThrow("status")
+            var first = true
+            while (c.moveToNext()) {
+                writer.writeArraySeparator(first)
+                first = false
+                writer.writeSortedObject {
+                    add("id" to c.getInt(idIdx))
+                    add("cashierUsername" to c.getString(userIdx))
+                    add("startTime" to c.getLong(startIdx))
+                    if (!c.isNull(endIdx)) add("endTime" to c.getLong(endIdx))
+                    add("startingCash" to c.getDouble(startCashIdx))
+                    if (!c.isNull(endCashIdx)) add("endingCash" to c.getDouble(endCashIdx))
+                    add("status" to c.getString(statusIdx))
+                }
+            }
+        }
+    }
+
+    private fun streamTransactions(db: AppDatabase, writer: StreamingCanonicalJsonWriter, errors: MutableList<String>) {
+        streamCursorTable(db, "transactions", "SELECT * FROM transactions", writer, errors) { c ->
+            val idIdx = c.getColumnIndexOrThrow("id")
+            val tsIdx = c.getColumnIndexOrThrow("timestamp")
+            val userIdx = c.getColumnIndexOrThrow("cashierUsername")
+            val subIdx = c.getColumnIndexOrThrow("subtotal")
+            val taxIdx = c.getColumnIndexOrThrow("taxAmount")
+            val totIdx = c.getColumnIndexOrThrow("totalAmount")
+            val pmIdx = c.getColumnIndexOrThrow("paymentMethod")
+            val paidIdx = c.getColumnIndexOrThrow("cashPaid")
+            val chgIdx = c.getColumnIndexOrThrow("changeAmount")
+            val statusIdx = c.getColumnIndex("status")
+            val custIdx = c.getColumnIndex("customerName")
+            val discTypeIdx = c.getColumnIndex("discountType")
+            val discAmtIdx = c.getColumnIndex("discountAmount")
+            val vatExemptIdx = c.getColumnIndex("vatExemptSales")
+            val scNameIdx = c.getColumnIndex("seniorPwdName")
+            val scIdIdx = c.getColumnIndex("seniorPwdId")
+            var first = true
+            while (c.moveToNext()) {
+                writer.writeArraySeparator(first)
+                first = false
+                writer.writeSortedObject {
+                    add("id" to c.getInt(idIdx))
+                    add("timestamp" to c.getLong(tsIdx))
+                    add("cashierUsername" to c.getString(userIdx))
+                    add("subtotal" to c.getDouble(subIdx))
+                    add("taxAmount" to c.getDouble(taxIdx))
+                    add("totalAmount" to c.getDouble(totIdx))
+                    add("paymentMethod" to c.getString(pmIdx))
+                    add("cashPaid" to c.getDouble(paidIdx))
+                    add("changeAmount" to c.getDouble(chgIdx))
+                    add("status" to if (statusIdx != -1) c.getString(statusIdx) else "COMPLETED")
+                    add("customerName" to if (custIdx != -1) c.getString(custIdx) else "")
+                    add("discountType" to if (discTypeIdx != -1) c.getString(discTypeIdx) else "NONE")
+                    add("discountAmount" to if (discAmtIdx != -1) c.getDouble(discAmtIdx) else 0.0)
+                    add("vatExemptSales" to if (vatExemptIdx != -1) c.getDouble(vatExemptIdx) else 0.0)
+                    add("seniorPwdName" to if (scNameIdx != -1) c.getString(scNameIdx) else "")
+                    add("seniorPwdId" to if (scIdIdx != -1) c.getString(scIdIdx) else "")
+                }
+            }
+        }
+    }
+
+    private fun streamTransactionItems(db: AppDatabase, writer: StreamingCanonicalJsonWriter, errors: MutableList<String>) {
+        streamCursorTable(db, "transaction_items", "SELECT * FROM transaction_items", writer, errors) { c ->
+            val idIdx = c.getColumnIndexOrThrow("id")
+            val txIdx = c.getColumnIndexOrThrow("transactionId")
+            val prodIdx = c.getColumnIndexOrThrow("productId")
+            val nameIdx = c.getColumnIndexOrThrow("productName")
+            val priceIdx = c.getColumnIndexOrThrow("price")
+            val qtyIdx = c.getColumnIndexOrThrow("quantity")
+            val costIdx = c.getColumnIndexOrThrow("cost")
+            val uomIdx = c.getColumnIndex("uomName")
+            val discIdx = c.getColumnIndex("discountAmount")
+            val varIdx = c.getColumnIndex("variantId")
+            var first = true
+            while (c.moveToNext()) {
+                writer.writeArraySeparator(first)
+                first = false
+                writer.writeSortedObject {
+                    add("id" to c.getInt(idIdx))
+                    add("transactionId" to c.getInt(txIdx))
+                    add("productId" to c.getInt(prodIdx))
+                    add("productName" to c.getString(nameIdx))
+                    add("price" to c.getDouble(priceIdx))
+                    add("quantity" to c.getInt(qtyIdx))
+                    add("cost" to c.getDouble(costIdx))
+                    add("uomName" to if (uomIdx != -1) c.getString(uomIdx) else "pc")
+                    add("discountAmount" to if (discIdx != -1) c.getDouble(discIdx) else 0.0)
+                    if (varIdx != -1 && !c.isNull(varIdx)) add("variantId" to c.getInt(varIdx))
+                }
+            }
+        }
+    }
+
+    private fun streamDrawerTransactions(db: AppDatabase, writer: StreamingCanonicalJsonWriter, errors: MutableList<String>) {
+        streamCursorTable(db, "drawer_transactions", "SELECT * FROM drawer_transactions", writer, errors) { c ->
+            val idIdx = c.getColumnIndexOrThrow("id")
+            val sessIdx = c.getColumnIndexOrThrow("sessionId")
+            val tsIdx = c.getColumnIndexOrThrow("timestamp")
+            val userIdx = c.getColumnIndexOrThrow("cashierUsername")
+            val amtIdx = c.getColumnIndexOrThrow("amount")
+            val typeIdx = c.getColumnIndexOrThrow("type")
+            val reasonIdx = c.getColumnIndexOrThrow("reason")
+            var first = true
+            while (c.moveToNext()) {
+                writer.writeArraySeparator(first)
+                first = false
+                writer.writeSortedObject {
+                    add("id" to c.getInt(idIdx))
+                    add("sessionId" to c.getInt(sessIdx))
+                    add("timestamp" to c.getLong(tsIdx))
+                    add("cashierUsername" to c.getString(userIdx))
+                    add("amount" to c.getDouble(amtIdx))
+                    add("type" to c.getString(typeIdx))
+                    add("reason" to c.getString(reasonIdx))
+                }
+            }
+        }
+    }
+
+    private fun streamPaymentSchedules(db: AppDatabase, writer: StreamingCanonicalJsonWriter, errors: MutableList<String>) {
+        streamCursorTable(db, "payment_schedules", "SELECT * FROM payment_schedules", writer, errors) { c ->
+            val idIdx = c.getColumnIndexOrThrow("id")
+            val titleIdx = c.getColumnIndexOrThrow("title")
+            val amtIdx = c.getColumnIndexOrThrow("amount")
+            val dueIdx = c.getColumnIndexOrThrow("dueDate")
+            val catIdx = c.getColumnIndexOrThrow("category")
+            val prioIdx = c.getColumnIndexOrThrow("priority")
+            val paidIdx = c.getColumnIndexOrThrow("isPaid")
+            val pmIdx = c.getColumnIndexOrThrow("paymentMethod")
+            var first = true
+            while (c.moveToNext()) {
+                writer.writeArraySeparator(first)
+                first = false
+                writer.writeSortedObject {
+                    add("id" to c.getInt(idIdx))
+                    add("title" to c.getString(titleIdx))
+                    add("amount" to c.getDouble(amtIdx))
+                    add("dueDate" to c.getString(dueIdx))
+                    add("category" to c.getString(catIdx))
+                    add("priority" to c.getString(prioIdx))
+                    add("isPaid" to (c.getInt(paidIdx) == 1))
+                    add("paymentMethod" to c.getString(pmIdx))
+                }
+            }
+        }
+    }
+
+    private fun streamProductVariants(db: AppDatabase, writer: StreamingCanonicalJsonWriter, errors: MutableList<String>) {
+        streamCursorTable(db, "product_variants", "SELECT * FROM product_variants", writer, errors) { c ->
+            val idIdx = c.getColumnIndexOrThrow("id")
+            val prodIdx = c.getColumnIndexOrThrow("productId")
+            val nameIdx = c.getColumnIndexOrThrow("variantName")
+            val uomIdx = c.getColumnIndexOrThrow("uomName")
+            val multIdx = c.getColumnIndexOrThrow("multiplier")
+            val priceIdx = c.getColumnIndexOrThrow("price")
+            val costIdx = c.getColumnIndexOrThrow("cost")
+            val bcIdx = c.getColumnIndexOrThrow("barcode")
+            val defIdx = c.getColumnIndexOrThrow("isDefault")
+            val stockIdx = c.getColumnIndex("stockCount")
+            var first = true
+            while (c.moveToNext()) {
+                writer.writeArraySeparator(first)
+                first = false
+                writer.writeSortedObject {
+                    add("id" to c.getInt(idIdx))
+                    add("productId" to c.getInt(prodIdx))
+                    add("variantName" to c.getString(nameIdx))
+                    add("uomName" to c.getString(uomIdx))
+                    add("multiplier" to c.getInt(multIdx))
+                    add("price" to c.getDouble(priceIdx))
+                    add("cost" to c.getDouble(costIdx))
+                    add("barcode" to c.getString(bcIdx))
+                    add("isDefault" to (c.getInt(defIdx) == 1))
+                    add("stockCount" to if (stockIdx != -1) c.getInt(stockIdx) else 0)
+                }
+            }
+        }
+    }
+
+    private fun streamReturnTransactions(db: AppDatabase, writer: StreamingCanonicalJsonWriter, errors: MutableList<String>) {
+        streamCursorTable(db, "return_transactions", "SELECT * FROM return_transactions", writer, errors) { c ->
+            val idIdx = c.getColumnIndexOrThrow("id")
+            val origIdx = c.getColumnIndexOrThrow("originalTransactionId")
+            val tsIdx = c.getColumnIndexOrThrow("timestamp")
+            val userIdx = c.getColumnIndexOrThrow("cashierUsername")
+            val amtIdx = c.getColumnIndexOrThrow("totalRefundAmount")
+            val methodIdx = c.getColumnIndexOrThrow("refundMethod")
+            val reasonIdx = c.getColumnIndexOrThrow("returnReason")
+            val custIdx = c.getColumnIndexOrThrow("customerName")
+            val notesIdx = c.getColumnIndexOrThrow("notes")
+            var first = true
+            while (c.moveToNext()) {
+                writer.writeArraySeparator(first)
+                first = false
+                writer.writeSortedObject {
+                    add("id" to c.getInt(idIdx))
+                    add("originalTransactionId" to c.getInt(origIdx))
+                    add("timestamp" to c.getLong(tsIdx))
+                    add("cashierUsername" to c.getString(userIdx))
+                    add("totalRefundAmount" to c.getDouble(amtIdx))
+                    add("refundMethod" to c.getString(methodIdx))
+                    add("returnReason" to c.getString(reasonIdx))
+                    add("customerName" to c.getString(custIdx))
+                    add("notes" to c.getString(notesIdx))
+                }
+            }
+        }
+    }
+
+    private fun streamReturnItems(db: AppDatabase, writer: StreamingCanonicalJsonWriter, errors: MutableList<String>) {
+        streamCursorTable(db, "return_items", "SELECT * FROM return_items", writer, errors) { c ->
+            val idIdx = c.getColumnIndexOrThrow("id")
+            val retIdx = c.getColumnIndexOrThrow("returnTransactionId")
+            val prodIdx = c.getColumnIndexOrThrow("productId")
+            val nameIdx = c.getColumnIndexOrThrow("productName")
+            val qtyIdx = c.getColumnIndexOrThrow("quantity")
+            val priceIdx = c.getColumnIndexOrThrow("unitPrice")
+            val refIdx = c.getColumnIndexOrThrow("refundAmount")
+            val uomIdx = c.getColumnIndexOrThrow("uomName")
+            val restockIdx = c.getColumnIndexOrThrow("restockToInventory")
+            val varIdx = c.getColumnIndex("variantId")
+            var first = true
+            while (c.moveToNext()) {
+                writer.writeArraySeparator(first)
+                first = false
+                writer.writeSortedObject {
+                    add("id" to c.getInt(idIdx))
+                    add("returnTransactionId" to c.getInt(retIdx))
+                    add("productId" to c.getInt(prodIdx))
+                    add("productName" to c.getString(nameIdx))
+                    add("quantity" to c.getInt(qtyIdx))
+                    add("unitPrice" to c.getDouble(priceIdx))
+                    add("refundAmount" to c.getDouble(refIdx))
+                    add("uomName" to c.getString(uomIdx))
+                    add("restockToInventory" to (c.getInt(restockIdx) == 1))
+                    if (varIdx != -1 && !c.isNull(varIdx)) add("variantId" to c.getInt(varIdx))
+                }
+            }
+        }
+    }
+
+    private fun streamSuppliers(db: AppDatabase, writer: StreamingCanonicalJsonWriter, errors: MutableList<String>) {
+        streamCursorTable(db, "suppliers", "SELECT * FROM suppliers", writer, errors) { c ->
+            val idIdx = c.getColumnIndexOrThrow("id")
+            val nameIdx = c.getColumnIndexOrThrow("name")
+            val contactIdx = c.getColumnIndexOrThrow("contactPerson")
+            val phoneIdx = c.getColumnIndexOrThrow("phone")
+            val emailIdx = c.getColumnIndexOrThrow("email")
+            val addrIdx = c.getColumnIndexOrThrow("address")
+            val delivIdx = c.getColumnIndexOrThrow("deliverySchedule")
+            val termsIdx = c.getColumnIndexOrThrow("paymentTerms")
+            val notesIdx = c.getColumnIndexOrThrow("notes")
+            var first = true
+            while (c.moveToNext()) {
+                writer.writeArraySeparator(first)
+                first = false
+                writer.writeSortedObject {
+                    add("id" to c.getInt(idIdx))
+                    add("name" to c.getString(nameIdx))
+                    add("contactPerson" to c.getString(contactIdx))
+                    add("phone" to c.getString(phoneIdx))
+                    add("email" to c.getString(emailIdx))
+                    add("address" to c.getString(addrIdx))
+                    add("deliverySchedule" to c.getString(delivIdx))
+                    add("paymentTerms" to c.getString(termsIdx))
+                    add("notes" to c.getString(notesIdx))
+                }
+            }
+        }
+    }
+
+    private fun streamPurchaseOrders(db: AppDatabase, writer: StreamingCanonicalJsonWriter, errors: MutableList<String>) {
+        streamCursorTable(db, "purchase_orders", "SELECT * FROM purchase_orders", writer, errors) { c ->
+            val idIdx = c.getColumnIndexOrThrow("id")
+            val poIdx = c.getColumnIndexOrThrow("poNumber")
+            val supIdIdx = c.getColumnIndexOrThrow("supplierId")
+            val supNameIdx = c.getColumnIndexOrThrow("supplierName")
+            val ordIdx = c.getColumnIndexOrThrow("orderDate")
+            val expIdx = c.getColumnIndexOrThrow("expectedDeliveryDate")
+            val recIdx = c.getColumnIndexOrThrow("receivedDate")
+            val costIdx = c.getColumnIndexOrThrow("totalCost")
+            val statusIdx = c.getColumnIndexOrThrow("status")
+            val payIdx = c.getColumnIndexOrThrow("paymentStatus")
+            val notesIdx = c.getColumnIndexOrThrow("notes")
+            var first = true
+            while (c.moveToNext()) {
+                writer.writeArraySeparator(first)
+                first = false
+                writer.writeSortedObject {
+                    add("id" to c.getInt(idIdx))
+                    add("poNumber" to c.getString(poIdx))
+                    add("supplierId" to c.getInt(supIdIdx))
+                    add("supplierName" to c.getString(supNameIdx))
+                    add("orderDate" to c.getLong(ordIdx))
+                    if (!c.isNull(expIdx)) add("expectedDeliveryDate" to c.getLong(expIdx))
+                    if (!c.isNull(recIdx)) add("receivedDate" to c.getLong(recIdx))
+                    add("totalCost" to c.getDouble(costIdx))
+                    add("status" to c.getString(statusIdx))
+                    add("paymentStatus" to c.getString(payIdx))
+                    add("notes" to c.getString(notesIdx))
+                }
+            }
+        }
+    }
+
+    private fun streamPurchaseOrderItems(db: AppDatabase, writer: StreamingCanonicalJsonWriter, errors: MutableList<String>) {
+        streamCursorTable(db, "purchase_order_items", "SELECT * FROM purchase_order_items", writer, errors) { c ->
+            val idIdx = c.getColumnIndexOrThrow("id")
+            val poIdx = c.getColumnIndexOrThrow("purchaseOrderId")
+            val prodIdx = c.getColumnIndexOrThrow("productId")
+            val nameIdx = c.getColumnIndexOrThrow("productName")
+            val ordIdx = c.getColumnIndexOrThrow("quantityOrdered")
+            val recIdx = c.getColumnIndexOrThrow("quantityReceived")
+            val unitIdx = c.getColumnIndexOrThrow("unitCost")
+            val totIdx = c.getColumnIndexOrThrow("totalCost")
+            val uomIdx = c.getColumnIndexOrThrow("uomName")
+            var first = true
+            while (c.moveToNext()) {
+                writer.writeArraySeparator(first)
+                first = false
+                writer.writeSortedObject {
+                    add("id" to c.getInt(idIdx))
+                    add("purchaseOrderId" to c.getInt(poIdx))
+                    add("productId" to c.getInt(prodIdx))
+                    add("productName" to c.getString(nameIdx))
+                    add("quantityOrdered" to c.getInt(ordIdx))
+                    add("quantityReceived" to c.getInt(recIdx))
+                    add("unitCost" to c.getDouble(unitIdx))
+                    add("totalCost" to c.getDouble(totIdx))
+                    add("uomName" to c.getString(uomIdx))
+                }
+            }
+        }
+    }
+
+    private fun streamParkedTransactions(db: AppDatabase, writer: StreamingCanonicalJsonWriter, errors: MutableList<String>) {
+        streamCursorTable(db, "parked_transactions", "SELECT * FROM parked_transactions", writer, errors) { c ->
+            val idIdx = c.getColumnIndexOrThrow("id")
+            val tsIdx = c.getColumnIndexOrThrow("timestamp")
+            val noteIdx = c.getColumnIndexOrThrow("note")
+            var first = true
+            while (c.moveToNext()) {
+                writer.writeArraySeparator(first)
+                first = false
+                writer.writeSortedObject {
+                    add("id" to c.getInt(idIdx))
+                    add("timestamp" to c.getLong(tsIdx))
+                    add("note" to c.getString(noteIdx))
+                }
+            }
+        }
+    }
+
+    private fun streamParkedTransactionItems(db: AppDatabase, writer: StreamingCanonicalJsonWriter, errors: MutableList<String>) {
+        streamCursorTable(db, "parked_transaction_items", "SELECT * FROM parked_transaction_items", writer, errors) { c ->
+            val idIdx = c.getColumnIndexOrThrow("id")
+            val ptIdx = c.getColumnIndexOrThrow("parkedTransactionId")
+            val prodIdx = c.getColumnIndexOrThrow("productId")
+            val nameIdx = c.getColumnIndexOrThrow("productName")
+            val priceIdx = c.getColumnIndexOrThrow("price")
+            val qtyIdx = c.getColumnIndexOrThrow("quantity")
+            val uomIdx = c.getColumnIndex("uomName")
+            val multIdx = c.getColumnIndex("uomMultiplier")
+            val discIdx = c.getColumnIndex("discountAmount")
+            val varIdx = c.getColumnIndex("variantId")
+            var first = true
+            while (c.moveToNext()) {
+                writer.writeArraySeparator(first)
+                first = false
+                writer.writeSortedObject {
+                    add("id" to c.getInt(idIdx))
+                    add("parkedTransactionId" to c.getInt(ptIdx))
+                    add("productId" to c.getInt(prodIdx))
+                    add("productName" to c.getString(nameIdx))
+                    add("price" to c.getDouble(priceIdx))
+                    add("quantity" to c.getInt(qtyIdx))
+                    add("uomName" to if (uomIdx != -1) c.getString(uomIdx) else "Base Unit")
+                    add("uomMultiplier" to if (multIdx != -1) c.getInt(multIdx) else 1)
+                    add("discountAmount" to if (discIdx != -1) c.getDouble(discIdx) else 0.0)
+                    if (varIdx != -1 && !c.isNull(varIdx)) add("variantId" to c.getInt(varIdx))
+                }
+            }
+        }
+    }
+
+    private fun streamCustomerAccounts(db: AppDatabase, writer: StreamingCanonicalJsonWriter, errors: MutableList<String>) {
+        streamCursorTable(db, "customer_accounts", "SELECT * FROM customer_accounts", writer, errors) { c ->
+            val idIdx = c.getColumnIndexOrThrow("id")
+            val nameIdx = c.getColumnIndexOrThrow("name")
+            val phoneIdx = c.getColumnIndexOrThrow("phone")
+            val addrIdx = c.getColumnIndexOrThrow("address")
+            val limitIdx = c.getColumnIndexOrThrow("creditLimit")
+            val balIdx = c.getColumnIndexOrThrow("currentBalance")
+            val notesIdx = c.getColumnIndexOrThrow("notes")
+            val activeIdx = c.getColumnIndexOrThrow("isActive")
+            val createdIdx = c.getColumnIndexOrThrow("createdAt")
+            val updatedIdx = c.getColumnIndexOrThrow("updatedAt")
+            var first = true
+            while (c.moveToNext()) {
+                writer.writeArraySeparator(first)
+                first = false
+                writer.writeSortedObject {
+                    add("id" to c.getInt(idIdx))
+                    add("name" to c.getString(nameIdx))
+                    add("phone" to c.getString(phoneIdx))
+                    add("address" to c.getString(addrIdx))
+                    add("creditLimit" to c.getDouble(limitIdx))
+                    add("currentBalance" to c.getDouble(balIdx))
+                    add("notes" to c.getString(notesIdx))
+                    add("isActive" to (c.getInt(activeIdx) == 1))
+                    add("createdAt" to c.getLong(createdIdx))
+                    add("updatedAt" to c.getLong(updatedIdx))
+                }
+            }
+        }
+    }
+
+    private fun streamCustomerCreditLedger(db: AppDatabase, writer: StreamingCanonicalJsonWriter, errors: MutableList<String>) {
+        streamCursorTable(db, "customer_credit_ledger", "SELECT * FROM customer_credit_ledger", writer, errors) { c ->
+            val idIdx = c.getColumnIndexOrThrow("id")
+            val custIdx = c.getColumnIndexOrThrow("customerId")
+            val tsIdx = c.getColumnIndexOrThrow("timestamp")
+            val actorIdx = c.getColumnIndexOrThrow("actorUsername")
+            val typeIdx = c.getColumnIndexOrThrow("type")
+            val amtIdx = c.getColumnIndexOrThrow("amount")
+            val balIdx = c.getColumnIndexOrThrow("balanceAfter")
+            val pmIdx = c.getColumnIndexOrThrow("paymentMethod")
+            val txIdx = c.getColumnIndexOrThrow("transactionId")
+            val notesIdx = c.getColumnIndexOrThrow("notes")
+            var first = true
+            while (c.moveToNext()) {
+                writer.writeArraySeparator(first)
+                first = false
+                writer.writeSortedObject {
+                    add("id" to c.getInt(idIdx))
+                    add("customerId" to c.getInt(custIdx))
+                    add("timestamp" to c.getLong(tsIdx))
+                    add("actorUsername" to c.getString(actorIdx))
+                    add("type" to c.getString(typeIdx))
+                    add("amount" to c.getDouble(amtIdx))
+                    add("balanceAfter" to c.getDouble(balIdx))
+                    add("paymentMethod" to c.getString(pmIdx))
+                    if (!c.isNull(txIdx)) add("transactionId" to c.getInt(txIdx))
+                    add("notes" to c.getString(notesIdx))
+                }
+            }
+        }
+    }
+
+    private inline fun streamCursorTable(
+        db: AppDatabase,
+        tableName: String,
+        sql: String,
+        writer: StreamingCanonicalJsonWriter,
+        errors: MutableList<String>,
+        writeRows: (Cursor) -> Unit
+    ) {
+        try {
+            db.query(sql, null).use { cursor ->
+                writer.writeTableKey(tableName)
+                writer.beginArray()
+                try {
+                    writeRows(cursor)
+                } finally {
+                    writer.endArray()
+                }
             }
         } catch (e: Exception) {
-            errors.add("cashier_sessions: ${e.localizedMessage}")
-            Log.w(TAG, "Error exporting cashier_sessions: ${e.message}", e)
-        }
-    }
-
-    private fun exportTransactions(db: AppDatabase, tables: JSONObject, errors: MutableList<String>) {
-        try {
-            db.query("SELECT * FROM transactions", null).use { c ->
-                val arr = JSONArray()
-                while (c.moveToNext()) {
-                    arr.put(JSONObject().apply {
-                        put("id", c.getInt(c.getColumnIndexOrThrow("id")))
-                        put("timestamp", c.getLong(c.getColumnIndexOrThrow("timestamp")))
-                        put("cashierUsername", c.getString(c.getColumnIndexOrThrow("cashierUsername")))
-                        put("subtotal", c.getDouble(c.getColumnIndexOrThrow("subtotal")))
-                        put("taxAmount", c.getDouble(c.getColumnIndexOrThrow("taxAmount")))
-                        put("totalAmount", c.getDouble(c.getColumnIndexOrThrow("totalAmount")))
-                        put("paymentMethod", c.getString(c.getColumnIndexOrThrow("paymentMethod")))
-                        put("cashPaid", c.getDouble(c.getColumnIndexOrThrow("cashPaid")))
-                        put("changeAmount", c.getDouble(c.getColumnIndexOrThrow("changeAmount")))
-                        val statusIdx = c.getColumnIndex("status")
-                        put("status", if (statusIdx != -1) c.getString(statusIdx) else "COMPLETED")
-                        val custIdx = c.getColumnIndex("customerName")
-                        put("customerName", if (custIdx != -1) c.getString(custIdx) else "")
-                    })
-                }
-                tables.put("transactions", arr)
-            }
-        } catch (e: Exception) {
-            errors.add("transactions: ${e.localizedMessage}")
-            Log.w(TAG, "Error exporting transactions: ${e.message}", e)
-        }
-    }
-
-    private fun exportTransactionItems(db: AppDatabase, tables: JSONObject, errors: MutableList<String>) {
-        try {
-            db.query("SELECT * FROM transaction_items", null).use { c ->
-                val arr = JSONArray()
-                while (c.moveToNext()) {
-                    arr.put(JSONObject().apply {
-                        put("id", c.getInt(c.getColumnIndexOrThrow("id")))
-                        put("transactionId", c.getInt(c.getColumnIndexOrThrow("transactionId")))
-                        put("productId", c.getInt(c.getColumnIndexOrThrow("productId")))
-                        put("productName", c.getString(c.getColumnIndexOrThrow("productName")))
-                        put("price", c.getDouble(c.getColumnIndexOrThrow("price")))
-                        put("quantity", c.getInt(c.getColumnIndexOrThrow("quantity")))
-                        put("cost", c.getDouble(c.getColumnIndexOrThrow("cost")))
-                        val uomIdx = c.getColumnIndex("uomName")
-                        put("uomName", if (uomIdx != -1) c.getString(uomIdx) else "pc")
-                        val discIdx = c.getColumnIndex("discountAmount")
-                        put("discountAmount", if (discIdx != -1) c.getDouble(discIdx) else 0.0)
-                        val varIdx = c.getColumnIndex("variantId")
-                        if (varIdx != -1 && !c.isNull(varIdx)) put("variantId", c.getInt(varIdx))
-                    })
-                }
-                tables.put("transaction_items", arr)
-            }
-        } catch (e: Exception) {
-            errors.add("transaction_items: ${e.localizedMessage}")
-            Log.w(TAG, "Error exporting transaction_items: ${e.message}", e)
-        }
-    }
-
-    private fun exportDrawerTransactions(db: AppDatabase, tables: JSONObject, errors: MutableList<String>) {
-        try {
-            db.query("SELECT * FROM drawer_transactions", null).use { c ->
-                val arr = JSONArray()
-                while (c.moveToNext()) {
-                    arr.put(JSONObject().apply {
-                        put("id", c.getInt(c.getColumnIndexOrThrow("id")))
-                        put("sessionId", c.getInt(c.getColumnIndexOrThrow("sessionId")))
-                        put("timestamp", c.getLong(c.getColumnIndexOrThrow("timestamp")))
-                        put("cashierUsername", c.getString(c.getColumnIndexOrThrow("cashierUsername")))
-                        put("amount", c.getDouble(c.getColumnIndexOrThrow("amount")))
-                        put("type", c.getString(c.getColumnIndexOrThrow("type")))
-                        put("reason", c.getString(c.getColumnIndexOrThrow("reason")))
-                    })
-                }
-                tables.put("drawer_transactions", arr)
-            }
-        } catch (e: Exception) {
-            errors.add("drawer_transactions: ${e.localizedMessage}")
-            Log.w(TAG, "Error exporting drawer_transactions: ${e.message}", e)
-        }
-    }
-
-    private fun exportPaymentSchedules(db: AppDatabase, tables: JSONObject, errors: MutableList<String>) {
-        try {
-            db.query("SELECT * FROM payment_schedules", null).use { c ->
-                val arr = JSONArray()
-                while (c.moveToNext()) {
-                    arr.put(JSONObject().apply {
-                        put("id", c.getInt(c.getColumnIndexOrThrow("id")))
-                        put("title", c.getString(c.getColumnIndexOrThrow("title")))
-                        put("amount", c.getDouble(c.getColumnIndexOrThrow("amount")))
-                        put("dueDate", c.getString(c.getColumnIndexOrThrow("dueDate")))
-                        put("category", c.getString(c.getColumnIndexOrThrow("category")))
-                        put("priority", c.getString(c.getColumnIndexOrThrow("priority")))
-                        put("isPaid", c.getInt(c.getColumnIndexOrThrow("isPaid")) == 1)
-                        put("paymentMethod", c.getString(c.getColumnIndexOrThrow("paymentMethod")))
-                    })
-                }
-                tables.put("payment_schedules", arr)
-            }
-        } catch (e: Exception) {
-            errors.add("payment_schedules: ${e.localizedMessage}")
-            Log.w(TAG, "Error exporting payment_schedules: ${e.message}", e)
-        }
-    }
-
-    private fun exportProductVariants(db: AppDatabase, tables: JSONObject, errors: MutableList<String>) {
-        try {
-            db.query("SELECT * FROM product_variants", null).use { c ->
-                val arr = JSONArray()
-                while (c.moveToNext()) {
-                    arr.put(JSONObject().apply {
-                        put("id", c.getInt(c.getColumnIndexOrThrow("id")))
-                        put("productId", c.getInt(c.getColumnIndexOrThrow("productId")))
-                        put("variantName", c.getString(c.getColumnIndexOrThrow("variantName")))
-                        put("uomName", c.getString(c.getColumnIndexOrThrow("uomName")))
-                        put("multiplier", c.getInt(c.getColumnIndexOrThrow("multiplier")))
-                        put("price", c.getDouble(c.getColumnIndexOrThrow("price")))
-                        put("cost", c.getDouble(c.getColumnIndexOrThrow("cost")))
-                        put("barcode", c.getString(c.getColumnIndexOrThrow("barcode")))
-                        put("isDefault", c.getInt(c.getColumnIndexOrThrow("isDefault")) == 1)
-                        val stockIdx = c.getColumnIndex("stockCount")
-                        put("stockCount", if (stockIdx != -1) c.getInt(stockIdx) else 0)
-                    })
-                }
-                tables.put("product_variants", arr)
-            }
-        } catch (e: Exception) {
-            errors.add("product_variants: ${e.localizedMessage}")
-            Log.w(TAG, "Error exporting product_variants: ${e.message}", e)
-        }
-    }
-
-    private fun exportReturns(db: AppDatabase, tables: JSONObject, errors: MutableList<String>) {
-        try {
-            db.query("SELECT * FROM return_transactions", null).use { c ->
-                val arr = JSONArray()
-                while (c.moveToNext()) {
-                    arr.put(JSONObject().apply {
-                        put("id", c.getInt(c.getColumnIndexOrThrow("id")))
-                        put("originalTransactionId", c.getInt(c.getColumnIndexOrThrow("originalTransactionId")))
-                        put("timestamp", c.getLong(c.getColumnIndexOrThrow("timestamp")))
-                        put("cashierUsername", c.getString(c.getColumnIndexOrThrow("cashierUsername")))
-                        put("totalRefundAmount", c.getDouble(c.getColumnIndexOrThrow("totalRefundAmount")))
-                        put("refundMethod", c.getString(c.getColumnIndexOrThrow("refundMethod")))
-                        put("returnReason", c.getString(c.getColumnIndexOrThrow("returnReason")))
-                        put("customerName", c.getString(c.getColumnIndexOrThrow("customerName")))
-                        put("notes", c.getString(c.getColumnIndexOrThrow("notes")))
-                    })
-                }
-                tables.put("return_transactions", arr)
-            }
-
-            db.query("SELECT * FROM return_items", null).use { c ->
-                val arr = JSONArray()
-                while (c.moveToNext()) {
-                    arr.put(JSONObject().apply {
-                        put("id", c.getInt(c.getColumnIndexOrThrow("id")))
-                        put("returnTransactionId", c.getInt(c.getColumnIndexOrThrow("returnTransactionId")))
-                        put("productId", c.getInt(c.getColumnIndexOrThrow("productId")))
-                        put("productName", c.getString(c.getColumnIndexOrThrow("productName")))
-                        put("quantity", c.getInt(c.getColumnIndexOrThrow("quantity")))
-                        put("unitPrice", c.getDouble(c.getColumnIndexOrThrow("unitPrice")))
-                        put("refundAmount", c.getDouble(c.getColumnIndexOrThrow("refundAmount")))
-                        put("uomName", c.getString(c.getColumnIndexOrThrow("uomName")))
-                        put("restockToInventory", c.getInt(c.getColumnIndexOrThrow("restockToInventory")) == 1)
-                        val varIdx = c.getColumnIndex("variantId")
-                        if (varIdx != -1 && !c.isNull(varIdx)) put("variantId", c.getInt(varIdx))
-                    })
-                }
-                tables.put("return_items", arr)
-            }
-        } catch (e: Exception) {
-            errors.add("return_transactions: ${e.localizedMessage}")
-            Log.w(TAG, "Error exporting returns: ${e.message}", e)
-        }
-    }
-
-    private fun exportSuppliersAndPurchaseOrders(db: AppDatabase, tables: JSONObject, errors: MutableList<String>) {
-        try {
-            db.query("SELECT * FROM suppliers", null).use { c ->
-                val arr = JSONArray()
-                while (c.moveToNext()) {
-                    arr.put(JSONObject().apply {
-                        put("id", c.getInt(c.getColumnIndexOrThrow("id")))
-                        put("name", c.getString(c.getColumnIndexOrThrow("name")))
-                        put("contactPerson", c.getString(c.getColumnIndexOrThrow("contactPerson")))
-                        put("phone", c.getString(c.getColumnIndexOrThrow("phone")))
-                        put("email", c.getString(c.getColumnIndexOrThrow("email")))
-                        put("address", c.getString(c.getColumnIndexOrThrow("address")))
-                        put("deliverySchedule", c.getString(c.getColumnIndexOrThrow("deliverySchedule")))
-                        put("paymentTerms", c.getString(c.getColumnIndexOrThrow("paymentTerms")))
-                        put("notes", c.getString(c.getColumnIndexOrThrow("notes")))
-                    })
-                }
-                tables.put("suppliers", arr)
-            }
-
-            db.query("SELECT * FROM purchase_orders", null).use { c ->
-                val arr = JSONArray()
-                while (c.moveToNext()) {
-                    arr.put(JSONObject().apply {
-                        put("id", c.getInt(c.getColumnIndexOrThrow("id")))
-                        put("poNumber", c.getString(c.getColumnIndexOrThrow("poNumber")))
-                        put("supplierId", c.getInt(c.getColumnIndexOrThrow("supplierId")))
-                        put("supplierName", c.getString(c.getColumnIndexOrThrow("supplierName")))
-                        put("orderDate", c.getLong(c.getColumnIndexOrThrow("orderDate")))
-                        val expIdx = c.getColumnIndexOrThrow("expectedDeliveryDate")
-                        if (!c.isNull(expIdx)) put("expectedDeliveryDate", c.getLong(expIdx))
-                        val recIdx = c.getColumnIndexOrThrow("receivedDate")
-                        if (!c.isNull(recIdx)) put("receivedDate", c.getLong(recIdx))
-                        put("totalCost", c.getDouble(c.getColumnIndexOrThrow("totalCost")))
-                        put("status", c.getString(c.getColumnIndexOrThrow("status")))
-                        put("paymentStatus", c.getString(c.getColumnIndexOrThrow("paymentStatus")))
-                        put("notes", c.getString(c.getColumnIndexOrThrow("notes")))
-                    })
-                }
-                tables.put("purchase_orders", arr)
-            }
-
-            db.query("SELECT * FROM purchase_order_items", null).use { c ->
-                val arr = JSONArray()
-                while (c.moveToNext()) {
-                    arr.put(JSONObject().apply {
-                        put("id", c.getInt(c.getColumnIndexOrThrow("id")))
-                        put("purchaseOrderId", c.getInt(c.getColumnIndexOrThrow("purchaseOrderId")))
-                        put("productId", c.getInt(c.getColumnIndexOrThrow("productId")))
-                        put("productName", c.getString(c.getColumnIndexOrThrow("productName")))
-                        put("quantityOrdered", c.getInt(c.getColumnIndexOrThrow("quantityOrdered")))
-                        put("quantityReceived", c.getInt(c.getColumnIndexOrThrow("quantityReceived")))
-                        put("unitCost", c.getDouble(c.getColumnIndexOrThrow("unitCost")))
-                        put("totalCost", c.getDouble(c.getColumnIndexOrThrow("totalCost")))
-                        put("uomName", c.getString(c.getColumnIndexOrThrow("uomName")))
-                    })
-                }
-                tables.put("purchase_order_items", arr)
-            }
-        } catch (e: Exception) {
-            errors.add("purchase_orders: ${e.localizedMessage}")
-            Log.w(TAG, "Error exporting purchase_orders: ${e.message}", e)
-        }
-    }
-
-    private fun exportParkedTransactions(db: AppDatabase, tables: JSONObject, errors: MutableList<String>) {
-        try {
-            db.query("SELECT * FROM parked_transactions", null).use { c ->
-                val arr = JSONArray()
-                while (c.moveToNext()) {
-                    arr.put(JSONObject().apply {
-                        put("id", c.getInt(c.getColumnIndexOrThrow("id")))
-                        put("timestamp", c.getLong(c.getColumnIndexOrThrow("timestamp")))
-                        put("note", c.getString(c.getColumnIndexOrThrow("note")))
-                    })
-                }
-                tables.put("parked_transactions", arr)
-            }
-
-            db.query("SELECT * FROM parked_transaction_items", null).use { c ->
-                val arr = JSONArray()
-                while (c.moveToNext()) {
-                    arr.put(JSONObject().apply {
-                        put("id", c.getInt(c.getColumnIndexOrThrow("id")))
-                        put("parkedTransactionId", c.getInt(c.getColumnIndexOrThrow("parkedTransactionId")))
-                        put("productId", c.getInt(c.getColumnIndexOrThrow("productId")))
-                        put("productName", c.getString(c.getColumnIndexOrThrow("productName")))
-                        put("price", c.getDouble(c.getColumnIndexOrThrow("price")))
-                        put("quantity", c.getInt(c.getColumnIndexOrThrow("quantity")))
-                        val uomIdx = c.getColumnIndex("uomName")
-                        put("uomName", if (uomIdx != -1) c.getString(uomIdx) else "Base Unit")
-                        val multIdx = c.getColumnIndex("uomMultiplier")
-                        put("uomMultiplier", if (multIdx != -1) c.getInt(multIdx) else 1)
-                        val discIdx = c.getColumnIndex("discountAmount")
-                        put("discountAmount", if (discIdx != -1) c.getDouble(discIdx) else 0.0)
-                        val varIdx = c.getColumnIndex("variantId")
-                        if (varIdx != -1 && !c.isNull(varIdx)) put("variantId", c.getInt(varIdx))
-                    })
-                }
-                tables.put("parked_transaction_items", arr)
-            }
-        } catch (e: Exception) {
-            errors.add("parked_transactions: ${e.localizedMessage}")
-            Log.w(TAG, "Error exporting parked_transactions: ${e.message}", e)
-        }
-    }
-
-    private fun exportCustomerCreditLedger(db: AppDatabase, tables: JSONObject, errors: MutableList<String>) {
-        try {
-            db.query("SELECT * FROM customer_accounts", null).use { c ->
-                val arr = JSONArray()
-                while (c.moveToNext()) {
-                    arr.put(JSONObject().apply {
-                        put("id", c.getInt(c.getColumnIndexOrThrow("id")))
-                        put("name", c.getString(c.getColumnIndexOrThrow("name")))
-                        put("phone", c.getString(c.getColumnIndexOrThrow("phone")))
-                        put("address", c.getString(c.getColumnIndexOrThrow("address")))
-                        put("creditLimit", c.getDouble(c.getColumnIndexOrThrow("creditLimit")))
-                        put("currentBalance", c.getDouble(c.getColumnIndexOrThrow("currentBalance")))
-                        put("notes", c.getString(c.getColumnIndexOrThrow("notes")))
-                        put("isActive", c.getInt(c.getColumnIndexOrThrow("isActive")) == 1)
-                        put("createdAt", c.getLong(c.getColumnIndexOrThrow("createdAt")))
-                        put("updatedAt", c.getLong(c.getColumnIndexOrThrow("updatedAt")))
-                    })
-                }
-                tables.put("customer_accounts", arr)
-            }
-
-            db.query("SELECT * FROM customer_credit_ledger", null).use { c ->
-                val arr = JSONArray()
-                while (c.moveToNext()) {
-                    arr.put(JSONObject().apply {
-                        put("id", c.getInt(c.getColumnIndexOrThrow("id")))
-                        put("customerId", c.getInt(c.getColumnIndexOrThrow("customerId")))
-                        put("timestamp", c.getLong(c.getColumnIndexOrThrow("timestamp")))
-                        put("actorUsername", c.getString(c.getColumnIndexOrThrow("actorUsername")))
-                        put("type", c.getString(c.getColumnIndexOrThrow("type")))
-                        put("amount", c.getDouble(c.getColumnIndexOrThrow("amount")))
-                        put("balanceAfter", c.getDouble(c.getColumnIndexOrThrow("balanceAfter")))
-                        put("paymentMethod", c.getString(c.getColumnIndexOrThrow("paymentMethod")))
-                        val txIdx = c.getColumnIndexOrThrow("transactionId")
-                        if (!c.isNull(txIdx)) put("transactionId", c.getInt(txIdx))
-                        put("notes", c.getString(c.getColumnIndexOrThrow("notes")))
-                    })
-                }
-                tables.put("customer_credit_ledger", arr)
-            }
-        } catch (e: Exception) {
-            errors.add("customer_accounts: ${e.localizedMessage}")
-            Log.w(TAG, "Error exporting customer credit ledger: ${e.message}", e)
+            errors.add("$tableName: ${e.localizedMessage}")
+            Log.w(TAG, "Error exporting $tableName: ${e.message}", e)
         }
     }
 }

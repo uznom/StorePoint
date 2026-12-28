@@ -153,7 +153,8 @@ internal class OfflineExtensionRepository(private val db: AppDatabase) {
             val entryId = customerCreditDao.insertCreditEntry(entry).toInt()
             createdEntry = entry.copy(id = entryId)
 
-            if (paymentMethod.equals("CASH", ignoreCase = true)) {
+            val normalizedMethod = paymentMethod.trim().uppercase()
+            if (normalizedMethod == "CASH") {
                 val activeSession = cashierSessionDao.getActiveSessionSync()
                 if (activeSession != null) {
                     drawerTransactionDao.insertDrawerTransaction(
@@ -167,6 +168,35 @@ internal class OfflineExtensionRepository(private val db: AppDatabase) {
                         )
                     )
                 }
+            } else if (normalizedMethod == StorePointRepository.WalletType.GCASH ||
+                normalizedMethod == StorePointRepository.WalletType.MAYA
+            ) {
+                val column = if (normalizedMethod == StorePointRepository.WalletType.GCASH) {
+                    "gcashBalance"
+                } else {
+                    "mayaBalance"
+                }
+                val wdb = db.openHelper.writableDatabase
+                wdb.execSQL(
+                    "UPDATE store_config SET $column = ROUND($column + ?, 2) WHERE id = 1",
+                    arrayOf<Any?>(appliedAmount)
+                )
+                val balanceAfter = db.query("SELECT $column FROM store_config WHERE id = 1", null).use { cursor ->
+                    if (cursor.moveToNext()) StorePointRepository.roundMoney(cursor.getDouble(0)) else appliedAmount
+                }
+                wdb.execSQL(
+                    "INSERT INTO wallet_ledger (walletType, timestamp, actorUsername, type, delta, balanceAfter, reference, notes) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                    arrayOf<Any?>(
+                        normalizedMethod,
+                        now,
+                        actorUsername,
+                        StorePointRepository.WalletEntryType.INFLOW,
+                        appliedAmount,
+                        balanceAfter,
+                        "SUKI-PAY-$entryId",
+                        "Suki Tab Repayment: ${customer.name} ($normalizedMethod)"
+                    )
+                )
             }
         }
         createdEntry
@@ -224,8 +254,11 @@ internal class OfflineExtensionRepository(private val db: AppDatabase) {
         var sukiCreditSales = 0.0
         var otherDigitalSales = 0.0
 
+        var orderDiscounts = 0.0
+        var vatExemptSales = 0.0
+
         sdb.query(
-            "SELECT totalAmount, taxAmount, paymentMethod, cashPaid FROM transactions WHERE timestamp >= ? AND status NOT IN ('VOIDED', 'CANCELLED')",
+            "SELECT totalAmount, taxAmount, paymentMethod, cashPaid, changeAmount, discountAmount, vatExemptSales FROM transactions WHERE timestamp >= ? AND status NOT IN ('VOIDED', 'CANCELLED')",
             arrayOf<Any>(session.startTime)
         ).use { cursor ->
             while (cursor.moveToNext()) {
@@ -233,13 +266,16 @@ internal class OfflineExtensionRepository(private val db: AppDatabase) {
                 val tax = cursor.getDouble(1)
                 val method = cursor.getString(2).uppercase()
                 val cashPaid = cursor.getDouble(3)
+                val changeAmt = cursor.getDouble(4)
+                orderDiscounts += cursor.getDouble(5)
+                vatExemptSales += cursor.getDouble(6)
                 txCount++
                 grossSales += total
                 totalTax += tax
                 when {
                     method.startsWith("SPLIT") -> {
-                        val cashPortion = cashPaid.coerceIn(0.0, total)
-                        val digitalPortion = (total - cashPortion).coerceAtLeast(0.0)
+                        val cashPortion = StorePointRepository.roundMoney((cashPaid - changeAmt).coerceIn(0.0, total))
+                        val digitalPortion = StorePointRepository.roundMoney((total - cashPortion).coerceAtLeast(0.0))
                         cashSales += cashPortion
                         when {
                             method.contains("GCASH") -> gcashSales += digitalPortion
@@ -258,13 +294,18 @@ internal class OfflineExtensionRepository(private val db: AppDatabase) {
             }
         }
 
-        val totalDiscounts = sdb.query(
+        val lineDiscounts = sdb.query(
             """
             SELECT COALESCE(SUM(ti.discountAmount), 0.0)
             FROM transaction_items ti
             INNER JOIN transactions t ON t.id = ti.transactionId
             WHERE t.timestamp >= ? AND t.status NOT IN ('VOIDED', 'CANCELLED')
             """.trimIndent(),
+            arrayOf<Any>(session.startTime)
+        ).use { c -> if (c.moveToFirst()) c.getDouble(0) else 0.0 }
+
+        val totalRefunds = sdb.query(
+            "SELECT COALESCE(SUM(totalRefundAmount), 0.0) FROM return_transactions WHERE timestamp >= ?",
             arrayOf<Any>(session.startTime)
         ).use { c -> if (c.moveToFirst()) c.getDouble(0) else 0.0 }
 
@@ -283,6 +324,10 @@ internal class OfflineExtensionRepository(private val db: AppDatabase) {
         val expectedCash = StorePointRepository.roundMoney(
             session.startingCash + cashSales + drawerCashIn - drawerPayouts - cashRefunds
         )
+        val combinedDiscounts = StorePointRepository.roundMoney(lineDiscounts + orderDiscounts)
+        val normGross = StorePointRepository.roundMoney(grossSales)
+        val normRefunds = StorePointRepository.roundMoney(totalRefunds)
+        val normNetSales = StorePointRepository.roundMoney((normGross - normRefunds).coerceAtLeast(0.0))
 
         ShiftXReadingSummary(
             sessionId = session.id,
@@ -291,8 +336,8 @@ internal class OfflineExtensionRepository(private val db: AppDatabase) {
             generatedAt = now,
             startingCash = StorePointRepository.roundMoney(session.startingCash),
             transactionCount = txCount,
-            grossSales = StorePointRepository.roundMoney(grossSales),
-            totalDiscounts = StorePointRepository.roundMoney(totalDiscounts),
+            grossSales = normGross,
+            totalDiscounts = combinedDiscounts,
             totalTax = StorePointRepository.roundMoney(totalTax),
             cashSales = StorePointRepository.roundMoney(cashSales),
             gcashSales = StorePointRepository.roundMoney(gcashSales),
@@ -303,7 +348,11 @@ internal class OfflineExtensionRepository(private val db: AppDatabase) {
             drawerCashIn = StorePointRepository.roundMoney(drawerCashIn),
             drawerPayouts = StorePointRepository.roundMoney(drawerPayouts),
             cashRefunds = StorePointRepository.roundMoney(cashRefunds),
-            expectedCashInDrawer = expectedCash
+            expectedCashInDrawer = expectedCash,
+            orderDiscounts = StorePointRepository.roundMoney(orderDiscounts),
+            vatExemptSales = StorePointRepository.roundMoney(vatExemptSales),
+            totalRefunds = normRefunds,
+            netSales = normNetSales
         )
     }
 
@@ -372,6 +421,8 @@ internal class OfflineExtensionRepository(private val db: AppDatabase) {
                             expirationDate = row.expirationDate?.trim()?.takeIf { it.isNotEmpty() }
                                 ?: matched.expirationDate,
                             isQuickSellPinned = row.isQuickSellPinned,
+                            isBnpcEligible = row.isBnpcEligible ?: matched.isBnpcEligible,
+                            isVatExempt = row.isVatExempt ?: matched.isVatExempt,
                             isArchived = false
                         )
                         // CRITICAL: Use @Update so existing product_variants & bill_of_materials
@@ -392,7 +443,9 @@ internal class OfflineExtensionRepository(private val db: AppDatabase) {
                             expirationDate = row.expirationDate?.trim()?.takeIf { it.isNotEmpty() },
                             cost = StorePointRepository.roundMoney(row.cost.coerceAtLeast(0.0)),
                             baseUom = row.baseUom.trim().ifBlank { "pc" },
-                            isQuickSellPinned = row.isQuickSellPinned
+                            isQuickSellPinned = row.isQuickSellPinned,
+                            isBnpcEligible = row.isBnpcEligible ?: false,
+                            isVatExempt = row.isVatExempt ?: false
                         )
                         val newId = productDao.insertProductReturningId(newProduct).toInt()
                         val persisted = newProduct.copy(id = newId)

@@ -408,7 +408,9 @@ open class StorePointViewModel @Keep constructor(
             android.util.Log.e("StorePointViewModel", "Error playing beep tone", e)
             try {
                 toneGenerator?.release()
-            } catch (_: Exception) {}
+            } catch (releaseErr: Exception) {
+                android.util.Log.w("StorePointViewModel", "ToneGenerator release failed: ${releaseErr.message}")
+            }
             toneGenerator = null
         }
     }
@@ -504,7 +506,7 @@ open class StorePointViewModel @Keep constructor(
      * invalid value — while preserving selected variants and per-unit discounts.
      */
     fun restoreCartDraft() {
-        viewModelScope.launch {
+        launchSafe {
             try {
                 val restored = cartDraftCoordinator.restoreAgainstLiveCatalog()
                 if (restored != null) {
@@ -608,10 +610,26 @@ open class StorePointViewModel @Keep constructor(
     val biometricEnrolledUsers: StateFlow<List<User>> = repository.biometricEnrolledUsers
         .safeRoomStateIn(SharingStarted.WhileSubscribed(5000), emptyList())
 
+    internal val coroutineExceptionHandler = kotlinx.coroutines.CoroutineExceptionHandler { _, throwable ->
+        if (throwable is kotlinx.coroutines.CancellationException) return@CoroutineExceptionHandler
+        android.util.Log.e("StorePointViewModel", "Unhandled coroutine exception intercepted", throwable)
+        runCatching { CrashDiagnosticsManager.logException(context, throwable) }
+        emitUiMessage(
+            "An unexpected error occurred: ${throwable.localizedMessage ?: throwable.javaClass.simpleName}",
+            UiMessageSeverity.ERROR,
+            longDuration = true
+        )
+    }
+
+    internal fun launchSafe(
+        coroutineContext: kotlin.coroutines.CoroutineContext = kotlin.coroutines.EmptyCoroutineContext,
+        block: suspend kotlinx.coroutines.CoroutineScope.() -> Unit
+    ) = viewModelScope.launch(coroutineExceptionHandler + coroutineContext, block = block)
+
     init {
         // Mirror cart, UOM, and line-discount changes to the draft without wiping pre-existing
         // drafts during cold launch before restoreCartDraft() has run.
-        viewModelScope.launch {
+        launchSafe {
             combine(_cartMap, _selectedCartUoms, _cartItemDiscounts) { cart, uoms, discounts ->
                 Triple(cart, uoms, discounts)
             }
@@ -622,7 +640,7 @@ open class StorePointViewModel @Keep constructor(
                 }
         }
         // Pre-populate core default accounts and product folders asynchronously.
-        viewModelScope.launch {
+        launchSafe {
             try {
                 repository.prePopulateData()
                 val config = withTimeoutOrNull(3000L) {
@@ -645,7 +663,7 @@ open class StorePointViewModel @Keep constructor(
     fun checkDatabaseHealth() = setupCheckDatabaseHealthImpl()
 
     fun runWalCheckpoint(onResult: (Boolean, String) -> Unit = { _, _ -> }) {
-        viewModelScope.launch {
+        launchSafe {
             val ok = withContext(Dispatchers.IO) { AppDatabase.runWalCheckpoint(context) }
             val report = withContext(Dispatchers.IO) { AppDatabase.checkConnectionHealth(context) }
             databaseHealth.value = report
@@ -675,11 +693,15 @@ open class StorePointViewModel @Keep constructor(
         loadServiceFee: Double = 2.0,
         gcashServiceFee: Double = 10.0,
         mayaServiceFee: Double = 10.0,
-        mayaBankFee: Double = 15.0
+        mayaBankFee: Double = 15.0,
+        countryCode: String = com.munzo.storepoint.data.RegionCatalog.COUNTRY_PH,
+        taxLabel: String = com.munzo.storepoint.data.RegionCatalog.TAX_LABEL_VAT,
+        isTaxInclusive: Boolean = true
     ) = setupCompleteInitialSetupImpl(
         storeName, currency, taxPercent, adminUser, adminPass, adminName, adminPhone,
         hasGCash, hasMaya, hasLoad, smartLoadBalance, globeLoadBalance,
-        loadServiceFee, gcashServiceFee, mayaServiceFee, mayaBankFee
+        loadServiceFee, gcashServiceFee, mayaServiceFee, mayaBankFee,
+        countryCode, taxLabel, isTaxInclusive
     )
 
     // --- Authentication & User Forwarders ---
@@ -829,6 +851,9 @@ open class StorePointViewModel @Keep constructor(
         hasGCash: Boolean,
         hasMaya: Boolean,
         hasLoad: Boolean,
+        countryCode: String? = null,
+        taxLabel: String? = null,
+        isTaxInclusive: Boolean? = null,
         onResult: (Boolean, String) -> Unit = { _, _ -> }
     ) = shiftUpdateStoreProfileAndModulesImpl(
         storeName = storeName,
@@ -837,6 +862,9 @@ open class StorePointViewModel @Keep constructor(
         hasGCash = hasGCash,
         hasMaya = hasMaya,
         hasLoad = hasLoad,
+        countryCode = countryCode,
+        taxLabel = taxLabel,
+        isTaxInclusive = isTaxInclusive,
         onResult = onResult
     )
 
@@ -860,9 +888,32 @@ open class StorePointViewModel @Keep constructor(
         checkoutItems: List<Pair<Product, Int>>? = null,
         customerName: String = "",
         customerId: Int? = null,
+        nonCashPaid: Double = 0.0,
+        discountType: String = "NONE",
+        discountAmount: Double = 0.0,
+        vatExemptSales: Double = 0.0,
+        seniorPwdName: String = "",
+        seniorPwdId: String = "",
         onError: (String) -> Unit = {},
         onSuccess: (Transaction) -> Unit
-    ) = cartExecuteCheckoutImpl(paymentMethod, cashPaid, subtotal, taxAmount, totalAmount, checkoutItems, customerName, customerId, onError, onSuccess)
+    ) = cartExecuteCheckoutImpl(
+        paymentMethod = paymentMethod,
+        cashPaid = cashPaid,
+        subtotal = subtotal,
+        taxAmount = taxAmount,
+        totalAmount = totalAmount,
+        checkoutItems = checkoutItems,
+        customerName = customerName,
+        customerId = customerId,
+        nonCashPaid = nonCashPaid,
+        discountType = discountType,
+        discountAmount = discountAmount,
+        vatExemptSales = vatExemptSales,
+        seniorPwdName = seniorPwdName,
+        seniorPwdId = seniorPwdId,
+        onError = onError,
+        onSuccess = onSuccess
+    )
 
     // --- Inventory & Products Forwarders ---
     fun exportInventoryJson(): String = inventoryExportJsonImpl()

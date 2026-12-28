@@ -45,6 +45,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -73,6 +74,7 @@ internal fun DailySalesHeroCard(
 ) {
     val colorScheme = MaterialTheme.colorScheme
     val expressive = expressiveColors()
+    val currentLocale = LocalLocale.current.platformLocale
 
     val heroGradient = Brush.linearGradient(
         colors = listOf(
@@ -119,7 +121,7 @@ internal fun DailySalesHeroCard(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = storeName.uppercase(Locale.getDefault()),
+                            text = storeName.uppercase(currentLocale),
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
                             color = colorScheme.primary,

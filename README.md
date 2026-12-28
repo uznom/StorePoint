@@ -8,17 +8,17 @@
 
   [![Made by uznom](https://img.shields.io/badge/Made%20by-uznom-0035EA.svg?logo=github&logoColor=white)](https://github.com/uznom)
   [![GitHub Stars](https://img.shields.io/github/stars/uznom/StorePoint?style=social)](https://github.com/uznom/StorePoint)
-  [![Kotlin](https://img.shields.io/badge/Kotlin-2.3.10-7F52FF.svg?logo=kotlin&logoColor=white)](https://kotlinlang.org)
+  [![Kotlin](https://img.shields.io/badge/Kotlin-2.2.10-7F52FF.svg?logo=kotlin&logoColor=white)](https://kotlinlang.org)
   [![Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203%20Expressive-4285F4.svg?logo=jetpackcompose&logoColor=white)](https://developer.android.com/jetpack/compose)
-  [![Room](https://img.shields.io/badge/Room%20SQLite-v23%20Indexed-3DDC84.svg?logo=sqlite&logoColor=white)](https://developer.android.com/training/data-storage/room)
-  [![MinSdk](https://img.shields.io/badge/MinSdk-26%20(Android%208.0)-FF6F00.svg)](https://developer.android.com/about/versions/oreo)
+  [![Room](https://img.shields.io/badge/Room%20SQLite-v25%20FTS4%20Indexed-3DDC84.svg?logo=sqlite&logoColor=white)](https://developer.android.com/training/data-storage/room)
+  [![MinSdk](https://img.shields.io/badge/MinSdk-24%20(Android%207.0)-FF6F00.svg)](https://developer.android.com/about/versions/nougat)
   [![TargetSdk](https://img.shields.io/badge/TargetSdk-36%20(Android%2016)-00897B.svg)](https://developer.android.com/about)
   [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
 </div>
 
 ---
 
-**StorePoint** is a production-grade, 100% offline-first Point of Sale (POS) and inventory management Android application engineered for micro-retailers, neighborhood groceries, and Philippine *sari-sari* stores. Built by **[uznom](https://github.com/uznom)** with **Kotlin**, **Jetpack Compose (Material 3 Expressive)**, and **Room SQLite (Schema v23)**, StorePoint delivers zero-lag performance up to **10,000+ SKUs** with zero internet dependency, zero subscription fees, and complete on-device data ownership.
+**StorePoint** is a production-grade, 100% offline-first Point of Sale (POS) and inventory management Android application engineered for micro-retailers, neighborhood groceries, and Philippine *sari-sari* stores. Built by **[uznom](https://github.com/uznom)** with **Kotlin**, **Jetpack Compose (Material 3 Expressive)**, and **Room SQLite (Schema v25 with FTS4 search)**, StorePoint delivers zero-lag performance up to **10,000+ SKUs** with zero internet dependency, zero subscription fees, and complete on-device data ownership.
 
 > 💡 **Enjoying StorePoint?** Please consider giving the repository a **[⭐ Star on GitHub](https://github.com/uznom/StorePoint)** and following **[@uznom](https://github.com/uznom)** to support ongoing open-source development!
 
@@ -88,7 +88,7 @@
 
 ## Architecture & Tech Stack
 
-StorePoint uses a modular **MVVM + Domain Coordinator + Repository** architecture backed by **Room SQLite (v23)**:
+StorePoint uses a modular **MVVM + Domain Coordinator + Repository** architecture backed by **Room SQLite (v25)**:
 
 ```
 ┌──────────────────────────────────────────────────────────────────────────┐
@@ -100,27 +100,29 @@ StorePoint uses a modular **MVVM + Domain Coordinator + Repository** architectur
 │                     ViewModel & Domain Coordinators                      │
 │              StorePointViewModel (Core + Domain Extensions)              │
 │   CatalogIndexingEngine │ CartDraftCoordinator │ ShiftWalletCoordinator  │
+│   PosCheckoutCoordinator │ CashDrawerCoordinator │ ProductionBomCoord.   │
 └────────────────────────────────────▲─────────────────────────────────────┘
                                      │ Coroutines & Atomic Transactions
 ┌────────────────────────────────────┴─────────────────────────────────────┐
 │                            Repository Layer                              │
-│   StorePointRepository │ SalesCheckoutRepository │ InventoryOpsRepo      │
+│  StorePointRepository │ SalesCheckoutRepository │ CatalogInventoryRepo   │
+│  PurchasingProductionRepo │ ShiftUserConfigRepo │ OfflineExtensionRepo   │
 └────────────────────────────────────▲─────────────────────────────────────┘
-                                     │ Room DAOs & Composite Indexes
+                                     │ Room DAOs, FTS4 & Composite Indexes
 ┌────────────────────────────────────┴─────────────────────────────────────┐
-│                      Room SQLite Database (Schema v23)                   │
-│  Products │ Variants │ Transactions │ Shifts │ Suki │ POs │ Audit Logs   │
+│                 Room SQLite Database (Schema v25, 26 Entities)           │
+│  Products │ FTS4 │ Variants │ Sales │ Shifts │ Suki │ POs │ Audit Logs   │
 └──────────────────────────────────────────────────────────────────────────┘
 ```
 
 | Layer | Technologies |
 | :--- | :--- |
-| **Language & Runtime** | Kotlin 2.3.10, Coroutines & `StateFlow`, Java 17 bytecode target |
-| **UI & Design System** | Jetpack Compose, Material 3 Expressive (`Hero*` component system), Adaptive Window Size Classes (`Compact`, `Medium`, `Expanded`) |
-| **Local Persistence** | Android Jetpack Room 2.7.0 (KSP), Schema **v23** with non-destructive migrations (`MIGRATION_1_2` .. `MIGRATION_22_23`) & composite B-tree indexes |
-| **Camera & Scanning** | CameraX + Google ML Kit Barcode Scanning + Hardware HID key-event capture |
-| **Hardware Printing** | Android Bluetooth Classic SPP (`EscPosHelper` 58mm/80mm formatter & print queue spooler) |
-| **Testing** | JUnit 4, Robolectric JVM UI tests, 10,000-SKU performance benchmark suite, Roborazzi visual tests |
+| **Language & Runtime** | Kotlin 2.2.10, Coroutines 1.11.0 & `StateFlow`, AGP 9.1.1, Gradle 9.3.1, Java 11 bytecode target |
+| **UI & Design System** | Jetpack Compose (BOM 2026.06.01), Material 3 Expressive (`1.5.0-alpha17` + `graphics-shapes 1.1.0`), Navigation Compose 2.9.8, Lifecycle 2.10.0 |
+| **Local Persistence** | Android Jetpack Room 2.8.5 (KSP 2.3.6), Schema **v25** (26 entities, 19 DAOs) with FTS4 search, non-destructive migrations (`MIGRATION_1_2` .. `MIGRATION_24_25`) & composite B-tree indexes |
+| **Camera & Scanning** | CameraX 1.7.0 + Google ML Kit Barcode Scanning 17.3.0 + Hardware HID key-event capture |
+| **Hardware Printing** | Android Bluetooth Classic SPP & USB (`EscPosHelper` 58mm/80mm formatter & print queue spooler) |
+| **Testing** | JUnit 4, Robolectric 4.16.1 JVM UI tests (API 36), 10,000-SKU performance benchmark suite, live-motion cold-launch walkthroughs |
 
 ---
 
@@ -135,28 +137,33 @@ StorePoint uses a modular **MVVM + Domain Coordinator + Repository** architectur
 │   │   │   │   ├── StorePointApplication.kt         # App initialization & crash diagnostics hook
 │   │   │   │   ├── StorePointDeviceAdminReceiver.kt # Optional device admin receiver for kiosk lock
 │   │   │   │   ├── data/
-│   │   │   │   │   ├── AppDatabase.kt               # Room Database v23 + DatabaseMigrationsV22/V23
-│   │   │   │   │   ├── Entities.kt                  # Room entities & composite @Index definitions
-│   │   │   │   │   ├── Daos.kt                      # Reactive Flow & suspend DAOs
+│   │   │   │   │   ├── AppDatabase.kt               # Room Database v25 + DatabaseMigrations*
+│   │   │   │   │   ├── DatabaseRecoveryManager.kt   # Preflight SQLite health probe & quarantine
+│   │   │   │   │   ├── Entities.kt                  # Room entities, ProductFts & composite @Index
+│   │   │   │   │   ├── Daos.kt                      # Reactive Flow, FTS4 & suspend DAOs
 │   │   │   │   │   ├── Repository.kt                # StorePointRepository facade
 │   │   │   │   │   ├── SalesCheckoutRepository.kt   # Atomic checkout, returns, and shift persistence
-│   │   │   │   │   └── InventoryOperationsRepository.kt # Stock adjustments, BOM, and PO receiving
+│   │   │   │   │   ├── CatalogInventoryRepository.kt # Products, variants, stock adjustments
+│   │   │   │   │   ├── PurchasingProductionRepository.kt # Suppliers, POs, and BOM repackaging
+│   │   │   │   │   └── ShiftUserConfigRepository.kt # Users, shifts, store configuration
 │   │   │   │   ├── domain/
 │   │   │   │   │   ├── CatalogIndexingEngine.kt     # 10,000-SKU off-thread indexing & fast search
 │   │   │   │   │   ├── CartDraftCoordinator.kt      # Debounced cart draft persistence & recovery
+│   │   │   │   │   ├── PosCheckoutCoordinator.kt    # Multi-tender checkout & statutory discounts
 │   │   │   │   │   └── ShiftWalletCoordinator.kt    # Cash, GCash, Maya & E-Load reconciliation math
 │   │   │   │   ├── ui/
 │   │   │   │   │   ├── StorePointViewModel.kt       # Core state holder + modular domain extensions
 │   │   │   │   │   ├── components/                  # Material 3 Expressive Hero UI & pagination
-│   │   │   │   │   ├── theme/                       # Color schemes, typography, shapes, tactile haptics
-│   │   │   │   │   └── screens/                     # Cashier POS, Admin Dashboard tabs, Inventory Portal
+│   │   │   │   │   ├── theme/                       # Color schemes, typography, shapes, loaders, haptics
+│   │   │   │   │   └── screens/                     # Cashier POS, Admin Dashboard, Inventory, Safe Mode
 │   │   │   │   └── util/
 │   │   │   │       ├── EscPosHelper.kt              # 58mm/80mm ESC/POS thermal receipt formatter
 │   │   │   │       ├── DatabaseBackupManager.kt     # AES-GCM encrypted & HMAC-signed JSON backup
-│   │   │   │       ├── PinSecurityUtil.kt           # PBKDF2 PIN hashing & constant-time verification
-│   │   │   │       └── CrashDiagnosticsManager.kt   # Local crash telemetry & safe-mode recovery
+│   │   │   │       ├── SecurityHelper.kt            # PBKDF2 PIN hashing & constant-time verification
+│   │   │   │       ├── StartupBootGuard.kt          # Zero-dependency crash-loop Safe Mode detector
+│   │   │   │       └── CrashDiagnosticsManager.kt   # Local crash telemetry & diagnostics
 │   │   │   └── res/                                 # Adaptive icons, custom fonts, drawables, strings
-│   │   └── test/java/com/munzo/storepoint/          # Unit, Robolectric UI, & 10k-SKU benchmark tests
+│   │   └── test/java/com/munzo/storepoint/          # Unit, Robolectric UI, migration & benchmark tests
 │   └── build.gradle.kts
 ├── docs/
 │   ├── ARCHITECTURE.md                              # Deep dive into data flow & Room schema
@@ -170,8 +177,8 @@ StorePoint uses a modular **MVVM + Domain Coordinator + Repository** architectur
 
 ### Prerequisites
 - **Android Studio** Ladybug (2024.2+) or newer
-- **JDK 17** or **JDK 21**
-- **Android Device or Emulator** running Android 8.0 (API 26) or higher
+- **JDK 21** (recommended LTS; JDK 17 minimum for AGP 9.1.1)
+- **Android Device or Emulator** running Android 7.0 (API 24) or higher
 
 ### Build & Run Commands
 
@@ -181,14 +188,14 @@ git clone https://github.com/uznom/StorePoint.git
 cd StorePoint
 
 # Assemble Debug APK
-gradle :app:assembleDebug
+./gradlew :app:assembleDebug
 
-# Run all Unit, Robolectric UI, and 10,000-SKU Performance Benchmark tests
-gradle :app:testDebugUnitTest
+# Run all Unit, Robolectric UI, Migration, and 10,000-SKU Performance Benchmark tests
+./gradlew :app:testDebugUnitTest
 
 # Run specific benchmark or end-to-end UI walkthrough suites
-gradle :app:testDebugUnitTest --tests "com.munzo.storepoint.TenThousandSkuPerformanceBenchmarkTest"
-gradle :app:testDebugUnitTest --tests "com.munzo.storepoint.EndToEndUiNavigationWalkthroughTest"
+./gradlew :app:testDebugUnitTest --tests "com.munzo.storepoint.TenThousandSkuPerformanceBenchmarkTest"
+./gradlew :app:testDebugUnitTest --tests "com.munzo.storepoint.EndToEndUiNavigationWalkthroughTest"
 
 # Regenerate README screenshots locally (no emulator required)
 CAPTURE_STOREPOINT_SCREENSHOTS=true ./gradlew :app:testDebugUnitTest --tests "com.munzo.storepoint.ReadmeScreenshotCaptureTest"
@@ -198,9 +205,10 @@ CAPTURE_STOREPOINT_SCREENSHOTS=true ./gradlew :app:testDebugUnitTest --tests "co
 
 ## Database & Zero-Data-Loss Migrations
 
-- **Room Schema Version**: **`23`**
-- **Non-Destructive Incremental Migrations**: Full migration chain (`MIGRATION_1_2` through `MIGRATION_22_23`) preserves existing catalogs, historical transactions, customer *Utang* balances, and audit logs across upgrades.
-- **Composite B-Tree Indexes (v22–v23)**: Indexed lookup paths on `products(name)`, `products(categoryId, name)`, `products(stockCount, lowStockThreshold)`, `products(isFavorite, itemsSold)`, `products(barcode)`, and `product_variants(barcode)` ensure instant queries at 10,000+ SKUs.
+- **Room Schema Version**: **`25`** (26 entities, 19 DAOs, `exportSchema = true`)
+- **Non-Destructive Incremental Migrations**: Full migration chain (`MIGRATION_1_2` through `MIGRATION_24_25`) preserves existing catalogs, historical transactions, customer *Utang* balances, BNPC/VAT/SC-PWD statutory fields, and audit logs across upgrades.
+- **FTS4 Search & Composite B-Tree Indexes (v22–v25)**: `products_fts` full-text index plus composite lookup paths on `products(name)`, `products(categoryId, name)`, `products(stockCount, lowStockThreshold)`, `products(isFavorite, itemsSold)`, `products(barcode)`, and `product_variants(barcode)` ensure instant queries at 10,000+ SKUs.
+- **Preflight Recovery & Safe Mode**: `DatabaseRecoveryManager` runs off the main thread before `StorePointViewModel` initializes, quarantining damaged SQLite files cleanly instead of entering a crash loop.
 - **Portable Backups**: Export or restore full database snapshots from **Admin Dashboard → Security & System → Database Backup & Restore**.
 
 ---

@@ -15,7 +15,7 @@ import org.json.JSONObject
 
 // --- System Observability & Crash Diagnostics ---
 internal fun StorePointViewModel.backupRefreshCrashLogsImpl() {
-    viewModelScope.launch(Dispatchers.IO) {
+    launchSafe(Dispatchers.IO) {
         try {
             crashLogs.value = CrashDiagnosticsManager.getCrashLogs(context)
         } catch (e: Exception) {
@@ -25,7 +25,7 @@ internal fun StorePointViewModel.backupRefreshCrashLogsImpl() {
 }
 
 internal fun StorePointViewModel.backupClearCrashLogsImpl() {
-    viewModelScope.launch(Dispatchers.IO) {
+    launchSafe(Dispatchers.IO) {
         try {
             CrashDiagnosticsManager.clearCrashLogs(context)
             crashLogs.value = emptyList()
@@ -41,7 +41,7 @@ internal fun StorePointViewModel.backupGetDiagnosticReportImpl(): String {
 
 // --- Disaster Recovery & Database Backup ---
 internal fun StorePointViewModel.backupRefreshBackupSnapshotsImpl() {
-    viewModelScope.launch(Dispatchers.IO) {
+    launchSafe(Dispatchers.IO) {
         try {
             backupSnapshots.value = DatabaseBackupManager.listLocalSnapshots(context)
         } catch (e: Exception) {
@@ -54,12 +54,11 @@ internal fun StorePointViewModel.backupCheckAndPerformDailyAutoBackupImpl() {
     val lastAutoBackupDate = prefs.getString("last_auto_backup_date", "")
     val today = SimpleDateFormat("yyyyMMdd", Locale.US).format(Date())
     if (lastAutoBackupDate != today) {
-        viewModelScope.launch {
+        launchSafe {
             try {
                 DatabaseBackupManager.autoCreateLocalSnapshot(context, db)
                 prefs.edit().putString("last_auto_backup_date", today).apply()
                 backupRefreshBackupSnapshotsImpl()
-                android.util.Log.d("StorePointViewModel", "Automated daily safety snapshot created for $today")
             } catch (e: Exception) {
                 android.util.Log.e("StorePointViewModel", "Failed to create automated daily snapshot", e)
             }
@@ -98,16 +97,17 @@ internal fun StorePointViewModel.backupExportDatabaseBackupImpl(onSuccess: (File
 }
 
 internal fun StorePointViewModel.backupExportDatabaseBackupImpl(passphrase: String, onSuccess: (File) -> Unit, onFailure: (String) -> Unit) {
-    viewModelScope.launch {
+    launchSafe {
         try {
             val file = withContext(Dispatchers.IO) {
-                var json = DatabaseBackupManager.exportBackupJson(db)
-                if (passphrase.isNotEmpty()) {
-                    DatabaseBackupManager.encryptBackupJson(json, passphrase)
-                        .onSuccess { envelope -> json = envelope }
-                        .onFailure { err -> throw Exception(err.localizedMessage ?: "Encryption failed.") }
+                if (passphrase.isEmpty()) {
+                    DatabaseBackupManager.exportBackupDirectToAppDir(context, db, compressGzip = false)
+                } else {
+                    val plainJson = DatabaseBackupManager.exportBackupJson(db)
+                    val encrypted = DatabaseBackupManager.encryptBackupJson(plainJson, passphrase)
+                        .getOrElse { err -> throw Exception(err.localizedMessage ?: "Encryption failed.") }
+                    DatabaseBackupManager.saveBackupToFile(context, encrypted)
                 }
-                DatabaseBackupManager.saveBackupToFile(context, json)
             }
             backupRefreshBackupSnapshotsImpl()
             onSuccess(file)
@@ -118,7 +118,7 @@ internal fun StorePointViewModel.backupExportDatabaseBackupImpl(passphrase: Stri
 }
 
 internal fun StorePointViewModel.backupRestoreDatabaseBackupImpl(jsonContent: String, passphrase: String = "", onResult: (DatabaseBackupManager.RestoreSummary) -> Unit) {
-    viewModelScope.launch {
+    launchSafe {
         // M2: transparently decrypt passphrase-protected backups before import.
         var finalJson = jsonContent
         if (jsonContent.trimStart().startsWith("{")) {
@@ -130,7 +130,7 @@ internal fun StorePointViewModel.backupRestoreDatabaseBackupImpl(jsonContent: St
                         .onSuccess { plain -> finalJson = plain }
                         .onFailure { err ->
                             onResult(DatabaseBackupManager.RestoreSummary(false, err.localizedMessage ?: "Backup decryption failed."))
-                            return@launch
+                            return@launchSafe
                         }
                 }
             } catch (_: Exception) {
@@ -151,11 +151,9 @@ internal fun StorePointViewModel.backupRestoreFromPersistentBackupImpl(
     file: File,
     onResult: (DatabaseBackupManager.RestoreSummary) -> Unit
 ) {
-    viewModelScope.launch {
+    launchSafe {
         try {
-            val content = withContext(Dispatchers.IO) {
-                file.readText(Charsets.UTF_8)
-            }
+            val content = DatabaseBackupManager.readBackupFileText(file)
             val summary = DatabaseBackupManager.importAndRestoreBackupJson(context, db, content)
             if (summary.success) {
                 val cfg = withContext(Dispatchers.IO) {
@@ -181,7 +179,7 @@ internal fun StorePointViewModel.backupRestoreFromPersistentBackupImpl(
 }
 
 internal fun StorePointViewModel.backupClearAllDatabaseDataImpl(adminPass: String, onSuccess: () -> Unit, onFailure: (String) -> Unit) {
-    viewModelScope.launch {
+    launchSafe {
         try {
             val isAuthorized = verifyAdminPin(adminPass)
 

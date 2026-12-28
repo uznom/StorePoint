@@ -228,7 +228,10 @@ fun SetupScreen(viewModel: StorePointViewModel) {
                                 loadServiceFee = SetupStageValidator.parseNonNegativeDouble(formData.loadFeeStr) ?: 2.0,
                                 gcashServiceFee = SetupStageValidator.parseNonNegativeDouble(formData.gcashFeeStr) ?: 10.0,
                                 mayaServiceFee = SetupStageValidator.parseNonNegativeDouble(formData.mayaFeeStr) ?: 10.0,
-                                mayaBankFee = SetupStageValidator.parseNonNegativeDouble(formData.mayaBankFeeStr) ?: 15.0
+                                mayaBankFee = SetupStageValidator.parseNonNegativeDouble(formData.mayaBankFeeStr) ?: 15.0,
+                                countryCode = formData.countryCode,
+                                taxLabel = formData.taxLabel,
+                                isTaxInclusive = formData.isTaxInclusive
                             )
                         } else {
                             tactile.perform(TactileHapticRole.WarningReject)

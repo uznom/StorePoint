@@ -2,7 +2,7 @@ package com.munzo.storepoint
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -214,5 +214,43 @@ class OnboardingAuthSafeModeUiTest {
         val snapshotAfterRetry = StartupBootGuard.readSnapshot(context)
         assertFalse("Safe mode latch should clear on retry", snapshotAfterRetry.forceSafeMode)
         assertEquals(0, snapshotAfterRetry.consecutiveStartupCrashes)
+    }
+
+    @Test
+    fun startupSafeMode_rendersCleanlyUnderBareMaterialTheme() {
+        val context = StorePointRobolectricHarness.app()
+        val syntheticCrash = RuntimeException("Simulated early crash before StorePointTheme")
+        StartupBootGuard.recordUncaughtCrash(
+            context = context,
+            threadName = "main",
+            throwable = syntheticCrash,
+            forceSafeMode = true
+        )
+
+        val evaluation = StartupBootGuard.evaluateAndBeginLaunch(context)
+        assertTrue("Expected boot guard to enter Safe Mode", evaluation.enterSafeMode)
+
+        var retryTriggered = false
+        composeRule.setContent {
+            // Mirrors MainActivity.kt safe mode host: bare MaterialTheme with NO StorePointTheme/HeroUI providers
+            androidx.compose.material3.MaterialTheme {
+                StartupSafeModeScreen(
+                    evaluation = evaluation,
+                    onRetryNormalLaunch = { retryTriggered = true },
+                    onDatabaseResetComplete = {}
+                )
+            }
+        }
+        composeRule.waitForIdle()
+
+        composeRule.waitUntilTagExists("startup_safe_mode_screen").assertIsDisplayed()
+        composeRule.onNodeWithText("Startup Recovery Console").assertIsDisplayed()
+
+        val retryBtn = composeRule.waitUntilTagExists("safe_mode_retry_btn")
+        retryBtn.performScrollTo()
+        retryBtn.performClick()
+        composeRule.waitForIdle()
+
+        assertTrue("Retry Normal Launch callback must fire under bare MaterialTheme", retryTriggered)
     }
 }

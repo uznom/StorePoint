@@ -65,7 +65,18 @@
 
     <!-- Checkout Order Discounts -->
     <string name="checkout_order_discount_title">Order Discount &amp; Exemptions</string>
-    <string name="checkout_vat_exempt_badge">VAT Exempt</string>
+    <string name="checkout_vat_exempt_badge" formatted="false">20% + VAT Exempt</string>
+    <string name="checkout_bnpc_5_badge" formatted="false">5% BNPC · VAT Inc.</string>
+    <string name="checkout_senior_pwd_name_label">Senior / PWD Full Name</string>
+    <string name="checkout_senior_pwd_name_placeholder">e.g. Maria Clara Santos</string>
+    <string name="checkout_senior_pwd_id_label">OSCA / PWD ID Number</string>
+    <string name="checkout_senior_pwd_id_placeholder">e.g. OSCA-2026-0412</string>
+    <string name="checkout_bnpc_cap_notice">JAO 24-02 cap applied (max ₱125.00 discount on ₱2,500 eligible BNPC).</string>
+    <string name="checkout_anti_stacking_notice">No double discount (BIR): applied higher of promo or statutory discount.</string>
+    <string name="product_bnpc_eligible_title" formatted="false">BNPC 5% Grocery Eligible (SC/PWD)</string>
+    <string name="product_bnpc_eligible_subtitle" formatted="false">Eligible for 5% DTI Basic Necessities &amp; Prime Commodities discount</string>
+    <string name="product_vat_exempt_title">VAT-Exempt Product</string>
+    <string name="product_vat_exempt_subtitle" formatted="false">Raw agricultural or tax-exempt SKU excluded from 12% VAT</string>
 
     <!-- Receipt History & Reprint -->
     <string name="receipt_history_title">Receipt History &amp; Reprint</string>

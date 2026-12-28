@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -51,6 +52,7 @@ fun SuppliersAndPurchasesTab(
     viewModel: StorePointViewModel
 ) {
     val context = LocalContext.current
+    val currentLocale = LocalLocale.current.platformLocale
     val storeConfig by viewModel.storeConfig.collectAsStateWithLifecycle()
     val suppliers by viewModel.allSuppliers.collectAsStateWithLifecycle()
     val purchaseOrders by viewModel.allPurchaseOrders.collectAsStateWithLifecycle()
@@ -425,7 +427,7 @@ fun SuppliersAndPurchasesTab(
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     items(filteredPOs) { po ->
-                        val dateStr = SimpleDateFormat("MMM dd, yyyy", Locale.getDefault()).format(Date(po.orderDate))
+                        val dateStr = SimpleDateFormat("MMM dd, yyyy", currentLocale).format(Date(po.orderDate))
                         val isPending = po.status.equals("PENDING", ignoreCase = true) || po.status.equals("ORDERED", ignoreCase = true)
                         val isReceived = po.status.equals("RECEIVED", ignoreCase = true)
                         val isCanceled = po.status.equals("CANCELED", ignoreCase = true) || po.status.equals("CANCELLED", ignoreCase = true)
@@ -461,7 +463,7 @@ fun SuppliersAndPurchasesTab(
                                     }
 
                                     Text(
-                                        "$curr${String.format(Locale.getDefault(), "%.2f", po.totalCost)}",
+                                        "$curr${String.format(currentLocale, "%.2f", po.totalCost)}",
                                         fontWeight = FontWeight.Black,
                                         style = MaterialTheme.typography.titleLarge,
                                         color = MaterialTheme.colorScheme.primary,
@@ -476,7 +478,7 @@ fun SuppliersAndPurchasesTab(
                                 }
 
                                 if (po.expectedDeliveryDate != null) {
-                                    val expStr = SimpleDateFormat("MMM dd, yyyy", Locale.getDefault()).format(Date(po.expectedDeliveryDate))
+                                    val expStr = SimpleDateFormat("MMM dd, yyyy", currentLocale).format(Date(po.expectedDeliveryDate))
                                     Text("Expected Delivery: $expStr", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary, maxLines = 1, softWrap = false)
                                 }
 
@@ -517,7 +519,7 @@ fun SuppliersAndPurchasesTab(
                                             HeroTextButton(
                                                 onClick = {
                                                     // Quick schedule bill for this PO in calendar
-                                                    val dueDateStr = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date(System.currentTimeMillis() + 86400000L * 7))
+                                                    val dueDateStr = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(System.currentTimeMillis() + 86400000L * 7))
                                                     viewModel.addPaymentSchedule(
                                                         title = "${po.supplierName} (${po.poNumber})",
                                                         amount = po.totalCost,

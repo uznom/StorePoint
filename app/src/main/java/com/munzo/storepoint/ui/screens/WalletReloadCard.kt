@@ -36,6 +36,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -283,6 +284,7 @@ private fun WalletHistoryDialog(
     onDismiss: () -> Unit
 ) {
     val scope = rememberCoroutineScope()
+    val currentLocale = LocalLocale.current.platformLocale
     var entries by remember { mutableStateOf<List<WalletLedgerEntry>?>(null) }
     var derivedBalance by remember { mutableStateOf<Double?>(null) }
 
@@ -295,7 +297,7 @@ private fun WalletHistoryDialog(
         true
     }
 
-    val formatter = remember { SimpleDateFormat("MMM d, h:mm a", Locale.getDefault()) }
+    val formatter = remember(currentLocale) { SimpleDateFormat("MMM d, h:mm a", currentLocale) }
 
     ExpressiveAlertDialog(
         onDismissRequest = onDismiss,
@@ -340,7 +342,7 @@ private fun WalletHistoryDialog(
                                     color = MaterialTheme.colorScheme.onPrimaryContainer
                                 )
                                 Text(
-                                    "$curr${String.format(Locale.getDefault(), "%.2f", it)}",
+                                    "$curr${String.format(currentLocale, "%.2f", it)}",
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.onPrimaryContainer
@@ -370,14 +372,14 @@ private fun WalletHistoryDialog(
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
                                 Text("Total Inflows (Reloads/Cash-In):", style = MaterialTheme.typography.bodySmall)
-                                Text("+$curr${String.format(Locale.getDefault(), "%.2f", totalInflow)}", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                                Text("+$curr${String.format(currentLocale, "%.2f", totalInflow)}", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                             }
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
                                 Text("Total Outflows (Disbursed/Sales):", style = MaterialTheme.typography.bodySmall)
-                                Text("-$curr${String.format(Locale.getDefault(), "%.2f", totalOutflow)}", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.error)
+                                Text("-$curr${String.format(currentLocale, "%.2f", totalOutflow)}", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.error)
                             }
                             if (totalFeeProfit > 0.0) {
                                 Row(
@@ -385,7 +387,7 @@ private fun WalletHistoryDialog(
                                     horizontalArrangement = Arrangement.SpaceBetween
                                 ) {
                                     Text("Accumulated Fee Profits:", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.tertiary)
-                                    Text("+$curr${String.format(Locale.getDefault(), "%.2f", totalFeeProfit)}", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.tertiary)
+                                    Text("+$curr${String.format(currentLocale, "%.2f", totalFeeProfit)}", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.tertiary)
                                 }
                             }
                         }
@@ -431,6 +433,7 @@ private fun WalletLedgerRow(
     curr: String,
     formatter: SimpleDateFormat
 ) {
+    val currentLocale = LocalLocale.current.platformLocale
     val isCredit = entry.delta >= 0.0
     val tint = if (isCredit) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
 
@@ -480,13 +483,13 @@ private fun WalletLedgerRow(
         Column(horizontalAlignment = Alignment.End) {
             Text(
                 text = (if (isCredit) "+" else "") +
-                    "$curr${String.format(Locale.getDefault(), "%.2f", entry.delta)}",
+                    "$curr${String.format(currentLocale, "%.2f", entry.delta)}",
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
                 color = tint
             )
             Text(
-                text = "bal $curr${String.format(Locale.getDefault(), "%.2f", entry.balanceAfter)}",
+                text = "bal $curr${String.format(currentLocale, "%.2f", entry.balanceAfter)}",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.outline
             )

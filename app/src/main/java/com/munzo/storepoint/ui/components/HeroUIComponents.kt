@@ -67,9 +67,7 @@ enum class HeroChipVariant {
     Dot
 }
 
-// =========================================================================
-// 1. HeroButton (Bridged to Material 3 Expressive 1.5.0 morphing + springs)
-// =========================================================================
+// HeroButton bridged to Material 3 Expressive 1.5.0 morphing + springs
 
 @Composable
 fun HeroButton(

@@ -78,7 +78,13 @@ fun ShiftReconciliationDialog(
     val closeTapGuard = rememberActionTapGuard(800L)
     val tactile = rememberTactileFeedback()
 
-    // Cash Drawer Physical Bills
+    val activeRegion = remember(storeConfig?.countryCode) {
+        com.munzo.storepoint.data.RegionCatalog.regionByCode(storeConfig?.countryCode)
+    }
+    val billDenoms = activeRegion.defaultBillDenoms // 6 bills
+    val coinDenoms = activeRegion.defaultCoinDenoms // 4 coins
+
+    // Cash Drawer Physical Bills (6 slots mapped to region denominations)
     var count1000Str by remember { mutableStateOf("") }
     var count500Str by remember { mutableStateOf("") }
     var count200Str by remember { mutableStateOf("") }
@@ -86,7 +92,7 @@ fun ShiftReconciliationDialog(
     var count50Str by remember { mutableStateOf("") }
     var count20Str by remember { mutableStateOf("") }
 
-    // Cash Drawer Philippine Peso Coins Breakdown (₱10, ₱5, ₱1, ₱0.25, loose)
+    // Cash Drawer Coins Breakdown (4 slots mapped to region denominations + loose change)
     var count10Str by remember { mutableStateOf("") }
     var count5Str by remember { mutableStateOf("") }
     var count1Str by remember { mutableStateOf("") }
@@ -107,23 +113,23 @@ fun ShiftReconciliationDialog(
     val cOtherCoins = countOtherCoinsStr.toDoubleOrNull() ?: 0.0
 
     // Subtotals
-    val totalBills = remember(c1000, c500, c200, c100, c50, c20) {
+    val totalBills = remember(c1000, c500, c200, c100, c50, c20, billDenoms) {
         StorePointRepository.roundMoney(
-            (c1000 * 1000.0) +
-            (c500 * 500.0) +
-            (c200 * 200.0) +
-            (c100 * 100.0) +
-            (c50 * 50.0) +
-            (c20 * 20.0)
+            (c1000 * billDenoms.getOrElse(0) { 0.0 }) +
+            (c500 * billDenoms.getOrElse(1) { 0.0 }) +
+            (c200 * billDenoms.getOrElse(2) { 0.0 }) +
+            (c100 * billDenoms.getOrElse(3) { 0.0 }) +
+            (c50 * billDenoms.getOrElse(4) { 0.0 }) +
+            (c20 * billDenoms.getOrElse(5) { 0.0 })
         )
     }
 
-    val totalCoins = remember(c10, c5, c1, c25c, cOtherCoins) {
+    val totalCoins = remember(c10, c5, c1, c25c, cOtherCoins, coinDenoms) {
         StorePointRepository.roundMoney(
-            (c10 * 10.0) +
-            (c5 * 5.0) +
-            (c1 * 1.0) +
-            (c25c * 0.25) +
+            (c10 * coinDenoms.getOrElse(0) { 0.0 }) +
+            (c5 * coinDenoms.getOrElse(1) { 0.0 }) +
+            (c1 * coinDenoms.getOrElse(2) { 0.0 }) +
+            (c25c * coinDenoms.getOrElse(3) { 0.0 }) +
             cOtherCoins
         )
     }
@@ -317,35 +323,53 @@ fun ShiftReconciliationDialog(
                             }
                         }
 
-                        // Bills Grid (₱1,000, ₱500, ₱200, ₱100, ₱50, ₱20)
-                        Text("Peso Paper Bills", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
+                        // Bills Grid (region-specific)
+                        Text(
+                            text = if (activeRegion.isPhilippines) "Peso Paper Bills" else "Paper Bills / Notes (${activeRegion.displayName})",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.SemiBold
+                        )
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            DenomField(label = "₱1,000", value = count1000Str, onValueChange = { count1000Str = it }, testTag = "count_1000_input", modifier = Modifier.weight(1f))
-                            DenomField(label = "₱500", value = count500Str, onValueChange = { count500Str = it }, testTag = "count_500_input", modifier = Modifier.weight(1f))
-                            DenomField(label = "₱200", value = count200Str, onValueChange = { count200Str = it }, testTag = "count_200_input", modifier = Modifier.weight(1f))
+                            DenomField(label = com.munzo.storepoint.data.RegionCatalog.formatDenomLabel(curr, billDenoms[0]), value = count1000Str, onValueChange = { count1000Str = it }, testTag = "count_1000_input", modifier = Modifier.weight(1f))
+                            DenomField(label = com.munzo.storepoint.data.RegionCatalog.formatDenomLabel(curr, billDenoms[1]), value = count500Str, onValueChange = { count500Str = it }, testTag = "count_500_input", modifier = Modifier.weight(1f))
+                            DenomField(label = com.munzo.storepoint.data.RegionCatalog.formatDenomLabel(curr, billDenoms[2]), value = count200Str, onValueChange = { count200Str = it }, testTag = "count_200_input", modifier = Modifier.weight(1f))
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            DenomField(label = "₱100", value = count100Str, onValueChange = { count100Str = it }, testTag = "count_100_input", modifier = Modifier.weight(1f))
-                            DenomField(label = "₱50", value = count50Str, onValueChange = { count50Str = it }, testTag = "count_50_input", modifier = Modifier.weight(1f))
-                            DenomField(label = "₱20", value = count20Str, onValueChange = { count20Str = it }, testTag = "count_20_input", modifier = Modifier.weight(1f))
-                        }
-
-                        // Coins Grid (₱10, ₱5, ₱1, ₱0.25)
-                        Text("Philippine Coins Breakdown", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            DenomField(label = "₱10 Coins", value = count10Str, onValueChange = { count10Str = it }, testTag = "count_10_input", modifier = Modifier.weight(1f))
-                            DenomField(label = "₱5 Coins", value = count5Str, onValueChange = { count5Str = it }, testTag = "count_5_input", modifier = Modifier.weight(1f))
-                        }
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            DenomField(label = "₱1 Coins", value = count1Str, onValueChange = { count1Str = it }, testTag = "count_1_input", modifier = Modifier.weight(1f))
-                            DenomField(label = "25¢ (₱0.25)", value = count25cStr, onValueChange = { count25cStr = it }, testTag = "count_25c_input", modifier = Modifier.weight(1f))
+                            DenomField(label = com.munzo.storepoint.data.RegionCatalog.formatDenomLabel(curr, billDenoms[3]), value = count100Str, onValueChange = { count100Str = it }, testTag = "count_100_input", modifier = Modifier.weight(1f))
+                            DenomField(label = com.munzo.storepoint.data.RegionCatalog.formatDenomLabel(curr, billDenoms[4]), value = count50Str, onValueChange = { count50Str = it }, testTag = "count_50_input", modifier = Modifier.weight(1f))
+                            DenomField(label = com.munzo.storepoint.data.RegionCatalog.formatDenomLabel(curr, billDenoms[5]), value = count20Str, onValueChange = { count20Str = it }, testTag = "count_20_input", modifier = Modifier.weight(1f))
                         }
 
-                        // Loose Change / Centavos
+                        // Coins Grid (region-specific)
+                        Text(
+                            text = if (activeRegion.isPhilippines) "Philippine Coins Breakdown" else "Coins Breakdown",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            DenomField(label = com.munzo.storepoint.data.RegionCatalog.formatDenomLabel(curr, coinDenoms[0]), value = count10Str, onValueChange = { count10Str = it }, testTag = "count_10_input", modifier = Modifier.weight(1f))
+                            DenomField(label = com.munzo.storepoint.data.RegionCatalog.formatDenomLabel(curr, coinDenoms[1]), value = count5Str, onValueChange = { count5Str = it }, testTag = "count_5_input", modifier = Modifier.weight(1f))
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            DenomField(label = com.munzo.storepoint.data.RegionCatalog.formatDenomLabel(curr, coinDenoms[2]), value = count1Str, onValueChange = { count1Str = it }, testTag = "count_1_input", modifier = Modifier.weight(1f))
+                            if (coinDenoms[3] > 0.0) {
+                                DenomField(label = com.munzo.storepoint.data.RegionCatalog.formatDenomLabel(curr, coinDenoms[3]), value = count25cStr, onValueChange = { count25cStr = it }, testTag = "count_25c_input", modifier = Modifier.weight(1f))
+                            }
+                        }
+
+                        // Loose Change
                         HeroInput(
                             value = countOtherCoinsStr,
                             onValueChange = { countOtherCoinsStr = it },
-                            label = { Text("Other Loose Coins & Centavos ($curr)", style = MaterialTheme.typography.labelSmall) },
+                            label = {
+                                Text(
+                                    if (activeRegion.isPhilippines) "Other Loose Coins & Centavos ($curr)"
+                                    else "Other Loose Coins ($curr)",
+                                    style = MaterialTheme.typography.labelSmall
+                                )
+                            },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                             modifier = Modifier.fillMaxWidth().testTag("count_coins_input"),
                             singleLine = true

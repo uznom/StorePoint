@@ -48,7 +48,10 @@ object ReceiptHistoryFilter {
                         "#${tx.id}".contains(trimmedQuery) ||
                         tx.customerName.lowercase().contains(trimmedQuery) ||
                         tx.cashierUsername.lowercase().contains(trimmedQuery) ||
-                        tx.paymentMethod.lowercase().contains(trimmedQuery)
+                        tx.paymentMethod.lowercase().contains(trimmedQuery) ||
+                        tx.seniorPwdName.lowercase().contains(trimmedQuery) ||
+                        tx.seniorPwdId.lowercase().contains(trimmedQuery) ||
+                        tx.discountType.lowercase().contains(trimmedQuery)
                 }
             }
             .sortedByDescending { it.timestamp }

@@ -68,6 +68,14 @@ internal object PdfReceiptAndBadgeRenderer {
                 canvas.drawText("Customer: ${transaction.customerName}", (width / 2).toFloat(), y, paintText)
                 y += 12f
             }
+            if (transaction.seniorPwdName.isNotBlank()) {
+                canvas.drawText("SC/PWD: ${transaction.seniorPwdName}", (width / 2).toFloat(), y, paintText)
+                y += 12f
+            }
+            if (transaction.seniorPwdId.isNotBlank()) {
+                canvas.drawText("OSCA/PWD ID: ${transaction.seniorPwdId}", (width / 2).toFloat(), y, paintText)
+                y += 12f
+            }
             canvas.drawText("Tx ID: #STP-${transaction.id}", (width / 2).toFloat(), y, paintText)
             y += 15f
 
@@ -95,17 +103,36 @@ internal object PdfReceiptAndBadgeRenderer {
             canvas.drawLine(15f, y, (width - 15).toFloat(), y, paintText)
             y += 18f
 
-            canvas.drawText("Subtotal:", 140f, y, paintText)
+            canvas.drawText("Subtotal:", 120f, y, paintText)
             canvas.drawText(String.format(Locale.US, "%.2f", transaction.subtotal), 240f, y, paintText)
             y += 15f
 
+            val pdfTaxLabel = com.munzo.storepoint.data.RegionCatalog.normalizeTaxLabel(storeConfig.taxLabel)
+            if (transaction.vatExemptSales > 0.0) {
+                val exemptLbl = if (pdfTaxLabel.equals("VAT", ignoreCase = true)) "VAT-Exempt:" else "Tax-Exempt:"
+                canvas.drawText(exemptLbl, 120f, y, paintText)
+                canvas.drawText(String.format(Locale.US, "%.2f", transaction.vatExemptSales), 240f, y, paintText)
+                y += 15f
+            }
+
             if (transaction.taxAmount > 0) {
-                canvas.drawText("Tax (VAT):", 140f, y, paintText)
+                canvas.drawText("Tax ($pdfTaxLabel):", 120f, y, paintText)
                 canvas.drawText(String.format(Locale.US, "%.2f", transaction.taxAmount), 240f, y, paintText)
                 y += 15f
             }
 
-            canvas.drawText("TOTAL:", 140f, y, paintBold)
+            if (transaction.discountAmount > 0.0) {
+                val discLabel = when (transaction.discountType.uppercase(Locale.US)) {
+                    "SENIOR_PWD_BNPC_5" -> "SC/PWD 5%:"
+                    "SENIOR_PWD" -> "SC/PWD 20%:"
+                    else -> "Discount:"
+                }
+                canvas.drawText(discLabel, 120f, y, paintText)
+                canvas.drawText("-${String.format(Locale.US, "%.2f", transaction.discountAmount)}", 240f, y, paintText)
+                y += 15f
+            }
+
+            canvas.drawText("TOTAL:", 120f, y, paintBold)
             canvas.drawText("${storeConfig.currencySymbol}${String.format(Locale.US, "%.2f", transaction.totalAmount)}", 230f, y, paintBold)
             y += 18f
 

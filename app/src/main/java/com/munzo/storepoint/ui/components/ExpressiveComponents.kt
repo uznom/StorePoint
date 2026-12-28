@@ -220,7 +220,7 @@ private fun ExpressiveButtonContent(icon: ImageVector?, label: String?, size: Ex
     }
 }
 
-// ------------------------------------------------------------------ button groups
+// Button groups
 
 @Composable
 fun ExpressiveButtonGroup(
@@ -272,7 +272,7 @@ fun ExpressiveButtonGroup(
     }
 }
 
-// ------------------------------------------------------------------ FAB + FAB menu
+// FAB + FAB menu
 
 data class ExpressiveFabMenuItem(
     val label: String,

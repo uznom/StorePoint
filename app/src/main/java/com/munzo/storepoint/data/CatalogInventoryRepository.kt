@@ -101,11 +101,38 @@ internal class CatalogInventoryRepository(private val db: AppDatabase) {
         limit: Int = 60,
         offset: Int = 0
     ): List<Product> = withContext(Dispatchers.IO) {
+        val trimmed = query.trim()
+        val safeLimit = limit.coerceAtLeast(1)
+        val safeOffset = offset.coerceAtLeast(0)
+        val ftsQuery = buildFtsPrefixQuery(trimmed)
+        if (ftsQuery != null) {
+            val ftsHits = try {
+                productDao.searchProductsFtsPageSync(
+                    categoryId = categoryId,
+                    ftsQuery = ftsQuery,
+                    limit = safeLimit,
+                    offset = safeOffset
+                )
+            } catch (_: Exception) {
+                emptyList()
+            }
+            if (ftsHits.isNotEmpty()) return@withContext ftsHits
+            // If offset > 0 and FTS found hits on earlier pages, don't mix pagination streams;
+            // only fall back to substring LIKE when FTS has zero total matches (e.g. mid-token barcode suffix).
+            if (safeOffset > 0) {
+                val totalFts = try {
+                    productDao.countProductsFtsSync(categoryId = categoryId, ftsQuery = ftsQuery)
+                } catch (_: Exception) {
+                    0
+                }
+                if (totalFts > 0) return@withContext emptyList()
+            }
+        }
         productDao.getProductsPageSync(
             categoryId = categoryId,
-            query = query.trim(),
-            limit = limit.coerceAtLeast(1),
-            offset = offset.coerceAtLeast(0)
+            query = trimmed,
+            limit = safeLimit,
+            offset = safeOffset
         )
     }
 
@@ -113,10 +140,44 @@ internal class CatalogInventoryRepository(private val db: AppDatabase) {
         categoryId: Int? = null,
         query: String = ""
     ): Int = withContext(Dispatchers.IO) {
+        val trimmed = query.trim()
+        val ftsQuery = buildFtsPrefixQuery(trimmed)
+        if (ftsQuery != null) {
+            val ftsCount = try {
+                productDao.countProductsFtsSync(
+                    categoryId = categoryId,
+                    ftsQuery = ftsQuery
+                )
+            } catch (_: Exception) {
+                0
+            }
+            if (ftsCount > 0) return@withContext ftsCount
+        }
         productDao.getProductsFilteredCountSync(
             categoryId = categoryId,
-            query = query.trim()
+            query = trimmed
         )
+    }
+
+    companion object {
+        private val FTS_SAFE_INPUT_REGEX = Regex("^[\\p{L}\\p{N}\\s_-]+$")
+        private val FTS_TOKEN_REGEX = Regex("[\\p{L}\\p{N}]+")
+
+        /**
+         * Converts a clean alphanumeric search query (e.g. `"coca 330"`) into an FTS4 prefix
+         * MATCH expression (`"coca* 330*"`). Returns null for empty queries or queries containing
+         * special characters where `LIKE` substring semantics are preferred.
+         */
+        internal fun buildFtsPrefixQuery(rawQuery: String): String? {
+            val trimmed = rawQuery.trim()
+            if (trimmed.isEmpty() || !FTS_SAFE_INPUT_REGEX.matches(trimmed)) return null
+            val tokens = FTS_TOKEN_REGEX.findAll(trimmed)
+                .map { it.value }
+                .filter { it.isNotEmpty() }
+                .toList()
+            if (tokens.isEmpty()) return null
+            return tokens.joinToString(" ") { "$it*" }
+        }
     }
 
     /**

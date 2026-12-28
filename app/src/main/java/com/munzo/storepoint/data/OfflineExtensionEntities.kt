@@ -104,7 +104,11 @@ data class ShiftXReadingSummary(
     val drawerCashIn: Double,
     val drawerPayouts: Double,
     val cashRefunds: Double,
-    val expectedCashInDrawer: Double
+    val expectedCashInDrawer: Double,
+    val orderDiscounts: Double = 0.0,
+    val vatExemptSales: Double = 0.0,
+    val totalRefunds: Double = 0.0,
+    val netSales: Double = grossSales
 )
 
 /**

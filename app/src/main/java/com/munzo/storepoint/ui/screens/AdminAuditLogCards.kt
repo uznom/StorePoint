@@ -24,6 +24,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -53,6 +54,7 @@ internal fun ShiftReconciliationHistoryCard(
     onToggleExpand: () -> Unit,
     onReprint: () -> Unit
 ) {
+    val currentLocale = LocalLocale.current.platformLocale
     val badgeColor = when {
         rec.hasDiscrepancy && rec.managerOverrideApproved -> HeroColor.Warning
         rec.hasDiscrepancy -> HeroColor.Danger
@@ -166,7 +168,7 @@ internal fun ShiftReconciliationHistoryCard(
                         if (rec.count100 > 0) add("${curr}100 × ${rec.count100}")
                         if (rec.count50 > 0) add("${curr}50 × ${rec.count50}")
                         if (rec.count20 > 0) add("${curr}20 × ${rec.count20}")
-                        if (rec.countCoins > 0.0) add("Coins $curr${String.format(Locale.getDefault(), "%.2f", rec.countCoins)}")
+                        if (rec.countCoins > 0.0) add("Coins $curr${String.format(currentLocale, "%.2f", rec.countCoins)}")
                     }
                     if (denoms.isNotEmpty()) {
                         Row(
@@ -245,6 +247,7 @@ private fun ReconciliationBalanceRow(
     variance: Double,
     curr: String
 ) {
+    val currentLocale = LocalLocale.current.platformLocale
     val isVariance = abs(variance) >= 0.01
     val varPrefix = if (variance > 0.005) "+" else ""
     Row(
@@ -260,13 +263,13 @@ private fun ReconciliationBalanceRow(
             modifier = Modifier.weight(1f)
         )
         Text(
-            text = "Exp $curr${String.format(Locale.getDefault(), "%.2f", expected)} · Cnt $curr${String.format(Locale.getDefault(), "%.2f", counted)}",
+            text = "Exp $curr${String.format(currentLocale, "%.2f", expected)} · Cnt $curr${String.format(currentLocale, "%.2f", counted)}",
             style = MaterialTheme.typography.labelSmall.tabular,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(end = 8.dp)
         )
         Text(
-            text = if (isVariance) "$varPrefix$curr${String.format(Locale.getDefault(), "%.2f", variance)}" else "OK",
+            text = if (isVariance) "$varPrefix$curr${String.format(currentLocale, "%.2f", variance)}" else "OK",
             style = MaterialTheme.typography.labelMedium.tabular,
             fontWeight = FontWeight.ExtraBold,
             color = if (isVariance) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
@@ -281,6 +284,7 @@ internal fun ReturnHistoryCard(
     timestampLabel: String,
     onReprint: () -> Unit
 ) {
+    val currentLocale = LocalLocale.current.platformLocale
     val ret = entry.returnTransaction
     HeroCard(
         modifier = Modifier
@@ -331,7 +335,7 @@ internal fun ReturnHistoryCard(
                     }
                 }
                 Text(
-                    text = "-$curr${String.format(Locale.getDefault(), "%.2f", ret.totalRefundAmount)}",
+                    text = "-$curr${String.format(currentLocale, "%.2f", ret.totalRefundAmount)}",
                     style = MaterialTheme.typography.titleMedium.tabular,
                     fontWeight = FontWeight.ExtraBold,
                     color = MaterialTheme.colorScheme.error
@@ -388,7 +392,7 @@ internal fun ReturnHistoryCard(
                                     variant = HeroChipVariant.Flat
                                 )
                                 Text(
-                                    text = "$curr${String.format(Locale.getDefault(), "%.2f", item.refundAmount)}",
+                                    text = "$curr${String.format(currentLocale, "%.2f", item.refundAmount)}",
                                     style = MaterialTheme.typography.labelMedium.tabular,
                                     fontWeight = FontWeight.Bold
                                 )
