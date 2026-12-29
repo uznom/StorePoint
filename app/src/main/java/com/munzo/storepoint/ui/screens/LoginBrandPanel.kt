@@ -36,9 +36,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.munzo.storepoint.ui.StorePointViewModel
 import com.munzo.storepoint.ui.components.ExpressiveAlertDialog
 import com.munzo.storepoint.ui.components.HeroButton
@@ -56,46 +54,6 @@ import com.munzo.storepoint.ui.theme.TactileHapticRole
 import com.munzo.storepoint.ui.theme.celebratePulse
 import com.munzo.storepoint.ui.theme.rememberExpressiveShape
 import com.munzo.storepoint.ui.theme.rememberTactileFeedback
-import com.munzo.storepoint.ui.theme.springStretchPress
-
-@Composable
-internal fun LoginBrandEmblem(
-    size: Dp,
-    pulseTrigger: Int,
-    onLogoTap: () -> Unit
-) {
-    val tactile = rememberTactileFeedback()
-    val interactionSource = remember { MutableInteractionSource() }
-
-    Surface(
-        modifier = Modifier
-            .size(size)
-            .celebratePulse(trigger = pulseTrigger)
-            .springStretchPress(interactionSource = interactionSource)
-            .clickable(
-                interactionSource = interactionSource,
-                indication = null,
-                onClick = {
-                    tactile.perform(TactileHapticRole.Tap)
-                    onLogoTap()
-                }
-            )
-            .testTag("login_brand_badge"),
-        shape = RoundedCornerShape(size * 0.28f),
-        color = MaterialTheme.colorScheme.primaryContainer,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)),
-        tonalElevation = 2.dp
-    ) {
-        Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-            Icon(
-                imageVector = Icons.Default.Security,
-                contentDescription = "StorePoint Terminal",
-                tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                modifier = Modifier.size(size * 0.48f)
-            )
-        }
-    }
-}
 
 @Composable
 internal fun LoginExpandedBrandPanel(
@@ -106,6 +64,9 @@ internal fun LoginExpandedBrandPanel(
     onAboutNavigate: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val tactile = rememberTactileFeedback()
+    val titleInteraction = remember { MutableInteractionSource() }
+
     HeroCard(
         modifier = modifier.fillMaxHeight(),
         shape = RoundedCornerShape(28.dp),
@@ -120,17 +81,21 @@ internal fun LoginExpandedBrandPanel(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                LoginBrandEmblem(
-                    size = 96.dp,
-                    pulseTrigger = pulseTrigger,
-                    onLogoTap = onLogoTap
-                )
-                Spacer(modifier = Modifier.height(20.dp))
                 Text(
                     text = storeName,
                     style = ExpressiveType.headlineMedium,
                     color = MaterialTheme.colorScheme.onSurface,
-                    textAlign = TextAlign.Center
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .celebratePulse(trigger = pulseTrigger)
+                        .clickable(
+                            interactionSource = titleInteraction,
+                            indication = null,
+                            onClick = {
+                                tactile.perform(TactileHapticRole.Tap)
+                                onLogoTap()
+                            }
+                        )
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 HeroChip(

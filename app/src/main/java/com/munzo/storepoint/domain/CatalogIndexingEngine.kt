@@ -6,6 +6,8 @@ import com.munzo.storepoint.data.Category
 import com.munzo.storepoint.data.Product
 import com.munzo.storepoint.data.ProductVariant
 import com.munzo.storepoint.data.UomOption
+import com.munzo.storepoint.util.BarcodeConflictHelper
+import com.munzo.storepoint.util.BarcodeIndexEntry
 import java.util.Locale
 
 /**
@@ -57,7 +59,10 @@ data class CatalogIndexSnapshot(
     val variantsByProductId: Map<Int, List<ProductVariant>> = emptyMap(),
     val categoryNameById: Map<Int, String> = emptyMap(),
     val quickSellItems: List<CatalogProductUiModel> = emptyList(),
-    val posStandardItems: List<CatalogProductUiModel> = emptyList()
+    val posStandardItems: List<CatalogProductUiModel> = emptyList(),
+    val productBarcodeIndex: Map<String, Product> = emptyMap(),
+    val productBarcodeEntries: Map<String, BarcodeIndexEntry> = emptyMap(),
+    val variantBarcodeIndex: Map<String, ProductVariant> = emptyMap()
 )
 
 object CatalogIndexingEngine {
@@ -155,14 +160,21 @@ object CatalogIndexingEngine {
         }
 
         val variantsByProductId = HashMap<Int, MutableList<ProductVariant>>()
+        val variantBarcodeIndex = HashMap<String, ProductVariant>(variants.size * 2 + 1)
         for (v in variants) {
             variantsByProductId.getOrPut(v.productId) { ArrayList(2) }.add(v)
+            val normV = v.barcode.trim().lowercase(Locale.ROOT)
+            if (normV.isNotEmpty() && !variantBarcodeIndex.containsKey(normV)) {
+                variantBarcodeIndex[normV] = v
+            }
         }
 
         val count = products.size
         val items = ArrayList<CatalogProductUiModel>(count)
         val itemById = HashMap<Int, CatalogProductUiModel>(count * 2 + 1)
         val productById = HashMap<Int, Product>(count * 2 + 1)
+        val productBarcodeIndex = HashMap<String, Product>(count * 2 + 1)
+        val productBarcodeEntries = HashMap<String, BarcodeIndexEntry>(count * 2 + 1)
         val quickSellItems = ArrayList<CatalogProductUiModel>()
         val posStandardItems = ArrayList<CatalogProductUiModel>(count)
 
@@ -173,6 +185,12 @@ object CatalogIndexingEngine {
             items.add(model)
             itemById[p.id] = model
             productById[p.id] = p
+            BarcodeConflictHelper.indexProductEntries(p) { key, entry ->
+                if (!productBarcodeEntries.containsKey(key)) {
+                    productBarcodeEntries[key] = entry
+                    productBarcodeIndex[key] = p
+                }
+            }
             if (p.isQuickSellPinned) {
                 quickSellItems.add(model)
             }
@@ -188,7 +206,10 @@ object CatalogIndexingEngine {
             variantsByProductId = variantsByProductId,
             categoryNameById = categoryNameById,
             quickSellItems = quickSellItems,
-            posStandardItems = posStandardItems
+            posStandardItems = posStandardItems,
+            productBarcodeIndex = productBarcodeIndex,
+            productBarcodeEntries = productBarcodeEntries,
+            variantBarcodeIndex = variantBarcodeIndex
         )
     }
 

@@ -122,13 +122,15 @@ internal fun CashierCatalogPane(
         }?.id ?: categories.firstOrNull()?.id ?: 1
     }
 
-    // Use off-thread pre-computed catalog UI models; fall back synchronously if snapshot is still warming up
-    val catalogModels = remember(catalogSnapshot.posStandardItems, products, categoryNameById) {
-        if (catalogSnapshot.items.size == products.size && catalogSnapshot.items.isNotEmpty()) {
+    // Prefer off-thread pre-computed catalog UI models; only fall back synchronously on the very first cold frame
+    val hasCatalogSnapshot = catalogSnapshot.items.isNotEmpty()
+    val catalogModels = remember(hasCatalogSnapshot, catalogSnapshot.posStandardItems, products.isEmpty()) {
+        if (hasCatalogSnapshot) {
             catalogSnapshot.posStandardItems
+        } else if (products.isNotEmpty()) {
+            CatalogIndexingEngine.buildSnapshot(products, categories, emptyList()).posStandardItems
         } else {
-            val snap = CatalogIndexingEngine.buildSnapshot(products, categories, emptyList())
-            snap.posStandardItems
+            emptyList()
         }
     }
 
@@ -296,6 +298,7 @@ internal fun CashierCatalogPane(
                     viewModel = viewModel,
                     variantsByProductId = catalogSnapshot.variantsByProductId,
                     precomputedQuickSellItems = catalogSnapshot.quickSellItems,
+                    hasPrecomputedSnapshot = hasCatalogSnapshot,
                     onSelectProductForVariantPicker = onSelectProductForVariantPicker
                 )
             }
@@ -314,33 +317,42 @@ internal fun CashierCatalogPane(
                 )
             }
 
-            val isDigitalSearch = effectiveQuery.isNotEmpty() && (
-                effectiveQuery.contains("gcash", ignoreCase = true) ||
-                    effectiveQuery.contains("g-cash", ignoreCase = true) ||
-                    effectiveQuery.contains("g cash", ignoreCase = true) ||
-                    effectiveQuery.contains("maya", ignoreCase = true) ||
-                    effectiveQuery.contains("load", ignoreCase = true) ||
-                    effectiveQuery.contains("smart", ignoreCase = true) ||
-                    effectiveQuery.contains("tnt", ignoreCase = true) ||
-                    effectiveQuery.contains("globe", ignoreCase = true) ||
-                    effectiveQuery.contains("tm", ignoreCase = true)
-                )
+            val normEffectiveQuery = remember(effectiveQuery) {
+                effectiveQuery.lowercase(java.util.Locale.ROOT)
+            }
+            val isDigitalSearch = remember(normEffectiveQuery) {
+                normEffectiveQuery.isNotEmpty() && (
+                    normEffectiveQuery.contains("gcash") ||
+                        normEffectiveQuery.contains("g-cash") ||
+                        normEffectiveQuery.contains("g cash") ||
+                        normEffectiveQuery.contains("maya") ||
+                        normEffectiveQuery.contains("load") ||
+                        normEffectiveQuery.contains("smart") ||
+                        normEffectiveQuery.contains("tnt") ||
+                        normEffectiveQuery.contains("globe") ||
+                        normEffectiveQuery.contains("tm")
+                    )
+            }
 
             when {
                 isDigitalSearch -> {
-                    val initialService = when {
-                        effectiveQuery.contains("gcash", ignoreCase = true) ||
-                            effectiveQuery.contains("g-cash", ignoreCase = true) ||
-                            effectiveQuery.contains("g cash", ignoreCase = true) -> "GCash"
-                        effectiveQuery.contains("maya", ignoreCase = true) -> "Maya"
-                        else -> "Load"
+                    val initialService = remember(normEffectiveQuery) {
+                        when {
+                            normEffectiveQuery.contains("gcash") ||
+                                normEffectiveQuery.contains("g-cash") ||
+                                normEffectiveQuery.contains("g cash") -> "GCash"
+                            normEffectiveQuery.contains("maya") -> "Maya"
+                            else -> "Load"
+                        }
                     }
-                    val initialNetwork = when {
-                        effectiveQuery.contains("smart", ignoreCase = true) -> "Smart"
-                        effectiveQuery.contains("tnt", ignoreCase = true) -> "TNT"
-                        effectiveQuery.contains("globe", ignoreCase = true) -> "Globe"
-                        effectiveQuery.contains("tm", ignoreCase = true) -> "TM"
-                        else -> "Smart"
+                    val initialNetwork = remember(normEffectiveQuery) {
+                        when {
+                            normEffectiveQuery.contains("smart") -> "Smart"
+                            normEffectiveQuery.contains("tnt") -> "TNT"
+                            normEffectiveQuery.contains("globe") -> "Globe"
+                            normEffectiveQuery.contains("tm") -> "TM"
+                            else -> "Smart"
+                        }
                     }
                     Box(
                         modifier = Modifier

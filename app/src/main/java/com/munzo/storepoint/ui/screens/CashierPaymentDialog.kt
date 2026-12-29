@@ -1,13 +1,5 @@
 package com.munzo.storepoint.ui.screens
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -15,23 +7,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.TrendingFlat
-import androidx.compose.material.icons.filled.AccountBalanceWallet
-import androidx.compose.material.icons.filled.AttachMoney
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.CreditCard
-import androidx.compose.material.icons.filled.MenuBook
-import androidx.compose.material.icons.filled.PhoneAndroid
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -49,8 +32,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.munzo.storepoint.data.CustomerAccount
+import com.munzo.storepoint.data.CartItemDetails
 import com.munzo.storepoint.data.Product
+import com.munzo.storepoint.data.RegionCatalog
 import com.munzo.storepoint.data.StorePointRepository
 import com.munzo.storepoint.data.Transaction
 import com.munzo.storepoint.data.TransactionItem
@@ -59,15 +43,13 @@ import com.munzo.storepoint.ui.StorePointViewModel
 import com.munzo.storepoint.ui.components.HeroButton
 import com.munzo.storepoint.ui.components.HeroButtonVariant
 import com.munzo.storepoint.ui.components.HeroCard
+import com.munzo.storepoint.ui.components.HeroChip
+import com.munzo.storepoint.ui.components.HeroChipVariant
 import com.munzo.storepoint.ui.components.HeroColor
-import com.munzo.storepoint.ui.components.HeroFilterChip
 import com.munzo.storepoint.ui.components.HeroInput
 import com.munzo.storepoint.ui.components.HeroSize
 import com.munzo.storepoint.ui.components.rememberActionTapGuard
 import com.munzo.storepoint.ui.layout.LocalAdaptiveMetrics
-import com.munzo.storepoint.ui.theme.GCashColor
-import com.munzo.storepoint.ui.theme.LocalReduceMotion
-import com.munzo.storepoint.ui.theme.MayaColor
 import com.munzo.storepoint.ui.theme.TactileHapticRole
 import com.munzo.storepoint.ui.theme.glassPanel
 import com.munzo.storepoint.ui.theme.rememberTactileFeedback
@@ -88,53 +70,27 @@ fun CashierPaymentDialog(
 ) {
     val currentLocale = LocalLocale.current.platformLocale
     val storeConfig by viewModel.storeConfig.collectAsStateWithLifecycle()
-    val isPhilippinesRegion = storeConfig?.countryCode?.equals(com.munzo.storepoint.data.RegionCatalog.COUNTRY_PH, ignoreCase = true) ?: true
-    val initialPaymentMethod = remember {
-        com.munzo.storepoint.data.RegionCatalog.normalizePaymentMethodForRegion(
-            viewModel.sessionCache.lastPaymentMethod,
-            isPhilippinesRegion
-        )
-    }
-    var selectedPaymentMethod by remember { mutableStateOf(initialPaymentMethod) } // "CASH", "GCASH", "MAYA", "CARD", "SPLIT", "SUKI_CREDIT"
-    var selectedCardSubtype by remember { mutableStateOf("CARD") } // "CARD", "QRPH", "BANK_TRANSFER"
-    var selectedSplitWallet by remember { mutableStateOf(if (isPhilippinesRegion) "GCash" else "Card") }
-    val effectivePaymentMethod = com.munzo.storepoint.data.RegionCatalog.normalizePaymentMethodForRegion(
-        selectedPaymentMethod,
-        isPhilippinesRegion
-    )
-    val effectiveCardSubtype = com.munzo.storepoint.data.RegionCatalog.normalizeCardSubtypeForRegion(
-        selectedCardSubtype,
-        isPhilippinesRegion
-    )
-    val effectiveSplitWallet = com.munzo.storepoint.data.RegionCatalog.normalizeSplitWalletForRegion(
-        selectedSplitWallet,
-        isPhilippinesRegion
-    )
+    val isPhilippinesRegion = storeConfig?.countryCode?.equals(RegionCatalog.COUNTRY_PH, ignoreCase = true) ?: true
+
     var amountPaidInput by remember { mutableStateOf("") }
-    var splitCashPaidInput by remember { mutableStateOf("") }
-    var ewalletRefNumber by remember { mutableStateOf("") }
     var customerNameInput by remember { mutableStateOf("") }
-    var sukiSearchQuery by remember { mutableStateOf("") }
-    var selectedSukiCustomer by remember { mutableStateOf<CustomerAccount?>(null) }
-    var showQuickAddSukiDialog by remember { mutableStateOf(false) }
-    val activeSukiCustomers by viewModel.allActiveCustomers.collectAsStateWithLifecycle()
     var isSubmitting by remember { mutableStateOf(false) }
     val submitTapGuard = rememberActionTapGuard(700L)
     var orderDiscountDraft by remember { mutableStateOf(OrderDiscountDraft()) }
     val selectedCartUoms by viewModel.selectedCartUoms.collectAsStateWithLifecycle()
     val cartItemDiscounts by viewModel.cartItemDiscounts.collectAsStateWithLifecycle()
-    val vatRate = com.munzo.storepoint.data.RegionCatalog.effectiveTaxRate(
+    val vatRate = RegionCatalog.effectiveTaxRate(
         storeConfig?.taxPercentage ?: 12.0,
         storeConfig?.taxLabel
     )
-    val taxLabel = storeConfig?.let { com.munzo.storepoint.data.RegionCatalog.normalizeTaxLabel(it.taxLabel) }
-        ?: com.munzo.storepoint.data.RegionCatalog.TAX_LABEL_VAT
+    val taxLabel = storeConfig?.let { RegionCatalog.normalizeTaxLabel(it.taxLabel) }
+        ?: RegionCatalog.TAX_LABEL_VAT
     val isTaxInclusive = storeConfig?.isTaxInclusive ?: true
     val cartDetailsForDiscount = remember(activeCartItems, selectedCartUoms, cartItemDiscounts) {
         activeCartItems.map { (prod, qty) ->
             val uom = selectedCartUoms[prod.id] ?: UomOption("Base Unit", 1, prod.price)
             val disc = cartItemDiscounts[prod.id] ?: 0.0
-            com.munzo.storepoint.data.CartItemDetails(
+            CartItemDetails(
                 product = prod,
                 quantity = qty,
                 uomName = uom.name,
@@ -160,17 +116,12 @@ fun CashierPaymentDialog(
     val effectiveSubtotal = if (totalAmount < 0.0) subtotal else discountEval.effectiveSubtotalForTransaction
     val effectiveTax = if (totalAmount < 0.0) taxAmount else discountEval.totals.vatAmount
 
-    val reduceMotion = LocalReduceMotion.current
     val metrics = LocalAdaptiveMetrics.current
     val tactile = rememberTactileFeedback()
     var shakeTrigger by remember { mutableIntStateOf(0) }
 
     val parsedPayAmount = amountPaidInput.replace(',', '.').toDoubleOrNull() ?: 0.0
     val calculatedChange = if (effectiveTotal < 0.0) -effectiveTotal else (parsedPayAmount - effectiveTotal).coerceAtLeast(0.0)
-
-    val parsedSplitCash = splitCashPaidInput.replace(',', '.').toDoubleOrNull() ?: 0.0
-    val splitWalletBalance = (effectiveTotal - parsedSplitCash).coerceAtLeast(0.0)
-    val splitCashChange = (parsedSplitCash - effectiveTotal).coerceAtLeast(0.0)
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -201,130 +152,16 @@ fun CashierPaymentDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        "Multi-Tender Payment Settlement",
+                        "Cash Payment Settlement",
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.primary
                     )
-                    com.munzo.storepoint.ui.components.HeroChip(
+                    HeroChip(
                         text = "${activeCartItems.sumOf { it.second }} items",
                         color = HeroColor.Primary,
-                        variant = com.munzo.storepoint.ui.components.HeroChipVariant.Flat
+                        variant = HeroChipVariant.Flat
                     )
-                }
-
-                // Primary Tenders Row (Hick's & Jakob's Law: most-used PH payment channels immediately reachable)
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        HeroFilterChip(
-                            selected = effectivePaymentMethod == "CASH",
-                            onClick = {
-                                tactile.perform(TactileHapticRole.Tap)
-                                selectedPaymentMethod = "CASH"
-                            },
-                            label = { Text("Cash", fontWeight = FontWeight.Bold) },
-                            leadingIcon = { Icon(Icons.Default.AttachMoney, null, modifier = Modifier.size(16.dp)) },
-                            modifier = Modifier
-                                .weight(1f)
-                                .heightIn(min = 48.dp)
-                                .testTag("pay_cash_method")
-                        )
-                        if (isPhilippinesRegion) {
-                            HeroFilterChip(
-                                selected = effectivePaymentMethod == "GCASH",
-                                onClick = {
-                                    tactile.perform(TactileHapticRole.Tap)
-                                    selectedPaymentMethod = "GCASH"
-                                },
-                                label = { Text("GCash", fontWeight = FontWeight.Bold) },
-                                leadingIcon = { Icon(Icons.Default.PhoneAndroid, null, tint = GCashColor, modifier = Modifier.size(16.dp)) },
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .heightIn(min = 48.dp)
-                                    .testTag("pay_gcash_method")
-                            )
-                            HeroFilterChip(
-                                selected = effectivePaymentMethod == "MAYA",
-                                onClick = {
-                                    tactile.perform(TactileHapticRole.Tap)
-                                    selectedPaymentMethod = "MAYA"
-                                },
-                                label = { Text("Maya", fontWeight = FontWeight.Bold) },
-                                leadingIcon = { Icon(Icons.Default.AccountBalanceWallet, null, tint = MayaColor, modifier = Modifier.size(16.dp)) },
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .heightIn(min = 48.dp)
-                                    .testTag("pay_maya_method")
-                            )
-                        } else {
-                            HeroFilterChip(
-                                selected = effectivePaymentMethod == "CARD",
-                                onClick = {
-                                    tactile.perform(TactileHapticRole.Tap)
-                                    selectedPaymentMethod = "CARD"
-                                },
-                                label = { Text(com.munzo.storepoint.data.RegionCatalog.cardTenderLabel(false), fontWeight = FontWeight.Bold) },
-                                leadingIcon = { Icon(Icons.Default.CreditCard, null, tint = MaterialTheme.colorScheme.tertiary, modifier = Modifier.size(16.dp)) },
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .heightIn(min = 48.dp)
-                                    .testTag("pay_card_method")
-                            )
-                        }
-                    }
-
-                    // Secondary Tender Options Row (Miller's Law: chunked cleanly below primary tenders)
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        if (isPhilippinesRegion) {
-                            HeroFilterChip(
-                                selected = effectivePaymentMethod == "CARD",
-                                onClick = {
-                                    tactile.perform(TactileHapticRole.Tap)
-                                    selectedPaymentMethod = "CARD"
-                                },
-                                label = { Text(com.munzo.storepoint.data.RegionCatalog.cardTenderLabel(true), fontWeight = FontWeight.Bold) },
-                                leadingIcon = { Icon(Icons.Default.CreditCard, null, tint = MaterialTheme.colorScheme.tertiary, modifier = Modifier.size(16.dp)) },
-                                modifier = Modifier
-                                    .heightIn(min = 48.dp)
-                                    .testTag("pay_card_method")
-                            )
-                        }
-                        HeroFilterChip(
-                            selected = effectivePaymentMethod == "SPLIT",
-                            onClick = {
-                                tactile.perform(TactileHapticRole.Tap)
-                                selectedPaymentMethod = "SPLIT"
-                            },
-                            label = { Text("Split Tender", fontWeight = FontWeight.Bold) },
-                            leadingIcon = { Icon(Icons.AutoMirrored.Filled.TrendingFlat, null, modifier = Modifier.size(16.dp)) },
-                            modifier = Modifier
-                                .heightIn(min = 48.dp)
-                                .testTag("pay_split_method")
-                        )
-                        HeroFilterChip(
-                            selected = effectivePaymentMethod == "SUKI_CREDIT",
-                            onClick = {
-                                tactile.perform(TactileHapticRole.Tap)
-                                selectedPaymentMethod = "SUKI_CREDIT"
-                            },
-                            label = { Text(com.munzo.storepoint.data.RegionCatalog.creditTabLabel(isPhilippinesRegion), fontWeight = FontWeight.Bold) },
-                            leadingIcon = { Icon(Icons.Default.MenuBook, null, modifier = Modifier.size(16.dp)) },
-                            modifier = Modifier
-                                .heightIn(min = 48.dp)
-                                .testTag("pay_suki_credit_method")
-                        )
-                    }
                 }
 
                 if (totalAmount > 0.0) {
@@ -340,7 +177,7 @@ fun CashierPaymentDialog(
                     )
                 }
 
-                // Total Due Banner (M3 Expressive v1.5.0 Royal Blue HeroCard)
+                // Total Due Banner
                 HeroCard(
                     shape = RoundedCornerShape(16.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f)),
@@ -380,87 +217,15 @@ fun CashierPaymentDialog(
                     }
                 }
 
-                // Mode-specific Payment Content
-                AnimatedContent(
-                    targetState = effectivePaymentMethod,
-                    transitionSpec = {
-                        if (reduceMotion) {
-                            fadeIn(animationSpec = tween(0)) togetherWith fadeOut(animationSpec = tween(0))
-                        } else {
-                            (slideInHorizontally { width -> width / 4 } + fadeIn())
-                                .togetherWith(slideOutHorizontally { width -> -width / 4 } + fadeOut())
-                        }
-                    },
-                    label = "paymentMethodTransition",
-                    modifier = Modifier.fillMaxWidth()
-                ) { method ->
-                    when (method) {
-                        "CASH" -> CashPaymentPanel(
-                            curr = curr,
-                            effectiveTotal = effectiveTotal,
-                            amountPaidInput = amountPaidInput,
-                            parsedPayAmount = parsedPayAmount,
-                            calculatedChange = calculatedChange,
-                            shakeTrigger = shakeTrigger,
-                            onAmountPaidChange = { amountPaidInput = it }
-                        )
-                        "GCASH" -> DigitalWalletPaymentPanel(
-                            brandName = "GCash",
-                            brandColor = walletBrandColor(isGcash = true),
-                            icon = walletBrandIcon(isGcash = true),
-                            placeholderRef = "e.g. 100234567890",
-                            curr = curr,
-                            effectiveTotal = effectiveTotal,
-                            ewalletRefNumber = ewalletRefNumber,
-                            onRefChange = { ewalletRefNumber = it }
-                        )
-                        "MAYA" -> DigitalWalletPaymentPanel(
-                            brandName = "Maya",
-                            brandColor = walletBrandColor(isGcash = false),
-                            icon = walletBrandIcon(isGcash = false),
-                            placeholderRef = "e.g. 987654321",
-                            curr = curr,
-                            effectiveTotal = effectiveTotal,
-                            ewalletRefNumber = ewalletRefNumber,
-                            onRefChange = { ewalletRefNumber = it }
-                        )
-                        "CARD" -> CardQrphPaymentPanel(
-                            curr = curr,
-                            effectiveTotal = effectiveTotal,
-                            selectedCardSubtype = effectiveCardSubtype,
-                            isPhilippinesRegion = isPhilippinesRegion,
-                            onSubtypeSelected = { selectedCardSubtype = it },
-                            refNumber = ewalletRefNumber,
-                            onRefChange = { ewalletRefNumber = it }
-                        )
-                        "SPLIT" -> SplitTenderPaymentPanel(
-                            curr = curr,
-                            effectiveTotal = effectiveTotal,
-                            splitCashPaidInput = splitCashPaidInput,
-                            parsedSplitCash = parsedSplitCash,
-                            splitWalletBalance = splitWalletBalance,
-                            splitCashChange = splitCashChange,
-                            selectedSplitWallet = effectiveSplitWallet,
-                            isPhilippinesRegion = isPhilippinesRegion,
-                            ewalletRefNumber = ewalletRefNumber,
-                            onSplitCashChange = { splitCashPaidInput = it },
-                            onSelectSplitWallet = { selectedSplitWallet = it },
-                            onRefChange = { ewalletRefNumber = it }
-                        )
-                        "SUKI_CREDIT" -> SukiCreditPaymentPanel(
-                            curr = curr,
-                            effectiveTotal = effectiveTotal,
-                            activeSukiCustomers = activeSukiCustomers,
-                            sukiSearchQuery = sukiSearchQuery,
-                            selectedSukiCustomer = selectedSukiCustomer,
-                            isPhilippinesRegion = isPhilippinesRegion,
-                            shakeTrigger = shakeTrigger,
-                            onSearchQueryChange = { sukiSearchQuery = it },
-                            onSelectCustomer = { selectedSukiCustomer = it },
-                            onRequestQuickAdd = { showQuickAddSukiDialog = true }
-                        )
-                    }
-                }
+                CashPaymentPanel(
+                    curr = curr,
+                    effectiveTotal = effectiveTotal,
+                    amountPaidInput = amountPaidInput,
+                    parsedPayAmount = parsedPayAmount,
+                    calculatedChange = calculatedChange,
+                    shakeTrigger = shakeTrigger,
+                    onAmountPaidChange = { amountPaidInput = it }
+                )
 
                 HeroInput(
                     value = customerNameInput,
@@ -471,16 +236,7 @@ fun CashierPaymentDialog(
                     modifier = Modifier.fillMaxWidth().testTag("customer_name_input")
                 )
 
-                val resolvedSuki = selectedSukiCustomer?.let { sel ->
-                    activeSukiCustomers.find { it.id == sel.id } ?: sel
-                }
-                val isSubmitEnabled = when (effectivePaymentMethod) {
-                    "CASH" -> effectiveTotal <= 0.0 || (amountPaidInput.isNotBlank() && parsedPayAmount >= effectiveTotal)
-                    "SPLIT" -> splitCashPaidInput.isNotBlank() && parsedSplitCash > 0.0 && parsedSplitCash < effectiveTotal
-                    "SUKI_CREDIT" -> resolvedSuki != null && effectiveTotal > 0.0 &&
-                        (resolvedSuki.currentBalance + effectiveTotal) <= (resolvedSuki.creditLimit + 0.009)
-                    else -> true // GCASH, MAYA, CARD / QRPH / BANK_TRANSFER
-                }
+                val isSubmitEnabled = effectiveTotal <= 0.0 || (amountPaidInput.isNotBlank() && parsedPayAmount >= effectiveTotal)
 
                 HeroButton(
                     onClick = {
@@ -491,47 +247,20 @@ fun CashierPaymentDialog(
                             return@HeroButton
                         }
                         isSubmitting = true
-                        val finalMethod = when (effectivePaymentMethod) {
-                            "SPLIT" -> "SPLIT ($effectiveSplitWallet)"
-                            "CARD" -> effectiveCardSubtype
-                            else -> effectivePaymentMethod
-                        }
-                        val finalCash = when (effectivePaymentMethod) {
-                            "CASH" -> parsedPayAmount
-                            "SPLIT" -> parsedSplitCash
-                            "SUKI_CREDIT" -> 0.0
-                            else -> effectiveTotal
-                        }
-                        val baseFinalCustomer = when {
-                            effectivePaymentMethod == "SUKI_CREDIT" -> resolvedSuki?.name ?: customerNameInput
-                            effectivePaymentMethod == "SPLIT" -> {
-                                val base = customerNameInput.ifBlank { "Walk-in" }
-                                val refStr = if (ewalletRefNumber.isNotBlank()) " Ref:$ewalletRefNumber" else ""
-                                "$base [Cash: $curr${String.format(Locale.US, "%.2f", parsedSplitCash)}, $effectiveSplitWallet: $curr${String.format(Locale.US, "%.2f", splitWalletBalance)}$refStr]"
-                            }
-                            effectivePaymentMethod != "CASH" && ewalletRefNumber.isNotBlank() -> {
-                                val base = customerNameInput.ifBlank { "Walk-in" }
-                                "$base [Ref: $ewalletRefNumber]"
-                            }
-                            else -> customerNameInput
-                        }
                         val finalCustomer = if (discountEval.receiptAnnotation.isNotBlank()) {
-                            "${baseFinalCustomer.ifBlank { "Walk-in" }} ${discountEval.receiptAnnotation}".trim()
+                            "${customerNameInput.ifBlank { "Walk-in" }} ${discountEval.receiptAnnotation}".trim()
                         } else {
-                            baseFinalCustomer
+                            customerNameInput
                         }
 
                         executePaymentSubmission(
                             viewModel = viewModel,
-                            paymentMethod = finalMethod,
-                            cashPaid = finalCash,
-                            nonCashPaid = if (effectivePaymentMethod == "SPLIT") splitWalletBalance else 0.0,
+                            cashPaid = parsedPayAmount,
                             subtotal = effectiveSubtotal,
                             taxAmount = effectiveTax,
                             totalAmount = effectiveTotal,
                             cartLineItems = activeCartItems,
                             customerName = finalCustomer,
-                            customerId = if (effectivePaymentMethod == "SUKI_CREDIT") resolvedSuki?.id else null,
                             discountType = orderDiscountDraft.type.name,
                             discountAmount = discountEval.totals.discountAmount,
                             vatExemptSales = discountEval.totals.vatExemptSales,
@@ -545,10 +274,10 @@ fun CashierPaymentDialog(
                             onComplete = { tx, items ->
                                 isSubmitting = false
                                 tactile.perform(TactileHapticRole.ConfirmSuccess)
-                                viewModel.sessionCache.lastPaymentMethod = effectivePaymentMethod
+                                viewModel.sessionCache.lastPaymentMethod = "CASH"
                                 val pendingServices = DigitalServicesHelper.parseDigitalServiceItems(items)
                                 onCheckoutSuccess(tx, items, pendingServices)
-                                if ((effectivePaymentMethod == "CASH" || effectivePaymentMethod == "SPLIT") && viewModel.isAutoKickDrawerEnabled.value) {
+                                if (viewModel.isAutoKickDrawerEnabled.value) {
                                     viewModel.kickCashDrawer { _, _ -> }
                                 }
                             }
@@ -568,38 +297,16 @@ fun CashierPaymentDialog(
             }
         }
     }
-
-    if (showQuickAddSukiDialog) {
-        SukiCustomerFormDialog(
-            editingCustomer = null,
-            curr = curr,
-            isPhilippinesRegion = isPhilippinesRegion,
-            onSave = { account ->
-                viewModel.saveCustomerAccount(account) { ok, _, newId ->
-                    if (ok) {
-                        if (newId != null) {
-                            selectedSukiCustomer = account.copy(id = newId.toInt())
-                        }
-                        showQuickAddSukiDialog = false
-                    }
-                }
-            },
-            onDismiss = { showQuickAddSukiDialog = false }
-        )
-    }
 }
 
 private fun executePaymentSubmission(
     viewModel: StorePointViewModel,
-    paymentMethod: String,
     cashPaid: Double,
-    nonCashPaid: Double = 0.0,
     subtotal: Double,
     taxAmount: Double,
     totalAmount: Double,
     cartLineItems: List<Pair<Product, Int>>,
     customerName: String = "",
-    customerId: Int? = null,
     discountType: String = "NONE",
     discountAmount: Double = 0.0,
     vatExemptSales: Double = 0.0,
@@ -639,22 +346,16 @@ private fun executePaymentSubmission(
         )
     }
 
-    val isExactElectronicTender = paymentMethod == "CARD" ||
-        paymentMethod == "QRPH" ||
-        paymentMethod == "BANK_TRANSFER" ||
-        paymentMethod == "GCASH" ||
-        paymentMethod == "MAYA"
-
     viewModel.executeCheckout(
-        paymentMethod = paymentMethod,
-        cashPaid = if (isExactElectronicTender) totalAmount else cashPaid,
+        paymentMethod = "CASH",
+        cashPaid = cashPaid,
         subtotal = subtotal,
         taxAmount = taxAmount,
         totalAmount = totalAmount,
         checkoutItems = cartLineItems,
         customerName = customerName,
-        customerId = customerId,
-        nonCashPaid = nonCashPaid,
+        customerId = null,
+        nonCashPaid = 0.0,
         discountType = discountType,
         discountAmount = discountAmount,
         vatExemptSales = vatExemptSales,

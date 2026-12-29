@@ -233,17 +233,17 @@ class MultiCountryTaxAndRegionTest {
     @Test
     fun paymentMethodsAndSubtypesFilterAndNormalizeByRegion() {
         assertEquals(
-            listOf("CASH", "GCASH", "MAYA", "CARD", "SPLIT", "SUKI_CREDIT"),
+            listOf("CASH"),
             RegionCatalog.availablePaymentMethods(isPhilippines = true)
         )
         assertEquals(
-            listOf("CASH", "CARD", "SPLIT", "SUKI_CREDIT"),
+            listOf("CASH"),
             RegionCatalog.availablePaymentMethods(isPhilippines = false)
         )
         assertEquals("CASH", RegionCatalog.normalizePaymentMethodForRegion("GCASH", isPhilippines = false))
         assertEquals("CASH", RegionCatalog.normalizePaymentMethodForRegion("MAYA", isPhilippines = false))
-        assertEquals("CARD", RegionCatalog.normalizePaymentMethodForRegion("CARD", isPhilippines = false))
-        assertEquals("SUKI_CREDIT", RegionCatalog.normalizePaymentMethodForRegion("SUKI_CREDIT", isPhilippines = false))
+        assertEquals("CASH", RegionCatalog.normalizePaymentMethodForRegion("CARD", isPhilippines = false))
+        assertEquals("CASH", RegionCatalog.normalizePaymentMethodForRegion("SUKI_CREDIT", isPhilippines = false))
 
         assertTrue(RegionCatalog.availableCardSubtypes(isPhilippines = true).any { it.first == "QRPH" })
         assertFalse(RegionCatalog.availableCardSubtypes(isPhilippines = false).any { it.first == "QRPH" })

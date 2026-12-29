@@ -116,10 +116,14 @@ fun ReceiptHistoryContent(
     var selectedTransaction by remember { mutableStateOf<Transaction?>(null) }
     var isPrinting by remember { mutableStateOf(false) }
 
-    val itemsByTxId = remember(allItems) { allItems.groupBy { it.transactionId } }
-    val itemCountByTxId = remember(itemsByTxId) {
-        itemsByTxId.mapValues { (_, list) -> list.sumOf { it.quantity } }
+    val itemIndex by androidx.compose.runtime.produceState(emptyMap<Int, List<TransactionItem>>() to emptyMap<Int, Int>(), allItems) {
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            val grouped = allItems.groupBy { it.transactionId }
+            grouped to grouped.mapValues { (_, list) -> list.sumOf { it.quantity } }
+        }
     }
+    val itemsByTxId = itemIndex.first
+    val itemCountByTxId = itemIndex.second
     val filteredTransactions = com.munzo.storepoint.ui.components.rememberOffThreadFilteredList(
         source = transactions,
         query = searchQuery,

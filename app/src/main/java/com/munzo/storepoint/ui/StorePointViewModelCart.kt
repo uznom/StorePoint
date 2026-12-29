@@ -135,9 +135,11 @@ internal fun StorePointViewModel.cartHandleBarcodeScanImpl(
         val normalized = trimmedBarcode.lowercase()
 
         // 1. O(1) reactive variant barcode lookup (covers per-variant pack/flavor SKUs)
-        val indexedVariant = variantBarcodeIndex.value[normalized]
+        val snapshot = catalogIndexSnapshot.value
+        val indexedVariant = snapshot.variantBarcodeIndex[normalized]
         if (indexedVariant != null) {
-            product = allProducts.value.find { it.id == indexedVariant.productId }
+            product = snapshot.productById[indexedVariant.productId]
+                ?: allProducts.value.find { it.id == indexedVariant.productId }
                 ?: repository.getProductById(indexedVariant.productId).firstOrNull()
             if (product != null) {
                 matchedUom = UomOption(
@@ -151,9 +153,10 @@ internal fun StorePointViewModel.cartHandleBarcodeScanImpl(
             }
         }
 
-        // 2. O(1) reactive base & multi-UOM barcode lookup
+        // 2. O(1) reactive base & multi-UOM barcode lookup (zero linear scan)
         if (product == null) {
-            val indexedEntry = BarcodeConflictHelper.findEntryByAnyBarcode(trimmedBarcode, allProducts.value)
+            val indexedEntry = snapshot.productBarcodeEntries[normalized]
+                ?: BarcodeConflictHelper.findEntryByAnyBarcode(trimmedBarcode, allProducts.value)
             if (indexedEntry != null) {
                 product = indexedEntry.product
                 matchedUom = indexedEntry.matchedUom
@@ -164,7 +167,8 @@ internal fun StorePointViewModel.cartHandleBarcodeScanImpl(
         if (product == null) {
             val variant = repository.getVariantByBarcode(trimmedBarcode)
             if (variant != null) {
-                product = allProducts.value.find { it.id == variant.productId }
+                product = snapshot.productById[variant.productId]
+                    ?: allProducts.value.find { it.id == variant.productId }
                     ?: repository.getProductById(variant.productId).firstOrNull()
                 if (product != null) {
                     matchedUom = UomOption(

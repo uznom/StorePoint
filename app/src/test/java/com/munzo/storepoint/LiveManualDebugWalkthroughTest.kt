@@ -265,8 +265,9 @@ class LiveManualDebugWalkthroughTest {
                 pumpFrames(6, stepMs = 80L)
 
                 pumpAndWaitForTag("payment_total_due_card", timeoutMs = 8_000L)
-                pumpAndWaitForTag("denom_exact_btn", timeoutMs = 8_000L)
-                composeRule.onNodeWithTag("denom_exact_btn").performClick()
+                pumpAndWaitForTag("tendered_cash_input", timeoutMs = 8_000L)
+                val tenderedText = kotlin.math.ceil(firstProduct.price).toInt().toString()
+                composeRule.onNodeWithTag("tendered_cash_input").performTextInput(tenderedText)
                 pumpFrames(4, stepMs = 80L)
 
                 // Swipe dialog upward via touch input (never performScrollTo while autoAdvance=false)

@@ -5,7 +5,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
-import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -16,7 +15,6 @@ import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import com.munzo.storepoint.data.Product
 import com.munzo.storepoint.data.Transaction
-import com.munzo.storepoint.ui.screens.CashierPaymentDialog
 import com.munzo.storepoint.ui.screens.CashierSukiTabDialog
 import com.munzo.storepoint.ui.screens.DigitalServicesForm
 import com.munzo.storepoint.ui.screens.ReturnRefundDialog
@@ -26,6 +24,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -89,29 +88,6 @@ class SukiWalletReturnsUiTest {
                         curr = "₱",
                         onDismiss = {}
                     )
-                    "PAY_OVER_LIMIT" -> CashierPaymentDialog(
-                        totalAmount = 400.0,
-                        subtotal = 357.14,
-                        taxAmount = 42.86,
-                        activeCartItems = listOf(oil to 2),
-                        curr = "₱",
-                        viewModel = vm,
-                        onDismiss = {},
-                        onCheckoutSuccess = { tx, _, _ -> creditTx = tx }
-                    )
-                    "PAY_WITHIN_LIMIT" -> CashierPaymentDialog(
-                        totalAmount = 200.0,
-                        subtotal = 178.57,
-                        taxAmount = 21.43,
-                        activeCartItems = listOf(oil to 1),
-                        curr = "₱",
-                        viewModel = vm,
-                        onDismiss = {},
-                        onCheckoutSuccess = { tx, _, _ ->
-                            creditTx = tx
-                            stage = "SUKI_REPAY"
-                        }
-                    )
                 }
             }
         }
@@ -134,28 +110,46 @@ class SukiWalletReturnsUiTest {
         }
         assertEquals(300.0, tomas.creditLimit, 0.01)
 
-        // 2) Attempt ₱400 Suki credit checkout -> exceeds ₱300 limit -> submit must stay disabled
-        stage = "PAY_OVER_LIMIT"
-        composeRule.waitForIdle()
-        composeRule.waitUntilTagExists("pay_suki_credit_method").performScrollTo().performClick()
-        composeRule.waitForIdle()
-        composeRule.waitUntilTagExists("suki_customer_option_${tomas.id}").performScrollTo().performClick()
-        composeRule.waitForIdle()
-        composeRule.waitUntilTextExists("Exceeds credit limit", substring = true)
-        composeRule.onNodeWithTag("payment_submit_button").performScrollTo().assertIsNotEnabled()
+        // 2) Attempt ₱400 Suki credit checkout -> exceeds ₱300 limit -> rejected by repository
+        var overLimitError: String? = null
+        vm.executeCheckout(
+            paymentMethod = "SUKI_CREDIT",
+            cashPaid = 0.0,
+            subtotal = 357.14,
+            taxAmount = 42.86,
+            totalAmount = 400.0,
+            checkoutItems = listOf(oil to 2),
+            customerName = tomas.name,
+            customerId = tomas.id,
+            nonCashPaid = 400.0,
+            onError = { msg -> overLimitError = msg },
+            onSuccess = { creditTx = it }
+        )
+        StorePointRobolectricHarness.waitUntilCondition(label = "Over-limit Suki credit rejected") {
+            overLimitError != null
+        }
+        assertTrue(
+            "Expected credit limit error, got: $overLimitError",
+            overLimitError?.contains("credit limit", ignoreCase = true) == true
+        )
+        assertNull(creditTx)
 
         // 3) Charge ₱200 Suki credit checkout -> within ₱300 limit -> succeeds
-        stage = "PAY_WITHIN_LIMIT"
-        composeRule.waitForIdle()
-        composeRule.waitUntilTagExists("pay_suki_credit_method").performScrollTo().performClick()
-        composeRule.waitForIdle()
-        composeRule.waitUntilTagExists("suki_customer_option_${tomas.id}").performScrollTo().performClick()
-        composeRule.waitForIdle()
-        composeRule.onNodeWithTag("payment_submit_button")
-            .performScrollTo()
-            .assertIsEnabled()
-            .performClick()
-        composeRule.waitForIdle()
+        vm.executeCheckout(
+            paymentMethod = "SUKI_CREDIT",
+            cashPaid = 0.0,
+            subtotal = 178.57,
+            taxAmount = 21.43,
+            totalAmount = 200.0,
+            checkoutItems = listOf(oil to 1),
+            customerName = tomas.name,
+            customerId = tomas.id,
+            nonCashPaid = 200.0,
+            onSuccess = { tx ->
+                creditTx = tx
+                stage = "SUKI_REPAY"
+            }
+        )
 
         StorePointRobolectricHarness.waitUntilCondition(label = "Suki credit sale & balance persisted") {
             creditTx != null && runBlocking {

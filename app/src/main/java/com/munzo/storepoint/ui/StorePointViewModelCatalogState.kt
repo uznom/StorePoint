@@ -7,7 +7,6 @@ import com.munzo.storepoint.data.StorePointRepository
 import com.munzo.storepoint.data.Transaction
 import com.munzo.storepoint.domain.CatalogIndexSnapshot
 import com.munzo.storepoint.domain.CatalogIndexingEngine
-import com.munzo.storepoint.util.BarcodeConflictHelper
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -17,6 +16,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
@@ -37,39 +37,14 @@ internal fun <T> Flow<T>.safeRoomStateIn(
 
 /**
  * Lazy, off-thread catalog index and lookup [StateFlow] bundle extracted from [StorePointViewModel]
- * so 10,000-SKU indexing performs zero main-thread allocations and subscribes only when used.
+ * so 10,000-SKU indexing runs in a single background pass with zero duplicate Room subscriptions.
  */
 internal class CatalogReactiveState(
     private val repository: StorePointRepository,
     private val lowStockThreshold: StateFlow<Int>,
     private val scope: CoroutineScope
 ) {
-    /** O(1) normalized barcode lookup map across base and multi-UOM barcodes. */
-    val productBarcodeIndex: StateFlow<Map<String, Product>> by lazy {
-        repository.allProducts
-            .map { products -> BarcodeConflictHelper.buildProductBarcodeMap(products) }
-            .flowOn(Dispatchers.Default)
-            .safeRoomStateIn(scope, SharingStarted.Eagerly, emptyMap())
-    }
-
-    /** O(1) normalized barcode lookup map across dynamic [ProductVariant] barcodes. */
-    val variantBarcodeIndex: StateFlow<Map<String, ProductVariant>> by lazy {
-        repository.allProductVariants
-            .map { variants ->
-                buildMap(variants.size) {
-                    for (variant in variants) {
-                        val norm = variant.barcode.trim().lowercase()
-                        if (norm.isNotEmpty() && !containsKey(norm)) {
-                            put(norm, variant)
-                        }
-                    }
-                }
-            }
-            .flowOn(Dispatchers.Default)
-            .safeRoomStateIn(scope, SharingStarted.Eagerly, emptyMap())
-    }
-
-    /** Pre-computed [CatalogIndexSnapshot] for zero-allocation catalog scrolling. */
+    /** Single pre-computed [CatalogIndexSnapshot] backing catalog grids and O(1) barcode lookups. */
     val catalogIndexSnapshot: StateFlow<CatalogIndexSnapshot> by lazy {
         combine(
             repository.allProducts,
@@ -82,15 +57,33 @@ internal class CatalogReactiveState(
             .safeRoomStateIn(scope, SharingStarted.Eagerly, CatalogIndexSnapshot())
     }
 
+    /** O(1) normalized barcode lookup map across base and multi-UOM barcodes (projected from snapshot). */
+    val productBarcodeIndex: StateFlow<Map<String, Product>> by lazy {
+        catalogIndexSnapshot
+            .map { it.productBarcodeIndex }
+            .distinctUntilChanged { old, new -> old === new }
+            .safeRoomStateIn(scope, SharingStarted.Eagerly, emptyMap())
+    }
+
+    /** O(1) normalized barcode lookup map across dynamic [ProductVariant] barcodes (projected from snapshot). */
+    val variantBarcodeIndex: StateFlow<Map<String, ProductVariant>> by lazy {
+        catalogIndexSnapshot
+            .map { it.variantBarcodeIndex }
+            .distinctUntilChanged { old, new -> old === new }
+            .safeRoomStateIn(scope, SharingStarted.Eagerly, emptyMap())
+    }
+
     val productById: StateFlow<Map<Int, Product>> by lazy {
         catalogIndexSnapshot
             .map { it.productById }
+            .distinctUntilChanged { old, new -> old === new }
             .safeRoomStateIn(scope, SharingStarted.Eagerly, emptyMap())
     }
 
     val variantsByProductId: StateFlow<Map<Int, List<ProductVariant>>> by lazy {
         catalogIndexSnapshot
             .map { it.variantsByProductId }
+            .distinctUntilChanged { old, new -> old === new }
             .safeRoomStateIn(scope, SharingStarted.Eagerly, emptyMap())
     }
 

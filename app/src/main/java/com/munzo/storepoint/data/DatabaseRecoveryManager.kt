@@ -28,6 +28,15 @@ object DatabaseRecoveryManager {
 
     private val folderDateFormat = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US)
 
+    /** Timestamp (elapsedRealtime) when [verifyOrRecoverDatabase] last passed SQLite integrity checks. */
+    @Volatile
+    private var lastPreflightHealthyAtMs: Long = 0L
+
+    fun wasPreflightHealthyRecently(windowMs: Long = 10_000L): Boolean {
+        val last = lastPreflightHealthyAtMs
+        return last > 0L && (android.os.SystemClock.elapsedRealtime() - last) <= windowMs
+    }
+
     data class DatabaseQuarantineResult(
         val quarantinedDir: File?,
         val movedFiles: List<String>,
@@ -145,6 +154,7 @@ object DatabaseRecoveryManager {
             val appContext = context.applicationContext
             val probeError = probeDatabaseHealth(appContext)
             if (probeError == null) {
+                lastPreflightHealthyAtMs = android.os.SystemClock.elapsedRealtime()
                 return@withContext null
             }
 

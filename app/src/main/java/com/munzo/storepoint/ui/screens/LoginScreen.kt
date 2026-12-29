@@ -6,6 +6,8 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -457,19 +459,23 @@ fun LoginScreen(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(if (metrics.isCompactHeight) 14.dp else 20.dp)
                 ) {
-                    LoginBrandEmblem(
-                        size = if (metrics.isCompactHeight) 64.dp else 78.dp,
-                        pulseTrigger = successPulseTrigger,
-                        onLogoTap = ::handleLogoTap
-                    )
-
+                    val titleInteraction = remember { MutableInteractionSource() }
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(
                             text = storeName,
                             style = MaterialTheme.typography.headlineMedium,
                             fontWeight = FontWeight.ExtraBold,
                             color = MaterialTheme.colorScheme.onSurface,
-                            textAlign = TextAlign.Center
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier
+                                .clickable(
+                                    interactionSource = titleInteraction,
+                                    indication = null,
+                                    onClick = {
+                                        tactile.perform(TactileHapticRole.Tap)
+                                        handleLogoTap()
+                                    }
+                                )
                         )
                         Spacer(modifier = Modifier.height(6.dp))
                         HeroChip(

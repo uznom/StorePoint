@@ -52,57 +52,66 @@ object BarcodeConflictHelper {
         val map = HashMap<String, MutableList<BarcodeIndexEntry>>(products.size * 2)
         for (p in products) {
             if (p.isArchived) continue
-            val base = p.barcode.trim()
-            if (base.isNotEmpty()) {
-                map.getOrPut(base.lowercase()) { SmartEntryList() }
-                    .add(BarcodeIndexEntry(p, "Base Barcode", null))
-            }
-            if (p.hasStick10s) {
-                val b10 = p.barcode10s.trim()
-                if (b10.isNotEmpty()) {
-                    map.getOrPut(b10.lowercase()) { SmartEntryList() }
-                        .add(BarcodeIndexEntry(p, "10s Pack Barcode", UomOption("10s Pack", 10, p.priceStick10s)))
-                }
-            }
-            if (p.hasStick20s) {
-                val b20 = p.barcode20s.trim()
-                if (b20.isNotEmpty()) {
-                    map.getOrPut(b20.lowercase()) { SmartEntryList() }
-                        .add(BarcodeIndexEntry(p, "20s Pack Barcode", UomOption("20s Pack", 20, p.priceStick20s)))
-                }
-            }
-            if (p.hasReam) {
-                val bReam = p.barcodeReam.trim()
-                if (bReam.isNotEmpty()) {
-                    map.getOrPut(bReam.lowercase()) { SmartEntryList() }
-                        .add(BarcodeIndexEntry(p, "Ream Barcode", UomOption("Ream", 200, p.priceReam)))
-                }
-            }
-            if (p.hasMasterCase) {
-                val bCase = p.barcodeMasterCase.trim()
-                if (bCase.isNotEmpty()) {
-                    map.getOrPut(bCase.lowercase()) { SmartEntryList() }
-                        .add(BarcodeIndexEntry(p, "Master Case Barcode", UomOption("Master Case", 10000, p.priceMasterCase)))
-                }
-            }
-            if (p.hasCustomUom) {
-                val bCustom = p.barcodeCustomUom.trim()
-                if (bCustom.isNotEmpty()) {
-                    val customLabel = p.customUomName.trim().ifBlank { "Custom UOM" }
-                    map.getOrPut(bCustom.lowercase()) { SmartEntryList() }
-                        .add(
-                            BarcodeIndexEntry(
-                                product = p,
-                                matchedFieldLabel = "$customLabel Barcode",
-                                matchedUom = UomOption(p.customUomName, p.customUomMultiplier, p.customUomPrice)
-                            )
-                        )
-                }
+            indexProductEntries(p) { key, entry ->
+                map.getOrPut(key) { SmartEntryList() }.add(entry)
             }
         }
         cachedMultiIndex = map
         cachedProductsRef = products
         return map
+    }
+
+    /**
+     * Emits all normalized lowercase barcode entries (base + multi-UOM packs) for [p]
+     * without touching the shared identity cache, enabling single-pass snapshot construction.
+     */
+    fun indexProductEntries(
+        p: Product,
+        emit: (normalizedBarcode: String, entry: BarcodeIndexEntry) -> Unit
+    ) {
+        if (p.isArchived) return
+        val base = p.barcode.trim()
+        if (base.isNotEmpty()) {
+            emit(base.lowercase(), BarcodeIndexEntry(p, "Base Barcode", null))
+        }
+        if (p.hasStick10s) {
+            val b10 = p.barcode10s.trim()
+            if (b10.isNotEmpty()) {
+                emit(b10.lowercase(), BarcodeIndexEntry(p, "10s Pack Barcode", UomOption("10s Pack", 10, p.priceStick10s)))
+            }
+        }
+        if (p.hasStick20s) {
+            val b20 = p.barcode20s.trim()
+            if (b20.isNotEmpty()) {
+                emit(b20.lowercase(), BarcodeIndexEntry(p, "20s Pack Barcode", UomOption("20s Pack", 20, p.priceStick20s)))
+            }
+        }
+        if (p.hasReam) {
+            val bReam = p.barcodeReam.trim()
+            if (bReam.isNotEmpty()) {
+                emit(bReam.lowercase(), BarcodeIndexEntry(p, "Ream Barcode", UomOption("Ream", 200, p.priceReam)))
+            }
+        }
+        if (p.hasMasterCase) {
+            val bCase = p.barcodeMasterCase.trim()
+            if (bCase.isNotEmpty()) {
+                emit(bCase.lowercase(), BarcodeIndexEntry(p, "Master Case Barcode", UomOption("Master Case", 10000, p.priceMasterCase)))
+            }
+        }
+        if (p.hasCustomUom) {
+            val bCustom = p.barcodeCustomUom.trim()
+            if (bCustom.isNotEmpty()) {
+                val customLabel = p.customUomName.trim().ifBlank { "Custom UOM" }
+                emit(
+                    bCustom.lowercase(),
+                    BarcodeIndexEntry(
+                        product = p,
+                        matchedFieldLabel = "$customLabel Barcode",
+                        matchedUom = UomOption(p.customUomName, p.customUomMultiplier, p.customUomPrice)
+                    )
+                )
+            }
+        }
     }
 
     @Suppress("FunctionName")

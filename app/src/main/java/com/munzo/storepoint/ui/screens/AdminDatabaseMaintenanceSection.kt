@@ -40,6 +40,12 @@ fun AdminDatabaseMaintenanceSection(viewModel: StorePointViewModel) {
     var isCompactingWal by remember { mutableStateOf(false) }
     val maintenanceTapGuard = rememberActionTapGuard(700L)
 
+    LaunchedEffect(Unit) {
+        if (dbHealth == null) {
+            viewModel.checkDatabaseHealth()
+        }
+    }
+
     // Admin Verification for Inventory Import (.spinventory & JSON)
     var showImportInventoryPinDialog by remember { mutableStateOf(false) }
     var pendingImportInventoryContent by remember { mutableStateOf("") }

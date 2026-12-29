@@ -172,33 +172,46 @@ fun CashierPOSScreen(
             }
         }
     }
-    val effectiveTaxLabel = storeConfig?.let { com.munzo.storepoint.data.RegionCatalog.normalizeTaxLabel(it.taxLabel) }
-        ?: com.munzo.storepoint.data.RegionCatalog.TAX_LABEL_VAT
+    val effectiveTaxLabel = remember(storeConfig?.taxLabel) {
+        storeConfig?.let { com.munzo.storepoint.data.RegionCatalog.normalizeTaxLabel(it.taxLabel) }
+            ?: com.munzo.storepoint.data.RegionCatalog.TAX_LABEL_VAT
+    }
     val isTaxInclusive = storeConfig?.isTaxInclusive ?: true
-    val doubleTaxRate = com.munzo.storepoint.data.RegionCatalog.effectiveTaxRate(
-        storeConfig?.taxPercentage ?: 12.0,
-        effectiveTaxLabel
-    )
-    val grossCartTotal = activeCartItems.sumOf {
-        val uom = selectedCartUoms[it.first.id] ?: UomOption("Base Unit", 1, it.first.price)
-        val discount = cartItemDiscounts[it.first.id] ?: 0.0
-        (uom.price - discount).coerceAtLeast(0.0) * it.second
+    val doubleTaxRate = remember(storeConfig?.taxPercentage, effectiveTaxLabel) {
+        com.munzo.storepoint.data.RegionCatalog.effectiveTaxRate(
+            storeConfig?.taxPercentage ?: 12.0,
+            effectiveTaxLabel
+        )
     }
-    val taxAmount = when {
-        doubleTaxRate <= 0.0 -> 0.0
-        isTaxInclusive -> StorePointRepository.calculateVatFromInclusive(grossCartTotal, doubleTaxRate)
-        else -> StorePointRepository.calculateExclusiveTax(grossCartTotal, doubleTaxRate)
+    val grossCartTotal = remember(activeCartItems, selectedCartUoms, cartItemDiscounts) {
+        activeCartItems.sumOf {
+            val uom = selectedCartUoms[it.first.id] ?: UomOption("Base Unit", 1, it.first.price)
+            val discount = cartItemDiscounts[it.first.id] ?: 0.0
+            (uom.price - discount).coerceAtLeast(0.0) * it.second
+        }
     }
-    val subtotal = when {
-        doubleTaxRate <= 0.0 -> StorePointRepository.roundMoney(grossCartTotal)
-        isTaxInclusive -> StorePointRepository.calculateVatableSalesFromInclusive(grossCartTotal, doubleTaxRate)
-        else -> StorePointRepository.roundMoney(grossCartTotal)
+    val taxAmount = remember(grossCartTotal, doubleTaxRate, isTaxInclusive) {
+        when {
+            doubleTaxRate <= 0.0 -> 0.0
+            isTaxInclusive -> StorePointRepository.calculateVatFromInclusive(grossCartTotal, doubleTaxRate)
+            else -> StorePointRepository.calculateExclusiveTax(grossCartTotal, doubleTaxRate)
+        }
     }
-    val totalAmount = if (!isTaxInclusive && doubleTaxRate > 0.0) {
-        StorePointRepository.roundMoney(grossCartTotal + taxAmount)
-    } else {
-        StorePointRepository.roundMoney(grossCartTotal)
+    val subtotal = remember(grossCartTotal, doubleTaxRate, isTaxInclusive) {
+        when {
+            doubleTaxRate <= 0.0 -> StorePointRepository.roundMoney(grossCartTotal)
+            isTaxInclusive -> StorePointRepository.calculateVatableSalesFromInclusive(grossCartTotal, doubleTaxRate)
+            else -> StorePointRepository.roundMoney(grossCartTotal)
+        }
     }
+    val totalAmount = remember(grossCartTotal, taxAmount, doubleTaxRate, isTaxInclusive) {
+        if (!isTaxInclusive && doubleTaxRate > 0.0) {
+            StorePointRepository.roundMoney(grossCartTotal + taxAmount)
+        } else {
+            StorePointRepository.roundMoney(grossCartTotal)
+        }
+    }
+    val totalCartUnits = remember(cartItems) { cartItems.sumOf { it.second } }
 
     LaunchedEffect(activeSession, storeConfig) {
         if (activeSession == null) {
@@ -400,7 +413,7 @@ fun CashierPOSScreen(
                             showDigital = showDigital,
                             activePortraitTab = activePortraitTab,
                             cartLineCount = cartItems.size,
-                            totalItemUnits = cartItems.sumOf { it.second },
+                            totalItemUnits = totalCartUnits,
                             totalAmount = totalAmount,
                             curr = curr,
                             canCharge = activeCartItems.isNotEmpty() && activeSession != null,

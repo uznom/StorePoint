@@ -4,12 +4,16 @@ import android.media.AudioManager
 import android.media.ToneGenerator
 import android.util.Log
 import com.munzo.storepoint.data.AppDatabase
+import com.munzo.storepoint.data.DatabaseRecoveryManager
 import com.munzo.storepoint.data.StorePointRepository
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -17,15 +21,20 @@ import kotlinx.coroutines.withTimeoutOrNull
  * Core startup, cart draft autosave/restore, audio feedback, and WAL maintenance logic
  * extracted from [StorePointViewModel] following the repository's `*Impl()` extension pattern.
  */
+@OptIn(FlowPreview::class)
 internal fun StorePointViewModel.coreObserveCartDraftAutosaveImpl() {
     launchSafe {
         combine(_cartMap, _selectedCartUoms, _cartItemDiscounts) { cart, uoms, discounts ->
             Triple(cart, uoms, discounts)
         }
             .drop(1)
+            .debounce(150L)
+            .flowOn(Dispatchers.Default)
             .collect { (cart, uoms, discounts) ->
                 if (!isCartRestoreReady.value && cart.isEmpty()) return@collect
-                runCatching { cartDraftCoordinator.persistDraft(cart, uoms, discounts) }
+                withContext(Dispatchers.IO) {
+                    runCatching { cartDraftCoordinator.persistDraft(cart, uoms, discounts) }
+                }
             }
     }
 }
@@ -44,7 +53,10 @@ internal fun StorePointViewModel.coreInitializeStoreOnStartupImpl() {
             Log.e("StorePointViewModel", "Error initializing store configuration / database", e)
         } finally {
             isDatabaseReady.value = true
-            checkDatabaseHealth()
+            // Skip duplicate PRAGMA quick_check(1) when MainActivity preflight just verified integrity.
+            if (!DatabaseRecoveryManager.wasPreflightHealthyRecently()) {
+                checkDatabaseHealth()
+            }
         }
     }
     runCatching { refreshCrashLogs() }

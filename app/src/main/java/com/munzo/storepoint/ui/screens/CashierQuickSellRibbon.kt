@@ -53,25 +53,30 @@ internal fun CashierQuickSellRibbon(
     onSelectProductForVariantPicker: (Product) -> Unit,
     modifier: Modifier = Modifier,
     variantsByProductId: Map<Int, List<ProductVariant>>? = null,
-    precomputedQuickSellItems: List<CatalogProductUiModel>? = null
+    precomputedQuickSellItems: List<CatalogProductUiModel>? = null,
+    hasPrecomputedSnapshot: Boolean = false
 ) {
-    val snapshot by viewModel.catalogIndexSnapshot.collectAsStateWithLifecycle()
-    val pinnedItems = remember(precomputedQuickSellItems, snapshot.quickSellItems, products, variantsByProductId) {
-        when {
-            precomputedQuickSellItems != null && precomputedQuickSellItems.isNotEmpty() -> precomputedQuickSellItems
-            snapshot.quickSellItems.isNotEmpty() -> snapshot.quickSellItems
-            else -> {
-                val resolvedVariants = variantsByProductId ?: snapshot.variantsByProductId
-                products.asSequence()
-                    .filter { it.isQuickSellPinned }
-                    .map { p ->
-                        snapshot.itemById[p.id] ?: CatalogIndexingEngine.buildUiModel(
-                            product = p,
-                            categoryName = snapshot.categoryNameById[p.categoryId] ?: "General",
-                            variants = resolvedVariants[p.id].orEmpty()
-                        )
-                    }
-                    .toList()
+    val pinnedItems = if (hasPrecomputedSnapshot && precomputedQuickSellItems != null) {
+        precomputedQuickSellItems
+    } else {
+        val snapshot by viewModel.catalogIndexSnapshot.collectAsStateWithLifecycle()
+        remember(precomputedQuickSellItems, snapshot.items.isNotEmpty(), snapshot.quickSellItems, products, variantsByProductId) {
+            when {
+                precomputedQuickSellItems != null && precomputedQuickSellItems.isNotEmpty() -> precomputedQuickSellItems
+                snapshot.items.isNotEmpty() -> snapshot.quickSellItems
+                else -> {
+                    val resolvedVariants = variantsByProductId ?: snapshot.variantsByProductId
+                    products.asSequence()
+                        .filter { it.isQuickSellPinned }
+                        .map { p ->
+                            snapshot.itemById[p.id] ?: CatalogIndexingEngine.buildUiModel(
+                                product = p,
+                                categoryName = snapshot.categoryNameById[p.categoryId] ?: "General",
+                                variants = resolvedVariants[p.id].orEmpty()
+                            )
+                        }
+                        .toList()
+                }
             }
         }
     }

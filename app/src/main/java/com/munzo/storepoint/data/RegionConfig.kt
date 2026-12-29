@@ -272,15 +272,13 @@ object RegionCatalog {
         }
     }
 
-    fun availablePaymentMethods(isPhilippines: Boolean): List<String> =
-        if (isPhilippines) listOf("CASH", "GCASH", "MAYA", "CARD", "SPLIT", "SUKI_CREDIT")
-        else listOf("CASH", "CARD", "SPLIT", "SUKI_CREDIT")
+    fun availablePaymentMethods(@Suppress("UNUSED_PARAMETER") isPhilippines: Boolean): List<String> =
+        listOf("CASH")
 
-    fun normalizePaymentMethodForRegion(method: String?, isPhilippines: Boolean): String {
-        val allowed = availablePaymentMethods(isPhilippines)
-        val upper = method?.trim()?.uppercase(java.util.Locale.US).orEmpty()
-        return if (upper in allowed) upper else "CASH"
-    }
+    fun normalizePaymentMethodForRegion(
+        @Suppress("UNUSED_PARAMETER") method: String?,
+        @Suppress("UNUSED_PARAMETER") isPhilippines: Boolean
+    ): String = "CASH"
 
     fun availableCardSubtypes(isPhilippines: Boolean): List<Pair<String, String>> =
         if (isPhilippines) listOf(

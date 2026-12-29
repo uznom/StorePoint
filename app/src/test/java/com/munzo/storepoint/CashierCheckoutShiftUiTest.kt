@@ -212,9 +212,9 @@ class CashierCheckoutShiftUiTest {
         composeRule.onNodeWithTag("payment_effective_total_value")
             .assertTextContains("160.00", substring = true)
 
-        composeRule.waitUntilTagExists("tendered_cash_input").safeScrollTo()
-        composeRule.waitForIdle()
-        composeRule.waitUntilTagExists("denom_exact_btn").performClick()
+        composeRule.onNodeWithTag("denom_exact_btn").assertDoesNotExist()
+        composeRule.onNodeWithTag("pay_gcash_method").assertDoesNotExist()
+        composeRule.waitUntilTagExists("tendered_cash_input").safeScrollTo().performTextInput("160")
         composeRule.waitForIdle()
 
         val submitBtn = composeRule.waitUntilTagExists("payment_submit_button")
@@ -327,10 +327,10 @@ class CashierCheckoutShiftUiTest {
                         ShiftReconciliationDialog(
                             session = active,
                             viewModel = vm,
-                            expectedCash = 1100.0,
+                            expectedCash = 1300.0,
                             startingFloat = 1000.0,
-                            cashSales = 100.0,
-                            expectedGCash = 2200.0,
+                            cashSales = 300.0,
+                            expectedGCash = 2000.0,
                             expectedSmartLoad = 0.0,
                             expectedGlobeLoad = 0.0,
                             onDismiss = {},
@@ -363,32 +363,29 @@ class CashierCheckoutShiftUiTest {
             vm.cart.value.any { it.first.id == savedRice.id && it.second == 1 }
         }
 
-        // 3) Split-tender checkout: ₱100 Cash + ₱200 GCash
-        composeRule.waitUntilTagExists("pay_split_method").performClick()
-        composeRule.waitForIdle()
-        val splitCash = composeRule.waitUntilTagExists("split_cash_input")
-        splitCash.performScrollTo()
-        splitCash.performTextInput("100")
-        composeRule.waitForIdle()
-        val gcashSplit = composeRule.waitUntilTagExists("split_wallet_gcash")
-        gcashSplit.performScrollTo()
-        gcashSplit.performClick()
+        // 3) Cash-only checkout: ₱300 Cash (non-cash tender chips and quick-pay denoms removed)
+        composeRule.onNodeWithTag("pay_split_method").assertDoesNotExist()
+        composeRule.onNodeWithTag("pay_gcash_method").assertDoesNotExist()
+        composeRule.onNodeWithTag("denom_exact_btn").assertDoesNotExist()
+        val cashInput = composeRule.waitUntilTagExists("tendered_cash_input")
+        cashInput.performScrollTo()
+        cashInput.performTextInput("300")
         composeRule.waitForIdle()
 
-        val submitSplit = composeRule.waitUntilTagExists("payment_submit_button")
-        submitSplit.performScrollTo()
-        submitSplit.assertIsEnabled().performClick()
+        val submitCash = composeRule.waitUntilTagExists("payment_submit_button")
+        submitCash.performScrollTo()
+        submitCash.assertIsEnabled().performClick()
         composeRule.waitForIdle()
 
-        // 4) Verify split transaction & mid-shift X-Reading UI + summary math
+        // 4) Verify cash transaction & mid-shift X-Reading UI + summary math
         composeRule.waitUntilTagExists("print_x_reading_btn")
         composeRule.waitUntilTextExists("EXPECTED CASH IN DRAWER", substring = true)
-        composeRule.waitUntilTextExists("1100.00", substring = true)
+        composeRule.waitUntilTextExists("1300.00", substring = true)
         assertNotNull(splitTx)
-        assertEquals("SPLIT (GCash)", splitTx!!.paymentMethod)
-        assertEquals(100.0, splitTx!!.cashPaid, 0.01)
+        assertEquals("CASH", splitTx!!.paymentMethod)
+        assertEquals(300.0, splitTx!!.cashPaid, 0.01)
         assertNotNull(xReading)
-        assertEquals(1100.0, xReading!!.expectedCashInDrawer, 0.01)
+        assertEquals(1300.0, xReading!!.expectedCashInDrawer, 0.01)
 
         val riceAfterSale = runBlocking {
             vm.db.productDao.getAllProductsSync().first { it.id == savedRice.id }
@@ -399,9 +396,10 @@ class CashierCheckoutShiftUiTest {
         stage = "RECONCILE"
         composeRule.waitForIdle()
 
-        // 5) Blind Shift Close with ₱50 cash shortage (count ₱1,050 vs ₱1,100 expected)
+        // 5) Blind Shift Close with ₱50 cash shortage (count ₱1,250 vs ₱1,300 expected)
         composeRule.waitUntilTagExists("mandatory_closure_guard_banner").assertIsDisplayed()
         composeRule.onNodeWithTag("count_1000_input").performScrollTo().performTextInput("1")
+        composeRule.onNodeWithTag("count_200_input").performScrollTo().performTextInput("1")
         composeRule.onNodeWithTag("count_50_input").performScrollTo().performTextInput("1")
         composeRule.waitForIdle()
 
@@ -432,7 +430,7 @@ class CashierCheckoutShiftUiTest {
             closedReconciliation != null && runBlocking { vm.db.cashierSessionDao.getActiveSessionSync() == null }
         }
         assertEquals(-50.0, closedReconciliation!!.cashVariance, 0.01)
-        assertEquals(1050.0, closedReconciliation!!.totalCountedCash, 0.01)
+        assertEquals(1250.0, closedReconciliation!!.totalCountedCash, 0.01)
         assertTrue(closedReconciliation!!.discrepancyReason.contains("Miscounted small bills"))
         assertNull(runBlocking { vm.db.cashierSessionDao.getActiveSessionSync() })
     }
