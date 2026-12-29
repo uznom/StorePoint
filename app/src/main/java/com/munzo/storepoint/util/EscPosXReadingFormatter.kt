@@ -71,14 +71,19 @@ object EscPosXReadingFormatter {
         out.write(EscPosHelper.CMD_BOLD_ON)
         out.write("TENDER BREAKDOWN\n".toByteArray(Charsets.US_ASCII))
         out.write(EscPosHelper.CMD_BOLD_OFF)
+        val isPh = storeConfig.countryCode.equals(com.munzo.storepoint.data.RegionCatalog.COUNTRY_PH, ignoreCase = true)
         writePair(out, " Cash Sales:", money(curr, summary.cashSales), totalCols)
-        writePair(out, " GCash Sales:", money(curr, summary.gcashSales), totalCols)
-        writePair(out, " Maya Sales:", money(curr, summary.mayaSales), totalCols)
+        if (isPh || summary.gcashSales > 0.0) {
+            writePair(out, " GCash Sales:", money(curr, summary.gcashSales), totalCols)
+        }
+        if (isPh || summary.mayaSales > 0.0) {
+            writePair(out, " Maya Sales:", money(curr, summary.mayaSales), totalCols)
+        }
         if (summary.cardSales > 0.0) {
             writePair(out, " Card Sales:", money(curr, summary.cardSales), totalCols)
         }
         if (summary.sukiCreditSales > 0.0) {
-            writePair(out, " Suki Tab (Utang):", money(curr, summary.sukiCreditSales), totalCols)
+            writePair(out, " ${com.munzo.storepoint.data.RegionCatalog.creditDrawerLabel(isPh)}:", money(curr, summary.sukiCreditSales), totalCols)
         }
         if (summary.otherDigitalSales > 0.0) {
             writePair(out, " Other Digital:", money(curr, summary.otherDigitalSales), totalCols)
@@ -130,14 +135,17 @@ object EscPosXReadingFormatter {
         out.write(EscPosHelper.CMD_BOLD_ON)
         val title = storeConfig.storeName.ifBlank { "STOREPOINT POS" }
         out.write("${EscPosHelper.sanitizeForEscPos(title, curr)}\n".toByteArray(Charsets.US_ASCII))
-        out.write("SUKI TAB PAYMENT RECEIPT\n".toByteArray(Charsets.US_ASCII))
+        val isPh = storeConfig.countryCode.equals(com.munzo.storepoint.data.RegionCatalog.COUNTRY_PH, ignoreCase = true)
+        val slipTitle = if (isPh) "SUKI TAB PAYMENT RECEIPT\n" else "STORE CREDIT PAYMENT RECEIPT\n"
+        val refPrefix = if (isPh) "SUKI" else "CRDT"
+        out.write(slipTitle.toByteArray(Charsets.US_ASCII))
         out.write(EscPosHelper.CMD_BOLD_OFF)
 
         val divider = EscPosHelper.dividerLine(totalCols)
         out.write(divider.toByteArray(Charsets.US_ASCII))
 
         out.write(EscPosHelper.CMD_ALIGN_LEFT)
-        out.write("Ref #:    SUKI-${entry.id}\n".toByteArray(Charsets.US_ASCII))
+        out.write("Ref #:    $refPrefix-${entry.id}\n".toByteArray(Charsets.US_ASCII))
         out.write("Date:     ${dateFormat.format(Date(entry.timestamp))}\n".toByteArray(Charsets.US_ASCII))
         out.write("Customer: ${EscPosHelper.sanitizeForEscPos(customer.name, curr)}\n".toByteArray(Charsets.US_ASCII))
         out.write("Cashier:  ${EscPosHelper.sanitizeForEscPos(entry.actorUsername, curr)}\n".toByteArray(Charsets.US_ASCII))
@@ -153,7 +161,7 @@ object EscPosXReadingFormatter {
         out.write(divider.toByteArray(Charsets.US_ASCII))
 
         out.write(EscPosHelper.CMD_ALIGN_CENTER)
-        out.write("Salamat po, Suki!\n".toByteArray(Charsets.US_ASCII))
+        out.write((if (isPh) "Salamat po, Suki!\n" else "Thank you!\n").toByteArray(Charsets.US_ASCII))
         finishPaper(out, hasAutoCutter)
         return out.toByteArray()
     }

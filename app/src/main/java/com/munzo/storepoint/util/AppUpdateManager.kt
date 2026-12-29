@@ -222,7 +222,7 @@ object AppUpdateManager {
             connection = null
 
             val json = JSONObject(responseBody)
-            val info = parseReleaseJson(
+            val info = parseReleaseJsonSuspending(
                 json = json,
                 currentVersion = currentVersionName,
                 fetchChecksum = { chkUrl, sUrl, apkName ->
@@ -242,14 +242,48 @@ object AppUpdateManager {
     }
 
     /**
-     * Parses a GitHub release JSON object into [AppUpdateInfo].
+     * Parses a GitHub release JSON object into [AppUpdateInfo] without blocking threads.
+     * For remote SHA-256 fetching from a coroutine, use [parseReleaseJsonSuspending].
      */
     fun parseReleaseJson(
+        json: JSONObject,
+        currentVersion: String,
+        explicitChecksum: String = ""
+    ): AppUpdateInfo = buildUpdateInfo(extractReleaseMetadata(json), currentVersion, explicitChecksum)
+
+    /**
+     * Suspending variant of [parseReleaseJson] that resolves remote SHA-256 checksums without `runBlocking`.
+     */
+    suspend fun parseReleaseJsonSuspending(
         json: JSONObject,
         currentVersion: String,
         explicitChecksum: String = "",
         fetchChecksum: (suspend (checksumUrl: String, sumsUrl: String, apkAssetName: String) -> String)? = null
     ): AppUpdateInfo {
+        val meta = extractReleaseMetadata(json)
+        val sha256Checksum = if (explicitChecksum.isNotEmpty()) {
+            explicitChecksum
+        } else if (fetchChecksum != null) {
+            fetchChecksum(meta.checksumUrl, meta.sumsUrl, meta.apkAssetName)
+        } else {
+            ""
+        }
+        return buildUpdateInfo(meta, currentVersion, sha256Checksum)
+    }
+
+    private data class ReleaseMetadata(
+        val tagName: String,
+        val releaseName: String,
+        val releaseNotes: String,
+        val publishedAt: String,
+        val downloadUrl: String,
+        val apkAssetName: String,
+        val assetSize: Long,
+        val checksumUrl: String,
+        val sumsUrl: String
+    )
+
+    private fun extractReleaseMetadata(json: JSONObject): ReleaseMetadata {
         val tagName = json.optString("tag_name", "")
         val releaseName = json.optString("name", tagName)
         val releaseNotes = json.optString("body", "No release notes provided.")
@@ -290,26 +324,33 @@ object AppUpdateManager {
             downloadUrl = json.optString("html_url", "")
         }
 
-        val isNewer = isVersionNewer(latestTag = tagName, currentVersion = currentVersion)
-
-        val sha256Checksum = if (explicitChecksum.isNotEmpty()) {
-            explicitChecksum
-        } else if (fetchChecksum != null) {
-            kotlinx.coroutines.runBlocking {
-                fetchChecksum(checksumUrl, sumsUrl, apkAssetName)
-            }
-        } else {
-            ""
-        }
-
-        return AppUpdateInfo(
-            latestVersionTag = tagName,
+        return ReleaseMetadata(
+            tagName = tagName,
             releaseName = releaseName,
             releaseNotes = releaseNotes,
-            downloadUrl = downloadUrl,
-            isNewer = isNewer,
             publishedAt = publishedAt,
+            downloadUrl = downloadUrl,
+            apkAssetName = apkAssetName,
             assetSize = assetSize,
+            checksumUrl = checksumUrl,
+            sumsUrl = sumsUrl
+        )
+    }
+
+    private fun buildUpdateInfo(
+        meta: ReleaseMetadata,
+        currentVersion: String,
+        sha256Checksum: String
+    ): AppUpdateInfo {
+        val isNewer = isVersionNewer(latestTag = meta.tagName, currentVersion = currentVersion)
+        return AppUpdateInfo(
+            latestVersionTag = meta.tagName,
+            releaseName = meta.releaseName,
+            releaseNotes = meta.releaseNotes,
+            downloadUrl = meta.downloadUrl,
+            isNewer = isNewer,
+            publishedAt = meta.publishedAt,
+            assetSize = meta.assetSize,
             sha256Checksum = sha256Checksum
         )
     }

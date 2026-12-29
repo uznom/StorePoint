@@ -339,16 +339,18 @@ fun SetupStageSecurityPanel(
                     value = "${formData.countryCode} · ${formData.currencySymbol.trim()} · $taxSummary",
                     onEdit = { onJumpToStage(SetupStage.TAX) }
                 )
-                val enabledServices = buildList {
-                    if (formData.hasGCash) add("GCash")
-                    if (formData.hasMaya) add("Maya")
-                    if (formData.hasLoad) add("Load")
-                }.ifEmpty { listOf("Retail POS only") }.joinToString(" · ")
-                ReviewRow(
-                    label = "Digital Services",
-                    value = enabledServices,
-                    onEdit = { onJumpToStage(SetupStage.SERVICES) }
-                )
+                if (formData.isPhilippines) {
+                    val enabledServices = buildList {
+                        if (formData.hasGCash) add("GCash")
+                        if (formData.hasMaya) add("Maya")
+                        if (formData.hasLoad) add("Load")
+                    }.ifEmpty { listOf("Retail POS only") }.joinToString(" · ")
+                    ReviewRow(
+                        label = "Digital Services",
+                        value = enabledServices,
+                        onEdit = { onJumpToStage(SetupStage.SERVICES) }
+                    )
+                }
                 ReviewRow(
                     label = "Admin Account",
                     value = "@${formData.adminUsername.trim()} (${SecurityHelper.PIN_LENGTH}-digit PIN set)",

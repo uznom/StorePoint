@@ -247,8 +247,9 @@ private fun StockMovementRowCard(movement: InventoryMovementEntity) {
         val asLong = movement.quantityDelta.toLong()
         if (movement.quantityDelta == asLong.toDouble()) append(asLong) else append(String.format(Locale.US, "%.2f", movement.quantityDelta))
     }
-    val formattedDate = remember(movement.timestamp) {
-        SimpleDateFormat("MMM dd, yyyy · hh:mm a", Locale.getDefault()).format(Date(movement.timestamp))
+    val currentLocale = androidx.compose.ui.platform.LocalLocale.current.platformLocale
+    val formattedDate = remember(movement.timestamp, currentLocale) {
+        SimpleDateFormat("MMM dd, yyyy · hh:mm a", currentLocale).format(Date(movement.timestamp))
     }
 
     Surface(

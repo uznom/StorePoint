@@ -255,7 +255,9 @@ object DatabaseRecoveryManager {
             }
             try {
                 CrashDiagnosticsManager.logException(context, t)
-            } catch (_: Throwable) {}
+            } catch (logErr: Throwable) {
+                Log.w(TAG, "Failed to persist database health probe crash log", logErr)
+            }
             "${t.javaClass.simpleName}: ${t.localizedMessage ?: t.message ?: "Unreadable database"}"
         }
     }

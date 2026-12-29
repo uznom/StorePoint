@@ -296,7 +296,7 @@ fun DrawerCashInOutDialog(
                             value = reasonText,
                             onValueChange = { reasonText = it },
                             label = { Text("Detailed Reason / Explanation") },
-                            placeholder = { Text(if (selectedAction == "CASH_IN") "e.g. Additional ₱20 coins from bank" else "e.g. 5x Bags of Tube Ice for beverage cooler") },
+                            placeholder = { Text(if (selectedAction == "CASH_IN") "e.g. Additional ${curr}20 bills from bank" else "e.g. Store supplies or delivery fare") },
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .testTag("drawer_reason_input"),

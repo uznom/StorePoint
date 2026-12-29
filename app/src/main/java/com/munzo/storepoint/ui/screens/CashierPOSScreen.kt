@@ -39,6 +39,10 @@ import com.munzo.storepoint.data.StorePointRepository
 import com.munzo.storepoint.data.Transaction
 import com.munzo.storepoint.data.TransactionItem
 import com.munzo.storepoint.data.UomOption
+import com.munzo.storepoint.data.effectiveHasGCash
+import com.munzo.storepoint.data.effectiveHasLoad
+import com.munzo.storepoint.data.effectiveHasMaya
+import com.munzo.storepoint.data.hasAnyDigitalService
 import com.munzo.storepoint.ui.BarcodeScannerDialog
 import com.munzo.storepoint.ui.StorePointViewModel
 import com.munzo.storepoint.ui.UiMessageSeverity
@@ -159,6 +163,15 @@ fun CashierPOSScreen(
     val activeCartItems by remember(cartItems, checkedCartItems) {
         derivedStateOf { cartItems.filter { checkedCartItems[it.first.id] != false } }
     }
+    val cartQtyByProductId by remember(cartItems) {
+        derivedStateOf {
+            buildMap {
+                cartItems.forEach { (product, qty) ->
+                    put(product.id, (get(product.id) ?: 0) + qty)
+                }
+            }
+        }
+    }
     val effectiveTaxLabel = storeConfig?.let { com.munzo.storepoint.data.RegionCatalog.normalizeTaxLabel(it.taxLabel) }
         ?: com.munzo.storepoint.data.RegionCatalog.TAX_LABEL_VAT
     val isTaxInclusive = storeConfig?.isTaxInclusive ?: true
@@ -191,10 +204,10 @@ fun CashierPOSScreen(
         if (activeSession == null) {
             showShiftStartDialog = true
             storeConfig?.let {
-                initialGCashInput = String.format(Locale.getDefault(), "%.2f", it.gcashBalance)
-                initialMayaInput = String.format(Locale.getDefault(), "%.2f", it.mayaBalance)
-                initialSmartLoadInput = String.format(Locale.getDefault(), "%.2f", it.smartLoadBalance)
-                initialGlobeLoadInput = String.format(Locale.getDefault(), "%.2f", it.globeLoadBalance)
+                initialGCashInput = String.format(Locale.US, "%.2f", it.gcashBalance)
+                initialMayaInput = String.format(Locale.US, "%.2f", it.mayaBalance)
+                initialSmartLoadInput = String.format(Locale.US, "%.2f", it.smartLoadBalance)
+                initialGlobeLoadInput = String.format(Locale.US, "%.2f", it.globeLoadBalance)
             }
         } else {
             showShiftStartDialog = false
@@ -216,7 +229,7 @@ fun CashierPOSScreen(
             when (keyEvent.key) {
                 Key.F4 -> {
                     if (cartItems.isNotEmpty()) {
-                        parkNoteInput = "Parked at ${SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())}"
+                        parkNoteInput = "Parked at ${SimpleDateFormat("HH:mm", Locale.US).format(Date())}"
                         showParkDialog = true
                     } else {
                         viewModel.emitUiMessage("Nothing to park. Cart is empty.", UiMessageSeverity.WARNING)
@@ -316,9 +329,7 @@ fun CashierPOSScreen(
                         .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f))
                 ) {
                     val isPortrait = maxWidth < 650.dp
-                    val showDigital = (storeConfig?.hasGCash == true) ||
-                        (storeConfig?.hasMaya == true) ||
-                        (storeConfig?.hasLoad == true)
+                    val showDigital = storeConfig?.hasAnyDigitalService == true
 
                     val catalogContent: @Composable () -> Unit = {
                         CashierCatalogPane(
@@ -327,6 +338,7 @@ fun CashierPOSScreen(
                             categories = categories,
                             products = products,
                             categoryNameById = categoryNameById,
+                            cartQtyByProductId = cartQtyByProductId,
                             curr = curr,
                             isPortrait = isPortrait,
                             isProductsLoading = isProductsLoading,
@@ -441,10 +453,10 @@ fun CashierPOSScreen(
                     onConfirmStart = {
                         viewModel.startCashierShift(
                             startingCash = initialCashInput.toDoubleOrNull() ?: 0.0,
-                            startingGCash = if (storeConfig?.hasGCash == true) initialGCashInput.toDoubleOrNull() ?: 0.0 else null,
-                            startingMaya = if (storeConfig?.hasMaya == true) initialMayaInput.toDoubleOrNull() ?: 0.0 else null,
-                            startingSmartLoad = if (storeConfig?.hasLoad == true) initialSmartLoadInput.toDoubleOrNull() ?: 0.0 else null,
-                            startingGlobeLoad = if (storeConfig?.hasLoad == true) initialGlobeLoadInput.toDoubleOrNull() ?: 0.0 else null
+                            startingGCash = if (storeConfig?.effectiveHasGCash == true) initialGCashInput.toDoubleOrNull() ?: 0.0 else null,
+                            startingMaya = if (storeConfig?.effectiveHasMaya == true) initialMayaInput.toDoubleOrNull() ?: 0.0 else null,
+                            startingSmartLoad = if (storeConfig?.effectiveHasLoad == true) initialSmartLoadInput.toDoubleOrNull() ?: 0.0 else null,
+                            startingGlobeLoad = if (storeConfig?.effectiveHasLoad == true) initialGlobeLoadInput.toDoubleOrNull() ?: 0.0 else null
                         )
                         showShiftStartDialog = false
                     }
@@ -624,9 +636,10 @@ fun CashierPOSScreen(
                 )
             }
 
-            if (showReceiptDialog && lastCompletedTransaction != null) {
+            val receiptTx = lastCompletedTransaction
+            if (showReceiptDialog && receiptTx != null) {
                 CashierReceiptDialog(
-                    transaction = lastCompletedTransaction!!,
+                    transaction = receiptTx,
                     items = lastCompletedItems,
                     pendingDigitalServices = pendingDigitalServices,
                     curr = curr,

@@ -385,7 +385,7 @@ internal fun StorePointViewModel.inventoryRestockProductWithUomImpl(
             null
         }
         val costStr = newUnitCost?.let {
-            "$currSymbol${String.format(java.util.Locale.getDefault(), "%.2f", it)}"
+            "$currSymbol${String.format(java.util.Locale.US, "%.2f", it)}"
         }
 
         var drawerPayout: DrawerTransaction? = null

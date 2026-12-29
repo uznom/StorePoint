@@ -81,6 +81,7 @@ import com.munzo.storepoint.ui.theme.ExpressiveMotion
 import com.munzo.storepoint.ui.theme.ExpressiveShapeKind
 import com.munzo.storepoint.ui.theme.ExpressiveSquiggleLinearProgress
 import com.munzo.storepoint.ui.theme.HeroUITheme
+import com.munzo.storepoint.ui.theme.LocalMotionIntensity
 import com.munzo.storepoint.ui.theme.LocalReduceMotion
 import com.munzo.storepoint.ui.theme.TactileHapticRole
 import com.munzo.storepoint.ui.theme.rememberExpressiveShape
@@ -177,6 +178,7 @@ fun OnboardingScreen(viewModel: StorePointViewModel) {
     val windowLayout = rememberWindowLayout()
     val isCompact = windowLayout == WindowLayout.Compact
     val reduceMotion = LocalReduceMotion.current
+    val intensity = LocalMotionIntensity.current
     val tactile = rememberTactileFeedback()
 
     fun goToPage(target: Int) {
@@ -282,7 +284,8 @@ fun OnboardingScreen(viewModel: StorePointViewModel) {
                         transitionSpec = {
                             ExpressiveMotion.stageTransition(
                                 forward = isMovingForward,
-                                reduceMotion = reduceMotion
+                                reduceMotion = reduceMotion,
+                                intensity = intensity
                             )
                         },
                         modifier = Modifier.fillMaxSize(),

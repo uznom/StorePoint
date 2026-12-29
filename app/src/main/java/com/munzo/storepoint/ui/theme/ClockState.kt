@@ -98,7 +98,7 @@ object ClockState {
 
     /** Returns a formatted time string for the given [date]. */
     fun formatTime(date: Date, pattern: String = "HH:mm:ss"): String {
-        val fmt = SimpleDateFormat(pattern, Locale.getDefault()).apply {
+        val fmt = SimpleDateFormat(pattern, Locale.US).apply {
             timeZone = TimeZone.getDefault()
         }
         return fmt.format(date)
@@ -106,7 +106,7 @@ object ClockState {
 
     /** Returns a formatted date/time string suitable for log lines. */
     fun formatDateTime(date: Date): String {
-        val fmt = SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", Locale.getDefault()).apply {
+        val fmt = SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", Locale.US).apply {
             timeZone = TimeZone.getDefault()
         }
         return fmt.format(date)

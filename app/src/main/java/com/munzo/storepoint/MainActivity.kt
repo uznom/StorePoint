@@ -241,12 +241,18 @@ class MainActivity : FragmentActivity() {
                 is StartupStage.Ready -> {
                     var activeRecoveryPrompt by remember(stage) { mutableStateOf(stage.recoveryPrompt) }
                     val themeMode by stage.viewModel.appThemeMode.collectAsStateWithLifecycle()
+                    val motionIntensity by stage.viewModel.motionIntensity.collectAsStateWithLifecycle()
+                    val hapticsEnabled by stage.viewModel.hapticsEnabled.collectAsStateWithLifecycle()
                     val resolvedDarkTheme = when (themeMode) {
                         AppThemeMode.SYSTEM -> isSystemInDarkTheme()
                         AppThemeMode.LIGHT -> false
                         AppThemeMode.DARK -> true
                     }
-                    MyApplicationTheme(darkTheme = resolvedDarkTheme) {
+                    MyApplicationTheme(
+                        darkTheme = resolvedDarkTheme,
+                        motionIntensity = motionIntensity,
+                        hapticsEnabled = hapticsEnabled
+                    ) {
                         Surface(
                             modifier = Modifier.fillMaxSize(),
                             color = MaterialTheme.colorScheme.background

@@ -8,7 +8,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Event
 import androidx.compose.material.icons.filled.QrCodeScanner
-import androidx.compose.material.icons.filled.Straighten
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -21,7 +20,6 @@ import com.example.R
 import com.munzo.storepoint.data.Category
 import com.munzo.storepoint.data.Product
 import com.munzo.storepoint.ui.BarcodeScannerDialog
-import com.munzo.storepoint.ui.theme.ExpressiveSectionHeader
 import com.munzo.storepoint.ui.components.*
 
 // Product add/edit modal dialogue
@@ -535,7 +533,7 @@ fun ProductCrudDialog(
                             IconButton(onClick = {
                                 val future = java.util.Calendar.getInstance()
                                 future.add(java.util.Calendar.DAY_OF_YEAR, 90)
-                                val sdf = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault())
+                                val sdf = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US)
                                 pExpirationDate = sdf.format(future.time)
                             }) {
                                 Icon(Icons.Default.Event, "Set 90 days from now")
@@ -546,261 +544,44 @@ fun ProductCrudDialog(
 
                 // Dynamic UOM Configuration Segment
                 val isCigaretteOrCigar = categoryName.contains("Cigarette", ignoreCase = true) || categoryName.contains("Cigar", ignoreCase = true)
-                
-                HeroDivider(modifier = Modifier.padding(vertical = 8.dp))
-                
-                ExpressiveSectionHeader(
-                    title = "Unit of Measurement Setup",
-                    icon = Icons.Default.Straighten
+                ProductCrudUomSection(
+                    isCigaretteOrCigar = isCigaretteOrCigar,
+                    hasStick10s = hasStick10s,
+                    onHasStick10sChange = { hasStick10s = it },
+                    priceStick10sStr = priceStick10sStr,
+                    onPriceStick10sChange = { priceStick10sStr = it },
+                    barcode10s = barcode10s,
+                    onBarcode10sChange = { barcode10s = it },
+                    hasStick20s = hasStick20s,
+                    onHasStick20sChange = { hasStick20s = it },
+                    priceStick20sStr = priceStick20sStr,
+                    onPriceStick20sChange = { priceStick20sStr = it },
+                    barcode20s = barcode20s,
+                    onBarcode20sChange = { barcode20s = it },
+                    hasReam = hasReam,
+                    onHasReamChange = { hasReam = it },
+                    priceReamStr = priceReamStr,
+                    onPriceReamChange = { priceReamStr = it },
+                    barcodeReam = barcodeReam,
+                    onBarcodeReamChange = { barcodeReam = it },
+                    hasMasterCase = hasMasterCase,
+                    onHasMasterCaseChange = { hasMasterCase = it },
+                    priceMasterCaseStr = priceMasterCaseStr,
+                    onPriceMasterCaseChange = { priceMasterCaseStr = it },
+                    barcodeMasterCase = barcodeMasterCase,
+                    onBarcodeMasterCaseChange = { barcodeMasterCase = it },
+                    hasCustomUom = hasCustomUom,
+                    onHasCustomUomChange = { hasCustomUom = it },
+                    customUomName = customUomName,
+                    onCustomUomNameChange = { customUomName = it },
+                    customUomMultiplierStr = customUomMultiplierStr,
+                    onCustomUomMultiplierChange = { customUomMultiplierStr = it },
+                    customUomPriceStr = customUomPriceStr,
+                    onCustomUomPriceChange = { customUomPriceStr = it },
+                    barcodeCustomUom = barcodeCustomUom,
+                    onBarcodeCustomUomChange = { barcodeCustomUom = it },
+                    onRequestBarcodeScan = { target -> activeScanningTarget = target }
                 )
-                
-                if (isCigaretteOrCigar) {
-                    Text(
-                        text = "Specify pricing for optional multi-unit packaging of Cigarettes/Cigars. Base unit is Stick/Piece.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.outline
-                    )
-                    
-                    // 10s Pack
-                    HeroCard(
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
-                    ) {
-                        Column(modifier = Modifier.padding(8.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                HeroCheckbox(checked = hasStick10s, onCheckedChange = { hasStick10s = it })
-                                Text("Available in 10s Pack (10 sticks)", style = MaterialTheme.typography.bodyMedium)
-                            }
-                            if (hasStick10s) {
-                                HeroInput(
-                                    value = priceStick10sStr,
-                                    onValueChange = { priceStick10sStr = it },
-                                    label = { Text("Price for 10s Pack") },
-                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp).testTag("price_10s_input"),
-                                    singleLine = true
-                                )
-                                Spacer(modifier = Modifier.height(6.dp))
-                                Row(
-                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    HeroInput(
-                                        value = barcode10s,
-                                        onValueChange = { barcode10s = it },
-                                        label = { Text("10s Barcode Scanner Lookup") },
-                                        modifier = Modifier.weight(1f).testTag("barcode_10s_input"),
-                                        singleLine = true
-                                    )
-                                    IconButton(
-                                        onClick = { activeScanningTarget = "10s" },
-                                        modifier = Modifier.size(48.dp)
-                                    ) {
-                                        Icon(Icons.Default.QrCodeScanner, contentDescription = "Scan 10s Barcode")
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    
-                    // 20s Pack
-                    Spacer(modifier = Modifier.height(4.dp))
-                    HeroCard(
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
-                    ) {
-                        Column(modifier = Modifier.padding(8.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                HeroCheckbox(checked = hasStick20s, onCheckedChange = { hasStick20s = it })
-                                Text("Available in 20s Pack (20 sticks)", style = MaterialTheme.typography.bodyMedium)
-                            }
-                            if (hasStick20s) {
-                                HeroInput(
-                                    value = priceStick20sStr,
-                                    onValueChange = { priceStick20sStr = it },
-                                    label = { Text("Price for 20s Pack") },
-                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp).testTag("price_20s_input"),
-                                    singleLine = true
-                                )
-                                Spacer(modifier = Modifier.height(6.dp))
-                                Row(
-                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    HeroInput(
-                                        value = barcode20s,
-                                        onValueChange = { barcode20s = it },
-                                        label = { Text("20s Barcode Scanner Lookup") },
-                                        modifier = Modifier.weight(1f).testTag("barcode_20s_input"),
-                                        singleLine = true
-                                    )
-                                    IconButton(
-                                        onClick = { activeScanningTarget = "20s" },
-                                        modifier = Modifier.size(48.dp)
-                                    ) {
-                                        Icon(Icons.Default.QrCodeScanner, contentDescription = "Scan 20s Barcode")
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    
-                    // Ream
-                    Spacer(modifier = Modifier.height(4.dp))
-                    HeroCard(
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
-                    ) {
-                        Column(modifier = Modifier.padding(8.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                HeroCheckbox(checked = hasReam, onCheckedChange = { hasReam = it })
-                                Text("Available in Ream / Carton (200 sticks)", style = MaterialTheme.typography.bodyMedium)
-                            }
-                            if (hasReam) {
-                                HeroInput(
-                                    value = priceReamStr,
-                                    onValueChange = { priceReamStr = it },
-                                    label = { Text("Price for Ream") },
-                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp).testTag("price_ream_input"),
-                                    singleLine = true
-                                )
-                                Spacer(modifier = Modifier.height(6.dp))
-                                Row(
-                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    HeroInput(
-                                        value = barcodeReam,
-                                        onValueChange = { barcodeReam = it },
-                                        label = { Text("Ream Barcode Scanner Lookup") },
-                                        modifier = Modifier.weight(1f).testTag("barcode_ream_input"),
-                                        singleLine = true
-                                    )
-                                    IconButton(
-                                        onClick = { activeScanningTarget = "ream" },
-                                        modifier = Modifier.size(48.dp)
-                                    ) {
-                                        Icon(Icons.Default.QrCodeScanner, contentDescription = "Scan Ream Barcode")
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    
-                    // Master Case
-                    Spacer(modifier = Modifier.height(4.dp))
-                    HeroCard(
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
-                    ) {
-                        Column(modifier = Modifier.padding(8.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                HeroCheckbox(checked = hasMasterCase, onCheckedChange = { hasMasterCase = it })
-                                Text("Available in Master Case (10,000 sticks)", style = MaterialTheme.typography.bodyMedium)
-                            }
-                            if (hasMasterCase) {
-                                HeroInput(
-                                    value = priceMasterCaseStr,
-                                    onValueChange = { priceMasterCaseStr = it },
-                                    label = { Text("Price for Master Case") },
-                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp).testTag("price_mastercase_input"),
-                                    singleLine = true
-                                )
-                                Spacer(modifier = Modifier.height(6.dp))
-                                Row(
-                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    HeroInput(
-                                        value = barcodeMasterCase,
-                                        onValueChange = { barcodeMasterCase = it },
-                                        label = { Text("Master Case Barcode Scanner Lookup") },
-                                        modifier = Modifier.weight(1f).testTag("barcode_master_input"),
-                                        singleLine = true
-                                    )
-                                    IconButton(
-                                        onClick = { activeScanningTarget = "master" },
-                                        modifier = Modifier.size(48.dp)
-                                    ) {
-                                        Icon(Icons.Default.QrCodeScanner, contentDescription = "Scan Master Case Barcode")
-                                    }
-                                }
-                            }
-                        }
-                    }
-                } else {
-                    Text(
-                        text = "Optionally set up a custom bulk unit option (e.g. Box, Pack, Case, Case of 12) for this item.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.outline
-                    )
-                    
-                    HeroCard(
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
-                    ) {
-                        Column(modifier = Modifier.padding(8.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                HeroCheckbox(checked = hasCustomUom, onCheckedChange = { hasCustomUom = it })
-                                Text("Enable Custom Unit Option", style = MaterialTheme.typography.bodyMedium)
-                            }
-                            if (hasCustomUom) {
-                                HeroInput(
-                                    value = customUomName,
-                                    onValueChange = { customUomName = it },
-                                    label = { Text("UOM Name (e.g., Box, Case of 6)") },
-                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp).testTag("custom_uom_name_input"),
-                                    singleLine = true
-                                )
-                                Spacer(modifier = Modifier.height(8.dp))
-                                HeroInput(
-                                    value = customUomMultiplierStr,
-                                    onValueChange = { customUomMultiplierStr = it },
-                                    label = { Text("Pieces Multiplier (e.g. 6 or 12)") },
-                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp).testTag("custom_uom_multiplier_input"),
-                                    singleLine = true
-                                )
-                                Spacer(modifier = Modifier.height(8.dp))
-                                HeroInput(
-                                    value = customUomPriceStr,
-                                    onValueChange = { customUomPriceStr = it },
-                                    label = { Text("Price for this Custom UOM") },
-                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp).testTag("custom_uom_price_input"),
-                                    singleLine = true
-                                )
-                                Spacer(modifier = Modifier.height(6.dp))
-                                Row(
-                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    HeroInput(
-                                        value = barcodeCustomUom,
-                                        onValueChange = { barcodeCustomUom = it },
-                                        label = { Text("Custom UOM Barcode Scanner") },
-                                        modifier = Modifier.weight(1f).testTag("barcode_custom_input"),
-                                        singleLine = true
-                                    )
-                                    IconButton(
-                                        onClick = { activeScanningTarget = "custom" },
-                                        modifier = Modifier.size(48.dp)
-                                    ) {
-                                        Icon(Icons.Default.QrCodeScanner, contentDescription = "Scan Custom UOM Barcode")
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
             }
         }
     )

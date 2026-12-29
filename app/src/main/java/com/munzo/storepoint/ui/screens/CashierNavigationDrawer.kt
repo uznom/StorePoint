@@ -30,6 +30,7 @@ import androidx.compose.material.icons.filled.HourglassEmpty
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.MenuBook
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PointOfSale
 import androidx.compose.material.icons.filled.Print
 import androidx.compose.material.icons.filled.ReceiptLong
@@ -37,6 +38,8 @@ import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.filled.Transform
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
@@ -49,6 +52,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -95,6 +102,7 @@ internal fun CashierTopAppBar(
     onAbout: () -> Unit
 ) {
     val tactile = rememberTactileFeedback()
+    var showOverflowMenu by remember { mutableStateOf(false) }
 
     Column(modifier = Modifier.background(MaterialTheme.colorScheme.surfaceContainerLow)) {
         if (isKioskActive) {
@@ -122,9 +130,9 @@ internal fun CashierTopAppBar(
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = "Transacting: ${activeUser?.username ?: "Cashier"}",
+                        text = activeUser?.username ?: "Cashier",
                         style = com.munzo.storepoint.ui.theme.ExpressiveType.labelSmall,
-                        color = MaterialTheme.colorScheme.primary,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -177,15 +185,6 @@ internal fun CashierTopAppBar(
                 IconButton(
                     onClick = {
                         tactile.perform(TactileHapticRole.Tap)
-                        onReturns()
-                    },
-                    modifier = Modifier.testTag("top_bar_return_btn")
-                ) {
-                    Icon(Icons.Default.AssignmentReturn, contentDescription = "Returns & Refunds")
-                }
-                IconButton(
-                    onClick = {
-                        tactile.perform(TactileHapticRole.Tap)
                         onParked()
                     },
                     modifier = Modifier.testTag("parked_sidebar_button")
@@ -202,45 +201,80 @@ internal fun CashierTopAppBar(
                         Icon(Icons.Default.HourglassEmpty, contentDescription = "Held Transactions ($parkedCount)")
                     }
                 }
-                IconButton(
-                    onClick = {
-                        tactile.perform(TactileHapticRole.Tap)
-                        onPrintQueue()
-                    },
-                    modifier = Modifier.testTag("top_bar_print_queue_btn")
-                ) {
-                    BadgedBox(
-                        badge = {
-                            if (pendingPrintCount > 0) {
-                                Badge(
-                                    containerColor = MaterialTheme.colorScheme.error,
-                                    modifier = Modifier.elasticValuePop(pendingPrintCount)
-                                ) {
-                                    Text("$pendingPrintCount")
+                Box {
+                    IconButton(
+                        onClick = {
+                            tactile.perform(TactileHapticRole.Tap)
+                            showOverflowMenu = true
+                        },
+                        modifier = Modifier.testTag("top_bar_more_btn")
+                    ) {
+                        BadgedBox(
+                            badge = {
+                                if (pendingPrintCount > 0) {
+                                    Badge(
+                                        containerColor = MaterialTheme.colorScheme.error,
+                                        modifier = Modifier.elasticValuePop(pendingPrintCount)
+                                    )
                                 }
                             }
+                        ) {
+                            Icon(Icons.Default.MoreVert, contentDescription = "More Actions")
                         }
-                    ) {
-                        Icon(Icons.Default.Print, contentDescription = "Thermal Print Queue ($pendingPrintCount)")
                     }
-                }
-                IconButton(
-                    onClick = {
-                        tactile.perform(TactileHapticRole.Tap)
-                        onTerminalApps()
-                    },
-                    modifier = Modifier.testTag("top_bar_terminal_apps_btn")
-                ) {
-                    Icon(Icons.Default.Apps, contentDescription = "Terminal Apps")
-                }
-                IconButton(
-                    onClick = {
-                        tactile.perform(TactileHapticRole.Tap)
-                        onAbout()
-                    },
-                    modifier = Modifier.testTag("top_bar_about_btn")
-                ) {
-                    Icon(Icons.Default.Info, contentDescription = "About Creator")
+                    DropdownMenu(
+                        expanded = showOverflowMenu,
+                        onDismissRequest = { showOverflowMenu = false }
+                    ) {
+                        DropdownMenuItem(
+                            text = { Text("Returns & Refunds") },
+                            leadingIcon = { Icon(Icons.Default.AssignmentReturn, contentDescription = null) },
+                            onClick = {
+                                showOverflowMenu = false
+                                tactile.perform(TactileHapticRole.Tap)
+                                onReturns()
+                            },
+                            modifier = Modifier.testTag("top_bar_return_btn")
+                        )
+                        DropdownMenuItem(
+                            text = {
+                                Text(if (pendingPrintCount > 0) "Print Queue ($pendingPrintCount)" else "Print Queue")
+                            },
+                            leadingIcon = {
+                                Icon(
+                                    Icons.Default.Print,
+                                    contentDescription = null,
+                                    tint = if (pendingPrintCount > 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            },
+                            onClick = {
+                                showOverflowMenu = false
+                                tactile.perform(TactileHapticRole.Tap)
+                                onPrintQueue()
+                            },
+                            modifier = Modifier.testTag("top_bar_print_queue_btn")
+                        )
+                        DropdownMenuItem(
+                            text = { Text("Terminal Apps") },
+                            leadingIcon = { Icon(Icons.Default.Apps, contentDescription = null) },
+                            onClick = {
+                                showOverflowMenu = false
+                                tactile.perform(TactileHapticRole.Tap)
+                                onTerminalApps()
+                            },
+                            modifier = Modifier.testTag("top_bar_terminal_apps_btn")
+                        )
+                        DropdownMenuItem(
+                            text = { Text("About StorePoint") },
+                            leadingIcon = { Icon(Icons.Default.Info, contentDescription = null) },
+                            onClick = {
+                                showOverflowMenu = false
+                                tactile.perform(TactileHapticRole.Tap)
+                                onAbout()
+                            },
+                            modifier = Modifier.testTag("top_bar_about_btn")
+                        )
+                    }
                 }
             },
             colors = TopAppBarDefaults.topAppBarColors(
@@ -431,9 +465,10 @@ internal fun CashierDrawerContent(
                 modifier = Modifier.testTag("drawer_cash_in_out")
             )
 
+            val isPhilippinesRegion = storeConfig?.countryCode?.equals(com.munzo.storepoint.data.RegionCatalog.COUNTRY_PH, ignoreCase = true) ?: true
             NavigationDrawerItem(
                 icon = { Icon(Icons.Default.MenuBook, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
-                label = { Text("Suki Tab (Utang)", fontWeight = FontWeight.SemiBold) },
+                label = { Text(com.munzo.storepoint.data.RegionCatalog.creditDrawerLabel(isPhilippinesRegion), fontWeight = FontWeight.SemiBold) },
                 selected = false,
                 onClick = {
                     onCloseDrawer()

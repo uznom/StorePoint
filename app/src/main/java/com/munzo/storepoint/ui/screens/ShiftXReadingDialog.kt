@@ -56,12 +56,14 @@ fun ShiftXReadingDialog(
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
+    val currentLocale = androidx.compose.ui.platform.LocalLocale.current.platformLocale
     val storeConfig by viewModel.storeConfig.collectAsStateWithLifecycle()
+    val isPhilippinesRegion = storeConfig?.countryCode?.equals(com.munzo.storepoint.data.RegionCatalog.COUNTRY_PH, ignoreCase = true) ?: true
     val tactile = rememberTactileFeedback()
     var summary by remember { mutableStateOf<ShiftXReadingSummary?>(null) }
     var isLoading by remember { mutableStateOf(true) }
     var isPrinting by remember { mutableStateOf(false) }
-    val dateFmt = remember { SimpleDateFormat("MMM dd, HH:mm", Locale.getDefault()) }
+    val dateFmt = remember(currentLocale) { SimpleDateFormat("MMM dd, HH:mm", currentLocale) }
 
     fun loadReading() {
         isLoading = true
@@ -89,8 +91,8 @@ fun ShiftXReadingDialog(
             }
         },
         confirmButton = {
-            if (!isLoading && summary != null) {
-                val activeSummary = summary!!
+            val activeSummary = summary
+            if (!isLoading && activeSummary != null) {
                 HeroButton(
                     onClick = {
                         if (isPrinting) return@HeroButton
@@ -112,6 +114,7 @@ fun ShiftXReadingDialog(
             }
         },
         content = {
+        val currentSummary = summary
         when {
             isLoading -> {
                 Row(
@@ -123,7 +126,7 @@ fun ShiftXReadingDialog(
                     ExpressiveSquiggleCircularProgress()
                 }
             }
-            summary == null -> {
+            currentSummary == null -> {
                 Surface(
                     shape = RoundedCornerShape(16.dp),
                     color = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -138,7 +141,7 @@ fun ShiftXReadingDialog(
                 }
             }
             else -> {
-                val s = summary!!
+                val s = currentSummary
                 Surface(
                     shape = RoundedCornerShape(16.dp),
                     color = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -184,12 +187,16 @@ fun ShiftXReadingDialog(
                             )
                         }
                         HeroDivider(modifier = Modifier.padding(vertical = 4.dp))
-                        XReadingRow("Cash Sales", "$curr${fmt2(s.cashSales)}")
-                        XReadingRow("GCash Sales", "$curr${fmt2(s.gcashSales)}")
-                        XReadingRow("Maya Sales", "$curr${fmt2(s.mayaSales)}")
-                        if (s.cardSales > 0.0) XReadingRow("Card Sales", "$curr${fmt2(s.cardSales)}")
-                        XReadingRow("Suki Tab (Credit)", "$curr${fmt2(s.sukiCreditSales)}")
-                        if (s.otherDigitalSales > 0.0) XReadingRow("Other Digital", "$curr${fmt2(s.otherDigitalSales)}")
+                        XReadingRow("Cash Sales", "$curr${fmt2(s.cashSales, currentLocale)}")
+                        if (isPhilippinesRegion || s.gcashSales > 0.0) {
+                            XReadingRow("GCash Sales", "$curr${fmt2(s.gcashSales, currentLocale)}")
+                        }
+                        if (isPhilippinesRegion || s.mayaSales > 0.0) {
+                            XReadingRow("Maya Sales", "$curr${fmt2(s.mayaSales, currentLocale)}")
+                        }
+                        if (s.cardSales > 0.0) XReadingRow("Card Sales", "$curr${fmt2(s.cardSales, currentLocale)}")
+                        XReadingRow(com.munzo.storepoint.data.RegionCatalog.creditTabLabel(isPhilippinesRegion), "$curr${fmt2(s.sukiCreditSales, currentLocale)}")
+                        if (s.otherDigitalSales > 0.0) XReadingRow("Other Digital", "$curr${fmt2(s.otherDigitalSales, currentLocale)}")
                     }
                 }
 
@@ -204,11 +211,14 @@ fun ShiftXReadingDialog(
                             style = ExpressiveType.labelSmall,
                             color = MaterialTheme.colorScheme.onPrimaryContainer
                         )
-                        XReadingRow("Starting Float", "$curr${fmt2(s.startingCash)}")
-                        XReadingRow("+ Cash Sales", "$curr${fmt2(s.cashSales)}")
-                        XReadingRow("+ Cash-In / Suki Repay", "$curr${fmt2(s.drawerCashIn)}")
-                        XReadingRow("- Cash Payouts", "-$curr${fmt2(s.drawerPayouts)}")
-                        XReadingRow("- Cash Refunds", "-$curr${fmt2(s.cashRefunds)}")
+                        XReadingRow("Starting Float", "$curr${fmt2(s.startingCash, currentLocale)}")
+                        XReadingRow("+ Cash Sales", "$curr${fmt2(s.cashSales, currentLocale)}")
+                        XReadingRow(
+                            if (isPhilippinesRegion) "+ Cash-In / Suki Repay" else "+ Cash-In / Credit Repay",
+                            "$curr${fmt2(s.drawerCashIn, currentLocale)}"
+                        )
+                        XReadingRow("- Cash Payouts", "-$curr${fmt2(s.drawerPayouts, currentLocale)}")
+                        XReadingRow("- Cash Refunds", "-$curr${fmt2(s.cashRefunds, currentLocale)}")
                         HeroDivider(modifier = Modifier.padding(vertical = 4.dp))
                         XReadingRow(
                             label = "EXPECTED CASH IN DRAWER",
@@ -250,4 +260,4 @@ private fun XReadingRow(
     }
 }
 
-private fun fmt2(value: Double): String = String.format(Locale.getDefault(), "%.2f", value)
+private fun fmt2(value: Double, locale: Locale = Locale.US): String = String.format(locale, "%.2f", value)

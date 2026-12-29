@@ -3,6 +3,8 @@ package com.munzo.storepoint.ui.screens
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -38,6 +40,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -56,6 +61,7 @@ import com.munzo.storepoint.ui.components.HeroSize
 import com.munzo.storepoint.ui.layout.LocalAdaptiveMetrics
 import com.munzo.storepoint.ui.theme.ExpressiveMotion
 import com.munzo.storepoint.ui.theme.ExpressiveSquiggleLinearProgress
+import com.munzo.storepoint.ui.theme.LocalMotionIntensity
 import com.munzo.storepoint.ui.theme.LocalReduceMotion
 import com.munzo.storepoint.ui.theme.TactileHapticRole
 import com.munzo.storepoint.ui.theme.rememberTactileFeedback
@@ -75,6 +81,7 @@ fun LoginScreen(
     val tactile = rememberTactileFeedback()
     val metrics = LocalAdaptiveMetrics.current
     val reduceMotion = LocalReduceMotion.current
+    val intensity = LocalMotionIntensity.current
     val storeConfig by viewModel.storeConfig.collectAsStateWithLifecycle()
 
     var currentStage by remember { mutableStateOf(LoginStage.USERNAME) }
@@ -332,11 +339,33 @@ fun LoginScreen(
         contentWindowInsets = WindowInsets.safeDrawing,
         modifier = Modifier.imePadding()
     ) { innerPadding ->
+        val primaryGlow = MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)
+        val tertiaryGlow = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.07f)
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .background(MaterialTheme.colorScheme.background),
+                .background(MaterialTheme.colorScheme.background)
+                .drawBehind {
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            colors = listOf(primaryGlow, primaryGlow.copy(alpha = 0f)),
+                            center = Offset(size.width * 0.16f, size.height * 0.14f),
+                            radius = size.maxDimension * 0.55f
+                        ),
+                        center = Offset(size.width * 0.16f, size.height * 0.14f),
+                        radius = size.maxDimension * 0.55f
+                    )
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            colors = listOf(tertiaryGlow, tertiaryGlow.copy(alpha = 0f)),
+                            center = Offset(size.width * 0.88f, size.height * 0.86f),
+                            radius = size.maxDimension * 0.5f
+                        ),
+                        center = Offset(size.width * 0.88f, size.height * 0.86f),
+                        radius = size.maxDimension * 0.5f
+                    )
+                },
             contentAlignment = Alignment.Center
         ) {
             if (isExpanded) {
@@ -379,7 +408,8 @@ fun LoginScreen(
                                 transitionSpec = {
                                     ExpressiveMotion.stageTransition(
                                         forward = targetState == LoginStage.PIN,
-                                        reduceMotion = reduceMotion
+                                        reduceMotion = reduceMotion,
+                                        intensity = intensity
                                     )
                                 },
                                 label = "loginStageExpanded"
@@ -471,7 +501,8 @@ fun LoginScreen(
                                 transitionSpec = {
                                     ExpressiveMotion.stageTransition(
                                         forward = targetState == LoginStage.PIN,
-                                        reduceMotion = reduceMotion
+                                        reduceMotion = reduceMotion,
+                                        intensity = intensity
                                     )
                                 },
                                 label = "loginStageCompact"
@@ -526,8 +557,15 @@ fun LoginScreen(
 
 @Composable
 private fun LoginStageProgressHeader(currentStage: LoginStage) {
+    val reduceMotion = LocalReduceMotion.current
+    val intensity = LocalMotionIntensity.current
     val stepIndex = if (currentStage == LoginStage.USERNAME) 1 else 2
-    val progress = if (currentStage == LoginStage.USERNAME) 0.5f else 1f
+    val targetProgress = if (currentStage == LoginStage.USERNAME) 0.5f else 1f
+    val progress by animateFloatAsState(
+        targetValue = targetProgress,
+        animationSpec = if (reduceMotion) snap() else ExpressiveMotion.defaultSpatial(intensity),
+        label = "loginStageProgress"
+    )
     val label = if (currentStage == LoginStage.USERNAME) "Account" else "Verification"
 
     Column(

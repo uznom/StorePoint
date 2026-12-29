@@ -46,6 +46,7 @@ import com.munzo.storepoint.data.StoreConfig
 import com.munzo.storepoint.data.Transaction
 import com.munzo.storepoint.data.TransactionItem
 import com.munzo.storepoint.ui.layout.LocalAdaptiveMetrics
+import com.munzo.storepoint.ui.theme.ExpressiveStaggeredEntrance
 import com.munzo.storepoint.ui.theme.TactileHapticRole
 import com.munzo.storepoint.ui.theme.rememberTactileFeedback
 import com.munzo.storepoint.util.DailyDashboardMetricsCalculator
@@ -105,8 +106,9 @@ fun MainDashboardTab(
         }
     }
 
-    val formattedDate = remember {
-        SimpleDateFormat("EEE, MMM d, yyyy", Locale.getDefault()).format(Date())
+    val currentLocale = androidx.compose.ui.platform.LocalLocale.current.platformLocale
+    val formattedDate = remember(currentLocale) {
+        SimpleDateFormat("EEE, MMM d, yyyy", currentLocale).format(Date())
     }
 
     if (metrics.isExpandedWidth) {
@@ -121,26 +123,32 @@ fun MainDashboardTab(
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(metrics.sectionSpacing)
             ) {
-                DailySalesHeroCard(
-                    storeName = storeConfig?.storeName ?: stringResource(R.string.app_name),
-                    formattedDate = formattedDate,
-                    activeSession = activeSession,
-                    sales = snapshot.sales,
-                    currencySymbol = currencySymbol
-                )
-                DailyPaymentBreakdownCard(
-                    paymentBreakdown = snapshot.sales.paymentBreakdown,
-                    currencySymbol = currencySymbol,
-                    onViewFullAnalytics = { onNavigateTab("analytics") }
-                )
-                DashboardQuickActionsRow(
-                    onOpenPosRegister = onOpenPosRegister,
-                    onOpenCatalog = { onNavigateTab("products") },
-                    onOpenReceipts = { onNavigateTab("receipts") },
-                    onOpenStockAudit = { onNavigateTab("movements") },
-                    onOpenAnalytics = { onNavigateTab("analytics") },
-                    onOpenSuppliers = { onNavigateTab("suppliers") }
-                )
+                ExpressiveStaggeredEntrance(index = 0) {
+                    DailySalesHeroCard(
+                        storeName = storeConfig?.storeName ?: stringResource(R.string.app_name),
+                        formattedDate = formattedDate,
+                        activeSession = activeSession,
+                        sales = snapshot.sales,
+                        currencySymbol = currencySymbol
+                    )
+                }
+                ExpressiveStaggeredEntrance(index = 1) {
+                    DailyPaymentBreakdownCard(
+                        paymentBreakdown = snapshot.sales.paymentBreakdown,
+                        currencySymbol = currencySymbol,
+                        onViewFullAnalytics = { onNavigateTab("analytics") }
+                    )
+                }
+                ExpressiveStaggeredEntrance(index = 2) {
+                    DashboardQuickActionsRow(
+                        onOpenPosRegister = onOpenPosRegister,
+                        onOpenCatalog = { onNavigateTab("products") },
+                        onOpenReceipts = { onNavigateTab("receipts") },
+                        onOpenStockAudit = { onNavigateTab("movements") },
+                        onOpenAnalytics = { onNavigateTab("analytics") },
+                        onOpenSuppliers = { onNavigateTab("suppliers") }
+                    )
+                }
                 Spacer(Modifier.height(12.dp))
             }
 
@@ -151,6 +159,54 @@ fun MainDashboardTab(
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(metrics.sectionSpacing)
             ) {
+                ExpressiveStaggeredEntrance(index = 1) {
+                    LowStockAlertsSection(
+                        alerts = filteredAlerts,
+                        totalAlertCount = snapshot.lowStockAlerts.size,
+                        outOfStockCount = snapshot.outOfStockCount,
+                        lowStockCount = snapshot.lowStockCount,
+                        healthyStockCount = snapshot.healthyStockCount,
+                        totalTrackedProducts = snapshot.totalTrackedProducts,
+                        alertThreshold = alertThreshold,
+                        activeFilter = alertFilter,
+                        currencySymbol = currencySymbol,
+                        onSelectFilter = { alertFilter = it },
+                        onSelectThreshold = { alertThreshold = it },
+                        onRestockProduct = onRestockProduct,
+                        onEditProduct = onEditProduct,
+                        onViewAllCatalog = { onNavigateTab("products") }
+                    )
+                }
+                ExpressiveStaggeredEntrance(index = 2) {
+                    DashboardExpiryAlertsSection(
+                        expiryAlerts = snapshot.expiryAlerts,
+                        expiredCount = snapshot.expiredProductCount,
+                        expiringSoonCount = snapshot.expiringSoonCount,
+                        expiryWarningDays = expiryWarningDays,
+                        onEditProduct = onEditProduct
+                    )
+                }
+                Spacer(Modifier.height(12.dp))
+            }
+        }
+    } else {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(metrics.sectionSpacing)
+        ) {
+            ExpressiveStaggeredEntrance(index = 0) {
+                DailySalesHeroCard(
+                    storeName = storeConfig?.storeName ?: stringResource(R.string.app_name),
+                    formattedDate = formattedDate,
+                    activeSession = activeSession,
+                    sales = snapshot.sales,
+                    currencySymbol = currencySymbol
+                )
+            }
+
+            ExpressiveStaggeredEntrance(index = 1) {
                 LowStockAlertsSection(
                     alerts = filteredAlerts,
                     totalAlertCount = snapshot.lowStockAlerts.size,
@@ -167,6 +223,9 @@ fun MainDashboardTab(
                     onEditProduct = onEditProduct,
                     onViewAllCatalog = { onNavigateTab("products") }
                 )
+            }
+
+            ExpressiveStaggeredEntrance(index = 2) {
                 DashboardExpiryAlertsSection(
                     expiryAlerts = snapshot.expiryAlerts,
                     expiredCount = snapshot.expiredProductCount,
@@ -174,63 +233,26 @@ fun MainDashboardTab(
                     expiryWarningDays = expiryWarningDays,
                     onEditProduct = onEditProduct
                 )
-                Spacer(Modifier.height(12.dp))
             }
-        }
-    } else {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(metrics.sectionSpacing)
-        ) {
-            DailySalesHeroCard(
-                storeName = storeConfig?.storeName ?: stringResource(R.string.app_name),
-                formattedDate = formattedDate,
-                activeSession = activeSession,
-                sales = snapshot.sales,
-                currencySymbol = currencySymbol
-            )
 
-            LowStockAlertsSection(
-                alerts = filteredAlerts,
-                totalAlertCount = snapshot.lowStockAlerts.size,
-                outOfStockCount = snapshot.outOfStockCount,
-                lowStockCount = snapshot.lowStockCount,
-                healthyStockCount = snapshot.healthyStockCount,
-                totalTrackedProducts = snapshot.totalTrackedProducts,
-                alertThreshold = alertThreshold,
-                activeFilter = alertFilter,
-                currencySymbol = currencySymbol,
-                onSelectFilter = { alertFilter = it },
-                onSelectThreshold = { alertThreshold = it },
-                onRestockProduct = onRestockProduct,
-                onEditProduct = onEditProduct,
-                onViewAllCatalog = { onNavigateTab("products") }
-            )
+            ExpressiveStaggeredEntrance(index = 3) {
+                DailyPaymentBreakdownCard(
+                    paymentBreakdown = snapshot.sales.paymentBreakdown,
+                    currencySymbol = currencySymbol,
+                    onViewFullAnalytics = { onNavigateTab("analytics") }
+                )
+            }
 
-            DashboardExpiryAlertsSection(
-                expiryAlerts = snapshot.expiryAlerts,
-                expiredCount = snapshot.expiredProductCount,
-                expiringSoonCount = snapshot.expiringSoonCount,
-                expiryWarningDays = expiryWarningDays,
-                onEditProduct = onEditProduct
-            )
-
-            DailyPaymentBreakdownCard(
-                paymentBreakdown = snapshot.sales.paymentBreakdown,
-                currencySymbol = currencySymbol,
-                onViewFullAnalytics = { onNavigateTab("analytics") }
-            )
-
-            DashboardQuickActionsRow(
-                onOpenPosRegister = onOpenPosRegister,
-                onOpenCatalog = { onNavigateTab("products") },
-                onOpenReceipts = { onNavigateTab("receipts") },
-                onOpenStockAudit = { onNavigateTab("movements") },
-                onOpenAnalytics = { onNavigateTab("analytics") },
-                onOpenSuppliers = { onNavigateTab("suppliers") }
-            )
+            ExpressiveStaggeredEntrance(index = 4) {
+                DashboardQuickActionsRow(
+                    onOpenPosRegister = onOpenPosRegister,
+                    onOpenCatalog = { onNavigateTab("products") },
+                    onOpenReceipts = { onNavigateTab("receipts") },
+                    onOpenStockAudit = { onNavigateTab("movements") },
+                    onOpenAnalytics = { onNavigateTab("analytics") },
+                    onOpenSuppliers = { onNavigateTab("suppliers") }
+                )
+            }
 
             Spacer(Modifier.height(12.dp))
         }

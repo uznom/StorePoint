@@ -271,10 +271,137 @@ object RegionCatalog {
             }
         }
     }
+
+    fun availablePaymentMethods(isPhilippines: Boolean): List<String> =
+        if (isPhilippines) listOf("CASH", "GCASH", "MAYA", "CARD", "SPLIT", "SUKI_CREDIT")
+        else listOf("CASH", "CARD", "SPLIT", "SUKI_CREDIT")
+
+    fun normalizePaymentMethodForRegion(method: String?, isPhilippines: Boolean): String {
+        val allowed = availablePaymentMethods(isPhilippines)
+        val upper = method?.trim()?.uppercase(java.util.Locale.US).orEmpty()
+        return if (upper in allowed) upper else "CASH"
+    }
+
+    fun availableCardSubtypes(isPhilippines: Boolean): List<Pair<String, String>> =
+        if (isPhilippines) listOf(
+            "CARD" to "Card",
+            "QRPH" to "QRPh",
+            "BANK_TRANSFER" to "Bank Transfer"
+        ) else listOf(
+            "CARD" to "Card",
+            "BANK_TRANSFER" to "Bank Transfer"
+        )
+
+    fun normalizeCardSubtypeForRegion(subtype: String?, isPhilippines: Boolean): String {
+        val allowed = availableCardSubtypes(isPhilippines).map { it.first }
+        val upper = subtype?.trim()?.uppercase(java.util.Locale.US).orEmpty()
+        return if (upper in allowed) upper else "CARD"
+    }
+
+    fun availableSplitWallets(isPhilippines: Boolean): List<String> =
+        if (isPhilippines) listOf("GCash", "Maya", "Card") else listOf("Card")
+
+    fun normalizeSplitWalletForRegion(wallet: String?, isPhilippines: Boolean): String {
+        val allowed = availableSplitWallets(isPhilippines)
+        return allowed.firstOrNull { it.equals(wallet?.trim(), ignoreCase = true) }
+            ?: allowed.first()
+    }
+
+    fun creditTabLabel(isPhilippines: Boolean): String =
+        if (isPhilippines) "Suki Tab" else "Store Credit"
+
+    fun creditAdminLabel(isPhilippines: Boolean): String =
+        if (isPhilippines) "Suki Credit" else "Store Credit"
+
+    fun creditShortLabel(isPhilippines: Boolean): String =
+        if (isPhilippines) "Suki" else "Credit"
+
+    fun creditDrawerLabel(isPhilippines: Boolean): String =
+        if (isPhilippines) "Suki Tab (Utang)" else "Store Credit"
+
+    fun creditSectionTitle(isPhilippines: Boolean): String =
+        if (isPhilippines) "Suki Tab & Customer Credit" else "Store Credit Accounts"
+
+    fun creditSectionSubtitle(isPhilippines: Boolean): String =
+        if (isPhilippines) "Manage offline utang accounts, credit limits, and repayment ledgers"
+        else "Manage offline store credit accounts, credit limits, and repayment ledgers"
+
+    fun creditReversalLabel(isPhilippines: Boolean): String =
+        if (isPhilippines) "Suki Tab Reversal" else "Store Credit Reversal"
+
+    fun creditCustomerTerm(isPhilippines: Boolean): String =
+        if (isPhilippines) "Suki" else "Credit"
+
+    fun cardTenderLabel(isPhilippines: Boolean): String =
+        if (isPhilippines) "Card / QRPh" else "Card / Transfer"
+
+    fun repaymentMethods(isPhilippines: Boolean): List<String> =
+        if (isPhilippines) listOf("CASH", "GCASH", "MAYA")
+        else listOf("CASH", "CARD", "BANK_TRANSFER")
+
+    fun taxIdSettingsHint(config: StoreConfig?): String {
+        val profile = regionByCode(config?.countryCode)
+        return if (profile.isPhilippines) {
+            "BIR TIN/VAT registration"
+        } else {
+            "${profile.defaultTaxIdLabel} registration"
+        }
+    }
+
+    fun taxIdFieldLabel(config: StoreConfig?): String {
+        val profile = regionByCode(config?.countryCode)
+        return if (profile.isPhilippines) "Store TIN / VAT Reg. Number"
+        else "Store ${profile.defaultTaxIdLabel}"
+    }
+
+    fun taxIdFieldPlaceholder(config: StoreConfig?): String {
+        val profile = regionByCode(config?.countryCode)
+        return if (profile.isPhilippines) "VAT Reg. TIN: 000-123-456-000"
+        else "${profile.defaultTaxIdLabel}: 12-3456789"
+    }
 }
 
 val StoreConfig.isPhilippinesRegion: Boolean
     get() = countryCode.equals(RegionCatalog.COUNTRY_PH, ignoreCase = true)
+
+val StoreConfig.effectiveHasGCash: Boolean
+    get() = isPhilippinesRegion && hasGCash
+
+val StoreConfig.effectiveHasMaya: Boolean
+    get() = isPhilippinesRegion && hasMaya
+
+val StoreConfig.effectiveHasLoad: Boolean
+    get() = isPhilippinesRegion && hasLoad
+
+val StoreConfig.hasAnyDigitalService: Boolean
+    get() = effectiveHasGCash || effectiveHasMaya || effectiveHasLoad
+
+val StoreConfig.creditTabLabel: String
+    get() = RegionCatalog.creditTabLabel(isPhilippinesRegion)
+
+val StoreConfig.creditAdminLabel: String
+    get() = RegionCatalog.creditAdminLabel(isPhilippinesRegion)
+
+val StoreConfig.creditShortLabel: String
+    get() = RegionCatalog.creditShortLabel(isPhilippinesRegion)
+
+val StoreConfig.creditDrawerLabel: String
+    get() = RegionCatalog.creditDrawerLabel(isPhilippinesRegion)
+
+val StoreConfig.creditSectionTitle: String
+    get() = RegionCatalog.creditSectionTitle(isPhilippinesRegion)
+
+val StoreConfig.creditSectionSubtitle: String
+    get() = RegionCatalog.creditSectionSubtitle(isPhilippinesRegion)
+
+val StoreConfig.creditReversalLabel: String
+    get() = RegionCatalog.creditReversalLabel(isPhilippinesRegion)
+
+val StoreConfig.creditCustomerTerm: String
+    get() = RegionCatalog.creditCustomerTerm(isPhilippinesRegion)
+
+val StoreConfig.cardTenderLabel: String
+    get() = RegionCatalog.cardTenderLabel(isPhilippinesRegion)
 
 val StoreConfig.effectiveTaxLabel: String
     get() = RegionCatalog.normalizeTaxLabel(taxLabel)

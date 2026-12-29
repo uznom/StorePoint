@@ -179,7 +179,7 @@ fun AdminStoreConfigSection(viewModel: StorePointViewModel) {
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = "Philippine-specific statutory discounts (SC/PWD) and Peso cash drawer counts are shown only for Philippines.",
+                    text = "Philippine-specific statutory discounts (SC/PWD), Peso cash drawer counts, and digital services (GCash, Maya, E-Load) are shown only for Philippines.",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -199,6 +199,11 @@ fun AdminStoreConfigSection(viewModel: StorePointViewModel) {
                                 isTaxInclusive = region.defaultTaxInclusive
                                 taxPercentageText = if (region.defaultTaxRate == 0.0) "0"
                                 else String.format(Locale.US, "%.2f", region.defaultTaxRate).removeSuffix(".00")
+                                if (!region.isPhilippines) {
+                                    hasGCash = false
+                                    hasMaya = false
+                                    hasLoad = false
+                                }
                                 isDirty = true
                                 feedbackMessage = null
                             },
@@ -369,54 +374,56 @@ fun AdminStoreConfigSection(viewModel: StorePointViewModel) {
                 }
             }
 
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            if (activeRegion.isPhilippines) {
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
-            // Digital Services Modules
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    text = "Active Digital Service Modules",
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Bold
-                )
-                StoreModuleToggleRow(
-                    title = "GCash Cash-In & Cash-Out",
-                    subtitle = "Enable GCash digital wallet tracking, fee billing, and Z-reading reconciliation",
-                    icon = Icons.Default.PhoneAndroid,
-                    iconTint = GCashColor,
-                    checked = hasGCash,
-                    testTag = "store_toggle_gcash",
-                    onCheckedChange = {
-                        hasGCash = it
-                        isDirty = true
-                        feedbackMessage = null
-                    }
-                )
-                StoreModuleToggleRow(
-                    title = "Maya Wallet & Bank Transfer",
-                    subtitle = "Enable Maya wallet balance tracking, Cash-In/Out, and shift variance checks",
-                    icon = Icons.Default.AccountBalanceWallet,
-                    iconTint = MayaColor,
-                    checked = hasMaya,
-                    testTag = "store_toggle_maya",
-                    onCheckedChange = {
-                        hasMaya = it
-                        isDirty = true
-                        feedbackMessage = null
-                    }
-                )
-                StoreModuleToggleRow(
-                    title = "Prepaid E-Load (Smart / TNT & Globe / TM)",
-                    subtitle = "Enable telecom load wallet floats and automated load deduction",
-                    icon = Icons.Default.SimCard,
-                    iconTint = MaterialTheme.colorScheme.tertiary,
-                    checked = hasLoad,
-                    testTag = "store_toggle_load",
-                    onCheckedChange = {
-                        hasLoad = it
-                        isDirty = true
-                        feedbackMessage = null
-                    }
-                )
+                // Digital Services Modules (Philippines only)
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = "Active Digital Service Modules",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold
+                    )
+                    StoreModuleToggleRow(
+                        title = "GCash Cash-In & Cash-Out",
+                        subtitle = "Enable GCash digital wallet tracking, fee billing, and Z-reading reconciliation",
+                        icon = Icons.Default.PhoneAndroid,
+                        iconTint = GCashColor,
+                        checked = hasGCash,
+                        testTag = "store_toggle_gcash",
+                        onCheckedChange = {
+                            hasGCash = it
+                            isDirty = true
+                            feedbackMessage = null
+                        }
+                    )
+                    StoreModuleToggleRow(
+                        title = "Maya Wallet & Bank Transfer",
+                        subtitle = "Enable Maya wallet balance tracking, Cash-In/Out, and shift variance checks",
+                        icon = Icons.Default.AccountBalanceWallet,
+                        iconTint = MayaColor,
+                        checked = hasMaya,
+                        testTag = "store_toggle_maya",
+                        onCheckedChange = {
+                            hasMaya = it
+                            isDirty = true
+                            feedbackMessage = null
+                        }
+                    )
+                    StoreModuleToggleRow(
+                        title = "Prepaid E-Load (Smart / TNT & Globe / TM)",
+                        subtitle = "Enable telecom load wallet floats and automated load deduction",
+                        icon = Icons.Default.SimCard,
+                        iconTint = MaterialTheme.colorScheme.tertiary,
+                        checked = hasLoad,
+                        testTag = "store_toggle_load",
+                        onCheckedChange = {
+                            hasLoad = it
+                            isDirty = true
+                            feedbackMessage = null
+                        }
+                    )
+                }
             }
 
             if (feedbackMessage != null) {
@@ -448,9 +455,9 @@ fun AdminStoreConfigSection(viewModel: StorePointViewModel) {
                         storeName = storeName,
                         currencySymbol = currencySymbol,
                         taxPercentage = taxVal,
-                        hasGCash = hasGCash,
-                        hasMaya = hasMaya,
-                        hasLoad = hasLoad,
+                        hasGCash = activeRegion.isPhilippines && hasGCash,
+                        hasMaya = activeRegion.isPhilippines && hasMaya,
+                        hasLoad = activeRegion.isPhilippines && hasLoad,
                         countryCode = countryCode,
                         taxLabel = taxLabel,
                         isTaxInclusive = isTaxInclusive

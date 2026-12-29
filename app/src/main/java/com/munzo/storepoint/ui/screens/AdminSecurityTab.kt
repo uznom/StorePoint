@@ -90,7 +90,7 @@ fun SecurityTab(viewModel: StorePointViewModel) {
                 it.activityInfo.packageName to it.loadLabel(pm).toString()
             }.filter { it.first != context.packageName }
              .distinctBy { it.first }
-             .sortedBy { it.second.lowercase(Locale.getDefault()) }
+             .sortedBy { it.second.lowercase(Locale.ROOT) }
         } catch (e: Exception) {
             emptyList()
         }
@@ -169,7 +169,7 @@ fun SecurityTab(viewModel: StorePointViewModel) {
                         adminPhoneSavedFeedback = false
                     },
                     label = { Text("Admin / Owner Full Name") },
-                    placeholder = { Text("e.g. Juan Dela Cruz") },
+                    placeholder = { Text("e.g. Alex Rivera") },
                     singleLine = true,
                     leadingIcon = { Icon(Icons.Default.Badge, null) },
                     modifier = Modifier.fillMaxWidth()
@@ -503,14 +503,16 @@ fun SecurityTab(viewModel: StorePointViewModel) {
         }
 
 
-        // --- OWNER WALLET FLOAT RELOAD ---
+        // --- OWNER WALLET FLOAT RELOAD (Philippines digital services only) ---
         // Admin-only, and recorded in the wallet_ledger table so every peso in/out of
         // the owner's GCash / Smart / Globe floats is explainable. See WalletReloadCard.
-        WalletReloadCard(
-            viewModel = viewModel,
-            isAdmin = activeUser?.role?.equals("ADMIN", ignoreCase = true) == true,
-            curr = storeConfig?.currencySymbol ?: "P"
-        )
+        if (storeConfig?.isPhilippinesRegion == true) {
+            WalletReloadCard(
+                viewModel = viewModel,
+                isAdmin = activeUser?.role?.equals("ADMIN", ignoreCase = true) == true,
+                curr = storeConfig?.currencySymbol ?: "P"
+            )
+        }
 
 
         // --- AUTHORIZED TERMINAL APPLICATIONS WHITELIST ---

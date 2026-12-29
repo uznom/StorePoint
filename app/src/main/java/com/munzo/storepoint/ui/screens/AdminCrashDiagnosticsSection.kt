@@ -135,9 +135,19 @@ fun AdminCrashDiagnosticsSection(viewModel: StorePointViewModel) {
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    val rt = Runtime.getRuntime()
-                    val usedMb = (rt.totalMemory() - rt.freeMemory()) / (1024 * 1024)
-                    val maxMb = rt.maxMemory() / (1024 * 1024)
+                    val memorySnapshot = remember(context) {
+                        val rt = Runtime.getRuntime()
+                        val am = context.getSystemService(android.content.Context.ACTIVITY_SERVICE) as? android.app.ActivityManager
+                        val isLargeHeap = (context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_LARGE_HEAP) != 0
+                        Triple(
+                            (rt.totalMemory() - rt.freeMemory()) / (1024 * 1024),
+                            rt.maxMemory() / (1024 * 1024),
+                            Pair(isLargeHeap, am?.largeMemoryClass ?: 0)
+                        )
+                    }
+                    val usedMb = memorySnapshot.first
+                    val maxMb = memorySnapshot.second
+                    val (isLargeHeap, largeClassMb) = memorySnapshot.third
                     HeroCard(
                         modifier = Modifier.weight(1f),
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
@@ -145,6 +155,11 @@ fun AdminCrashDiagnosticsSection(viewModel: StorePointViewModel) {
                         Column(modifier = Modifier.padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                             Text("App RAM", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Text("${usedMb}MB / ${maxMb}MB", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodySmall)
+                            Text(
+                                text = if (isLargeHeap && largeClassMb > 0) "Large heap · OS cap ${largeClassMb}MB" else if (isLargeHeap) "Large heap enabled" else "Standard heap",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                         }
                     }
                     HeroCard(

@@ -1,6 +1,12 @@
 package com.munzo.storepoint.ui.screens
 
 import android.widget.Toast
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -75,6 +81,7 @@ import com.munzo.storepoint.ui.theme.ExpressiveLargeIncreasedShape
 import com.munzo.storepoint.ui.theme.ExpressiveType
 import com.munzo.storepoint.ui.theme.HeroUITheme
 import com.munzo.storepoint.ui.theme.TactileHapticRole
+import com.munzo.storepoint.ui.theme.elasticValuePop
 import com.munzo.storepoint.ui.theme.rememberTactileFeedback
 import com.munzo.storepoint.ui.theme.tabular
 import com.munzo.storepoint.util.PdfExportUtil
@@ -221,18 +228,40 @@ fun ReceiptHistoryContent(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = "${filteredTransactions.size} receipts matched",
-                    style = MaterialTheme.typography.labelLarge.tabular,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                    text = "Net Active: $curr${String.format(Locale.US, "%.2f", filteredTotal)}",
-                    style = MaterialTheme.typography.labelLarge.tabular,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = MaterialTheme.colorScheme.primary
-                )
+                AnimatedContent(
+                    targetState = filteredTransactions.size,
+                    transitionSpec = {
+                        (slideInVertically { it / 2 } + fadeIn()).togetherWith(
+                            slideOutVertically { -it / 2 } + fadeOut()
+                        )
+                    },
+                    label = "receiptMatchCount",
+                    modifier = Modifier.elasticValuePop(filteredTransactions.size)
+                ) { count ->
+                    Text(
+                        text = "$count receipts matched",
+                        style = MaterialTheme.typography.labelLarge.tabular,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+                AnimatedContent(
+                    targetState = filteredTotal,
+                    transitionSpec = {
+                        (slideInVertically { it / 2 } + fadeIn()).togetherWith(
+                            slideOutVertically { -it / 2 } + fadeOut()
+                        )
+                    },
+                    label = "receiptNetTotal",
+                    modifier = Modifier.elasticValuePop(filteredTotal)
+                ) { total ->
+                    Text(
+                        text = "Net Active: $curr${String.format(Locale.US, "%.2f", total)}",
+                        style = MaterialTheme.typography.labelLarge.tabular,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
             }
         }
 
@@ -270,7 +299,8 @@ fun ReceiptHistoryContent(
                         onClick = {
                             tactile.perform(TactileHapticRole.Tap)
                             selectedTransaction = tx
-                        }
+                        },
+                        modifier = Modifier.animateItem()
                     )
                 }
                 if (paginatedWindow.hasMore) {
@@ -407,23 +437,30 @@ private fun ReceiptHistoryRowCard(
     transaction: Transaction,
     itemCount: Int,
     curr: String,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
-    val formattedDate = remember(transaction.timestamp) {
-        SimpleDateFormat("MMM dd, yyyy · hh:mm a", Locale.getDefault()).format(Date(transaction.timestamp))
+    val currentLocale = androidx.compose.ui.platform.LocalLocale.current.platformLocale
+    val formattedDate = remember(transaction.timestamp, currentLocale) {
+        SimpleDateFormat("MMM dd, yyyy · hh:mm a", currentLocale).format(Date(transaction.timestamp))
     }
     val statusColor = when (transaction.status.uppercase()) {
         "REFUNDED", "PARTIALLY_REFUNDED" -> HeroColor.Warning
         "VOIDED", "CANCELLED" -> HeroColor.Danger
         else -> HeroColor.Success
     }
+    val accentTint = when (statusColor) {
+        HeroColor.Warning -> MaterialTheme.colorScheme.tertiary
+        HeroColor.Danger -> MaterialTheme.colorScheme.error
+        else -> MaterialTheme.colorScheme.primary
+    }
 
     Surface(
         onClick = onClick,
         shape = ExpressiveLargeIncreasedShape,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        modifier = Modifier
+        border = BorderStroke(1.dp, accentTint.copy(alpha = 0.22f)),
+        modifier = modifier
             .fillMaxWidth()
             .testTag("receipt_row_${transaction.id}")
     ) {
@@ -530,8 +567,9 @@ private fun ReceiptDetailSheetContent(
     onExportPdf: () -> Unit,
     onLaunchReturn: (() -> Unit)?
 ) {
-    val formattedDate = remember(transaction.timestamp) {
-        SimpleDateFormat("MMM dd, yyyy · hh:mm:ss a", Locale.getDefault()).format(Date(transaction.timestamp))
+    val currentLocale = androidx.compose.ui.platform.LocalLocale.current.platformLocale
+    val formattedDate = remember(transaction.timestamp, currentLocale) {
+        SimpleDateFormat("MMM dd, yyyy · hh:mm:ss a", currentLocale).format(Date(transaction.timestamp))
     }
 
     Column(

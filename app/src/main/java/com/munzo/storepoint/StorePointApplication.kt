@@ -19,7 +19,11 @@ class StorePointApplication : Application() {
             val memoryClass = am?.memoryClass ?: 0
             val largeMemoryClass = am?.largeMemoryClass ?: 0
             val maxMemoryMb = Runtime.getRuntime().maxMemory() / (1024 * 1024)
-            Log.i("StorePointTurbo", "Turbo Memory Engaged: maxHeap=${maxMemoryMb}MB, largeMemoryClass=${largeMemoryClass}MB, defaultClass=${memoryClass}MB")
+            val isLargeHeapEnabled = (applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_LARGE_HEAP) != 0
+            Log.i(
+                "StorePointTurbo",
+                "Memory Profile: largeHeap=$isLargeHeapEnabled, maxHeap=${maxMemoryMb}MB, largeMemoryClass=${largeMemoryClass}MB, defaultClass=${memoryClass}MB"
+            )
         } catch (e: Exception) {
             Log.w("StorePointTurbo", "Memory profiling note: ${e.message}")
         }

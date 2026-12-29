@@ -1,6 +1,11 @@
 package com.munzo.storepoint
 
+import com.munzo.storepoint.data.StoreConfig
 import com.munzo.storepoint.data.User
+import com.munzo.storepoint.data.effectiveHasGCash
+import com.munzo.storepoint.data.effectiveHasLoad
+import com.munzo.storepoint.data.effectiveHasMaya
+import com.munzo.storepoint.data.hasAnyDigitalService
 import com.munzo.storepoint.ui.screens.LoginAccountLookupResult
 import com.munzo.storepoint.ui.screens.LoginStageResolver
 import com.munzo.storepoint.ui.screens.OnboardingTermsGate
@@ -126,6 +131,46 @@ class LoginAndSetupFlowTest {
         assertTrue(SetupStageValidator.canJumpToStage(SetupStage.TAX, SetupStage.STORE, partial, false))
         // Cannot jump to SECURITY when ADMIN stage is still empty
         assertFalse(SetupStageValidator.canJumpToStage(SetupStage.SECURITY, SetupStage.STORE, partial, true))
+    }
+
+    @Test
+    fun setupWizard_andStoreConfig_hideDigitalServicesOutsidePhilippines() {
+        val usForm = SetupFormData(
+            storeName = "Main Street Market",
+            countryCode = "US",
+            hasGCash = true,
+            gcashFeeStr = "invalid",
+            hasMaya = true,
+            hasLoad = true
+        )
+        assertFalse(SetupStageValidator.visibleStages(usForm).contains(SetupStage.SERVICES))
+        assertEquals(SetupStage.ADMIN, SetupStageValidator.nextVisibleStage(SetupStage.TAX, usForm))
+        assertEquals(SetupStage.TAX, SetupStageValidator.previousVisibleStage(SetupStage.ADMIN, usForm))
+        assertTrue(SetupStageValidator.isStageValid(SetupStage.SERVICES, usForm, isDeviceAdminActive = false))
+        assertFalse(SetupStageValidator.canJumpToStage(SetupStage.SERVICES, SetupStage.TAX, usForm, isDeviceAdminActive = false))
+
+        val phForm = usForm.copy(countryCode = "PH")
+        assertTrue(SetupStageValidator.visibleStages(phForm).contains(SetupStage.SERVICES))
+        assertEquals(SetupStage.SERVICES, SetupStageValidator.nextVisibleStage(SetupStage.TAX, phForm))
+
+        val usConfig = StoreConfig(
+            storeName = "Main Street Market",
+            currencySymbol = "$",
+            countryCode = "US",
+            hasGCash = true,
+            hasMaya = true,
+            hasLoad = true
+        )
+        assertFalse(usConfig.effectiveHasGCash)
+        assertFalse(usConfig.effectiveHasMaya)
+        assertFalse(usConfig.effectiveHasLoad)
+        assertFalse(usConfig.hasAnyDigitalService)
+
+        val phConfig = usConfig.copy(countryCode = "PH")
+        assertTrue(phConfig.effectiveHasGCash)
+        assertTrue(phConfig.effectiveHasMaya)
+        assertTrue(phConfig.effectiveHasLoad)
+        assertTrue(phConfig.hasAnyDigitalService)
     }
 
     // =========================================================================

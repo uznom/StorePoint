@@ -82,7 +82,8 @@ fun PrintQueueDialog(
     var isBusy by remember { mutableStateOf(false) }
     var isCompactingWal by remember { mutableStateOf(false) }
     val actionTapGuard = rememberActionTapGuard(600L)
-    val timeFmt = remember { SimpleDateFormat("MMM dd, HH:mm", Locale.getDefault()) }
+    val currentLocale = androidx.compose.ui.platform.LocalLocale.current.platformLocale
+    val timeFmt = remember(currentLocale) { SimpleDateFormat("MMM dd, HH:mm", currentLocale) }
 
     val canReprint = lastReceipt != null || latestTransaction != null
     val isSystemSpooler = printerType == EscPosHelper.PrinterType.SYSTEM_SPOOLER.name

@@ -71,6 +71,9 @@ fun AdminSukiCreditTab(
 ) {
     val context = LocalContext.current
     val currentLocale = LocalLocale.current.platformLocale
+    val storeConfig by viewModel.storeConfig.collectAsStateWithLifecycle()
+    val isPhilippinesRegion = storeConfig?.countryCode?.equals(com.munzo.storepoint.data.RegionCatalog.COUNTRY_PH, ignoreCase = true) ?: true
+    val creditTerm = com.munzo.storepoint.data.RegionCatalog.creditCustomerTerm(isPhilippinesRegion)
     val customers by viewModel.allCustomers.collectAsStateWithLifecycle()
     var searchQuery by remember { mutableStateOf("") }
     var withBalanceOnly by remember { mutableStateOf(false) }
@@ -118,9 +121,9 @@ fun AdminSukiCreditTab(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text("Suki Tab & Customer Credit", style = ExpressiveType.titleLarge)
+                Text(com.munzo.storepoint.data.RegionCatalog.creditSectionTitle(isPhilippinesRegion), style = ExpressiveType.titleLarge)
                 Text(
-                    "Manage offline utang accounts, credit limits, and repayment ledgers",
+                    com.munzo.storepoint.data.RegionCatalog.creditSectionSubtitle(isPhilippinesRegion),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -130,7 +133,7 @@ fun AdminSukiCreditTab(
                     editingCustomer = null
                     showFormDialog = true
                 },
-                text = "New Suki",
+                text = if (isPhilippinesRegion) "New Suki" else "New Account",
                 icon = Icons.Default.PersonAdd,
                 color = HeroColor.Primary,
                 variant = HeroButtonVariant.Solid,
@@ -167,7 +170,7 @@ fun AdminSukiCreditTab(
             HeroInput(
                 value = searchQuery,
                 onValueChange = { searchQuery = it },
-                placeholder = { Text("Search Suki name, phone, or address...") },
+                placeholder = { Text("Search $creditTerm name, phone, or address...") },
                 leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                 trailingIcon = {
                     if (searchQuery.isNotEmpty()) {
@@ -189,9 +192,13 @@ fun AdminSukiCreditTab(
         if (filtered.isEmpty()) {
             ExpressiveEmptyState(
                 icon = Icons.Default.AccountBalanceWallet,
-                title = if (customers.isEmpty()) "No Suki Accounts Yet" else "No Matching Accounts",
-                subtitle = if (customers.isEmpty()) "Tap 'New Suki' to start tracking offline credit and repayment ledgers."
-                else "No Suki accounts match the current search or filter."
+                title = if (customers.isEmpty()) "No $creditTerm Accounts Yet" else "No Matching Accounts",
+                subtitle = if (customers.isEmpty()) {
+                    val btnLabel = if (isPhilippinesRegion) "New Suki" else "New Account"
+                    "Tap '$btnLabel' to start tracking offline credit and repayment ledgers."
+                } else {
+                    "No $creditTerm accounts match the current search or filter."
+                }
             )
         } else {
             LazyColumn(
@@ -330,7 +337,7 @@ fun AdminSukiCreditTab(
                 }
                 if (paginatedCustomers.hasMore) {
                     item(key = "suki_customers_pagination_footer", contentType = "pagination_footer") {
-                        LazyPaginationFooter(window = paginatedCustomers, itemLabel = "Suki accounts")
+                        LazyPaginationFooter(window = paginatedCustomers, itemLabel = "$creditTerm accounts")
                     }
                 }
             }
@@ -341,6 +348,7 @@ fun AdminSukiCreditTab(
         SukiCustomerFormDialog(
             editingCustomer = editingCustomer,
             curr = curr,
+            isPhilippinesRegion = isPhilippinesRegion,
             onSave = { account ->
                 viewModel.saveCustomerAccount(account) { ok, msg, _ ->
                     Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
@@ -379,7 +387,7 @@ fun AdminSukiCreditTab(
                     tint = MaterialTheme.colorScheme.error
                 )
             },
-            title = { Text("Delete Suki Account?", style = ExpressiveType.headlineSmall) },
+            title = { Text("Delete $creditTerm Account?", style = ExpressiveType.headlineSmall) },
             text = {
                 Text(
                     if (target.currentBalance > 0.01) {

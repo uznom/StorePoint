@@ -2,6 +2,7 @@ package com.munzo.storepoint.ui.screens
 
 import android.widget.Toast
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -568,6 +569,7 @@ private fun CashierCartLineItemCard(
     HeroCard(
         modifier = modifier
             .fillMaxWidth()
+            .animateContentSize()
             .pointerInput(product.id) {
                 detectTapGestures(onLongPress = { onLongPress() })
             },
@@ -770,12 +772,25 @@ private fun CashierCartLineItemCard(
                         }
                     }
 
-                    Text(
-                        text = "$curr${String.format(currentLocale, "%.2f", linePriceTotal)}",
-                        fontWeight = FontWeight.Black,
-                        style = MaterialTheme.typography.bodyMedium.tabular,
-                        color = if (isChecked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
-                    )
+                    AnimatedContent(
+                        targetState = linePriceTotal,
+                        transitionSpec = {
+                            if (targetState >= initialState) {
+                                (slideInVertically { it } + fadeIn()).togetherWith(slideOutVertically { -it } + fadeOut())
+                            } else {
+                                (slideInVertically { -it } + fadeIn()).togetherWith(slideOutVertically { it } + fadeOut())
+                            }
+                        },
+                        label = "cartLineTotal",
+                        modifier = Modifier.elasticValuePop(linePriceTotal)
+                    ) { targetLineTotal ->
+                        Text(
+                            text = "$curr${String.format(currentLocale, "%.2f", targetLineTotal)}",
+                            fontWeight = FontWeight.Black,
+                            style = MaterialTheme.typography.bodyMedium.tabular,
+                            color = if (isChecked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
+                        )
+                    }
                 }
             }
         }

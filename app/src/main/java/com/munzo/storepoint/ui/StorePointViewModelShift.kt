@@ -228,13 +228,14 @@ internal fun StorePointViewModel.shiftUpdateStoreProfileAndModulesImpl(
             .trim()
             .uppercase()
             .ifBlank { com.munzo.storepoint.data.RegionCatalog.COUNTRY_PH }
+        val isPh = resolvedCountry.equals(com.munzo.storepoint.data.RegionCatalog.COUNTRY_PH, ignoreCase = true)
         val updated = currentConfig.copy(
             storeName = cleanName,
             currencySymbol = resolvedCurrency,
             taxPercentage = StorePointRepository.roundMoney(resolvedTax),
-            hasGCash = hasGCash,
-            hasMaya = hasMaya,
-            hasLoad = hasLoad,
+            hasGCash = isPh && hasGCash,
+            hasMaya = isPh && hasMaya,
+            hasLoad = isPh && hasLoad,
             countryCode = resolvedCountry,
             taxLabel = resolvedLabel,
             isTaxInclusive = isTaxInclusive ?: currentConfig.isTaxInclusive

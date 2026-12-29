@@ -1,6 +1,9 @@
 package com.munzo.storepoint.ui.screens
 
 import android.widget.Toast
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -11,6 +14,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.platform.testTag
@@ -22,7 +26,11 @@ import com.munzo.storepoint.data.Transaction
 import com.munzo.storepoint.data.TransactionItem
 import com.munzo.storepoint.ui.StorePointViewModel
 import com.munzo.storepoint.ui.components.*
+import com.munzo.storepoint.ui.theme.ExpressiveMotion
 import com.munzo.storepoint.ui.theme.ExpressiveType
+import com.munzo.storepoint.ui.theme.LocalMotionIntensity
+import com.munzo.storepoint.ui.theme.LocalReduceMotion
+import com.munzo.storepoint.ui.theme.MotionIntensity
 import com.munzo.storepoint.ui.theme.TactileHapticRole
 import com.munzo.storepoint.ui.theme.celebratePulse
 import com.munzo.storepoint.ui.theme.expressiveColors
@@ -84,21 +92,67 @@ fun CashierReceiptDialog(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                // Peak-End Celebratory Success Badge
-                Surface(
-                    shape = CircleShape,
-                    color = expressive.successContainer,
-                    modifier = Modifier
-                        .size(72.dp)
-                        .celebratePulse(celebrateTrigger)
+                // Peak-End Celebratory Success Badge with Expanding Radial Burst Ring
+                val reduceMotion = LocalReduceMotion.current
+                val intensity = LocalMotionIntensity.current
+                val ringScale = remember { Animatable(if (reduceMotion) 1f else 0.65f) }
+                val ringAlpha = remember { Animatable(if (reduceMotion) 0f else 0.55f) }
+                val checkScale = remember { Animatable(if (reduceMotion) 1f else 0.4f) }
+                LaunchedEffect(celebrateTrigger, reduceMotion, intensity) {
+                    if (reduceMotion) return@LaunchedEffect
+                    ringScale.snapTo(0.75f)
+                    ringAlpha.snapTo(intensity.let { if (it == MotionIntensity.PLAYFUL) 0.65f else 0.45f })
+                    checkScale.snapTo(0.35f)
+                }
+                LaunchedEffect(celebrateTrigger, reduceMotion, intensity) {
+                    if (reduceMotion) return@LaunchedEffect
+                    checkScale.animateTo(1f, ExpressiveMotion.defaultSpatial(intensity))
+                }
+                LaunchedEffect(celebrateTrigger, reduceMotion, intensity) {
+                    if (reduceMotion) return@LaunchedEffect
+                    ringScale.animateTo(if (intensity == MotionIntensity.PLAYFUL) 1.55f else 1.38f, tween(durationMillis = 560))
+                }
+                LaunchedEffect(celebrateTrigger, reduceMotion, intensity) {
+                    if (reduceMotion) return@LaunchedEffect
+                    ringAlpha.animateTo(0f, tween(durationMillis = 560))
+                }
+
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier.size(88.dp)
                 ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = Icons.Default.CheckCircle,
-                            contentDescription = "Checkout succeeded",
-                            tint = expressive.success,
-                            modifier = Modifier.size(40.dp)
+                    if (!reduceMotion && ringAlpha.value > 0.01f) {
+                        Box(
+                            modifier = Modifier
+                                .size(72.dp)
+                                .graphicsLayer {
+                                    scaleX = ringScale.value
+                                    scaleY = ringScale.value
+                                    alpha = ringAlpha.value
+                                }
+                                .background(expressive.success.copy(alpha = 0.35f), CircleShape)
                         )
+                    }
+                    Surface(
+                        shape = CircleShape,
+                        color = expressive.successContainer,
+                        modifier = Modifier
+                            .size(72.dp)
+                            .celebratePulse(celebrateTrigger)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Default.CheckCircle,
+                                contentDescription = "Checkout succeeded",
+                                tint = expressive.success,
+                                modifier = Modifier
+                                    .size(40.dp)
+                                    .graphicsLayer {
+                                        scaleX = checkScale.value
+                                        scaleY = checkScale.value
+                                    }
+                            )
+                        }
                     }
                 }
 

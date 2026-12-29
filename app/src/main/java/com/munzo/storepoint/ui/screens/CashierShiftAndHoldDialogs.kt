@@ -48,6 +48,10 @@ import com.munzo.storepoint.data.Product
 import com.munzo.storepoint.data.StoreConfig
 import com.munzo.storepoint.data.UomOption
 import com.munzo.storepoint.data.User
+import com.munzo.storepoint.data.effectiveHasGCash
+import com.munzo.storepoint.data.effectiveHasLoad
+import com.munzo.storepoint.data.effectiveHasMaya
+import com.munzo.storepoint.data.hasAnyDigitalService
 import com.munzo.storepoint.domain.ShiftCloseSummary
 import com.munzo.storepoint.ui.StorePointViewModel
 import com.munzo.storepoint.ui.components.ExpressiveAlertDialog
@@ -113,7 +117,15 @@ internal fun CashierShiftStartDialog(
             Column(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Text("Welcome cashier! Register the physical starting cash float and the digital wallet balance to start your shift session.")
+                val hasAnyDigital = storeConfig?.hasAnyDigitalService == true
+
+                Text(
+                    if (hasAnyDigital) {
+                        "Welcome cashier! Register the physical starting cash float and the digital wallet balance to start your shift session."
+                    } else {
+                        "Welcome cashier! Register the physical starting cash float to start your shift session."
+                    }
+                )
 
                 HeroInput(
                     value = initialCashInput,
@@ -125,7 +137,7 @@ internal fun CashierShiftStartDialog(
                         .testTag("starting_cash_input")
                 )
 
-                if (storeConfig?.hasGCash == true) {
+                if (storeConfig?.effectiveHasGCash == true) {
                     HeroInput(
                         value = initialGCashInput,
                         onValueChange = onInitialGCashChange,
@@ -137,7 +149,7 @@ internal fun CashierShiftStartDialog(
                     )
                 }
 
-                if (storeConfig?.hasMaya == true) {
+                if (storeConfig?.effectiveHasMaya == true) {
                     HeroInput(
                         value = initialMayaInput,
                         onValueChange = onInitialMayaChange,
@@ -149,7 +161,7 @@ internal fun CashierShiftStartDialog(
                     )
                 }
 
-                if (storeConfig?.hasLoad == true) {
+                if (storeConfig?.effectiveHasLoad == true) {
                     HeroInput(
                         value = initialSmartLoadInput,
                         onValueChange = onInitialSmartLoadChange,
@@ -171,21 +183,23 @@ internal fun CashierShiftStartDialog(
                     )
                 }
 
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Info,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Text(
-                        text = "Wallet balances pre-fill automatically from the ending balances of your previous shift.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.primary
-                    )
+                if (hasAnyDigital) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Info,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Text(
+                            text = "Wallet balances pre-fill automatically from the ending balances of your previous shift.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
                 }
             }
         }

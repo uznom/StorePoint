@@ -662,8 +662,8 @@ fun AdminDatabaseMaintenanceSection(viewModel: StorePointViewModel) {
     }
 
     // --- FULL DATABASE RESTORE SUMMARY MODAL ---
-    if (showRestoreSummaryDialog && restoreSummaryResult != null) {
-        val summary = restoreSummaryResult!!
+    val summary = restoreSummaryResult
+    if (showRestoreSummaryDialog && summary != null) {
         ExpressiveAlertDialog(
             onDismissRequest = { showRestoreSummaryDialog = false },
             adaptiveSheetOnCompact = true,

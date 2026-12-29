@@ -88,13 +88,18 @@ fun StorePointViewModel.reconcileShiftAndClose(
                 receiptPrinted = false
             )
 
+            val cfg = storeConfig.value
+            val useGCash = cfg?.let { it.countryCode.equals(com.munzo.storepoint.data.RegionCatalog.COUNTRY_PH, ignoreCase = true) && it.hasGCash } == true
+            val useMaya = cfg?.let { it.countryCode.equals(com.munzo.storepoint.data.RegionCatalog.COUNTRY_PH, ignoreCase = true) && it.hasMaya } == true
+            val useLoad = cfg?.let { it.countryCode.equals(com.munzo.storepoint.data.RegionCatalog.COUNTRY_PH, ignoreCase = true) && it.hasLoad } == true
+
             repository.reconcileAndCloseShift(
                 reconciliation = reconciliation,
                 endingCash = totalCountedCash,
-                endingGCash = countedGCash,
-                endingSmartLoad = countedSmartLoad,
-                endingGlobeLoad = countedGlobeLoad,
-                endingMaya = if (storeConfig.value?.hasMaya == true) countedMaya else null
+                endingGCash = if (useGCash) countedGCash else null,
+                endingSmartLoad = if (useLoad) countedSmartLoad else null,
+                endingGlobeLoad = if (useLoad) countedGlobeLoad else null,
+                endingMaya = if (useMaya) countedMaya else null
             )
 
             clearCart()

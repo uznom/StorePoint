@@ -94,6 +94,8 @@ private val LightColorScheme =
 fun StorePointTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     dynamicColor: Boolean = false,
+    motionIntensity: MotionIntensity = MotionIntensity.EXPRESSIVE,
+    hapticsEnabled: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
@@ -110,7 +112,9 @@ fun StorePointTheme(
         }
 
     val roles = if (darkTheme) ExpressiveRolesDark else ExpressiveRolesLight
-    val motionScheme = remember(reduceMotion) { ExpressiveMotion.motionScheme(reduceMotion) }
+    val motionScheme = remember(reduceMotion, motionIntensity) {
+        ExpressiveMotion.motionScheme(reduceMotion, motionIntensity)
+    }
     val adaptiveMetrics = com.munzo.storepoint.ui.layout.rememberAdaptiveMetrics()
 
     HeroUIThemeProvider(
@@ -120,6 +124,8 @@ fun StorePointTheme(
     ) {
         CompositionLocalProvider(
             LocalReduceMotion provides reduceMotion,
+            LocalMotionIntensity provides motionIntensity,
+            LocalHapticsEnabled provides hapticsEnabled,
             LocalExpressiveColors provides roles,
             com.munzo.storepoint.ui.layout.LocalAdaptiveMetrics provides adaptiveMetrics
         ) {
@@ -141,11 +147,15 @@ fun StorePointTheme(
 fun MyApplicationTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     dynamicColor: Boolean = false,
+    motionIntensity: MotionIntensity = MotionIntensity.EXPRESSIVE,
+    hapticsEnabled: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     StorePointTheme(
         darkTheme = darkTheme,
         dynamicColor = dynamicColor,
+        motionIntensity = motionIntensity,
+        hapticsEnabled = hapticsEnabled,
         content = content
     )
 }

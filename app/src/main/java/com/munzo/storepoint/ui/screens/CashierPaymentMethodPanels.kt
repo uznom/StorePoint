@@ -223,6 +223,7 @@ internal fun CardQrphPaymentPanel(
     curr: String,
     effectiveTotal: Double,
     selectedCardSubtype: String,
+    isPhilippinesRegion: Boolean = true,
     onSubtypeSelected: (String) -> Unit,
     refNumber: String,
     onRefChange: (String) -> Unit
@@ -246,7 +247,11 @@ internal fun CardQrphPaymentPanel(
                     Text("$subtypeLabel Settlement", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.tertiary)
                 }
                 Text(
-                    "Charge exact amount $curr${String.format(currentLocale, "%.2f", effectiveTotal)} on your card terminal, QRPh standee, or bank transfer.",
+                    if (isPhilippinesRegion) {
+                        "Charge exact amount $curr${String.format(currentLocale, "%.2f", effectiveTotal)} on your card terminal, QRPh standee, or bank transfer."
+                    } else {
+                        "Charge exact amount $curr${String.format(currentLocale, "%.2f", effectiveTotal)} on your card terminal or via bank transfer."
+                    },
                     style = MaterialTheme.typography.bodySmall
                 )
             }
@@ -258,11 +263,7 @@ internal fun CardQrphPaymentPanel(
                 .horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            listOf(
-                "CARD" to "Card",
-                "QRPH" to "QRPh",
-                "BANK_TRANSFER" to "Bank Transfer"
-            ).forEach { (code, label) ->
+            com.munzo.storepoint.data.RegionCatalog.availableCardSubtypes(isPhilippinesRegion).forEach { (code, label) ->
                 HeroFilterChip(
                     selected = selectedCardSubtype == code,
                     onClick = { onSubtypeSelected(code) },
@@ -292,14 +293,22 @@ internal fun SplitTenderPaymentPanel(
     splitWalletBalance: Double,
     splitCashChange: Double,
     selectedSplitWallet: String,
+    isPhilippinesRegion: Boolean = true,
     ewalletRefNumber: String,
     onSplitCashChange: (String) -> Unit,
     onSelectSplitWallet: (String) -> Unit,
     onRefChange: (String) -> Unit
 ) {
     val currentLocale = LocalLocale.current.platformLocale
+    val splitWallets = remember(isPhilippinesRegion) {
+        com.munzo.storepoint.data.RegionCatalog.availableSplitWallets(isPhilippinesRegion)
+    }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-        Text("Split Bill: Part Cash + Part E-Wallet / Card", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+        Text(
+            if (isPhilippinesRegion) "Split Bill: Part Cash + Part E-Wallet / Card" else "Split Bill: Part Cash + Part Card",
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.Bold
+        )
 
         Row(
             modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
@@ -333,24 +342,14 @@ internal fun SplitTenderPaymentPanel(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text("Remaining:", style = MaterialTheme.typography.bodySmall)
-            HeroFilterChip(
-                selected = selectedSplitWallet == "GCash",
-                onClick = { onSelectSplitWallet("GCash") },
-                label = { Text("GCash") },
-                modifier = Modifier.testTag("split_wallet_gcash")
-            )
-            HeroFilterChip(
-                selected = selectedSplitWallet == "Maya",
-                onClick = { onSelectSplitWallet("Maya") },
-                label = { Text("Maya") },
-                modifier = Modifier.testTag("split_wallet_maya")
-            )
-            HeroFilterChip(
-                selected = selectedSplitWallet == "Card",
-                onClick = { onSelectSplitWallet("Card") },
-                label = { Text("Card") },
-                modifier = Modifier.testTag("split_wallet_card")
-            )
+            splitWallets.forEach { wallet ->
+                HeroFilterChip(
+                    selected = selectedSplitWallet.equals(wallet, ignoreCase = true),
+                    onClick = { onSelectSplitWallet(wallet) },
+                    label = { Text(wallet) },
+                    modifier = Modifier.testTag("split_wallet_${wallet.lowercase(Locale.US)}")
+                )
+            }
         }
 
         Surface(
@@ -393,12 +392,14 @@ internal fun SukiCreditPaymentPanel(
     activeSukiCustomers: List<CustomerAccount>,
     sukiSearchQuery: String,
     selectedSukiCustomer: CustomerAccount?,
+    isPhilippinesRegion: Boolean = true,
     shakeTrigger: Int,
     onSearchQueryChange: (String) -> Unit,
     onSelectCustomer: (CustomerAccount) -> Unit,
     onRequestQuickAdd: () -> Unit
 ) {
     val currentLocale = LocalLocale.current.platformLocale
+    val creditTerm = com.munzo.storepoint.data.RegionCatalog.creditCustomerTerm(isPhilippinesRegion)
     val debouncedSukiQuery = rememberDebouncedQuery(sukiSearchQuery)
     val filteredSuki = remember(activeSukiCustomers, debouncedSukiQuery) {
         val q = debouncedSukiQuery.trim()
@@ -422,7 +423,7 @@ internal fun SukiCreditPaymentPanel(
             HeroInput(
                 value = sukiSearchQuery,
                 onValueChange = onSearchQueryChange,
-                placeholder = { Text("Search Suki customer...") },
+                placeholder = { Text("Search $creditTerm customer...") },
                 leadingIcon = { Icon(Icons.Default.Search, null) },
                 singleLine = true,
                 modifier = Modifier.weight(1f)
@@ -439,7 +440,11 @@ internal fun SukiCreditPaymentPanel(
 
         if (filteredSuki.isEmpty()) {
             Text(
-                "No Suki accounts found. Tap '+ New' to register a Suki credit customer.",
+                if (isPhilippinesRegion) {
+                    "No Suki accounts found. Tap '+ New' to register a Suki credit customer."
+                } else {
+                    "No store credit accounts found. Tap '+ New' to register a credit customer."
+                },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

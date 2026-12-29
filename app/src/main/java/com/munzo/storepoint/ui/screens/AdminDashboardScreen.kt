@@ -1,6 +1,7 @@
 package com.munzo.storepoint.ui.screens
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -24,6 +25,9 @@ import com.munzo.storepoint.data.User
 import com.munzo.storepoint.ui.StorePointViewModel
 import com.munzo.storepoint.ui.layout.AdminNavMode
 import com.munzo.storepoint.ui.layout.LocalAdaptiveMetrics
+import com.munzo.storepoint.ui.theme.ExpressiveMotion
+import com.munzo.storepoint.ui.theme.LocalMotionIntensity
+import com.munzo.storepoint.ui.theme.LocalReduceMotion
 import com.munzo.storepoint.util.DailyDashboardMetricsCalculator
 import com.munzo.storepoint.util.PdfExportUtil
 
@@ -73,7 +77,8 @@ fun AdminDashboardScreen(
     var showBulkProductionDialog by remember { mutableStateOf(false) }
 
     val curr = storeConfig?.currencySymbol ?: "₱"
-    val tabs = ADMIN_TAB_DESTINATIONS
+    val isPhilippinesRegion = storeConfig?.countryCode?.equals(com.munzo.storepoint.data.RegionCatalog.COUNTRY_PH, ignoreCase = true) ?: true
+    val tabs = remember(isPhilippinesRegion) { adminTabDestinations(isPhilippinesRegion) }
 
     Scaffold(
         topBar = {
@@ -123,13 +128,20 @@ fun AdminDashboardScreen(
                 )
             }
 
+            val reduceMotion = LocalReduceMotion.current
+            val intensity = LocalMotionIntensity.current
             Box(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxSize()
                     .padding(metrics.screenPadding)
             ) {
-                when (activeTab) {
+                AnimatedContent(
+                    targetState = activeTab,
+                    transitionSpec = { ExpressiveMotion.tabTransition(reduceMotion, intensity) },
+                    label = "adminTabContent"
+                ) { tabId ->
+                when (tabId) {
                     "dashboard" -> {
                         val transactions by viewModel.allTransactions.collectAsStateWithLifecycle()
                         val transactionItems by viewModel.allTransactionItems.collectAsStateWithLifecycle()
@@ -263,6 +275,7 @@ fun AdminDashboardScreen(
                     "calendar" -> CalendarTab(viewModel = viewModel)
                     "security" -> SecurityTab(viewModel)
                     "about" -> AboutScreenContent(viewModel = viewModel, modifier = Modifier.fillMaxSize())
+                }
                 }
             }
         }

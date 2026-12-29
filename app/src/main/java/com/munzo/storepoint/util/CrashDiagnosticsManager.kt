@@ -6,6 +6,7 @@ import android.content.Intent
 import android.os.Build
 import android.os.Environment
 import android.os.StatFs
+import android.util.Log
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -216,7 +217,9 @@ object CrashDiagnosticsManager {
             androidRelease = Build.VERSION.RELEASE ?: "14"
             apiLevel = Build.VERSION.SDK_INT
             fingerprint = Build.FINGERPRINT ?: "generic/storepoint/pos"
-        } catch (_: Throwable) {}
+        } catch (t: Throwable) {
+            Log.w("CrashDiagnostics", "Failed to read Build device properties", t)
+        }
 
         var ramAvailMb = 2048L
         var ramTotalMb = 4096L
@@ -231,13 +234,17 @@ object CrashDiagnosticsManager {
                 ramTotalMb = memInfo.totalMem / (1024 * 1024)
                 isLowMem = memInfo.lowMemory
             }
-        } catch (_: Throwable) {}
+        } catch (t: Throwable) {
+            Log.w("CrashDiagnostics", "Failed to read ActivityManager memory info", t)
+        }
 
         var storageFreeMb = 0L
         try {
             val stat = StatFs(context.filesDir.path)
             storageFreeMb = (stat.availableBlocksLong * stat.blockSizeLong) / (1024 * 1024)
-        } catch (_: Throwable) {}
+        } catch (t: Throwable) {
+            Log.w("CrashDiagnostics", "Failed to read storage stats via StatFs", t)
+        }
 
         val crashes = getCrashLogs(context)
 

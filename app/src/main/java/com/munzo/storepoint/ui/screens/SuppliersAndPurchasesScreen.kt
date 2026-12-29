@@ -3,6 +3,7 @@ package com.munzo.storepoint.ui.screens
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -53,6 +54,9 @@ fun SuppliersAndPurchasesTab(
 ) {
     val context = LocalContext.current
     val currentLocale = LocalLocale.current.platformLocale
+    val tactile = rememberTactileFeedback()
+    val reduceMotion = LocalReduceMotion.current
+    val intensity = LocalMotionIntensity.current
     val storeConfig by viewModel.storeConfig.collectAsStateWithLifecycle()
     val suppliers by viewModel.allSuppliers.collectAsStateWithLifecycle()
     val purchaseOrders by viewModel.allPurchaseOrders.collectAsStateWithLifecycle()
@@ -127,6 +131,7 @@ fun SuppliersAndPurchasesTab(
                         ),
                         selectedItem = if (subTab == 0) "Suppliers (${suppliers.size})" else "Purchase Orders (${purchaseOrders.size})",
                         onItemSelected = { selected ->
+                            tactile.perform(TactileHapticRole.Tap)
                             subTab = if (selected.startsWith("Suppliers")) 0 else 1
                         },
                         labelProvider = { it },
@@ -220,7 +225,16 @@ fun SuppliersAndPurchasesTab(
             }
         }
 
-        if (subTab == 0) {
+        AnimatedContent(
+            targetState = subTab,
+            transitionSpec = { ExpressiveMotion.tabTransition(reduceMotion, intensity) },
+            label = "suppliersSubTab"
+        ) { activeSubTab ->
+            Column(
+                modifier = Modifier.fillMaxSize(),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+        if (activeSubTab == 0) {
             // Suppliers Directory Search & List
             HeroInput(
                 value = supplierSearchQuery,
@@ -398,7 +412,10 @@ fun SuppliersAndPurchasesTab(
                         text = filter,
                         variant = if (isSelected) HeroChipVariant.Solid else HeroChipVariant.Flat,
                         color = if (isSelected) HeroColor.Primary else HeroColor.Default,
-                        onClick = { poStatusFilter = filter },
+                        onClick = {
+                            tactile.perform(TactileHapticRole.Tap)
+                            poStatusFilter = filter
+                        },
                         modifier = Modifier.testTag("po_filter_$filter")
                     )
                 }
@@ -552,6 +569,8 @@ fun SuppliersAndPurchasesTab(
                 }
             }
         }
+            }
+        }
     }
 
     // Add / Edit Supplier Dialog
@@ -564,8 +583,8 @@ fun SuppliersAndPurchasesTab(
     }
 
     // Cancel PO Confirmation Dialog
-    if (poToCancel != null) {
-        val po = poToCancel!!
+    val po = poToCancel
+    if (po != null) {
         ExpressiveAlertDialog(
             onDismissRequest = { poToCancel = null },
             title = { Text("Cancel Purchase Order") },
@@ -603,9 +622,10 @@ fun SuppliersAndPurchasesTab(
     }
 
     // Receive Shipment Dialog
-    if (receivingPo != null) {
+    val poToReceive = receivingPo
+    if (poToReceive != null) {
         ReceivePurchaseOrderDialog(
-            po = receivingPo!!,
+            po = poToReceive,
             curr = curr,
             viewModel = viewModel,
             onDismiss = { receivingPo = null }

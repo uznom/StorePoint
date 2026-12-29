@@ -277,11 +277,12 @@ fun PinResetScreen(
                                 newPin = newPin,
                                 onPinChange = { confirmPin = it; error = "" },
                                 onContinue = {
+                                    val currentAuthorizedUser = authorizedUser
                                     when {
                                         confirmPin != newPin ->
                                             fail("PINs do not match. Re-enter to confirm.")
 
-                                        authorizedUser == null -> {
+                                        currentAuthorizedUser == null -> {
                                             fail("Session expired. Start over.")
                                             step = PinResetStep.VERIFY
                                         }
@@ -289,7 +290,7 @@ fun PinResetScreen(
                                         else -> {
                                             isWorking = true
                                             viewModel.resetPin(
-                                                username = authorizedUser!!.username,
+                                                username = currentAuthorizedUser.username,
                                                 newPin = newPin,
                                                 onSuccess = {
                                                     isWorking = false

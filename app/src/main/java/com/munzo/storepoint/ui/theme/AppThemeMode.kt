@@ -15,6 +15,21 @@ enum class AppThemeMode(val label: String) {
 }
 
 /**
+ * Configurable front-end motion energy preference persisted in local system preferences.
+ * Always yields to Android's system "Remove animations" setting ([LocalReduceMotion]).
+ */
+enum class MotionIntensity(val label: String, val description: String) {
+    SUBTLE("Subtle", "Ultra-fast, minimal bounce for peak-hour scanning"),
+    EXPRESSIVE("Expressive", "Crisp Material 3 spring physics and tactile pops"),
+    PLAYFUL("Playful", "Livelier overshoot, richer morphs, and bold bursts");
+
+    companion object {
+        fun fromPreference(raw: String?): MotionIntensity =
+            entries.firstOrNull { it.name.equals(raw?.trim(), ignoreCase = true) } ?: EXPRESSIVE
+    }
+}
+
+/**
  * Shared validation and clamping bounds for configurable inventory alert thresholds.
  */
 object StoreAlertPreferences {

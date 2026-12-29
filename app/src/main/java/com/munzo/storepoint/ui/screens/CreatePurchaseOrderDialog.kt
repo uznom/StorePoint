@@ -308,7 +308,8 @@ fun CreatePurchaseOrderDialog(
 
                     HeroButton(
                         onClick = {
-                            if (selectedSupplier == null || orderItems.isEmpty()) {
+                            val supplierToOrder = selectedSupplier
+                            if (supplierToOrder == null || orderItems.isEmpty()) {
                                 viewModel.emitUiMessage("Select at least 1 product to order.")
                                 return@HeroButton
                             }
@@ -319,7 +320,7 @@ fun CreatePurchaseOrderDialog(
                             }
 
                             viewModel.createPurchaseOrder(
-                                supplier = selectedSupplier!!,
+                                supplier = supplierToOrder,
                                 expectedDeliveryDate = targetExpectedDeliveryDate,
                                 items = itemsList,
                                 notes = poNotes,

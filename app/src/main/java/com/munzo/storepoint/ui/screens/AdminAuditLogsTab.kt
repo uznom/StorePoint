@@ -46,6 +46,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.munzo.storepoint.data.effectiveHasMaya
 import com.munzo.storepoint.ui.StorePointViewModel
 import com.munzo.storepoint.ui.components.HeroButton
 import com.munzo.storepoint.ui.components.HeroButtonVariant
@@ -263,7 +264,7 @@ fun AdminAuditLogsTab(
                         ShiftReconciliationHistoryCard(
                             rec = rec,
                             curr = curr,
-                            showMaya = storeConfig?.hasMaya == true ||
+                            showMaya = storeConfig?.effectiveHasMaya == true ||
                                 abs(rec.expectedMaya) >= 0.01 ||
                                 abs(rec.countedMaya) >= 0.01,
                             timestampLabel = dateFormatter.format(Date(rec.timestamp)),

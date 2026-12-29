@@ -344,13 +344,15 @@ object DailyDashboardMetricsCalculator {
      */
     fun parseExpirationDateStartMs(rawDate: String, timeZone: TimeZone = TimeZone.getDefault()): Long? {
         val trimmed = rawDate.trim()
+        val isoMatch = ISO_DATE_REGEX.matchEntire(trimmed)
+        val slashMatch = if (isoMatch == null) SLASH_DATE_REGEX.matchEntire(trimmed) else null
         val (year, month, day) = when {
-            ISO_DATE_REGEX.matches(trimmed) -> {
-                val m = ISO_DATE_REGEX.matchEntire(trimmed)!!.groupValues
+            isoMatch != null -> {
+                val m = isoMatch.groupValues
                 Triple(m[1].toInt(), m[2].toInt(), m[3].toInt())
             }
-            SLASH_DATE_REGEX.matches(trimmed) -> {
-                val m = SLASH_DATE_REGEX.matchEntire(trimmed)!!.groupValues
+            slashMatch != null -> {
+                val m = slashMatch.groupValues
                 Triple(m[3].toInt(), m[1].toInt(), m[2].toInt())
             }
             else -> return null

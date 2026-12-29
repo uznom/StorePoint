@@ -45,6 +45,7 @@ fun AdminHardwareSection(viewModel: StorePointViewModel) {
     val receiptHeader by viewModel.receiptHeader.collectAsStateWithLifecycle()
     val receiptFooter by viewModel.receiptFooter.collectAsStateWithLifecycle()
     val printReceiptBarcode by viewModel.printReceiptBarcode.collectAsStateWithLifecycle()
+    val storeConfig by viewModel.storeConfig.collectAsStateWithLifecycle()
 
     var editPrinterIp by remember(printerIp) { mutableStateOf(printerIp) }
     var editPrinterPort by remember(printerPort) { mutableStateOf(printerPort.toString()) }
@@ -347,12 +348,12 @@ fun AdminHardwareSection(viewModel: StorePointViewModel) {
                     )
                     Column {
                         Text(
-                            text = "Receipt Branding & Store TIN / VAT",
+                            text = "Receipt Branding & Tax ID",
                             fontWeight = FontWeight.Bold,
                             style = MaterialTheme.typography.titleMedium
                         )
                         Text(
-                            text = "Custom header, footer, BIR TIN/VAT registration, and barcode printing.",
+                            text = "Custom header, footer, ${com.munzo.storepoint.data.RegionCatalog.taxIdSettingsHint(storeConfig)}, and barcode printing.",
                             style = MaterialTheme.typography.labelSmall
                         )
                     }
@@ -361,8 +362,8 @@ fun AdminHardwareSection(viewModel: StorePointViewModel) {
                 HeroInput(
                     value = editStoreTin,
                     onValueChange = { editStoreTin = it },
-                    label = { Text("Store TIN / VAT Reg. Number") },
-                    placeholder = { Text("VAT Reg. TIN: 000-123-456-000") },
+                    label = { Text(com.munzo.storepoint.data.RegionCatalog.taxIdFieldLabel(storeConfig)) },
+                    placeholder = { Text(com.munzo.storepoint.data.RegionCatalog.taxIdFieldPlaceholder(storeConfig)) },
                     modifier = Modifier.fillMaxWidth().testTag("edit_store_tin_input"),
                     singleLine = true
                 )
@@ -371,7 +372,7 @@ fun AdminHardwareSection(viewModel: StorePointViewModel) {
                     value = editStoreAddress,
                     onValueChange = { editStoreAddress = it },
                     label = { Text("Store Address / Branch") },
-                    placeholder = { Text("Unit 102 Rizal Avenue, Poblacion, Metro Manila") },
+                    placeholder = { Text("e.g. 123 Main Street, Suite 100") },
                     modifier = Modifier.fillMaxWidth().testTag("edit_store_address_input"),
                     singleLine = true
                 )

@@ -51,6 +51,9 @@ fun InventoryPortalScreen(
     onBack: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
+    val tactile = rememberTactileFeedback()
+    val reduceMotion = LocalReduceMotion.current
+    val intensity = LocalMotionIntensity.current
     val storeConfig by viewModel.storeConfig.collectAsStateWithLifecycle()
     val activeUser by viewModel.activeUser.collectAsStateWithLifecycle()
     val products by viewModel.allProducts.collectAsStateWithLifecycle()
@@ -61,6 +64,8 @@ fun InventoryPortalScreen(
     var showBulkProductionDialog by remember { mutableStateOf(false) }
     var showReceiveDialogForProduct by remember { mutableStateOf<Product?>(null) }
     var showProductPickerForReceive by remember { mutableStateOf(false) }
+
+    var showPortalOverflowMenu by remember { mutableStateOf(false) }
 
     val canNavigateBackToAdmin = onBack != null && activeUser?.role == "ADMIN"
     androidx.activity.compose.BackHandler(enabled = selectedPortalTab != 0 || canNavigateBackToAdmin) {
@@ -90,12 +95,14 @@ fun InventoryPortalScreen(
                             text = storeConfig?.storeName ?: "StorePoint",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
-                            maxLines = 1
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = "Inventory & Audit Console",
+                            text = "Inventory",
                             style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1
                         )
                     }
                 },
@@ -104,7 +111,6 @@ fun InventoryPortalScreen(
                     val showLabels = widthClass != ExpressiveWidthClass.COMPACT
 
                     if (showLabels) {
-                        // Receive Stock Button
                         HeroButton(
                             onClick = { showProductPickerForReceive = true },
                             modifier = Modifier.testTag("portal_receive_stock_btn"),
@@ -115,92 +121,80 @@ fun InventoryPortalScreen(
                             size = HeroSize.Sm
                         )
 
-                        Spacer(modifier = Modifier.width(6.dp))
-
-                        // Bulk Repackaging / BOM Production Dialog
-                        HeroButton(
-                            onClick = { showBulkProductionDialog = true },
-                            modifier = Modifier.testTag("portal_bulk_production_btn"),
-                            text = "Repackage / BOM",
-                            icon = Icons.Default.PrecisionManufacturing,
-                            color = HeroColor.Primary,
-                            variant = HeroButtonVariant.Flat,
-                            size = HeroSize.Sm
-                        )
-
-                        Spacer(modifier = Modifier.width(6.dp))
-
-                        // Quick Share Action Button in TopBar (wide layouts)
-                        HeroButton(
-                            onClick = { viewModel.shareInventoryViaQuickShare(context) },
-                            modifier = Modifier.testTag("portal_quick_share_btn"),
-                            text = "Quick Share",
-                            icon = Icons.Default.Share,
-                            color = HeroColor.Default,
-                            variant = HeroButtonVariant.Bordered,
-                            size = HeroSize.Sm
-                        )
+                        Spacer(modifier = Modifier.width(4.dp))
                     } else {
-                        // Compact layouts: icon-only with 48dp touch targets
-                        FilledTonalIconButton(
+                        IconButton(
                             onClick = { showProductPickerForReceive = true },
-                            modifier = Modifier
-                                .minimumInteractiveComponentSize()
-                                .testTag("portal_receive_stock_btn"),
-                            colors = IconButtonDefaults.filledTonalIconButtonColors(
-                                containerColor = HeroUITheme.colors.accent.copy(alpha = 0.14f),
-                                contentColor = HeroUITheme.colors.accent
-                            )
+                            modifier = Modifier.testTag("portal_receive_stock_btn")
                         ) {
-                            Icon(Icons.Default.AddBusiness, contentDescription = "Receive Stock", modifier = Modifier.size(18.dp))
-                        }
-
-                        FilledTonalIconButton(
-                            onClick = { showBulkProductionDialog = true },
-                            modifier = Modifier
-                                .minimumInteractiveComponentSize()
-                                .testTag("portal_bulk_production_btn"),
-                            colors = IconButtonDefaults.filledTonalIconButtonColors(
-                                containerColor = HeroUITheme.colors.surfaceSecondary,
-                                contentColor = HeroUITheme.colors.foreground
+                            Icon(
+                                Icons.Default.AddBusiness,
+                                contentDescription = "Receive Stock",
+                                tint = MaterialTheme.colorScheme.primary
                             )
-                        ) {
-                            Icon(Icons.Default.PrecisionManufacturing, contentDescription = "Repackage / BOM", modifier = Modifier.size(18.dp))
-                        }
-
-                        FilledTonalIconButton(
-                            onClick = { viewModel.shareInventoryViaQuickShare(context) },
-                            modifier = Modifier
-                                .minimumInteractiveComponentSize()
-                                .testTag("portal_quick_share_btn"),
-                            colors = IconButtonDefaults.filledTonalIconButtonColors(
-                                containerColor = HeroUITheme.colors.surfaceSecondary,
-                                contentColor = HeroUITheme.colors.foreground
-                            )
-                        ) {
-                            Icon(Icons.Default.Share, contentDescription = "Quick Share", modifier = Modifier.size(18.dp))
                         }
                     }
 
-                    Spacer(modifier = Modifier.width(4.dp))
-
-                    // Logged in Staff Badge & Logout
-                    IconButton(
-                        onClick = {
-                            viewModel.logout()
-                            onLogout()
-                        },
-                        modifier = Modifier.testTag("portal_logout_btn")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Logout,
-                            contentDescription = "Sign Out",
-                            tint = MaterialTheme.colorScheme.error
-                        )
+                    Box {
+                        IconButton(
+                            onClick = {
+                                tactile.perform(TactileHapticRole.Tap)
+                                showPortalOverflowMenu = true
+                            },
+                            modifier = Modifier.testTag("portal_more_btn")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.MoreVert,
+                                contentDescription = "More Inventory Actions"
+                            )
+                        }
+                        DropdownMenu(
+                            expanded = showPortalOverflowMenu,
+                            onDismissRequest = { showPortalOverflowMenu = false }
+                        ) {
+                            DropdownMenuItem(
+                                text = { Text("Repackage / BOM") },
+                                leadingIcon = { Icon(Icons.Default.PrecisionManufacturing, contentDescription = null) },
+                                onClick = {
+                                    showPortalOverflowMenu = false
+                                    tactile.perform(TactileHapticRole.Tap)
+                                    showBulkProductionDialog = true
+                                },
+                                modifier = Modifier.testTag("portal_bulk_production_btn")
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Quick Share") },
+                                leadingIcon = { Icon(Icons.Default.Share, contentDescription = null) },
+                                onClick = {
+                                    showPortalOverflowMenu = false
+                                    tactile.perform(TactileHapticRole.Tap)
+                                    viewModel.shareInventoryViaQuickShare(context)
+                                },
+                                modifier = Modifier.testTag("portal_quick_share_btn")
+                            )
+                            HorizontalDivider()
+                            DropdownMenuItem(
+                                text = { Text("Sign Out", color = MaterialTheme.colorScheme.error) },
+                                leadingIcon = {
+                                    Icon(
+                                        Icons.Default.Logout,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.error
+                                    )
+                                },
+                                onClick = {
+                                    showPortalOverflowMenu = false
+                                    tactile.perform(TactileHapticRole.Tap)
+                                    viewModel.logout()
+                                    onLogout()
+                                },
+                                modifier = Modifier.testTag("portal_logout_btn")
+                            )
+                        }
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow
                 )
             )
         }
@@ -242,6 +236,7 @@ fun InventoryPortalScreen(
                             else -> "Quick Share"
                         },
                         onItemSelected = { item ->
+                            tactile.perform(TactileHapticRole.Tap)
                             selectedPortalTab = when (item) {
                                 "Price Check" -> 0
                                 "Stocktake" -> 1
@@ -279,6 +274,7 @@ fun InventoryPortalScreen(
                             else -> "Quick Share"
                         },
                         onItemSelected = { item ->
+                            tactile.perform(TactileHapticRole.Tap)
                             selectedPortalTab = when (item) {
                                 "Price Check" -> 0
                                 "Stocktake Audit" -> 1
@@ -300,7 +296,7 @@ fun InventoryPortalScreen(
 
             AnimatedContent(
                 targetState = selectedPortalTab,
-                transitionSpec = { fadeIn() togetherWith fadeOut() },
+                transitionSpec = { ExpressiveMotion.tabTransition(reduceMotion, intensity) },
                 label = "portal_content"
             ) { tabIndex ->
                 when (tabIndex) {
@@ -325,8 +321,8 @@ fun InventoryPortalScreen(
         }
     }
 
-    if (showReceiveDialogForProduct != null) {
-        val prod = showReceiveDialogForProduct!!
+    val prod = showReceiveDialogForProduct
+    if (prod != null) {
         val drawerCash = viewModel.getCurrentDrawerCash()
         ReceiveInventoryDialog(
             product = prod,

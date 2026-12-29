@@ -218,8 +218,8 @@ fun InventoryPriceCheckerTab(
         }
 
         // Active Product Price Card Highlight
-        if (selectedProduct != null) {
-            val prod = selectedProduct!!
+        val prod = selectedProduct
+        if (prod != null) {
             val prodModel = catalogSnapshot.itemById[prod.id]
             val catName = prodModel?.categoryName
                 ?: categories.find { it.id == prod.categoryId }?.name

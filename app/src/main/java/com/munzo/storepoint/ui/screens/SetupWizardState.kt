@@ -69,7 +69,10 @@ data class SetupFormData(
     val adminPhoneNumber: String = "",
     val adminUsername: String = "",
     val adminPassword: String = ""
-)
+) {
+    val isPhilippines: Boolean
+        get() = countryCode.equals(com.munzo.storepoint.data.RegionCatalog.COUNTRY_PH, ignoreCase = true)
+}
 
 data class InclusiveVatSample(
     val grossAmount: Double,
@@ -103,17 +106,21 @@ object SetupStageValidator {
             data.currencySymbol.isNotBlank() && tax != null && tax <= 100.0
         }
         SetupStage.SERVICES -> {
-            val loadValid = !data.hasLoad || (
-                parseNonNegativeDouble(data.smartLoadBalStr) != null &&
-                    parseNonNegativeDouble(data.globeLoadBalStr) != null &&
-                    parseNonNegativeDouble(data.loadFeeStr) != null
-                )
-            val gcashValid = !data.hasGCash || parseNonNegativeDouble(data.gcashFeeStr) != null
-            val mayaValid = !data.hasMaya || (
-                parseNonNegativeDouble(data.mayaFeeStr) != null &&
-                    parseNonNegativeDouble(data.mayaBankFeeStr) != null
-                )
-            loadValid && gcashValid && mayaValid
+            if (!data.isPhilippines) {
+                true
+            } else {
+                val loadValid = !data.hasLoad || (
+                    parseNonNegativeDouble(data.smartLoadBalStr) != null &&
+                        parseNonNegativeDouble(data.globeLoadBalStr) != null &&
+                        parseNonNegativeDouble(data.loadFeeStr) != null
+                    )
+                val gcashValid = !data.hasGCash || parseNonNegativeDouble(data.gcashFeeStr) != null
+                val mayaValid = !data.hasMaya || (
+                    parseNonNegativeDouble(data.mayaFeeStr) != null &&
+                        parseNonNegativeDouble(data.mayaBankFeeStr) != null
+                    )
+                loadValid && gcashValid && mayaValid
+            }
         }
         SetupStage.ADMIN -> {
             data.adminUsername.trim().isNotEmpty() &&
@@ -168,12 +175,29 @@ object SetupStageValidator {
         }
     }
 
+    fun visibleStages(data: SetupFormData): List<SetupStage> =
+        if (data.isPhilippines) SetupStage.entries
+        else SetupStage.entries.filterNot { it == SetupStage.SERVICES }
+
+    fun nextVisibleStage(current: SetupStage, data: SetupFormData): SetupStage? {
+        val visible = visibleStages(data)
+        val idx = visible.indexOf(current)
+        return if (idx >= 0) visible.getOrNull(idx + 1) else visible.firstOrNull { it.ordinal > current.ordinal }
+    }
+
+    fun previousVisibleStage(current: SetupStage, data: SetupFormData): SetupStage? {
+        val visible = visibleStages(data)
+        val idx = visible.indexOf(current)
+        return if (idx > 0) visible[idx - 1] else visible.lastOrNull { it.ordinal < current.ordinal }
+    }
+
     fun canJumpToStage(
         target: SetupStage,
         current: SetupStage,
         data: SetupFormData,
         isDeviceAdminActive: Boolean
     ): Boolean {
+        if (target == SetupStage.SERVICES && !data.isPhilippines) return false
         if (target.ordinal <= current.ordinal) return true
         for (idx in 0 until target.ordinal) {
             if (!isStageValid(SetupStage.entries[idx], data, isDeviceAdminActive)) {

@@ -2,7 +2,11 @@ package com.munzo.storepoint.ui.screens
 
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -53,9 +57,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.munzo.storepoint.data.CashierSession
+import com.munzo.storepoint.ui.theme.ExpressiveMotion
 import com.munzo.storepoint.ui.theme.ExpressiveSquiggleLinearProgress
 import com.munzo.storepoint.ui.theme.ExpressiveType
+import com.munzo.storepoint.ui.theme.LocalMotionIntensity
+import com.munzo.storepoint.ui.theme.LocalReduceMotion
 import com.munzo.storepoint.ui.theme.TactileHapticRole
+import com.munzo.storepoint.ui.theme.elasticValuePop
 import com.munzo.storepoint.ui.theme.expressiveColors
 import com.munzo.storepoint.ui.theme.rememberTactileFeedback
 import com.munzo.storepoint.ui.theme.tabular
@@ -194,6 +202,7 @@ internal fun DailySalesHeroCard(
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier
                                 .weight(1f)
+                                .elasticValuePop(sales.todayGrossSales)
                                 .testTag("dashboard_daily_sales_total_value")
                         )
 
@@ -337,7 +346,8 @@ private fun HeroMiniStatTile(
                 style = ExpressiveType.titleMedium.tabular,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.elasticValuePop(value)
             )
             Text(
                 text = subValue,
@@ -396,6 +406,16 @@ private fun HourlySalesPulseChart(
                 )
             }
 
+            val reduceMotion = LocalReduceMotion.current
+            val intensity = LocalMotionIntensity.current
+            var chartRevealed by remember { mutableStateOf(reduceMotion) }
+            LaunchedEffect(Unit) { chartRevealed = true }
+            val chartProgress by animateFloatAsState(
+                targetValue = if (chartRevealed) 1f else 0f,
+                animationSpec = if (reduceMotion) snap() else ExpressiveMotion.slowSpatial(intensity),
+                label = "hourlyPulseReveal"
+            )
+
             Canvas(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -410,17 +430,18 @@ private fun HourlySalesPulseChart(
 
                 buckets.forEachIndexed { index, bucket ->
                     val fraction = (bucket.totalSales / maxVal).toFloat().coerceIn(0f, 1f)
-                    val barHeight = if (bucket.totalSales > 0.0) {
+                    val targetHeight = if (bucket.totalSales > 0.0) {
                         (minBarHeight + (size.height - minBarHeight) * fraction)
                     } else {
                         minBarHeight
                     }
+                    val barHeight = minBarHeight + (targetHeight - minBarHeight) * chartProgress.coerceIn(0f, 1.15f)
                     val left = index * (barWidth + gap)
-                    val top = size.height - barHeight
+                    val top = (size.height - barHeight).coerceAtLeast(0f)
                     drawRoundRect(
                         color = if (bucket.totalSales > 0.0) barActiveColor else barMutedColor,
                         topLeft = Offset(left, top),
-                        size = Size(barWidth, barHeight),
+                        size = Size(barWidth, barHeight.coerceAtMost(size.height)),
                         cornerRadius = CornerRadius(barWidth / 2f, barWidth / 2f)
                     )
                 }

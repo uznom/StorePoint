@@ -318,9 +318,9 @@ fun ExpressiveSegmentedTabs(
                         horizontalArrangement = Arrangement.Center,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        if (item.second != null) {
+                        item.second?.let { iconVector ->
                             Icon(
-                                imageVector = item.second!!,
+                                imageVector = iconVector,
                                 contentDescription = null,
                                 tint = contentColor,
                                 modifier = Modifier.size(18.dp)

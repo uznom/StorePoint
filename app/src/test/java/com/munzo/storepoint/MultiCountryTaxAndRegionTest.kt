@@ -5,15 +5,19 @@ import androidx.sqlite.db.SupportSQLiteOpenHelper
 import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
 import androidx.test.core.app.ApplicationProvider
 import com.munzo.storepoint.data.CartItemDetails
+import com.munzo.storepoint.data.CustomerAccount
+import com.munzo.storepoint.data.CustomerCreditEntry
 import com.munzo.storepoint.data.DatabaseMigrationsV26
 import com.munzo.storepoint.data.Product
 import com.munzo.storepoint.data.RegionCatalog
+import com.munzo.storepoint.data.ShiftXReadingSummary
 import com.munzo.storepoint.data.StoreConfig
 import com.munzo.storepoint.data.StorePointRepository
 import com.munzo.storepoint.data.Transaction
 import com.munzo.storepoint.data.TransactionItem
 import com.munzo.storepoint.domain.PosCheckoutCoordinator
 import com.munzo.storepoint.util.EscPosHelper
+import com.munzo.storepoint.util.EscPosXReadingFormatter
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -224,5 +228,115 @@ class MultiCountryTaxAndRegionTest {
             helper.close()
             context.deleteDatabase(dbName)
         }
+    }
+
+    @Test
+    fun paymentMethodsAndSubtypesFilterAndNormalizeByRegion() {
+        assertEquals(
+            listOf("CASH", "GCASH", "MAYA", "CARD", "SPLIT", "SUKI_CREDIT"),
+            RegionCatalog.availablePaymentMethods(isPhilippines = true)
+        )
+        assertEquals(
+            listOf("CASH", "CARD", "SPLIT", "SUKI_CREDIT"),
+            RegionCatalog.availablePaymentMethods(isPhilippines = false)
+        )
+        assertEquals("CASH", RegionCatalog.normalizePaymentMethodForRegion("GCASH", isPhilippines = false))
+        assertEquals("CASH", RegionCatalog.normalizePaymentMethodForRegion("MAYA", isPhilippines = false))
+        assertEquals("CARD", RegionCatalog.normalizePaymentMethodForRegion("CARD", isPhilippines = false))
+        assertEquals("SUKI_CREDIT", RegionCatalog.normalizePaymentMethodForRegion("SUKI_CREDIT", isPhilippines = false))
+
+        assertTrue(RegionCatalog.availableCardSubtypes(isPhilippines = true).any { it.first == "QRPH" })
+        assertFalse(RegionCatalog.availableCardSubtypes(isPhilippines = false).any { it.first == "QRPH" })
+        assertEquals("CARD", RegionCatalog.normalizeCardSubtypeForRegion("QRPH", isPhilippines = false))
+        assertEquals("BANK_TRANSFER", RegionCatalog.normalizeCardSubtypeForRegion("BANK_TRANSFER", isPhilippines = false))
+
+        assertEquals(listOf("GCash", "Maya", "Card"), RegionCatalog.availableSplitWallets(isPhilippines = true))
+        assertEquals(listOf("Card"), RegionCatalog.availableSplitWallets(isPhilippines = false))
+        assertEquals("Card", RegionCatalog.normalizeSplitWalletForRegion("GCash", isPhilippines = false))
+        assertEquals("Card", RegionCatalog.normalizeSplitWalletForRegion("Maya", isPhilippines = false))
+
+        assertEquals(listOf("CASH", "GCASH", "MAYA"), RegionCatalog.repaymentMethods(isPhilippines = true))
+        assertEquals(listOf("CASH", "CARD", "BANK_TRANSFER"), RegionCatalog.repaymentMethods(isPhilippines = false))
+    }
+
+    @Test
+    fun creditCardAndTaxCopyLocalizeForPhilippinesAndNonPhilippines() {
+        assertEquals("Suki Tab", RegionCatalog.creditTabLabel(isPhilippines = true))
+        assertEquals("Store Credit", RegionCatalog.creditTabLabel(isPhilippines = false))
+        assertEquals("Suki Credit", RegionCatalog.creditAdminLabel(isPhilippines = true))
+        assertEquals("Store Credit", RegionCatalog.creditAdminLabel(isPhilippines = false))
+        assertEquals("Suki Tab (Utang)", RegionCatalog.creditDrawerLabel(isPhilippines = true))
+        assertEquals("Store Credit", RegionCatalog.creditDrawerLabel(isPhilippines = false))
+        assertEquals("Suki Tab Reversal", RegionCatalog.creditReversalLabel(isPhilippines = true))
+        assertEquals("Store Credit Reversal", RegionCatalog.creditReversalLabel(isPhilippines = false))
+        assertEquals("Card / QRPh", RegionCatalog.cardTenderLabel(isPhilippines = true))
+        assertEquals("Card / Transfer", RegionCatalog.cardTenderLabel(isPhilippines = false))
+
+        val phConfig = StoreConfig(storeName = "PH Shop", currencySymbol = "₱", countryCode = "PH", taxLabel = "VAT")
+        val usConfig = StoreConfig(storeName = "US Shop", currencySymbol = "$", countryCode = "US", taxLabel = "Sales Tax")
+        assertTrue(RegionCatalog.taxIdSettingsHint(phConfig).contains("BIR"))
+        assertTrue(RegionCatalog.taxIdSettingsHint(usConfig).contains("Tax ID / EIN"))
+        assertFalse(RegionCatalog.taxIdSettingsHint(usConfig).contains("BIR"))
+        assertTrue(RegionCatalog.taxIdFieldLabel(usConfig).contains("Tax ID / EIN"))
+        assertFalse(RegionCatalog.taxIdFieldPlaceholder(usConfig).contains("VAT Reg. TIN"))
+    }
+
+    @Test
+    fun xReadingAndCreditSlipLocalizeLabelsOutsidePhilippines() {
+        val usCfg = StoreConfig(
+            storeName = "Oak Street Market",
+            currencySymbol = "$",
+            taxPercentage = 8.0,
+            countryCode = "US",
+            taxLabel = "Sales Tax",
+            isTaxInclusive = false
+        )
+        val summary = ShiftXReadingSummary(
+            sessionId = 7,
+            cashierUsername = "alex",
+            shiftStartTime = 1_700_000_000_000L,
+            generatedAt = 1_700_003_600_000L,
+            startingCash = 100.0,
+            cashSales = 50.0,
+            gcashSales = 0.0,
+            mayaSales = 0.0,
+            cardSales = 40.0,
+            sukiCreditSales = 25.0,
+            otherDigitalSales = 0.0,
+            grossSales = 115.0,
+            totalDiscounts = 0.0,
+            totalTax = 8.0,
+            vatExemptSales = 0.0,
+            totalRefunds = 0.0,
+            cashRefunds = 0.0,
+            drawerCashIn = 0.0,
+            drawerPayouts = 0.0,
+            expectedCashInDrawer = 150.0,
+            transactionCount = 3
+        )
+        val xReading = String(EscPosXReadingFormatter.buildMidShiftXReadingTicket(usCfg, summary), Charsets.US_ASCII)
+        assertFalse(xReading.contains("GCash Sales"))
+        assertFalse(xReading.contains("Maya Sales"))
+        assertFalse(xReading.contains("Suki Tab"))
+        assertTrue(xReading.contains("Store Credit:"))
+        assertTrue(xReading.contains("Sales Tax Collected:"))
+
+        val customer = CustomerAccount(id = 3, name = "Jordan Lee", creditLimit = 200.0, currentBalance = 20.0)
+        val entry = CustomerCreditEntry(
+            id = 19,
+            customerId = 3,
+            type = "PAYMENT",
+            amount = 30.0,
+            balanceAfter = 20.0,
+            paymentMethod = "CARD",
+            actorUsername = "alex",
+            timestamp = 1_700_003_600_000L
+        )
+        val slip = String(EscPosXReadingFormatter.buildSukiPaymentSlipTicket(usCfg, customer, entry), Charsets.US_ASCII)
+        assertTrue(slip.contains("STORE CREDIT PAYMENT RECEIPT"))
+        assertTrue(slip.contains("Ref #:    CRDT-19"))
+        assertTrue(slip.contains("Thank you!"))
+        assertFalse(slip.contains("SUKI"))
+        assertFalse(slip.contains("Salamat"))
     }
 }

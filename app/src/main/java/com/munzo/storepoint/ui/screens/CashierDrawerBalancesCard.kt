@@ -28,6 +28,9 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.munzo.storepoint.data.CashierSession
 import com.munzo.storepoint.data.StoreConfig
+import com.munzo.storepoint.data.effectiveHasGCash
+import com.munzo.storepoint.data.effectiveHasLoad
+import com.munzo.storepoint.data.effectiveHasMaya
 import com.munzo.storepoint.ui.StorePointViewModel
 import com.munzo.storepoint.ui.components.ExpressiveAlertDialog
 import com.munzo.storepoint.ui.components.HeroButton
@@ -88,7 +91,7 @@ internal fun CashierDrawerBalancesCard(
             )
         }
 
-        if (storeConfig?.hasGCash == true) {
+        if (storeConfig?.effectiveHasGCash == true) {
             WalletBalanceRowWithAdjust(
                 title = "GCash Balance",
                 dialogTitle = "Update GCash Balance",
@@ -104,7 +107,7 @@ internal fun CashierDrawerBalancesCard(
             )
         }
 
-        if (storeConfig?.hasMaya == true) {
+        if (storeConfig?.effectiveHasMaya == true) {
             WalletBalanceRowWithAdjust(
                 title = "Maya Balance",
                 dialogTitle = "Update Maya Balance",
@@ -120,7 +123,7 @@ internal fun CashierDrawerBalancesCard(
             )
         }
 
-        if (storeConfig?.hasLoad == true) {
+        if (storeConfig?.effectiveHasLoad == true) {
             WalletBalanceRowWithAdjust(
                 title = "Smart/TNT Load Wallet",
                 dialogTitle = "Update Smart/TNT Load Wallet",

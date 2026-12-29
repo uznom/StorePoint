@@ -85,6 +85,9 @@ fun CashierSukiTabDialog(
 ) {
     val metrics = LocalAdaptiveMetrics.current
     val currentLocale = LocalLocale.current.platformLocale
+    val storeConfig by viewModel.storeConfig.collectAsStateWithLifecycle()
+    val isPhilippinesRegion = storeConfig?.countryCode?.equals(com.munzo.storepoint.data.RegionCatalog.COUNTRY_PH, ignoreCase = true) ?: true
+    val creditTerm = com.munzo.storepoint.data.RegionCatalog.creditCustomerTerm(isPhilippinesRegion)
     val customers by viewModel.allActiveCustomers.collectAsStateWithLifecycle()
     var searchQuery by remember { mutableStateOf("") }
     var showAddCustomer by remember { mutableStateOf(false) }
@@ -140,7 +143,11 @@ fun CashierSukiTabDialog(
                     ) {
                         Icon(Icons.Default.MenuBook, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                         Column {
-                            Text("Suki Tab (Customer Credit)", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                            Text(
+                                if (isPhilippinesRegion) "Suki Tab (Customer Credit)" else "Store Credit Accounts",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold
+                            )
                             Text(
                                 "Total Unpaid Balance: $curr${String.format(currentLocale, "%.2f", totalOutstanding)}",
                                 style = MaterialTheme.typography.labelSmall,
@@ -162,7 +169,7 @@ fun CashierSukiTabDialog(
                     HeroInput(
                         value = searchQuery,
                         onValueChange = { searchQuery = it },
-                        placeholder = { Text("Search Suki name or phone...") },
+                        placeholder = { Text("Search $creditTerm name or phone...") },
                         leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                         singleLine = true,
                         modifier = Modifier.weight(1f)
@@ -181,9 +188,9 @@ fun CashierSukiTabDialog(
                 if (filtered.isEmpty()) {
                     ExpressiveEmptyState(
                         icon = Icons.Default.MenuBook,
-                        title = if (customers.isEmpty()) "No Suki Accounts Yet" else "No Matches Found",
+                        title = if (customers.isEmpty()) "No $creditTerm Accounts Yet" else "No Matches Found",
                         subtitle = if (customers.isEmpty()) "Tap 'New' to add a customer credit account."
-                        else "No Suki customer matches \"$searchQuery\"."
+                        else "No credit customer matches \"$searchQuery\"."
                     )
                 } else {
                     LazyColumn(
@@ -207,7 +214,7 @@ fun CashierSukiTabDialog(
                         }
                         if (paginatedCustomers.hasMore) {
                             item(key = "suki_dialog_pagination_footer", contentType = "pagination_footer") {
-                                LazyPaginationFooter(window = paginatedCustomers, itemLabel = "Suki accounts")
+                                LazyPaginationFooter(window = paginatedCustomers, itemLabel = "$creditTerm accounts")
                             }
                         }
                     }
@@ -220,6 +227,7 @@ fun CashierSukiTabDialog(
         SukiCustomerFormDialog(
             editingCustomer = null,
             curr = curr,
+            isPhilippinesRegion = isPhilippinesRegion,
             onSave = { account ->
                 viewModel.saveCustomerAccount(account) { ok, _, _ ->
                     if (ok) showAddCustomer = false
@@ -314,9 +322,11 @@ private fun SukiCustomerCompactRow(
 fun SukiCustomerFormDialog(
     editingCustomer: CustomerAccount?,
     curr: String,
+    isPhilippinesRegion: Boolean = true,
     onSave: (CustomerAccount) -> Unit,
     onDismiss: () -> Unit
 ) {
+    val creditTerm = com.munzo.storepoint.data.RegionCatalog.creditCustomerTerm(isPhilippinesRegion)
     var name by remember(editingCustomer) { mutableStateOf(editingCustomer?.name ?: "") }
     var phone by remember(editingCustomer) { mutableStateOf(editingCustomer?.phone ?: "") }
     var address by remember(editingCustomer) { mutableStateOf(editingCustomer?.address ?: "") }
@@ -329,7 +339,15 @@ fun SukiCustomerFormDialog(
     ExpressiveAlertDialog(
         onDismissRequest = onDismiss,
         adaptiveSheetOnCompact = true,
-        title = { Text(if (editingCustomer == null) "New Suki Credit Account" else "Edit Suki Account") },
+        title = {
+            Text(
+                if (editingCustomer == null) {
+                    if (isPhilippinesRegion) "New Suki Credit Account" else "New Store Credit Account"
+                } else {
+                    "Edit $creditTerm Account"
+                }
+            )
+        },
         text = {
             Column(
                 modifier = Modifier.fillMaxWidth(),
@@ -361,7 +379,7 @@ fun SukiCustomerFormDialog(
                 HeroInput(
                     value = address,
                     onValueChange = { address = it },
-                    label = { Text("Address / Purok (Optional)") },
+                    label = { Text(if (isPhilippinesRegion) "Address / Purok (Optional)" else "Address (Optional)") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -372,8 +390,8 @@ fun SukiCustomerFormDialog(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
-                if (errorMsg != null) {
-                    Text(errorMsg!!, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                errorMsg?.let { msg ->
+                    Text(msg, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                 }
             }
         },
@@ -421,6 +439,12 @@ fun SukiRepaymentDialog(
 ) {
     val context = LocalContext.current
     val currentLocale = LocalLocale.current.platformLocale
+    val storeConfig by viewModel.storeConfig.collectAsStateWithLifecycle()
+    val isPhilippinesRegion = storeConfig?.countryCode?.equals(com.munzo.storepoint.data.RegionCatalog.COUNTRY_PH, ignoreCase = true) ?: true
+    val creditTerm = com.munzo.storepoint.data.RegionCatalog.creditCustomerTerm(isPhilippinesRegion)
+    val allowedMethods = remember(isPhilippinesRegion) {
+        com.munzo.storepoint.data.RegionCatalog.repaymentMethods(isPhilippinesRegion)
+    }
     val tactile = rememberTactileFeedback()
     var amountStr by remember(customer) {
         mutableStateOf(String.format(Locale.US, "%.2f", customer.currentBalance))
@@ -437,7 +461,7 @@ fun SukiRepaymentDialog(
         onDismissRequest = onDismiss,
         adaptiveSheetOnCompact = true,
         icon = { Icon(Icons.Default.Payments, contentDescription = null) },
-        title = { Text("Record Suki Payment") },
+        title = { Text("Record $creditTerm Payment") },
         text = {
             Column(
                 modifier = Modifier.fillMaxWidth(),
@@ -485,11 +509,12 @@ fun SukiRepaymentDialog(
                 )
 
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("CASH", "GCASH", "MAYA").forEach { m ->
+                    allowedMethods.forEach { m ->
+                        val chipLabel = if (m == "BANK_TRANSFER") "BANK" else m
                         HeroFilterChip(
                             selected = method == m,
                             onClick = { method = m },
-                            label = m
+                            label = chipLabel
                         )
                     }
                 }
@@ -519,8 +544,8 @@ fun SukiRepaymentDialog(
                     HeroSwitch(checked = printSlip, onCheckedChange = { printSlip = it })
                 }
 
-                if (errorMsg != null) {
-                    Text(errorMsg!!, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                errorMsg?.let { msg ->
+                    Text(msg, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                 }
             }
         },

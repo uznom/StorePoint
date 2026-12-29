@@ -53,6 +53,7 @@ import com.munzo.storepoint.ui.components.HeroColor
 import com.munzo.storepoint.ui.components.HeroSize
 import com.munzo.storepoint.ui.theme.ExpressiveMotion
 import com.munzo.storepoint.ui.theme.ExpressiveType
+import com.munzo.storepoint.ui.theme.LocalMotionIntensity
 import com.munzo.storepoint.ui.theme.LocalReduceMotion
 import com.munzo.storepoint.ui.theme.TactileHapticRole
 import com.munzo.storepoint.ui.theme.elasticValuePop
@@ -86,6 +87,7 @@ internal fun CashierCompactWorkspace(
 ) {
     val tactile = rememberTactileFeedback()
     val reduceMotion = LocalReduceMotion.current
+    val intensity = LocalMotionIntensity.current
     val currentLocale = LocalLocale.current.platformLocale
     val selectedIndex = if (!showDigital && activePortraitTab == 2) 1 else activePortraitTab
 
@@ -210,10 +212,16 @@ internal fun CashierCompactWorkspace(
                 .weight(1f)
                 .fillMaxWidth()
         ) {
-            if (selectedIndex == 0) {
-                registerContent()
-            } else {
-                catalogContent()
+            AnimatedContent(
+                targetState = selectedIndex == 0,
+                transitionSpec = { ExpressiveMotion.tabTransition(reduceMotion, intensity) },
+                label = "compactWorkspacePane"
+            ) { isCartPane ->
+                if (isCartPane) {
+                    registerContent()
+                } else {
+                    catalogContent()
+                }
             }
         }
 

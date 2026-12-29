@@ -44,6 +44,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -108,10 +109,12 @@ fun KioskStatusBar(
         }
     }
 
+    val platformLocale = LocalLocale.current.platformLocale
+
     // Dynamic Time, Battery, and Network status periodic updater
-    LaunchedEffect(Unit) {
+    LaunchedEffect(platformLocale) {
         while (true) {
-            val sdf = java.text.SimpleDateFormat("hh:mm a", java.util.Locale.getDefault())
+            val sdf = java.text.SimpleDateFormat("hh:mm a", platformLocale)
             timeString = sdf.format(java.util.Date())
 
             // Battery query
@@ -381,18 +384,17 @@ fun KioskStatusBar(
     val topStatus = WindowInsets.statusBars.only(WindowInsetsSides.Top).asPaddingValues().calculateTopPadding()
     val topSafePadding = maxOf(topCutout, topStatus)
 
-    // --- 1:1 MATERIAL 3 EXPRESSIVE STATUS BAR (GOOGLE PIXEL STYLE) ---
+    // --- CLEAN KIOSK STATUS STRIP ---
     Surface(
         modifier = modifier.fillMaxWidth(),
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        tonalElevation = 2.dp
+        color = MaterialTheme.colorScheme.surfaceContainerLow
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = topSafePadding)
-                    .padding(horizontal = 14.dp, vertical = 6.dp)
+                    .padding(horizontal = 16.dp, vertical = 4.dp)
             ) {
                 val isCompactBar = maxWidth < 580.dp
 
@@ -401,46 +403,25 @@ fun KioskStatusBar(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    // LEFT: Pixel-Style Clock + Emergency Kiosk Unlock Pill
+                    // LEFT: Plain Clock + Minimal Kiosk Lock Indicator (Tap 5x for Emergency Unlock)
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        // Pixel Clock Pill
-                        Surface(
-                            shape = CircleShape,
-                            color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.7f),
-                            border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.AccessTime,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(12.dp)
-                                )
-                                Text(
-                                    text = timeString.ifBlank { "--:--" },
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    maxLines = 1,
-                                    style = MaterialTheme.typography.labelMedium.copy(
-                                        fontWeight = FontWeight.ExtraBold,
-                                        fontSize = 11.5.sp,
-                                        letterSpacing = 0.3.sp
-                                    )
-                                )
-                            }
-                        }
+                        Text(
+                            text = timeString.ifBlank { "--:--" },
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 12.sp,
+                                letterSpacing = 0.2.sp
+                            )
+                        )
 
-                        // Pixel Kiosk Lockdown Pill (Tap 5x for Emergency Unlock)
                         Surface(
                             shape = CircleShape,
-                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.9f),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)),
+                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.8f),
                             modifier = Modifier
                                 .clip(CircleShape)
                                 .tactileBounce()
@@ -454,18 +435,13 @@ fun KioskStatusBar(
                         ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(5.dp),
-                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                             ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(6.dp)
-                                        .background(MaterialTheme.colorScheme.primary, CircleShape)
-                                )
                                 Icon(
                                     imageVector = Icons.Default.Lock,
                                     contentDescription = "Lockdown active",
-                                    tint = MaterialTheme.colorScheme.primary,
+                                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
                                     modifier = Modifier.size(11.dp)
                                 )
                                 Text(
@@ -473,75 +449,32 @@ fun KioskStatusBar(
                                     color = MaterialTheme.colorScheme.onPrimaryContainer,
                                     maxLines = 1,
                                     style = MaterialTheme.typography.labelSmall.copy(
-                                        fontWeight = FontWeight.Black,
+                                        fontWeight = FontWeight.Bold,
                                         fontSize = 10.sp,
-                                        letterSpacing = 0.5.sp
+                                        letterSpacing = 0.4.sp
                                     )
                                 )
                             }
                         }
                     }
 
-                    // CENTER: Dynamic Terminal / Store Badge (Hidden on very narrow mobile screens)
-                    if (!isCompactBar) {
-                        Surface(
-                            shape = CircleShape,
-                            color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.45f),
-                            border = BorderStroke(0.6.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f)),
-                            modifier = Modifier.padding(horizontal = 4.dp)
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Shield,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(12.dp)
-                                )
-                                Text(
-                                    text = storeConfig?.storeName?.ifBlank { "StorePoint POS Terminal" } ?: "StorePoint POS Terminal",
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        fontWeight = FontWeight.SemiBold,
-                                        fontSize = 11.sp
-                                    )
-                                )
-                            }
-                        }
-                    }
-
-                    // RIGHT: Pixel Material 3 Expressive Quick-Settings Style Pills (Wi-Fi, Bluetooth, Battery)
+                    // RIGHT: Calm borderless status indicators (Wi-Fi, Bluetooth, Battery)
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        // 1) WI-FI PILL TOGGLE (Admin Only)
-                        val wifiContainerColor by animateColorAsState(
-                            targetValue = if (isWifiConnected || isWifiEnabled) {
-                                MaterialTheme.colorScheme.primaryContainer
-                            } else {
-                                MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.6f)
-                            },
-                            animationSpec = tween(250)
-                        )
                         val wifiContentColor by animateColorAsState(
                             targetValue = if (isWifiConnected || isWifiEnabled) {
-                                MaterialTheme.colorScheme.onPrimaryContainer
+                                MaterialTheme.colorScheme.primary
                             } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
+                                MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f)
                             },
                             animationSpec = tween(250)
                         )
 
-                        Surface(
-                            shape = CircleShape,
-                            color = wifiContainerColor,
-                            border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)),
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
                             modifier = Modifier
                                 .clip(CircleShape)
                                 .tactileBounce()
@@ -550,54 +483,38 @@ fun KioskStatusBar(
                                         launchWifiAction()
                                     }
                                 }
+                                .padding(horizontal = 4.dp, vertical = 2.dp)
                         ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                            ) {
-                                Icon(
-                                    imageVector = if (isWifiConnected || isWifiEnabled) Icons.Default.Wifi else Icons.Default.WifiOff,
-                                    contentDescription = "Wi-Fi Toggle (Admin Only)",
-                                    tint = wifiContentColor,
-                                    modifier = Modifier.size(12.dp)
+                            Icon(
+                                imageVector = if (isWifiConnected || isWifiEnabled) Icons.Default.Wifi else Icons.Default.WifiOff,
+                                contentDescription = "Wi-Fi Toggle (Admin Only)",
+                                tint = wifiContentColor,
+                                modifier = Modifier.size(14.dp)
+                            )
+                            if (!isCompactBar) {
+                                Text(
+                                    text = if (isWifiConnected) "Wi-Fi" else if (isWifiEnabled) "On" else "Off",
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.Medium
+                                    ),
+                                    color = wifiContentColor
                                 )
-                                if (!isCompactBar) {
-                                    Text(
-                                        text = if (isWifiConnected) "Wi-Fi" else if (isWifiEnabled) "Searching" else "Off",
-                                        style = MaterialTheme.typography.labelSmall.copy(
-                                            fontSize = 9.5.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            letterSpacing = 0.3.sp
-                                        ),
-                                        color = wifiContentColor
-                                    )
-                                }
                             }
                         }
 
-                        // 2) BLUETOOTH PILL TOGGLE (Admin Only)
-                        val btContainerColor by animateColorAsState(
-                            targetValue = if (isBluetoothEnabled) {
-                                MaterialTheme.colorScheme.secondaryContainer
-                            } else {
-                                MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.6f)
-                            },
-                            animationSpec = tween(250)
-                        )
                         val btContentColor by animateColorAsState(
                             targetValue = if (isBluetoothEnabled) {
-                                MaterialTheme.colorScheme.onSecondaryContainer
+                                MaterialTheme.colorScheme.primary
                             } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
+                                MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f)
                             },
                             animationSpec = tween(250)
                         )
 
-                        Surface(
-                            shape = CircleShape,
-                            color = btContainerColor,
-                            border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)),
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(3.dp),
                             modifier = Modifier
                                 .clip(CircleShape)
                                 .tactileBounce()
@@ -606,75 +523,56 @@ fun KioskStatusBar(
                                         launchBluetoothAction()
                                     }
                                 }
+                                .padding(horizontal = 4.dp, vertical = 2.dp)
                         ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                            ) {
-                                Icon(
-                                    imageVector = if (isBluetoothEnabled) Icons.Default.Bluetooth else Icons.Default.BluetoothDisabled,
-                                    contentDescription = "Bluetooth Toggle (Admin Only)",
-                                    tint = btContentColor,
-                                    modifier = Modifier.size(12.dp)
+                            Icon(
+                                imageVector = if (isBluetoothEnabled) Icons.Default.Bluetooth else Icons.Default.BluetoothDisabled,
+                                contentDescription = "Bluetooth Toggle (Admin Only)",
+                                tint = btContentColor,
+                                modifier = Modifier.size(14.dp)
+                            )
+                            if (!isCompactBar) {
+                                Text(
+                                    text = if (isBluetoothEnabled) "BT" else "Off",
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.Medium
+                                    ),
+                                    color = btContentColor
                                 )
-                                if (!isCompactBar) {
-                                    Text(
-                                        text = if (isBluetoothEnabled) "BT On" else "BT Off",
-                                        style = MaterialTheme.typography.labelSmall.copy(
-                                            fontSize = 9.5.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            letterSpacing = 0.3.sp
-                                        ),
-                                        color = btContentColor
-                                    )
-                                }
                             }
                         }
 
-                        // 3) PIXEL BATTERY PILL
                         val isLowBattery = batteryPercent <= 20
                         val batteryTint = when {
                             isLowBattery -> MaterialTheme.colorScheme.error
                             isBatteryCharging -> MaterialTheme.colorScheme.primary
-                            else -> MaterialTheme.colorScheme.onSurface
-                        }
-                        val batteryContainerColor = when {
-                            isLowBattery -> MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.55f)
-                            isBatteryCharging -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
-                            else -> MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.7f)
+                            else -> MaterialTheme.colorScheme.onSurfaceVariant
                         }
 
-                        Surface(
-                            shape = CircleShape,
-                            color = batteryContainerColor,
-                            border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(2.dp)
                         ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(3.dp),
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                            ) {
-                                Icon(
-                                    imageVector = when {
-                                        isBatteryCharging -> Icons.Default.BatteryChargingFull
-                                        batteryPercent > 80 -> Icons.Default.BatteryFull
-                                        batteryPercent > 20 -> Icons.Default.BatteryChargingFull
-                                        else -> Icons.Default.BatteryAlert
-                                    },
-                                    contentDescription = null,
-                                    tint = batteryTint,
-                                    modifier = Modifier.size(12.dp)
-                                )
-                                Text(
-                                    text = "$batteryPercent%",
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        fontSize = 10.sp,
-                                        fontWeight = FontWeight.Black
-                                    ),
-                                    color = batteryTint
-                                )
-                            }
+                            Icon(
+                                imageVector = when {
+                                    isBatteryCharging -> Icons.Default.BatteryChargingFull
+                                    batteryPercent > 80 -> Icons.Default.BatteryFull
+                                    batteryPercent > 20 -> Icons.Default.BatteryChargingFull
+                                    else -> Icons.Default.BatteryAlert
+                                },
+                                contentDescription = null,
+                                tint = batteryTint,
+                                modifier = Modifier.size(14.dp)
+                            )
+                            Text(
+                                text = "$batteryPercent%",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontSize = 10.5.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                ),
+                                color = batteryTint
+                            )
                         }
                     }
                 }

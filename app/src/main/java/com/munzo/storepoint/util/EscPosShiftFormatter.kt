@@ -3,6 +3,9 @@ package com.munzo.storepoint.util
 import com.munzo.storepoint.data.DrawerTransaction
 import com.munzo.storepoint.data.ShiftReconciliation
 import com.munzo.storepoint.data.StoreConfig
+import com.munzo.storepoint.data.effectiveHasGCash
+import com.munzo.storepoint.data.effectiveHasLoad
+import com.munzo.storepoint.data.effectiveHasMaya
 import java.io.ByteArrayOutputStream
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -308,7 +311,7 @@ internal object EscPosShiftFormatter {
         out.write(EscPosHelper.CMD_BOLD_OFF)
         out.write(divider.toByteArray(Charsets.US_ASCII))
 
-        if (storeConfig.hasGCash) {
+        if (storeConfig.effectiveHasGCash) {
             out.write(EscPosHelper.CMD_BOLD_ON)
             out.write("GCASH DIGITAL WALLET\n".toByteArray(Charsets.US_ASCII))
             out.write(EscPosHelper.CMD_BOLD_OFF)
@@ -323,7 +326,7 @@ internal object EscPosShiftFormatter {
             out.write(divider.toByteArray(Charsets.US_ASCII))
         }
 
-        if (storeConfig.hasMaya) {
+        if (storeConfig.effectiveHasMaya) {
             out.write(EscPosHelper.CMD_BOLD_ON)
             out.write("MAYA DIGITAL WALLET\n".toByteArray(Charsets.US_ASCII))
             out.write(EscPosHelper.CMD_BOLD_OFF)
@@ -338,7 +341,7 @@ internal object EscPosShiftFormatter {
             out.write(divider.toByteArray(Charsets.US_ASCII))
         }
 
-        if (storeConfig.hasLoad) {
+        if (storeConfig.effectiveHasLoad) {
             out.write(EscPosHelper.CMD_BOLD_ON)
             out.write("PREPAID MOBILE LOAD\n".toByteArray(Charsets.US_ASCII))
             out.write(EscPosHelper.CMD_BOLD_OFF)

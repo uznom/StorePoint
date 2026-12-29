@@ -62,6 +62,7 @@ internal fun StorePointViewModel.setupCompleteInitialSetupImpl(
         val normalizedTax = com.munzo.storepoint.data.RegionCatalog.effectiveTaxRate(taxPercent, normalizedLabel)
         val cleanCurrency = currency.ifBlank { "₱" }
         val cleanCountry = countryCode.trim().uppercase().ifBlank { com.munzo.storepoint.data.RegionCatalog.COUNTRY_PH }
+        val isPh = cleanCountry.equals(com.munzo.storepoint.data.RegionCatalog.COUNTRY_PH, ignoreCase = true)
 
         // Save store config
         val config = StoreConfig(
@@ -69,9 +70,9 @@ internal fun StorePointViewModel.setupCompleteInitialSetupImpl(
             currencySymbol = cleanCurrency,
             taxPercentage = StorePointRepository.roundMoney(normalizedTax),
             setupCompleted = true,
-            hasGCash = hasGCash,
-            hasMaya = hasMaya,
-            hasLoad = hasLoad,
+            hasGCash = isPh && hasGCash,
+            hasMaya = isPh && hasMaya,
+            hasLoad = isPh && hasLoad,
             smartLoadBalance = StorePointRepository.roundMoney(smartLoadBalance),
             globeLoadBalance = StorePointRepository.roundMoney(globeLoadBalance),
             loadServiceFee = StorePointRepository.roundMoney(loadServiceFee),

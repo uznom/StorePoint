@@ -2,6 +2,12 @@ package com.munzo.storepoint.ui.screens
 
 import android.content.Intent
 import android.net.Uri
+import android.widget.Toast
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -18,6 +24,7 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
@@ -30,11 +37,14 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -46,6 +56,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.munzo.storepoint.data.Category
 import com.munzo.storepoint.data.Product
 import com.munzo.storepoint.data.StoreConfig
+import com.munzo.storepoint.data.effectiveHasGCash
+import com.munzo.storepoint.data.effectiveHasLoad
+import com.munzo.storepoint.data.effectiveHasMaya
+import com.munzo.storepoint.data.hasAnyDigitalService
 import com.munzo.storepoint.domain.CatalogIndexingEngine
 import com.munzo.storepoint.domain.CatalogProductUiModel
 import com.munzo.storepoint.ui.StorePointViewModel
@@ -62,9 +76,14 @@ import com.munzo.storepoint.ui.components.rememberOffThreadFilteredList
 import com.munzo.storepoint.ui.components.rememberPaginatedGrid
 import com.munzo.storepoint.ui.layout.LocalAdaptiveMetrics
 import com.munzo.storepoint.ui.layout.ScanSearchField
+import com.munzo.storepoint.ui.theme.ExpressiveMotion
+import com.munzo.storepoint.ui.theme.ExpressiveType
 import com.munzo.storepoint.ui.theme.HeroUITheme
+import com.munzo.storepoint.ui.theme.LocalMotionIntensity
 import com.munzo.storepoint.ui.theme.TactileHapticRole
+import com.munzo.storepoint.ui.theme.elasticValuePop
 import com.munzo.storepoint.ui.theme.rememberTactileFeedback
+import com.munzo.storepoint.ui.theme.shakeOnTrigger
 import com.munzo.storepoint.ui.theme.tabular
 
 @Composable
@@ -74,6 +93,7 @@ internal fun CashierCatalogPane(
     categories: List<Category>,
     products: List<Product>,
     categoryNameById: Map<Int, String>,
+    cartQtyByProductId: Map<Int, Int> = emptyMap(),
     curr: String,
     isPortrait: Boolean,
     isProductsLoading: Boolean,
@@ -94,9 +114,7 @@ internal fun CashierCatalogPane(
     val catalogSnapshot by viewModel.catalogIndexSnapshot.collectAsStateWithLifecycle()
     val lowStockThreshold by viewModel.lowStockThreshold.collectAsStateWithLifecycle()
 
-    val showDigitalCategory = (storeConfig?.hasGCash == true) ||
-        (storeConfig?.hasMaya == true) ||
-        (storeConfig?.hasLoad == true)
+    val showDigitalCategory = storeConfig?.hasAnyDigitalService == true
     val digitalCategoryId = remember(categories) {
         categories.find {
             it.name.contains("GCash", ignoreCase = true) ||
@@ -152,9 +170,9 @@ internal fun CashierCatalogPane(
                     smartLoadBalance = storeConfig?.smartLoadBalance ?: 0.0,
                     globeLoadBalance = storeConfig?.globeLoadBalance ?: 0.0,
                     isSensitiveDataVisible = isSensitiveDataVisible,
-                    hasGCash = storeConfig?.hasGCash ?: true,
-                    hasMaya = storeConfig?.hasMaya ?: true,
-                    hasLoad = storeConfig?.hasLoad ?: true,
+                    hasGCash = storeConfig?.effectiveHasGCash ?: false,
+                    hasMaya = storeConfig?.effectiveHasMaya ?: false,
+                    hasLoad = storeConfig?.effectiveHasLoad ?: false,
                     defaultLoadFee = storeConfig?.loadServiceFee ?: 2.0,
                     defaultGcashFee = storeConfig?.gcashServiceFee ?: 10.0,
                     defaultMayaFee = storeConfig?.mayaServiceFee ?: 10.0,
@@ -343,9 +361,9 @@ internal fun CashierCatalogPane(
                             smartLoadBalance = storeConfig?.smartLoadBalance ?: 0.0,
                             globeLoadBalance = storeConfig?.globeLoadBalance ?: 0.0,
                             isSensitiveDataVisible = isSensitiveDataVisible,
-                            hasGCash = storeConfig?.hasGCash ?: true,
-                            hasMaya = storeConfig?.hasMaya ?: true,
-                            hasLoad = storeConfig?.hasLoad ?: true,
+                            hasGCash = storeConfig?.effectiveHasGCash ?: false,
+                            hasMaya = storeConfig?.effectiveHasMaya ?: false,
+                            hasLoad = storeConfig?.effectiveHasLoad ?: false,
                             defaultLoadFee = storeConfig?.loadServiceFee ?: 2.0,
                             defaultGcashFee = storeConfig?.gcashServiceFee ?: 10.0,
                             defaultMayaFee = storeConfig?.mayaServiceFee ?: 10.0,
@@ -399,6 +417,7 @@ internal fun CashierCatalogPane(
                         ) { model ->
                             CashierProductGridTile(
                                 model = model,
+                                inCartQty = cartQtyByProductId[model.id] ?: 0,
                                 curr = curr,
                                 lowStockThreshold = lowStockThreshold,
                                 viewModel = viewModel,
@@ -428,6 +447,7 @@ internal fun CashierCatalogPane(
 @Composable
 private fun CashierProductGridTile(
     model: CatalogProductUiModel,
+    inCartQty: Int,
     curr: String,
     lowStockThreshold: Int,
     viewModel: StorePointViewModel,
@@ -435,6 +455,8 @@ private fun CashierProductGridTile(
 ) {
     val context = LocalContext.current
     val tactile = rememberTactileFeedback()
+    val intensity = LocalMotionIntensity.current
+    var rejectShake by remember { mutableIntStateOf(0) }
     val item = model.product
     val isLowStock = item.trackInventory && item.stockCount in 1..lowStockThreshold
     val isOutOfStock = item.trackInventory && item.stockCount <= 0
@@ -442,7 +464,9 @@ private fun CashierProductGridTile(
     HeroCard(
         onClick = {
             if (isOutOfStock) {
+                rejectShake++
                 tactile.perform(TactileHapticRole.WarningReject)
+                Toast.makeText(context, "${item.name} is out of stock", Toast.LENGTH_SHORT).show()
             } else if (model.uomCount > 1) {
                 tactile.perform(TactileHapticRole.Tap)
                 onSelectForVariantPicker()
@@ -454,19 +478,21 @@ private fun CashierProductGridTile(
         },
         modifier = Modifier
             .fillMaxWidth()
+            .shakeOnTrigger(rejectShake, amplitude = 6f)
             .testTag("product_card_${item.id}"),
         shape = HeroUITheme.radius.lg,
         colors = CardDefaults.cardColors(
-            containerColor = if (isOutOfStock) {
-                MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.6f)
-            } else {
-                MaterialTheme.colorScheme.surfaceContainerLow
+            containerColor = when {
+                isOutOfStock -> MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.6f)
+                inCartQty > 0 -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.34f)
+                else -> MaterialTheme.colorScheme.surfaceContainerLow
             }
         ),
         border = BorderStroke(
-            width = 1.dp,
+            width = if (inCartQty > 0) 1.5.dp else 1.dp,
             color = when {
                 isOutOfStock -> HeroUITheme.colors.danger.copy(alpha = 0.4f)
+                inCartQty > 0 -> MaterialTheme.colorScheme.primary.copy(alpha = 0.65f)
                 isLowStock -> HeroUITheme.colors.warning.copy(alpha = 0.5f)
                 else -> HeroUITheme.colors.border
             }
@@ -490,20 +516,44 @@ private fun CashierProductGridTile(
                     color = HeroColor.Primary,
                     modifier = Modifier.weight(1f, fill = false)
                 )
-                HeroChip(
-                    text = when {
-                        isOutOfStock -> "OUT"
-                        isLowStock -> "LOW: ${item.stockCount}"
-                        else -> "${item.stockCount} left"
-                    },
-                    variant = HeroChipVariant.Flat,
-                    color = when {
-                        isOutOfStock -> HeroColor.Danger
-                        isLowStock -> HeroColor.Warning
-                        else -> HeroColor.Default
-                    },
-                    modifier = Modifier.padding(start = 6.dp)
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    AnimatedVisibility(
+                        visible = inCartQty > 0,
+                        enter = scaleIn(ExpressiveMotion.fastSpatial(intensity)) + fadeIn(ExpressiveMotion.fastEffects()),
+                        exit = scaleOut(ExpressiveMotion.fastEffects()) + fadeOut(ExpressiveMotion.fastEffects())
+                    ) {
+                        Surface(
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier
+                                .elasticValuePop(inCartQty)
+                                .testTag("product_in_cart_badge_${item.id}")
+                        ) {
+                            Text(
+                                text = "×$inCartQty",
+                                style = ExpressiveType.labelSmall.tabular,
+                                color = MaterialTheme.colorScheme.onPrimary,
+                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                            )
+                        }
+                    }
+                    HeroChip(
+                        text = when {
+                            isOutOfStock -> "OUT"
+                            isLowStock -> "LOW: ${item.stockCount}"
+                            else -> "${item.stockCount} left"
+                        },
+                        variant = HeroChipVariant.Flat,
+                        color = when {
+                            isOutOfStock -> HeroColor.Danger
+                            isLowStock -> HeroColor.Warning
+                            else -> HeroColor.Default
+                        }
+                    )
+                }
             }
 
             Text(

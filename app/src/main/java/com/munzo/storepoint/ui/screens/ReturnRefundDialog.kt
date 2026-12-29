@@ -34,6 +34,8 @@ import com.munzo.storepoint.data.ReturnItem
 import com.munzo.storepoint.data.StorePointRepository
 import com.munzo.storepoint.data.Transaction
 import com.munzo.storepoint.data.TransactionItem
+import com.munzo.storepoint.data.effectiveHasGCash
+import com.munzo.storepoint.data.effectiveHasMaya
 import com.munzo.storepoint.ui.StorePointViewModel
 import com.munzo.storepoint.ui.theme.HeroUITheme
 import com.munzo.storepoint.ui.components.*
@@ -116,9 +118,9 @@ fun ReturnRefundDialog(
             color = MaterialTheme.colorScheme.surface,
             tonalElevation = 6.dp
         ) {
-            if (completedReturnTx != null) {
+            val ret = completedReturnTx
+            if (ret != null) {
                 // Success Return Receipt Screen
-                val ret = completedReturnTx!!
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
@@ -373,7 +375,8 @@ fun ReturnRefundDialog(
                                         }
                                     }
                                 } else {
-                                    if (isCompact) {
+                                    val activeTx = loadedTx
+                                    if (isCompact && activeTx != null) {
                                         // Mobile helper card showing which transaction is active
                                         Surface(
                                             modifier = Modifier.fillMaxWidth(),
@@ -385,8 +388,8 @@ fun ReturnRefundDialog(
                                                 horizontalArrangement = Arrangement.SpaceBetween,
                                                 verticalAlignment = Alignment.CenterVertically
                                             ) {
-                                                Text("Tx #${loadedTx!!.id} (${loadedTx!!.paymentMethod})", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium)
-                                                Text("Original Total: $curr${String.format(currentLocale, "%.2f", loadedTx!!.totalAmount)}", style = MaterialTheme.typography.labelSmall)
+                                                Text("Tx #${activeTx.id} (${activeTx.paymentMethod})", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium)
+                                                Text("Original Total: $curr${String.format(currentLocale, "%.2f", activeTx.totalAmount)}", style = MaterialTheme.typography.labelSmall)
                                             }
                                         }
                                     }
@@ -444,8 +447,9 @@ fun ReturnRefundDialog(
                                                     val itemsNetSubtotal = loadedItems.sumOf { li ->
                                                         (li.price * li.quantity - li.discountAmount).coerceAtLeast(0.0)
                                                     }
-                                                    val paidRatio = if (loadedTx != null && itemsNetSubtotal > 0.0) {
-                                                        (loadedTx!!.totalAmount / itemsNetSubtotal).coerceIn(0.0, 1.0)
+                                                    val currentTxForItem = loadedTx
+                                                    val paidRatio = if (currentTxForItem != null && itemsNetSubtotal > 0.0) {
+                                                        (currentTxForItem.totalAmount / itemsNetSubtotal).coerceIn(0.0, 1.0)
                                                     } else 1.0
                                                     val effectiveUnitPrice = StorePointRepository.roundMoney(
                                                         ((item.price * item.quantity - item.discountAmount).coerceAtLeast(0.0) / item.quantity.coerceAtLeast(1)) * paidRatio
@@ -507,8 +511,9 @@ fun ReturnRefundDialog(
                                     val txItemsNetSubtotal = loadedItems.sumOf { li ->
                                         (li.price * li.quantity - li.discountAmount).coerceAtLeast(0.0)
                                     }
-                                    val txPaidRatio = if (loadedTx != null && txItemsNetSubtotal > 0.0) {
-                                        (loadedTx!!.totalAmount / txItemsNetSubtotal).coerceIn(0.0, 1.0)
+                                    val currentTxForSummary = loadedTx
+                                    val txPaidRatio = if (currentTxForSummary != null && txItemsNetSubtotal > 0.0) {
+                                        (currentTxForSummary.totalAmount / txItemsNetSubtotal).coerceIn(0.0, 1.0)
                                     } else 1.0
                                     val totalRefundAmount = StorePointRepository.roundMoney(
                                         returnSelections.entries.sumOf { (itemId, selection) ->
@@ -534,13 +539,14 @@ fun ReturnRefundDialog(
 
                                         val methods = buildList {
                                             if (loadedTx?.paymentMethod.equals("SUKI_CREDIT", ignoreCase = true)) {
-                                                add("SUKI_CREDIT" to "Suki Tab Reversal")
+                                                val isPh = storeConfig?.countryCode?.equals(com.munzo.storepoint.data.RegionCatalog.COUNTRY_PH, ignoreCase = true) ?: true
+                                                add("SUKI_CREDIT" to com.munzo.storepoint.data.RegionCatalog.creditReversalLabel(isPh))
                                             }
                                             add("CASH" to "Cash Drawer")
-                                            if (storeConfig?.hasGCash == true) {
+                                            if (storeConfig?.effectiveHasGCash == true) {
                                                 add("GCASH" to "GCash Wallet")
                                             }
-                                            if (storeConfig?.hasMaya == true) {
+                                            if (storeConfig?.effectiveHasMaya == true) {
                                                 add("MAYA" to "Maya Wallet")
                                             }
                                             add("STORE_CREDIT" to "Store Credit")
@@ -676,9 +682,14 @@ fun ReturnRefundDialog(
                                                     } else null
                                                 }
 
+                                                val targetTx = loadedTx
+                                                if (targetTx == null) {
+                                                    Toast.makeText(context, "Transaction is no longer loaded. Please select it again.", Toast.LENGTH_SHORT).show()
+                                                    return@HeroButton
+                                                }
                                                 isSubmittingReturn = true
                                                 viewModel.processReturn(
-                                                    originalTransactionId = loadedTx!!.id,
+                                                    originalTransactionId = targetTx.id,
                                                     returnedItems = drafts,
                                                     refundMethod = refundMethod,
                                                     returnReason = returnReason,

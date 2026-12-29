@@ -265,8 +265,8 @@ internal object PdfReportRenderer {
             y += 16f
 
             for (s in sessions.take(18)) {
-                val startStr = SimpleDateFormat("MM-dd HH:mm", Locale.getDefault()).format(Date(s.startTime))
-                val endStr = if (s.endTime != null) SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(s.endTime)) else "Active"
+                val startStr = SimpleDateFormat("MM-dd HH:mm", Locale.US).format(Date(s.startTime))
+                val endStr = if (s.endTime != null) SimpleDateFormat("HH:mm", Locale.US).format(Date(s.endTime)) else "Active"
 
                 canvas.drawText("#${s.id}", 45f, y, p.text)
                 canvas.drawText(s.cashierUsername, 110f, y, p.text)

@@ -77,6 +77,7 @@ import com.munzo.storepoint.ui.theme.ExpressiveMotion
 import com.munzo.storepoint.ui.theme.ExpressiveShapeKind
 import com.munzo.storepoint.ui.theme.ExpressiveSquiggleLinearProgress
 import com.munzo.storepoint.ui.theme.HeroUITheme
+import com.munzo.storepoint.ui.theme.LocalMotionIntensity
 import com.munzo.storepoint.ui.theme.LocalReduceMotion
 import com.munzo.storepoint.ui.theme.TactileHapticRole
 import com.munzo.storepoint.ui.theme.rememberExpressiveShape
@@ -100,6 +101,7 @@ fun SetupScreen(viewModel: StorePointViewModel) {
     val metrics = LocalAdaptiveMetrics.current
     val tactile = rememberTactileFeedback()
     val reduceMotion = LocalReduceMotion.current
+    val intensity = LocalMotionIntensity.current
     val isExpanded = !metrics.isCompactWidth
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -142,15 +144,23 @@ fun SetupScreen(viewModel: StorePointViewModel) {
         currentStage = target
     }
 
-    BackHandler(enabled = currentStage.ordinal > 0) {
-        currentStage.previous()?.let { prev ->
+    val visibleStages = remember(formData.countryCode) { SetupStageValidator.visibleStages(formData) }
+    val effectiveStage = if (currentStage == SetupStage.SERVICES && !formData.isPhilippines) SetupStage.TAX else currentStage
+    LaunchedEffect(currentStage, formData.countryCode) {
+        if (currentStage == SetupStage.SERVICES && !formData.isPhilippines) {
+            currentStage = SetupStage.TAX
+        }
+    }
+
+    BackHandler(enabled = effectiveStage.ordinal > 0) {
+        SetupStageValidator.previousVisibleStage(effectiveStage, formData)?.let { prev ->
             tactile.perform(TactileHapticRole.Tap)
             navigateTo(prev)
         }
     }
 
     val isCurrentStageValid = SetupStageValidator.isStageValid(
-        stage = currentStage,
+        stage = effectiveStage,
         data = formData,
         isDeviceAdminActive = isDeviceAdminActive
     )
@@ -160,11 +170,12 @@ fun SetupScreen(viewModel: StorePointViewModel) {
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             SetupWizardTopBar(
-                currentStage = currentStage,
+                currentStage = effectiveStage,
+                visibleStages = visibleStages,
                 formData = formData,
                 isDeviceAdminActive = isDeviceAdminActive,
                 onSelectStage = { target ->
-                    if (SetupStageValidator.canJumpToStage(target, currentStage, formData, isDeviceAdminActive)) {
+                    if (SetupStageValidator.canJumpToStage(target, effectiveStage, formData, isDeviceAdminActive)) {
                         tactile.perform(TactileHapticRole.Tap)
                         navigateTo(target)
                     } else {
@@ -175,16 +186,18 @@ fun SetupScreen(viewModel: StorePointViewModel) {
         },
         bottomBar = {
             SetupWizardBottomBar(
-                currentStage = currentStage,
+                currentStage = effectiveStage,
+                visibleStages = visibleStages,
+                formData = formData,
                 isCurrentStageValid = isCurrentStageValid,
                 onBack = {
-                    currentStage.previous()?.let { prev ->
+                    SetupStageValidator.previousVisibleStage(effectiveStage, formData)?.let { prev ->
                         tactile.perform(TactileHapticRole.Tap)
                         navigateTo(prev)
                     }
                 },
                 onPrimaryAction = {
-                    val nextStage = currentStage.next()
+                    val nextStage = SetupStageValidator.nextVisibleStage(effectiveStage, formData)
                     if (nextStage != null) {
                         if (isCurrentStageValid) {
                             tactile.perform(TactileHapticRole.Tap)
@@ -220,9 +233,9 @@ fun SetupScreen(viewModel: StorePointViewModel) {
                                 adminPass = formData.adminPassword,
                                 adminName = formData.adminName.trim(),
                                 adminPhone = formData.adminPhoneNumber.trim(),
-                                hasGCash = formData.hasGCash,
-                                hasMaya = formData.hasMaya,
-                                hasLoad = formData.hasLoad,
+                                hasGCash = formData.isPhilippines && formData.hasGCash,
+                                hasMaya = formData.isPhilippines && formData.hasMaya,
+                                hasLoad = formData.isPhilippines && formData.hasLoad,
                                 smartLoadBalance = SetupStageValidator.parseNonNegativeDouble(formData.smartLoadBalStr) ?: 0.0,
                                 globeLoadBalance = SetupStageValidator.parseNonNegativeDouble(formData.globeLoadBalStr) ?: 0.0,
                                 loadServiceFee = SetupStageValidator.parseNonNegativeDouble(formData.loadFeeStr) ?: 2.0,
@@ -258,11 +271,12 @@ fun SetupScreen(viewModel: StorePointViewModel) {
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 AnimatedContent(
-                    targetState = currentStage,
+                    targetState = effectiveStage,
                     transitionSpec = {
                         ExpressiveMotion.stageTransition(
                             forward = isMovingForward,
-                            reduceMotion = reduceMotion
+                            reduceMotion = reduceMotion,
+                            intensity = intensity
                         )
                     },
                     label = "SetupStageTransition"
@@ -325,12 +339,16 @@ fun SetupScreen(viewModel: StorePointViewModel) {
 @Composable
 private fun SetupWizardTopBar(
     currentStage: SetupStage,
+    visibleStages: List<SetupStage>,
     formData: SetupFormData,
     isDeviceAdminActive: Boolean,
     onSelectStage: (SetupStage) -> Unit
 ) {
     val emblemShape = rememberExpressiveShape(ExpressiveShapeKind.COOKIE)
     val reduceMotion = LocalReduceMotion.current
+    val currentDisplayIndex = (visibleStages.indexOf(currentStage).takeIf { it >= 0 } ?: 0) + 1
+    val totalSteps = visibleStages.size.coerceAtLeast(1)
+    val displayProgress = currentDisplayIndex.toFloat() / totalSteps.toFloat()
 
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainer,
@@ -368,8 +386,8 @@ private fun SetupWizardTopBar(
                 HeroChip(
                     text = stringResource(
                         R.string.setup_stage_counter,
-                        currentStage.stepNumber,
-                        SetupStage.entries.size
+                        currentDisplayIndex,
+                        totalSteps
                     ),
                     color = HeroColor.Primary,
                     variant = HeroChipVariant.Flat,
@@ -378,7 +396,7 @@ private fun SetupWizardTopBar(
             }
 
             ExpressiveSquiggleLinearProgress(
-                progress = currentStage.progress,
+                progress = displayProgress,
                 modifier = Modifier.padding(horizontal = 16.dp),
                 color = MaterialTheme.colorScheme.primary,
                 trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
@@ -388,7 +406,8 @@ private fun SetupWizardTopBar(
                 contentPadding = PaddingValues(horizontal = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                items(SetupStage.entries) { stage ->
+                items(visibleStages) { stage ->
+                    val displayStepNumber = visibleStages.indexOf(stage) + 1
                     val isActive = stage == currentStage
                     val isCompleted = stage.ordinal < currentStage.ordinal &&
                         SetupStageValidator.isStageValid(stage, formData, isDeviceAdminActive)
@@ -460,7 +479,7 @@ private fun SetupWizardTopBar(
                                     )
                                 } else {
                                     Text(
-                                        text = "${stage.stepNumber}",
+                                        text = "$displayStepNumber",
                                         style = MaterialTheme.typography.labelSmall.tabular,
                                         fontWeight = FontWeight.Bold,
                                         color = if (isActive) {
@@ -490,11 +509,14 @@ private fun SetupWizardTopBar(
 @Composable
 private fun SetupWizardBottomBar(
     currentStage: SetupStage,
+    visibleStages: List<SetupStage>,
+    formData: SetupFormData,
     isCurrentStageValid: Boolean,
     onBack: () -> Unit,
     onPrimaryAction: () -> Unit
 ) {
-    val nextStage = currentStage.next()
+    val nextStage = SetupStageValidator.nextVisibleStage(currentStage, formData)
+    val isFirstStage = visibleStages.firstOrNull() == currentStage
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainer,
         tonalElevation = 3.dp,
@@ -515,7 +537,7 @@ private fun SetupWizardBottomBar(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                if (currentStage.ordinal > 0) {
+                if (!isFirstStage) {
                     HeroButton(
                         onClick = onBack,
                         modifier = Modifier
@@ -532,7 +554,7 @@ private fun SetupWizardBottomBar(
                 HeroButton(
                     onClick = onPrimaryAction,
                     modifier = Modifier
-                        .weight(if (currentStage.ordinal > 0) 0.58f else 1f)
+                        .weight(if (!isFirstStage) 0.58f else 1f)
                         .testTag("setup_action_button"),
                     color = HeroColor.Primary,
                     variant = HeroButtonVariant.Solid,

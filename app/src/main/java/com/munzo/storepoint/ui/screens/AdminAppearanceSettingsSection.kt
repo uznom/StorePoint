@@ -11,19 +11,25 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Devices
 import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,8 +47,10 @@ import com.munzo.storepoint.ui.components.HeroFilterChip
 import com.munzo.storepoint.ui.theme.AppThemeMode
 import com.munzo.storepoint.ui.theme.ExpressiveLargeIncreasedShape
 import com.munzo.storepoint.ui.theme.HeroUITheme
+import com.munzo.storepoint.ui.theme.MotionIntensity
 import com.munzo.storepoint.ui.theme.StoreAlertPreferences
 import com.munzo.storepoint.ui.theme.TactileHapticRole
+import com.munzo.storepoint.ui.theme.celebratePulse
 import com.munzo.storepoint.ui.theme.rememberTactileFeedback
 import com.munzo.storepoint.ui.theme.tabular
 
@@ -54,8 +62,11 @@ import com.munzo.storepoint.ui.theme.tabular
 fun AdminAppearanceSettingsSection(viewModel: StorePointViewModel) {
     val tactile = rememberTactileFeedback()
     val themeMode by viewModel.appThemeMode.collectAsStateWithLifecycle()
+    val motionIntensity by viewModel.motionIntensity.collectAsStateWithLifecycle()
+    val hapticsEnabled by viewModel.hapticsEnabled.collectAsStateWithLifecycle()
     val lowStockThreshold by viewModel.lowStockThreshold.collectAsStateWithLifecycle()
     val expiryWarningDays by viewModel.expiryWarningDays.collectAsStateWithLifecycle()
+    var motionPreviewPulse by remember { mutableIntStateOf(0) }
 
     HeroCard(
         modifier = Modifier
@@ -123,6 +134,116 @@ fun AdminAppearanceSettingsSection(viewModel: StorePointViewModel) {
                         )
                     }
                 }
+            }
+
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
+            // 1b. Motion Energy Selector (Subtle / Expressive / Playful)
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Speed,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Column {
+                            Text(
+                                text = "Motion Energy",
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = motionIntensity.description,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                    Surface(
+                        shape = ExpressiveLargeIncreasedShape,
+                        color = MaterialTheme.colorScheme.primaryContainer,
+                        modifier = Modifier.celebratePulse(motionPreviewPulse)
+                    ) {
+                        Text(
+                            text = motionIntensity.label,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                        )
+                    }
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    MotionIntensity.entries.forEach { level ->
+                        HeroFilterChip(
+                            selected = motionIntensity == level,
+                            onClick = {
+                                tactile.perform(TactileHapticRole.CartAdjust)
+                                viewModel.setMotionIntensity(level)
+                                motionPreviewPulse++
+                            },
+                            label = { Text(level.label, fontWeight = FontWeight.Bold) },
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("motion_intensity_${level.name.lowercase()}")
+                        )
+                    }
+                }
+            }
+
+            // 1c. Haptic Feedback Toggle
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Bolt,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.secondary,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Column {
+                        Text(
+                            text = "Haptic Feedback",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = "Subtle tactile cues on scans, cart taps, and alerts",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+                Switch(
+                    checked = hapticsEnabled,
+                    onCheckedChange = { enabled ->
+                        viewModel.setHapticsEnabled(enabled)
+                        if (enabled) tactile.perform(TactileHapticRole.ConfirmSuccess)
+                    },
+                    modifier = Modifier.testTag("haptics_enabled_switch")
+                )
             }
 
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)

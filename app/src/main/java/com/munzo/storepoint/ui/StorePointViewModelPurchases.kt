@@ -35,7 +35,7 @@ internal fun StorePointViewModel.purchasesCreatePurchaseOrderImpl(
 ) {
     launchSafe {
         val totalCost = items.sumOf { it.second.first * it.second.second }
-        val poNumber = "PO-" + SimpleDateFormat("yyyyMMdd-HHmm", Locale.getDefault()).format(Date())
+        val poNumber = "PO-" + SimpleDateFormat("yyyyMMdd-HHmm", Locale.US).format(Date())
 
         val poItems = items.map { (prod, details) ->
             PurchaseOrderItem(

@@ -2,6 +2,7 @@ package com.munzo.storepoint.util
 
 import android.content.Context
 import android.os.Build
+import android.util.Log
 import java.io.PrintWriter
 import java.io.StringWriter
 import java.text.SimpleDateFormat
@@ -166,7 +167,9 @@ object StartupBootGuard {
                 .putInt(KEY_CONSECUTIVE_CRASHES, 0)
                 .putBoolean(KEY_FORCE_SAFE_MODE, false)
                 .apply()
-        } catch (_: Throwable) {}
+        } catch (t: Throwable) {
+            Log.w("StartupBootGuard", "Failed to mark boot healthy", t)
+        }
     }
 
     /**
@@ -196,7 +199,9 @@ object StartupBootGuard {
                 .putString(KEY_LAST_CRASH_THREAD, threadName)
                 .putBoolean(KEY_FORCE_SAFE_MODE, forceSafeMode || nextCount >= CRASH_LOOP_THRESHOLD)
                 .commit()
-        } catch (_: Throwable) {}
+        } catch (t: Throwable) {
+            Log.w("StartupBootGuard", "Failed to persist uncaught crash snapshot", t)
+        }
     }
 
     /**
@@ -210,7 +215,9 @@ object StartupBootGuard {
                 .putInt(KEY_CONSECUTIVE_CRASHES, 0)
                 .putBoolean(KEY_FORCE_SAFE_MODE, false)
                 .commit()
-        } catch (_: Throwable) {}
+        } catch (t: Throwable) {
+            Log.w("StartupBootGuard", "Failed to clear safe-mode latch", t)
+        }
     }
 
     fun formatTimestamp(ms: Long): String {

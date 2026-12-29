@@ -36,6 +36,7 @@ import androidx.compose.material.icons.filled.LocalShipping
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.MoreHoriz
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.PrecisionManufacturing
@@ -43,6 +44,8 @@ import androidx.compose.material.icons.filled.ReceiptLong
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
@@ -79,6 +82,7 @@ import com.munzo.storepoint.ui.theme.ExpressiveShapeKind
 import com.munzo.storepoint.ui.theme.ExpressiveType
 import com.munzo.storepoint.ui.theme.LocalReduceMotion
 import com.munzo.storepoint.ui.theme.TactileHapticRole
+import com.munzo.storepoint.ui.theme.elasticValuePop
 import com.munzo.storepoint.ui.theme.rememberExpressiveShape
 import com.munzo.storepoint.ui.theme.rememberTactileFeedback
 import com.munzo.storepoint.ui.theme.springStretchPress
@@ -100,7 +104,7 @@ internal data class AdminTabDestination(
     val section: AdminNavSection
 )
 
-internal val ADMIN_TAB_DESTINATIONS: List<AdminTabDestination> = listOf(
+internal fun adminTabDestinations(isPhilippines: Boolean): List<AdminTabDestination> = listOf(
     // First 4 remain primary bottom-bar destinations on compact screens (Hick's Law)
     AdminTabDestination("dashboard", "Main Dashboard", "Dashboard", Icons.Default.Dashboard, AdminNavSection.OVERVIEW),
     AdminTabDestination("analytics", "Analytics", "Analytics", Icons.Default.Assessment, AdminNavSection.OVERVIEW),
@@ -108,7 +112,13 @@ internal val ADMIN_TAB_DESTINATIONS: List<AdminTabDestination> = listOf(
     AdminTabDestination("receipts", "Receipt History", "Receipts", Icons.Default.ReceiptLong, AdminNavSection.OVERVIEW),
     AdminTabDestination("movements", "Stock Audit Log", "Stock Log", Icons.Default.History, AdminNavSection.INVENTORY),
     AdminTabDestination("audits", "Shifts & Returns", "Shifts", Icons.Default.FactCheck, AdminNavSection.OPERATIONS),
-    AdminTabDestination("suki", "Suki Credit", "Suki", Icons.Default.MenuBook, AdminNavSection.OPERATIONS),
+    AdminTabDestination(
+        id = "suki",
+        label = com.munzo.storepoint.data.RegionCatalog.creditAdminLabel(isPhilippines),
+        shortLabel = com.munzo.storepoint.data.RegionCatalog.creditShortLabel(isPhilippines),
+        icon = Icons.Default.MenuBook,
+        section = AdminNavSection.OPERATIONS
+    ),
     AdminTabDestination("suppliers", "Suppliers & POs", "Suppliers", Icons.Default.LocalShipping, AdminNavSection.INVENTORY),
     AdminTabDestination("categories", "Categories", "Categories", Icons.Default.Category, AdminNavSection.INVENTORY),
     AdminTabDestination("users", "Staff Accounts", "Staff", Icons.Default.People, AdminNavSection.SYSTEM),
@@ -116,6 +126,8 @@ internal val ADMIN_TAB_DESTINATIONS: List<AdminTabDestination> = listOf(
     AdminTabDestination("security", "Settings & Security", "Settings", Icons.Default.Security, AdminNavSection.SYSTEM),
     AdminTabDestination("about", "About Information", "About", Icons.Default.Info, AdminNavSection.SYSTEM)
 )
+
+internal val ADMIN_TAB_DESTINATIONS: List<AdminTabDestination> = adminTabDestinations(isPhilippines = true)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -128,6 +140,7 @@ internal fun AdminTopAppBar(
     onExportReportPdf: () -> Unit
 ) {
     val tactile = rememberTactileFeedback()
+    var showOverflowMenu by remember { mutableStateOf(false) }
 
     Column(modifier = Modifier.background(MaterialTheme.colorScheme.surfaceContainerLow)) {
         if (isKioskActive) {
@@ -155,54 +168,57 @@ internal fun AdminTopAppBar(
                 }
             },
             actions = {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(end = 8.dp)
-                ) {
-                    val actionColors = IconButtonDefaults.filledTonalIconButtonColors(
-                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer
-                    )
-                    if (onNavigateToInventoryPortal != null) {
-                        FilledTonalIconButton(
-                            onClick = {
-                                tactile.perform(TactileHapticRole.Tap)
-                                onNavigateToInventoryPortal()
-                            },
-                            colors = actionColors,
-                            modifier = Modifier.testTag("admin_open_inventory_portal_btn")
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Inventory2,
-                                contentDescription = "Inventory Portal"
-                            )
-                        }
-                    }
-                    FilledTonalIconButton(
+                if (onNavigateToInventoryPortal != null) {
+                    IconButton(
                         onClick = {
                             tactile.perform(TactileHapticRole.Tap)
-                            onOpenBulkProduction()
+                            onNavigateToInventoryPortal()
                         },
-                        colors = actionColors,
-                        modifier = Modifier.testTag("admin_open_production_btn")
+                        modifier = Modifier.testTag("admin_open_inventory_portal_btn")
                     ) {
                         Icon(
-                            imageVector = Icons.Default.PrecisionManufacturing,
-                            contentDescription = "Bulk Repackaging & Production"
+                            imageVector = Icons.Default.Inventory2,
+                            contentDescription = "Inventory Portal",
+                            tint = MaterialTheme.colorScheme.primary
                         )
                     }
-                    FilledTonalIconButton(
+                }
+                Box {
+                    IconButton(
                         onClick = {
                             tactile.perform(TactileHapticRole.Tap)
-                            onExportReportPdf()
+                            showOverflowMenu = true
                         },
-                        colors = actionColors,
-                        modifier = Modifier.testTag("export_report_button")
+                        modifier = Modifier.testTag("admin_top_bar_more_btn")
                     ) {
                         Icon(
-                            imageVector = Icons.Default.PictureAsPdf,
-                            contentDescription = "Export Audit PDF"
+                            imageVector = Icons.Default.MoreVert,
+                            contentDescription = "More Admin Actions"
+                        )
+                    }
+                    DropdownMenu(
+                        expanded = showOverflowMenu,
+                        onDismissRequest = { showOverflowMenu = false }
+                    ) {
+                        DropdownMenuItem(
+                            text = { Text("Bulk Production") },
+                            leadingIcon = { Icon(Icons.Default.PrecisionManufacturing, contentDescription = null) },
+                            onClick = {
+                                showOverflowMenu = false
+                                tactile.perform(TactileHapticRole.Tap)
+                                onOpenBulkProduction()
+                            },
+                            modifier = Modifier.testTag("admin_open_production_btn")
+                        )
+                        DropdownMenuItem(
+                            text = { Text("Export Audit PDF") },
+                            leadingIcon = { Icon(Icons.Default.PictureAsPdf, contentDescription = null) },
+                            onClick = {
+                                showOverflowMenu = false
+                                tactile.perform(TactileHapticRole.Tap)
+                                onExportReportPdf()
+                            },
+                            modifier = Modifier.testTag("export_report_button")
                         )
                     }
                 }
@@ -263,7 +279,8 @@ internal fun AdminCompactBottomBar(
                                 badge = {
                                     Badge(
                                         containerColor = MaterialTheme.colorScheme.error,
-                                        contentColor = MaterialTheme.colorScheme.onError
+                                        contentColor = MaterialTheme.colorScheme.onError,
+                                        modifier = Modifier.elasticValuePop(lowStockAlertCount)
                                     ) {
                                         Text(if (lowStockAlertCount > 99) "99+" else "$lowStockAlertCount")
                                     }
@@ -465,7 +482,8 @@ internal fun AdminSideNavigationRail(
                                 if (tab.id == "dashboard" && lowStockAlertCount > 0) {
                                     Badge(
                                         containerColor = MaterialTheme.colorScheme.error,
-                                        contentColor = MaterialTheme.colorScheme.onError
+                                        contentColor = MaterialTheme.colorScheme.onError,
+                                        modifier = Modifier.elasticValuePop(lowStockAlertCount)
                                     ) {
                                         Text(if (lowStockAlertCount > 99) "99+" else "$lowStockAlertCount")
                                     }
@@ -505,7 +523,8 @@ internal fun AdminSideNavigationRail(
                                             badge = {
                                                 Badge(
                                                     containerColor = MaterialTheme.colorScheme.error,
-                                                    contentColor = MaterialTheme.colorScheme.onError
+                                                    contentColor = MaterialTheme.colorScheme.onError,
+                                                    modifier = Modifier.elasticValuePop(lowStockAlertCount)
                                                 ) {
                                                     Text(if (lowStockAlertCount > 99) "99+" else "$lowStockAlertCount")
                                                 }
