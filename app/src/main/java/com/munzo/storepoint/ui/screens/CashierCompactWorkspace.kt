@@ -237,10 +237,14 @@ internal fun CashierCompactWorkspace(
                     .navigationBarsPadding()
                     .padding(horizontal = 12.dp, vertical = 8.dp)
                     .testTag("compact_cart_dock"),
-                shape = RoundedCornerShape(24.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                shadowElevation = 6.dp,
-                tonalElevation = 4.dp
+                shape = RoundedCornerShape(22.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                border = androidx.compose.foundation.BorderStroke(
+                    1.dp,
+                    MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)
+                ),
+                shadowElevation = 8.dp,
+                tonalElevation = 6.dp
             ) {
                 Row(
                     modifier = Modifier
@@ -249,13 +253,13 @@ internal fun CashierCompactWorkspace(
                             tactile.perform(TactileHapticRole.Tap)
                             onSelectPortraitTab(0, null)
                         }
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "$totalItemUnits item${if (totalItemUnits == 1) "" else "s"} in cart • Tap to review",
+                            text = "$totalItemUnits item${if (totalItemUnits == 1) "" else "s"} · Review cart",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
@@ -263,7 +267,7 @@ internal fun CashierCompactWorkspace(
                         )
                         Text(
                             text = "$curr${String.format(currentLocale, "%.2f", totalAmount)}",
-                            style = ExpressiveType.titleMedium.tabular,
+                            style = ExpressiveType.titleLarge.tabular,
                             color = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.elasticValuePop(totalAmount)
                         )

@@ -10,6 +10,7 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,6 +25,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -60,12 +62,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateMap
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -84,7 +92,7 @@ import com.munzo.storepoint.ui.components.HeroSize
 import com.munzo.storepoint.ui.components.HeroTextButton
 import com.munzo.storepoint.ui.layout.LocalAdaptiveMetrics
 import com.munzo.storepoint.ui.layout.ScanSearchField
-import com.munzo.storepoint.ui.theme.ExpressiveSectionHeader
+import com.munzo.storepoint.ui.theme.ExpressiveType
 import com.munzo.storepoint.ui.theme.HeroUITheme
 import com.munzo.storepoint.ui.theme.TactileHapticRole
 import com.munzo.storepoint.ui.theme.celebratePulse
@@ -143,11 +151,28 @@ internal fun CashierCartPane(
                 .padding(metrics.cardPadding),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            ExpressiveSectionHeader(
-                title = "Checkout Register",
-                subtitle = "Scan items and take payment",
-                icon = Icons.Default.PointOfSale
-            )
+            Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier.size(36.dp)) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(Icons.Default.PointOfSale, null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(20.dp))
+                        }
+                    }
+                    Text("Checkout Register", style = com.munzo.storepoint.ui.theme.ExpressiveType.titleMedium, fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.onSurface)
+                }
+                val totalUnits = cartItems.sumOf { it.second }
+                if (totalUnits > 0) {
+                    Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primary) {
+                        Text(
+                            text = if (totalUnits == 1) "1 item" else "$totalUnits items",
+                            style = com.munzo.storepoint.ui.theme.ExpressiveType.labelSmall.tabular,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onPrimary,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                        )
+                    }
+                }
+            }
 
             // 1) Inline Quantity + Barcode Scanner Row
             CashierInlineScannerRow(
@@ -164,12 +189,7 @@ internal fun CashierCartPane(
 
             // 2) Transaction Line List
             if (cartItems.isEmpty()) {
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth(),
-                    contentAlignment = Alignment.Center
-                ) {
+                Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                     com.munzo.storepoint.ui.components.ExpressiveEmptyState(
                         icon = Icons.Default.ShoppingCart,
                         title = "Cart Register is empty",
@@ -179,12 +199,7 @@ internal fun CashierCartPane(
                     )
                 }
             } else {
-                LazyColumn(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
+                LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     item {
                         val allChecked = cartItems.all { checkedCartItems[it.first.id] != false }
                         val checkedCount = cartItems.count { checkedCartItems[it.first.id] != false }
@@ -251,26 +266,18 @@ internal fun CashierCartPane(
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(20.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerHigh
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
             ) {
                 Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     val isTaxExemptCart = doubleTaxRate <= 0.0 ||
                         com.munzo.storepoint.data.RegionCatalog.isTaxNone(taxLabel)
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
+                    Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
                         Text(
-                            text = when {
-                                isTaxExemptCart -> "Subtotal (No Tax)"
-                                taxLabel.equals("VAT", ignoreCase = true) -> "VATable Sales (Net)"
-                                else -> "Taxable Subtotal (Net)"
-                            },
+                            text = if (isTaxExemptCart) "Subtotal" else if (taxLabel.equals("VAT", true)) "VATable Sales" else "Taxable Subtotal",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -280,12 +287,9 @@ internal fun CashierCartPane(
                         )
                     }
                     if (!isTaxExemptCart) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
+                        Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
                             Text(
-                                text = "$taxLabel (${String.format(Locale.US, "%.1f", doubleTaxRate)}% ${if (isTaxInclusive) "Included" else "Added"})",
+                                text = "$taxLabel (${String.format(Locale.US, "%.1f", doubleTaxRate)}% ${if (isTaxInclusive) "incl." else "added"})",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -301,26 +305,30 @@ internal fun CashierCartPane(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(
-                            text = when {
-                                isTaxExemptCart -> "TOTAL AMOUNT"
-                                isTaxInclusive -> "TOTAL AMOUNT ($taxLabel Inc.)"
-                                else -> "TOTAL AMOUNT (incl. $taxLabel)"
-                            },
-                            style = com.munzo.storepoint.ui.theme.ExpressiveType.titleSmall,
-                            color = MaterialTheme.colorScheme.primary
-                        )
+                        Column {
+                            Text(
+                                text = "Total Due",
+                                style = com.munzo.storepoint.ui.theme.ExpressiveType.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = when {
+                                    isTaxExemptCart -> "No tax applied"
+                                    isTaxInclusive -> "$taxLabel included"
+                                    else -> "Includes $taxLabel"
+                                },
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                         AnimatedContent(
                             targetState = totalAmount,
                             transitionSpec = {
                                 if (targetState > initialState) {
-                                    (slideInVertically { height -> height } + fadeIn()).togetherWith(
-                                        slideOutVertically { height -> -height } + fadeOut()
-                                    )
+                                    (slideInVertically { it } + fadeIn()).togetherWith(slideOutVertically { -it } + fadeOut())
                                 } else {
-                                    (slideInVertically { height -> -height } + fadeIn()).togetherWith(
-                                        slideOutVertically { height -> height } + fadeOut()
-                                    )
+                                    (slideInVertically { -it } + fadeIn()).togetherWith(slideOutVertically { it } + fadeOut())
                                 }
                             },
                             label = "posTotalAmount",
@@ -328,7 +336,8 @@ internal fun CashierCartPane(
                         ) { targetTotal ->
                             Text(
                                 text = "$curr${String.format(currentLocale, "%.2f", targetTotal)}",
-                                style = com.munzo.storepoint.ui.theme.ExpressiveType.titleLarge.tabular,
+                                style = com.munzo.storepoint.ui.theme.ExpressiveType.headlineSmall.tabular,
+                                fontWeight = FontWeight.Black,
                                 color = MaterialTheme.colorScheme.primary
                             )
                         }
@@ -337,20 +346,12 @@ internal fun CashierCartPane(
             }
 
             // 4) Clear / Park & Charge Buttons (Fitts's Law & Von Restorff: isolated 56dp Royal Blue primary CTA)
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 HeroOutlinedButton(
-                    onClick = {
-                        tactile.perform(TactileHapticRole.Tap)
-                        onRequestClearCart()
-                    },
+                    onClick = { tactile.perform(TactileHapticRole.Tap); onRequestClearCart() },
                     enabled = cartItems.isNotEmpty(),
                     color = HeroColor.Danger,
-                    modifier = Modifier
-                        .size(48.dp)
-                        .testTag("clear_cart_button")
+                    modifier = Modifier.size(48.dp).testTag("clear_cart_button")
                 ) {
                     Icon(
                         imageVector = Icons.Default.DeleteSweep,
@@ -358,30 +359,20 @@ internal fun CashierCartPane(
                         tint = if (cartItems.isNotEmpty()) HeroUITheme.colors.danger else HeroUITheme.colors.muted.copy(alpha = 0.5f)
                     )
                 }
-
                 HeroOutlinedButton(
                     onClick = onRequestPark,
                     enabled = cartItems.isNotEmpty(),
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = 48.dp),
+                    modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                     icon = Icons.Default.Pause,
                     text = "Park"
                 )
             }
 
             HeroButton(
-                onClick = {
-                    tactile.perform(TactileHapticRole.Tap)
-                    onRequestCharge()
-                },
+                onClick = { tactile.perform(TactileHapticRole.Tap); onRequestCharge() },
                 enabled = activeCartItems.isNotEmpty() && hasActiveSession,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 56.dp)
-                    .celebratePulse(trigger = checkoutPulseTrigger)
-                    .testTag("checkout_charge_button"),
-                text = "Charge $curr${String.format(currentLocale, "%.2f", totalAmount)} [F9]",
+                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).celebratePulse(trigger = checkoutPulseTrigger).testTag("checkout_charge_button"),
+                text = "Charge $curr${String.format(currentLocale, "%.2f", totalAmount)}",
                 icon = Icons.Default.ShoppingBag,
                 color = HeroColor.Primary,
                 variant = HeroButtonVariant.Solid,
@@ -565,232 +556,201 @@ private fun CashierCartLineItemCard(
     val currentLocale = LocalLocale.current.platformLocale
     val effectivePrice = (activeUom.price - itemDiscount).coerceAtLeast(0.0)
     val linePriceTotal = effectivePrice * qty
+    val stepperFill = MaterialTheme.colorScheme.surfaceContainerHigh
+    val stepperBorder = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)
+    val contentTint = if (isChecked) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outline
 
     HeroCard(
         modifier = modifier
             .fillMaxWidth()
             .animateContentSize()
-            .pointerInput(product.id) {
-                detectTapGestures(onLongPress = { onLongPress() })
-            },
+            .pointerInput(product.id) { detectTapGestures(onLongPress = { onLongPress() }) },
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
-            containerColor = if (isChecked) MaterialTheme.colorScheme.surfaceContainerLow
-            else MaterialTheme.colorScheme.surfaceContainerLowest
+            containerColor = if (isChecked) MaterialTheme.colorScheme.surfaceContainerLow else MaterialTheme.colorScheme.surfaceContainerLowest
         ),
         border = BorderStroke(
             1.dp,
-            if (isChecked) MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)
-            else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+            if (isChecked) MaterialTheme.colorScheme.primary.copy(alpha = 0.28f) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.38f)
         )
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 10.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
+            // Header: checkbox + title & unit metadata + subtle delete button
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 HeroCheckbox(
                     checked = isChecked,
                     onCheckedChange = onCheckedChange,
                     modifier = Modifier.testTag("item_check_${product.id}")
                 )
-
-                Spacer(modifier = Modifier.width(6.dp))
-
-                Text(
-                    text = product.name,
-                    fontWeight = FontWeight.Bold,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = if (isChecked) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outline,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
-                )
-
-                IconButton(
-                    onClick = {
-                        tactile.perform(TactileHapticRole.Tap)
-                        onDelete()
-                    },
-                    modifier = Modifier
-                        .minimumInteractiveComponentSize()
-                        .size(36.dp)
-                ) {
+                Spacer(Modifier.width(4.dp))
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        text = product.name,
+                        fontWeight = FontWeight.Bold,
+                        style = ExpressiveType.bodyMedium,
+                        color = contentTint,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        if (itemDiscount > 0.0) {
+                            Text(
+                                text = "$curr${String.format(currentLocale, "%.2f", activeUom.price)}",
+                                style = MaterialTheme.typography.labelSmall.tabular.copy(textDecoration = TextDecoration.LineThrough),
+                                color = MaterialTheme.colorScheme.outline
+                            )
+                            Text(
+                                text = "$curr${String.format(currentLocale, "%.2f", effectivePrice)} ea",
+                                style = MaterialTheme.typography.labelSmall.tabular,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        } else {
+                            Text(
+                                text = "$curr${String.format(currentLocale, "%.2f", activeUom.price)} ea",
+                                style = MaterialTheme.typography.labelSmall.tabular,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        val uomsList = viewModel.getActiveUomsForProduct(product)
+                        if (uomsList.size > 1) {
+                            var showUomMenu by remember { mutableStateOf(false) }
+                            Box {
+                                Surface(
+                                    onClick = { showUomMenu = true },
+                                    shape = RoundedCornerShape(6.dp),
+                                    color = MaterialTheme.colorScheme.secondaryContainer
+                                ) {
+                                    Row(Modifier.padding(horizontal = 6.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                                        Text(activeUom.name, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSecondaryContainer)
+                                        Icon(Icons.Default.ArrowDropDown, null, Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onSecondaryContainer)
+                                    }
+                                }
+                                DropdownMenu(expanded = showUomMenu, onDismissRequest = { showUomMenu = false }) {
+                                    uomsList.forEach { option ->
+                                        DropdownMenuItem(
+                                            text = { Text("${option.name} ($curr${String.format(currentLocale, "%.2f", option.price)})") },
+                                            onClick = {
+                                                tactile.perform(TactileHapticRole.CartAdjust)
+                                                viewModel.selectCartUom(product.id, option)
+                                                showUomMenu = false
+                                            }
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                IconButton(onClick = { tactile.perform(TactileHapticRole.Tap); onDelete() }) {
                     Icon(
                         Icons.Default.Delete,
                         contentDescription = "Delete item",
-                        tint = MaterialTheme.colorScheme.error.copy(alpha = 0.78f),
-                        modifier = Modifier.size(18.dp)
+                        tint = MaterialTheme.colorScheme.error.copy(alpha = 0.8f),
+                        modifier = Modifier.size(19.dp)
                     )
                 }
             }
 
+            // Footer: sleek visual stepper + pill discount control on left, bold line total on right
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().padding(start = 8.dp, end = 6.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    modifier = Modifier.weight(1f)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    if (itemDiscount > 0.0) {
-                        Column {
-                            Text(
-                                text = "$curr${String.format(currentLocale, "%.2f", activeUom.price)}",
-                                style = MaterialTheme.typography.labelSmall.copy(textDecoration = TextDecoration.LineThrough),
-                                color = MaterialTheme.colorScheme.outline
-                            )
-                            Text(
-                                text = "$curr${String.format(currentLocale, "%.2f", effectivePrice)}",
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary
-                            )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.drawBehind {
+                            val pillH = 34.dp.toPx()
+                            val r = 11.dp.toPx()
+                            val top = (size.height - pillH) / 2f
+                            drawRoundRect(color = stepperFill, topLeft = Offset(0f, top), size = Size(size.width, pillH), cornerRadius = CornerRadius(r, r))
+                            drawRoundRect(color = stepperBorder, topLeft = Offset(0f, top), size = Size(size.width, pillH), cornerRadius = CornerRadius(r, r), style = Stroke(width = 1.dp.toPx()))
                         }
-                        Surface(
-                            onClick = onDiscountClick,
-                            shape = RoundedCornerShape(6.dp),
-                            color = MaterialTheme.colorScheme.tertiaryContainer,
-                            modifier = Modifier.testTag("cart_discount_chip_${product.id}")
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(Icons.Default.Percent, null, modifier = Modifier.size(10.dp), tint = MaterialTheme.colorScheme.onTertiaryContainer)
-                                Spacer(modifier = Modifier.width(2.dp))
-                                Text(
-                                    text = "-$curr${String.format(currentLocale, "%.2f", itemDiscount)}",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onTertiaryContainer
-                                )
-                            }
+                    ) {
+                        IconButton(onClick = { tactile.perform(TactileHapticRole.CartAdjust); viewModel.updateCartQuantity(product, qty - 1) }) {
+                            Icon(Icons.Default.Remove, "Less", modifier = Modifier.size(16.dp), tint = contentTint)
                         }
-                    } else {
                         Text(
-                            text = "$curr${String.format(currentLocale, "%.2f", activeUom.price)}",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.outline
+                            text = "$qty",
+                            style = ExpressiveType.titleSmall.tabular,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = contentTint,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.widthIn(min = 24.dp).elasticValuePop(qty)
                         )
-                        IconButton(
-                            onClick = {
-                                tactile.perform(TactileHapticRole.Tap)
-                                onDiscountClick()
-                            },
-                            modifier = Modifier
-                                .minimumInteractiveComponentSize()
-                                .size(34.dp)
-                                .testTag("cart_discount_btn_${product.id}")
-                        ) {
-                            Icon(Icons.Default.Percent, contentDescription = "Add Discount", tint = MaterialTheme.colorScheme.outline, modifier = Modifier.size(15.dp))
+                        IconButton(onClick = { tactile.perform(TactileHapticRole.CartAdjust); viewModel.updateCartQuantity(product, qty + 1) }) {
+                            Icon(Icons.Default.Add, "Add", modifier = Modifier.size(16.dp), tint = contentTint)
                         }
                     }
 
-                    val uomsList = viewModel.getActiveUomsForProduct(product)
-                    if (uomsList.size > 1) {
-                        var showUomMenu by remember { mutableStateOf(false) }
-                        Box {
-                            Surface(
-                                onClick = { showUomMenu = true },
-                                shape = RoundedCornerShape(6.dp),
-                                color = MaterialTheme.colorScheme.secondaryContainer
+                    val hasDiscount = itemDiscount > 0.0
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .minimumInteractiveComponentSize()
+                            .clickable { tactile.perform(TactileHapticRole.Tap); onDiscountClick() }
+                            .testTag(if (hasDiscount) "cart_discount_chip_${product.id}" else "cart_discount_btn_${product.id}")
+                    ) {
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = if (hasDiscount) MaterialTheme.colorScheme.tertiaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
+                            border = BorderStroke(
+                                1.dp,
+                                if (hasDiscount) MaterialTheme.colorScheme.tertiary.copy(alpha = 0.45f)
+                                else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
+                            )
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(3.dp)
                             ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Text(activeUom.name, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSecondaryContainer)
-                                    Icon(Icons.Default.ArrowDropDown, null, modifier = Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onSecondaryContainer)
-                                }
-                            }
-                            DropdownMenu(expanded = showUomMenu, onDismissRequest = { showUomMenu = false }) {
-                                uomsList.forEach { option ->
-                                    DropdownMenuItem(
-                                        text = { Text("${option.name} ($curr${String.format(currentLocale, "%.2f", option.price)})") },
-                                        onClick = {
-                                            tactile.perform(TactileHapticRole.CartAdjust)
-                                            viewModel.selectCartUom(product.id, option)
-                                            showUomMenu = false
-                                        }
-                                    )
-                                }
+                                Icon(
+                                    Icons.Default.Percent,
+                                    contentDescription = if (hasDiscount) null else "Add Discount",
+                                    modifier = Modifier.size(13.dp),
+                                    tint = if (hasDiscount) MaterialTheme.colorScheme.onTertiaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Text(
+                                    text = if (hasDiscount) "-$curr${String.format(currentLocale, "%.2f", itemDiscount)}" else "Disc",
+                                    style = MaterialTheme.typography.labelSmall.tabular,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (hasDiscount) MaterialTheme.colorScheme.onTertiaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
+                                )
                             }
                         }
                     }
                 }
 
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerHighest
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.padding(horizontal = 2.dp, vertical = 2.dp)
-                        ) {
-                            IconButton(
-                                onClick = {
-                                    tactile.perform(TactileHapticRole.CartAdjust)
-                                    viewModel.updateCartQuantity(product, qty - 1)
-                                },
-                                modifier = Modifier
-                                    .minimumInteractiveComponentSize()
-                                    .size(38.dp)
-                            ) {
-                                Icon(Icons.Default.Remove, "Less", modifier = Modifier.size(16.dp))
-                            }
-                            Text(
-                                text = "$qty",
-                                style = MaterialTheme.typography.titleSmall.tabular,
-                                fontWeight = FontWeight.Bold,
-                                modifier = Modifier
-                                    .padding(horizontal = 6.dp)
-                                    .elasticValuePop(qty)
-                            )
-                            IconButton(
-                                onClick = {
-                                    tactile.perform(TactileHapticRole.CartAdjust)
-                                    viewModel.updateCartQuantity(product, qty + 1)
-                                },
-                                modifier = Modifier
-                                    .minimumInteractiveComponentSize()
-                                    .size(38.dp)
-                            ) {
-                                Icon(Icons.Default.Add, "Add", modifier = Modifier.size(16.dp))
-                            }
+                AnimatedContent(
+                    targetState = linePriceTotal,
+                    transitionSpec = {
+                        if (targetState >= initialState) {
+                            (slideInVertically { it } + fadeIn()).togetherWith(slideOutVertically { -it } + fadeOut())
+                        } else {
+                            (slideInVertically { -it } + fadeIn()).togetherWith(slideOutVertically { it } + fadeOut())
                         }
-                    }
-
-                    AnimatedContent(
-                        targetState = linePriceTotal,
-                        transitionSpec = {
-                            if (targetState >= initialState) {
-                                (slideInVertically { it } + fadeIn()).togetherWith(slideOutVertically { -it } + fadeOut())
-                            } else {
-                                (slideInVertically { -it } + fadeIn()).togetherWith(slideOutVertically { it } + fadeOut())
-                            }
-                        },
-                        label = "cartLineTotal",
-                        modifier = Modifier.elasticValuePop(linePriceTotal)
-                    ) { targetLineTotal ->
-                        Text(
-                            text = "$curr${String.format(currentLocale, "%.2f", targetLineTotal)}",
-                            fontWeight = FontWeight.Black,
-                            style = MaterialTheme.typography.bodyMedium.tabular,
-                            color = if (isChecked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
-                        )
-                    }
+                    },
+                    label = "cartLineTotal",
+                    modifier = Modifier.elasticValuePop(linePriceTotal)
+                ) { targetLineTotal ->
+                    Text(
+                        text = "$curr${String.format(currentLocale, "%.2f", targetLineTotal)}",
+                        fontWeight = FontWeight.Black,
+                        style = ExpressiveType.titleMedium.tabular,
+                        color = if (isChecked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
+                    )
                 }
             }
         }

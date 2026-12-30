@@ -1,5 +1,6 @@
 package com.munzo.storepoint.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -7,13 +8,18 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.PersonOutline
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -50,9 +56,11 @@ import com.munzo.storepoint.ui.components.HeroInput
 import com.munzo.storepoint.ui.components.HeroSize
 import com.munzo.storepoint.ui.components.rememberActionTapGuard
 import com.munzo.storepoint.ui.layout.LocalAdaptiveMetrics
+import com.munzo.storepoint.ui.theme.ExpressiveType
 import com.munzo.storepoint.ui.theme.TactileHapticRole
 import com.munzo.storepoint.ui.theme.glassPanel
 import com.munzo.storepoint.ui.theme.rememberTactileFeedback
+import com.munzo.storepoint.ui.theme.tabular
 import com.munzo.storepoint.util.DigitalServicesHelper
 import com.munzo.storepoint.util.PendingDigitalService
 import java.util.Locale
@@ -152,16 +160,30 @@ fun CashierPaymentDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        "Cash Payment Settlement",
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary
+                        "Cash Checkout",
+                        style = ExpressiveType.titleLarge,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.weight(1f)
                     )
-                    HeroChip(
-                        text = "${activeCartItems.sumOf { it.second }} items",
-                        color = HeroColor.Primary,
-                        variant = HeroChipVariant.Flat
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        val totalItems = activeCartItems.sumOf { it.second }
+                        HeroChip(
+                            text = if (totalItems == 1) "1 item" else "$totalItems items",
+                            color = HeroColor.Primary,
+                            variant = HeroChipVariant.Flat
+                        )
+                        IconButton(onClick = onDismiss) {
+                            Icon(
+                                imageVector = Icons.Default.Close,
+                                contentDescription = "Close",
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
                 }
 
                 if (totalAmount > 0.0) {
@@ -177,10 +199,11 @@ fun CashierPaymentDialog(
                     )
                 }
 
-                // Total Due Banner
+                // High-contrast Total Due hero display (visually distinct from semantic green Change Return)
                 HeroCard(
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f)),
+                    shape = RoundedCornerShape(20.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHighest),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.8f)),
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("payment_total_due_card")
@@ -188,29 +211,29 @@ fun CashierPaymentDialog(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                            .padding(horizontal = 18.dp, vertical = 14.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column {
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(
-                                "Total Amount Due:",
-                                style = MaterialTheme.typography.bodyMedium,
+                                "TOTAL DUE",
+                                style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             if (discountEval.totals.discountAmount > 0.0 || discountEval.totals.vatExemptSales > 0.0) {
                                 Text(
-                                    text = "Original: $curr${String.format(currentLocale, "%.2f", totalAmount)}",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
+                                    text = "Was $curr${String.format(currentLocale, "%.2f", totalAmount)}",
+                                    style = MaterialTheme.typography.labelSmall.tabular,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
                                 )
                             }
                         }
                         Text(
                             "$curr${String.format(currentLocale, "%.2f", effectiveTotal)}",
-                            style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = FontWeight.ExtraBold,
+                            style = ExpressiveType.headlineMedium.tabular,
+                            fontWeight = FontWeight.Black,
                             color = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.testTag("payment_effective_total_value")
                         )
@@ -232,6 +255,14 @@ fun CashierPaymentDialog(
                     onValueChange = { customerNameInput = it },
                     label = { Text("Customer Name (Optional)") },
                     placeholder = { Text("e.g. Walk-in") },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Default.PersonOutline,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth().testTag("customer_name_input")
                 )

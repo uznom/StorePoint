@@ -260,15 +260,10 @@ internal fun CashierCatalogPane(
                 modifier = Modifier
                     .fillMaxWidth()
                     .horizontalScroll(rememberScrollState())
-                    .padding(vertical = 6.dp),
+                    .padding(vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Text(
-                    text = "Filter: ",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = HeroUITheme.colors.muted
-                )
                 HeroChip(
                     text = "All",
                     variant = if (selectedCategory == null) HeroChipVariant.Solid else HeroChipVariant.Flat,
@@ -511,128 +506,144 @@ private fun CashierProductGridTile(
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = if (isOutOfStock) 0.dp else 1.dp)
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                HeroChip(
-                    text = model.categoryName,
-                    variant = HeroChipVariant.Flat,
-                    color = HeroColor.Primary,
-                    modifier = Modifier.weight(1f, fill = false)
-                )
+                // Clean header: quiet uppercase category label + prominent status badge only when actionable
                 Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    AnimatedVisibility(
-                        visible = inCartQty > 0,
-                        enter = scaleIn(ExpressiveMotion.fastSpatial(intensity)) + fadeIn(ExpressiveMotion.fastEffects()),
-                        exit = scaleOut(ExpressiveMotion.fastEffects()) + fadeOut(ExpressiveMotion.fastEffects())
+                    Text(
+                        text = model.categoryName.uppercase(java.util.Locale.ROOT),
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = if (isOutOfStock) HeroUITheme.colors.muted.copy(alpha = 0.7f) else MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
+                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Surface(
-                            shape = CircleShape,
-                            color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier
-                                .elasticValuePop(inCartQty)
-                                .testTag("product_in_cart_badge_${item.id}")
+                        AnimatedVisibility(
+                            visible = inCartQty > 0,
+                            enter = scaleIn(ExpressiveMotion.fastSpatial(intensity)) + fadeIn(ExpressiveMotion.fastEffects()),
+                            exit = scaleOut(ExpressiveMotion.fastEffects()) + fadeOut(ExpressiveMotion.fastEffects())
                         ) {
+                            Surface(
+                                shape = CircleShape,
+                                color = MaterialTheme.colorScheme.primary,
+                                shadowElevation = 1.dp,
+                                modifier = Modifier
+                                    .elasticValuePop(inCartQty)
+                                    .testTag("product_in_cart_badge_${item.id}")
+                            ) {
+                                Text(
+                                    text = "×$inCartQty",
+                                    style = ExpressiveType.labelSmall.tabular,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = MaterialTheme.colorScheme.onPrimary,
+                                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                                )
+                            }
+                        }
+                        if (isOutOfStock || isLowStock) {
+                            HeroChip(
+                                text = if (isOutOfStock) "OUT" else "LOW ${item.stockCount}",
+                                variant = HeroChipVariant.Flat,
+                                color = if (isOutOfStock) HeroColor.Danger else HeroColor.Warning
+                            )
+                        } else if (item.trackInventory) {
                             Text(
-                                text = "×$inCartQty",
-                                style = ExpressiveType.labelSmall.tabular,
-                                color = MaterialTheme.colorScheme.onPrimary,
-                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                                text = "${item.stockCount}",
+                                style = MaterialTheme.typography.labelSmall.tabular,
+                                fontWeight = FontWeight.SemiBold,
+                                color = HeroUITheme.colors.muted
                             )
                         }
                     }
-                    HeroChip(
-                        text = when {
-                            isOutOfStock -> "OUT"
-                            isLowStock -> "LOW: ${item.stockCount}"
-                            else -> "${item.stockCount} left"
-                        },
-                        variant = HeroChipVariant.Flat,
-                        color = when {
-                            isOutOfStock -> HeroColor.Danger
-                            isLowStock -> HeroColor.Warning
-                            else -> HeroColor.Default
-                        }
-                    )
                 }
-            }
 
-            Text(
-                text = item.name,
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-                color = if (isOutOfStock) HeroUITheme.colors.muted else HeroUITheme.colors.foreground,
-                maxLines = 2,
-                minLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
+                // Prominent 2-line product title
                 Text(
-                    text = "$curr${model.formattedPrice}",
-                    style = MaterialTheme.typography.titleMedium.tabular,
-                    fontWeight = FontWeight.Black,
-                    color = HeroUITheme.colors.accent,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false)
+                    text = item.name,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = if (isOutOfStock) HeroUITheme.colors.muted else MaterialTheme.colorScheme.onSurface,
+                    maxLines = 2,
+                    minLines = 2,
+                    overflow = TextOverflow.Ellipsis
                 )
 
-                if (model.uomCount > 1) {
-                    HeroChip(
-                        text = "${model.uomCount} Options",
-                        variant = HeroChipVariant.Flat,
-                        color = HeroColor.Primary
+                // Footer: high-contrast tabular price + compact options pill or quick-launch icon
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "$curr${model.formattedPrice}",
+                        style = MaterialTheme.typography.titleMedium.tabular,
+                        fontWeight = FontWeight.Black,
+                        color = if (isOutOfStock) HeroUITheme.colors.muted else MaterialTheme.colorScheme.primary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
                     )
-                } else if (model.isGCash || model.isSmartOrTnt || model.isGlobeOrTm) {
-                    IconButton(
-                        onClick = {
-                            try {
-                                if (model.isGCash) {
-                                    val pkg = "com.globe.gcash.android"
-                                    val intent = context.packageManager.getLaunchIntentForPackage(pkg)
-                                    if (intent != null) {
-                                        context.startActivity(intent)
+
+                    if (model.uomCount > 1) {
+                        Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)
+                        ) {
+                            Text(
+                                text = "${model.uomCount} opt",
+                                style = MaterialTheme.typography.labelSmall.tabular,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
+                            )
+                        }
+                    } else if (model.isGCash || model.isSmartOrTnt || model.isGlobeOrTm) {
+                        IconButton(
+                            onClick = {
+                                try {
+                                    if (model.isGCash) {
+                                        val pkg = "com.globe.gcash.android"
+                                        val intent = context.packageManager.getLaunchIntentForPackage(pkg)
+                                        if (intent != null) {
+                                            context.startActivity(intent)
+                                        } else {
+                                            val playIntent = Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$pkg"))
+                                            playIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                            context.startActivity(playIntent)
+                                        }
                                     } else {
-                                        val playIntent = Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$pkg"))
-                                        playIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                                        context.startActivity(playIntent)
+                                        val ussd = if (model.isSmartOrTnt) "*343#" else "*100#"
+                                        val dialIntent = Intent(Intent.ACTION_DIAL).apply {
+                                            data = Uri.parse("tel:" + Uri.encode(ussd))
+                                        }
+                                        context.startActivity(dialIntent)
                                     }
-                                } else {
-                                    val ussd = if (model.isSmartOrTnt) "*343#" else "*100#"
-                                    val dialIntent = Intent(Intent.ACTION_DIAL).apply {
-                                        data = Uri.parse("tel:" + Uri.encode(ussd))
-                                    }
-                                    context.startActivity(dialIntent)
+                                } catch (_: Exception) {
                                 }
-                            } catch (_: Exception) {
-                            }
-                        },
-                        modifier = Modifier.minimumInteractiveComponentSize()
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Launch,
-                            contentDescription = "Launch payment app or dial USSD",
-                            tint = HeroUITheme.colors.accent,
-                            modifier = Modifier.size(18.dp)
-                        )
+                            },
+                            modifier = Modifier.minimumInteractiveComponentSize()
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Launch,
+                                contentDescription = "Launch payment app or dial USSD",
+                                tint = HeroUITheme.colors.accent,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
                     }
-                }
             }
         }
     }

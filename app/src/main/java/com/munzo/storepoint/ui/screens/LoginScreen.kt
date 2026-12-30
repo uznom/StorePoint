@@ -460,7 +460,10 @@ fun LoginScreen(
                     verticalArrangement = Arrangement.spacedBy(if (metrics.isCompactHeight) 14.dp else 20.dp)
                 ) {
                     val titleInteraction = remember { MutableInteractionSource() }
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier.padding(top = if (metrics.isCompactHeight) 4.dp else 12.dp)
+                    ) {
                         Text(
                             text = storeName,
                             style = MaterialTheme.typography.headlineMedium,
@@ -477,12 +480,19 @@ fun LoginScreen(
                                     }
                                 )
                         )
-                        Spacer(modifier = Modifier.height(6.dp))
+                        Spacer(modifier = Modifier.height(8.dp))
                         HeroChip(
                             text = "SECURE TERMINAL ACCESS",
                             color = HeroColor.Primary,
                             variant = HeroChipVariant.Flat,
                             icon = Icons.Default.Shield
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = "Sign in to open the register",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center
                         )
                     }
 

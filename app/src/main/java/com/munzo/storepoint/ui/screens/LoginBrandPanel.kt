@@ -80,10 +80,14 @@ internal fun LoginExpandedBrandPanel(
             verticalArrangement = Arrangement.SpaceBetween,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier.padding(top = 8.dp)
+            ) {
                 Text(
                     text = storeName,
                     style = ExpressiveType.headlineMedium,
+                    fontWeight = FontWeight.ExtraBold,
                     color = MaterialTheme.colorScheme.onSurface,
                     textAlign = TextAlign.Center,
                     modifier = Modifier
@@ -97,12 +101,19 @@ internal fun LoginExpandedBrandPanel(
                             }
                         )
                 )
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(10.dp))
                 HeroChip(
                     text = "SECURE COMMERCIAL POS TERMINAL",
                     color = HeroColor.Primary,
                     variant = HeroChipVariant.Flat,
                     icon = Icons.Default.Shield
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+                Text(
+                    text = "Fast, offline-first point of sale",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center
                 )
             }
 

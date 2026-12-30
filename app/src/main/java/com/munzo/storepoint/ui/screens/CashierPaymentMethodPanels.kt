@@ -5,15 +5,20 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.Payments
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -28,7 +33,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.munzo.storepoint.ui.components.HeroInput
+import com.munzo.storepoint.ui.theme.ExpressiveType
 import com.munzo.storepoint.ui.theme.elasticValuePop
+import com.munzo.storepoint.ui.theme.expressiveColors
 import com.munzo.storepoint.ui.theme.shakeOnTrigger
 import com.munzo.storepoint.ui.theme.tabular
 
@@ -47,12 +54,22 @@ internal fun CashPaymentPanel(
     onAmountPaidChange: (String) -> Unit
 ) {
     val currentLocale = LocalLocale.current.platformLocale
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+    val roles = expressiveColors()
+
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
         HeroInput(
             value = amountPaidInput,
             onValueChange = onAmountPaidChange,
-            label = { Text("Tendered Cash Paid Amount ($curr)") },
+            label = { Text("Cash Tendered ($curr)") },
             placeholder = { Text(String.format(currentLocale, "%.2f", if (effectiveTotal < 0.0) 0.0 else effectiveTotal)) },
+            leadingIcon = {
+                Icon(
+                    imageVector = Icons.Default.Payments,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(20.dp)
+                )
+            },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             modifier = Modifier
                 .fillMaxWidth()
@@ -74,26 +91,40 @@ internal fun CashPaymentPanel(
         ) {
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                color = MaterialTheme.colorScheme.primaryContainer,
-                shape = RoundedCornerShape(10.dp)
+                color = roles.successContainer,
+                border = BorderStroke(1.dp, roles.success.copy(alpha = 0.45f)),
+                shape = RoundedCornerShape(16.dp)
             ) {
                 Row(
-                    modifier = Modifier.padding(12.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    val changeLabel = if (effectiveTotal < 0.0) "CASH TO PAY OUT:" else "CHANGE TO RETURN:"
-                    Text(
-                        changeLabel,
-                        fontWeight = FontWeight.Bold,
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.CheckCircle,
+                            contentDescription = null,
+                            tint = roles.success,
+                            modifier = Modifier.size(22.dp)
+                        )
+                        val changeLabel = if (effectiveTotal < 0.0) "CASH PAYOUT" else "CHANGE RETURN"
+                        Text(
+                            changeLabel,
+                            fontWeight = FontWeight.ExtraBold,
+                            style = MaterialTheme.typography.labelLarge,
+                            color = roles.onSuccessContainer
+                        )
+                    }
                     Text(
                         text = "$curr${String.format(currentLocale, "%.2f", calculatedChange)}",
-                        fontWeight = FontWeight.ExtraBold,
-                        style = MaterialTheme.typography.titleLarge.tabular,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        fontWeight = FontWeight.Black,
+                        style = ExpressiveType.headlineSmall.tabular,
+                        color = roles.onSuccessContainer,
                         modifier = Modifier.elasticValuePop(calculatedChange)
                     )
                 }
@@ -104,11 +135,30 @@ internal fun CashPaymentPanel(
             enter = fadeIn() + expandVertically(),
             exit = fadeOut() + shrinkVertically()
         ) {
-            Text(
-                "Insufficient tender cash paid (Short by $curr${String.format(currentLocale, "%.2f", effectiveTotal - parsedPayAmount)}).",
-                color = MaterialTheme.colorScheme.error,
-                style = MaterialTheme.typography.bodySmall
-            )
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                color = MaterialTheme.colorScheme.errorContainer,
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Warning,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onErrorContainer,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Text(
+                        "Short by $curr${String.format(currentLocale, "%.2f", effectiveTotal - parsedPayAmount)}",
+                        color = MaterialTheme.colorScheme.onErrorContainer,
+                        fontWeight = FontWeight.SemiBold,
+                        style = MaterialTheme.typography.bodySmall.tabular
+                    )
+                }
+            }
         }
     }
 }
