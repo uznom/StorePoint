@@ -1,6 +1,6 @@
 package com.munzo.storepoint.ui.screens
 
-import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -12,6 +12,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.PointOfSale
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -38,6 +39,7 @@ import com.munzo.storepoint.ui.components.HeroInput
 import com.munzo.storepoint.ui.components.HeroSize
 import com.munzo.storepoint.ui.components.HeroTextButton
 import com.munzo.storepoint.ui.theme.MayaColor
+import com.munzo.storepoint.ui.theme.tabular
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -52,44 +54,57 @@ internal fun CashierDrawerBalancesCard(
     onCashInOut: () -> Unit
 ) {
     val currentLocale = LocalLocale.current.platformLocale
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surfaceContainerLow, RoundedCornerShape(16.dp))
-            .padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
     ) {
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text("Shift Started", style = MaterialTheme.typography.bodySmall)
-            val startTimeFormatted = SimpleDateFormat("HH:mm", currentLocale).format(Date(session.startTime))
-            Text(
-                text = if (isSensitiveDataVisible) startTimeFormatted else "••:••",
-                style = MaterialTheme.typography.bodySmall,
-                fontWeight = FontWeight.Bold
-            )
-        }
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Column {
-                Text("Starting cash drawer", style = MaterialTheme.typography.bodySmall)
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(
-                    text = if (isSensitiveDataVisible) "$curr${String.format(currentLocale, "%.2f", session.startingCash)}" else "$curr••••",
+                    "Shift started",
                     style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                val startTimeFormatted = SimpleDateFormat("HH:mm", currentLocale).format(Date(session.startTime))
+                Text(
+                    text = if (isSensitiveDataVisible) startTimeFormatted else "••:••",
+                    style = MaterialTheme.typography.bodySmall.tabular,
                     fontWeight = FontWeight.Bold
                 )
             }
-            HeroTextButton(
-                onClick = onCashInOut,
-                modifier = Modifier.testTag("quick_cash_in_out_btn"),
-                icon = Icons.Default.PointOfSale,
-                size = HeroSize.Sm,
-                text = "Cash In/Out"
-            )
-        }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column {
+                    Text(
+                        "Opening cash",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        text = if (isSensitiveDataVisible) "$curr${String.format(currentLocale, "%.2f", session.startingCash)}" else "$curr••••",
+                        style = MaterialTheme.typography.bodyMedium.tabular,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+                HeroTextButton(
+                    onClick = onCashInOut,
+                    modifier = Modifier.testTag("quick_cash_in_out_btn"),
+                    icon = Icons.Default.PointOfSale,
+                    size = HeroSize.Sm,
+                    text = "Cash In/Out"
+                )
+            }
 
         if (storeConfig?.effectiveHasGCash == true) {
             WalletBalanceRowWithAdjust(
@@ -152,6 +167,7 @@ internal fun CashierDrawerBalancesCard(
                 onSave = { viewModel.reconcileWalletBalance("Globe", it, notes = "Drawer balance adjustment") }
             )
         }
+        }
     }
 }
 
@@ -178,10 +194,14 @@ private fun WalletBalanceRowWithAdjust(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column {
-            Text(title, style = MaterialTheme.typography.bodySmall)
+            Text(
+                title,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
             Text(
                 text = if (isSensitiveDataVisible) "$curr${String.format(currentLocale, "%.2f", balance)}" else "$curr••••",
-                style = MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.bodyMedium.tabular,
                 fontWeight = FontWeight.Bold,
                 color = valueColor
             )

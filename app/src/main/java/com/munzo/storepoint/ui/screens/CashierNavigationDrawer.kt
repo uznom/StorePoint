@@ -1,6 +1,7 @@
 package com.munzo.storepoint.ui.screens
 
 import android.widget.Toast
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -17,14 +18,17 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.AdminPanelSettings
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.Assessment
 import androidx.compose.material.icons.filled.AssignmentReturn
-import androidx.compose.material.icons.automirrored.filled.ExitToApp
+import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.HourglassEmpty
 import androidx.compose.material.icons.filled.Info
@@ -46,11 +50,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalDrawerSheet
-import androidx.compose.material3.NavigationDrawerItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -59,6 +63,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -66,6 +72,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.munzo.storepoint.data.CashierSession
+import com.munzo.storepoint.data.RegionCatalog
 import com.munzo.storepoint.data.StoreConfig
 import com.munzo.storepoint.data.User
 import com.munzo.storepoint.ui.KioskStatusBar
@@ -75,10 +82,10 @@ import com.munzo.storepoint.ui.components.HeroButtonVariant
 import com.munzo.storepoint.ui.components.HeroColor
 import com.munzo.storepoint.ui.components.HeroDivider
 import com.munzo.storepoint.ui.components.HeroSize
-import com.munzo.storepoint.ui.theme.ExpressiveButtonShape
+import com.munzo.storepoint.ui.theme.ExpressiveType
 import com.munzo.storepoint.ui.theme.TactileHapticRole
 import com.munzo.storepoint.ui.theme.elasticValuePop
-import com.munzo.storepoint.ui.theme.expressiveGlassCard
+import com.munzo.storepoint.ui.theme.expressiveColors
 import com.munzo.storepoint.ui.theme.rememberTactileFeedback
 import com.munzo.storepoint.util.APP_VERSION
 
@@ -311,336 +318,370 @@ internal fun CashierDrawerContent(
     onShowAbout: () -> Unit
 ) {
     val context = LocalContext.current
+    val tactile = rememberTactileFeedback()
+    val roles = expressiveColors()
+    val isShiftActive = activeSession != null
+    val isAdmin = activeUser?.role?.equals("ADMIN", ignoreCase = true) == true
+    val isPhilippinesRegion = storeConfig?.countryCode?.equals(RegionCatalog.COUNTRY_PH, ignoreCase = true) ?: true
 
     ModalDrawerSheet(
         drawerContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        drawerShape = RoundedCornerShape(topEnd = 24.dp, bottomEnd = 24.dp),
         modifier = Modifier
-            .fillMaxWidth(0.85f)
+            .fillMaxWidth(0.86f)
             .widthIn(max = 328.dp)
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            // Drawer Header
-            Column(modifier = Modifier.padding(bottom = 4.dp)) {
-                Text(
-                    text = storeConfig?.storeName ?: "StorePoint POS",
-                    style = com.munzo.storepoint.ui.theme.ExpressiveType.titleMedium,
-                    letterSpacing = (-0.2).sp
-                )
-                Text(
-                    text = "Secure Cashier Drawer",
-                    style = com.munzo.storepoint.ui.theme.ExpressiveType.labelSmall,
-                    color = MaterialTheme.colorScheme.primary
-                )
-            }
-
-            HeroDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-
-            Text(
-                text = "ACTIVE CASHIER PROFILE",
-                style = com.munzo.storepoint.ui.theme.ExpressiveType.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                letterSpacing = 0.6.sp
-            )
-
-            Surface(
-                shape = androidx.compose.foundation.shape.RoundedCornerShape(20.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                modifier = Modifier.fillMaxWidth()
+        Column(modifier = Modifier.fillMaxSize()) {
+            // Fixed Top Header: store title + live semantic shift status + close button
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Row(
+                    modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(14.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(14.dp)
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Surface(
-                        modifier = Modifier.size(42.dp),
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.primaryContainer
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.Default.AccountCircle,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                modifier = Modifier.size(28.dp)
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(
+                            text = storeConfig?.storeName ?: "StorePoint POS",
+                            style = ExpressiveType.titleMedium,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(7.dp)
+                                    .background(
+                                        color = if (isShiftActive) roles.success else MaterialTheme.colorScheme.outline,
+                                        shape = CircleShape
+                                    )
+                            )
+                            Text(
+                                text = if (isShiftActive) "Shift active" else "No active shift",
+                                style = ExpressiveType.labelSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = if (isShiftActive) roles.success else MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = activeUser?.username ?: "Cashier",
-                            style = com.munzo.storepoint.ui.theme.ExpressiveType.titleSmall
-                        )
-                        Text(
-                            text = activeUser?.role ?: "CASHIER",
-                            style = com.munzo.storepoint.ui.theme.ExpressiveType.labelSmall,
-                            color = MaterialTheme.colorScheme.primary
+                    IconButton(onClick = { tactile.perform(TactileHapticRole.Tap); onCloseDrawer() }) {
+                        Icon(
+                            imageVector = Icons.Default.Close,
+                            contentDescription = "Close sidebar",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
+                }
 
-                    FilledTonalIconButton(
-                        onClick = onFastCashierSwitch,
+                // Compact active cashier profile card
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainer,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(end = 8.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
                         modifier = Modifier
-                            .size(48.dp)
-                            .testTag("switch_cashier_btn")
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 10.dp)
                     ) {
-                        Icon(Icons.Default.SwapHoriz, contentDescription = "Fast Cashier Switch", modifier = Modifier.size(20.dp))
+                        Surface(
+                            modifier = Modifier.size(40.dp),
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.primaryContainer
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = Icons.Default.AccountCircle,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    modifier = Modifier.size(26.dp)
+                                )
+                            }
+                        }
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                            Text(
+                                text = activeUser?.username ?: "Cashier",
+                                style = ExpressiveType.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = activeUser?.role ?: "CASHIER",
+                                style = ExpressiveType.labelSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                        FilledTonalIconButton(
+                            onClick = { tactile.perform(TactileHapticRole.Tap); onFastCashierSwitch() },
+                            modifier = Modifier
+                                .size(48.dp)
+                                .testTag("switch_cashier_btn")
+                        ) {
+                            Icon(Icons.Default.SwapHoriz, contentDescription = "Fast Cashier Switch", modifier = Modifier.size(20.dp))
+                        }
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(4.dp))
+            HeroDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
 
-            Text(
-                text = "SECURE CASH & DIGITAL BALANCES",
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.outline,
-                letterSpacing = 0.5.sp
-            )
+            // Scrollable Grouped Navigation Content
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                activeSession?.let { session ->
+                    DrawerSectionLabel("DRAWER BALANCES", topPadding = 2.dp)
+                    CashierDrawerBalancesCard(
+                        session = session,
+                        storeConfig = storeConfig,
+                        curr = curr,
+                        isSensitiveDataVisible = isSensitiveDataVisible,
+                        viewModel = viewModel,
+                        onCashInOut = onCashInOut
+                    )
+                    Spacer(Modifier.height(6.dp))
+                }
 
-            activeSession?.let { session ->
-                CashierDrawerBalancesCard(
-                    session = session,
-                    storeConfig = storeConfig,
-                    curr = curr,
-                    isSensitiveDataVisible = isSensitiveDataVisible,
-                    viewModel = viewModel,
-                    onCashInOut = onCashInOut
+                DrawerSectionLabel("TRANSACTIONS", topPadding = if (isShiftActive) 6.dp else 2.dp)
+                DrawerNavRow(
+                    icon = Icons.Default.ReceiptLong,
+                    label = "Receipt History",
+                    tag = "drawer_receipt_history",
+                    onClick = { onCloseDrawer(); onReceiptHistory() }
                 )
+                DrawerNavRow(
+                    icon = Icons.Default.AssignmentReturn,
+                    label = "Returns & Refunds",
+                    tag = "drawer_returns_refunds",
+                    onClick = { onCloseDrawer(); onReturns() }
+                )
+                DrawerNavRow(
+                    icon = Icons.Default.MenuBook,
+                    label = RegionCatalog.creditDrawerLabel(isPhilippinesRegion),
+                    tag = "drawer_suki_tab",
+                    onClick = { onCloseDrawer(); onSukiTab() }
+                )
+
+                DrawerSectionLabel("DRAWER & OPERATIONS")
+                DrawerNavRow(
+                    icon = Icons.Default.PointOfSale,
+                    label = "Cash In / Out",
+                    tag = "drawer_cash_in_out",
+                    onClick = { onCloseDrawer(); onCashInOut() }
+                )
+                DrawerNavRow(
+                    icon = Icons.Default.Assessment,
+                    label = "Mid-Shift X-Reading",
+                    tag = "drawer_x_reading",
+                    onClick = { onCloseDrawer(); onXReading() }
+                )
+                DrawerNavRow(
+                    icon = Icons.Default.Transform,
+                    label = "Bulk Repackaging",
+                    tag = "drawer_bulk_production",
+                    onClick = { onCloseDrawer(); onBulkProduction() }
+                )
+
+                DrawerSectionLabel("STAFF & ACCESS")
+                DrawerNavRow(
+                    icon = Icons.Default.SwapHoriz,
+                    label = "Switch Cashier",
+                    tag = "drawer_switch_cashier",
+                    onClick = { onCloseDrawer(); onFastCashierSwitch() }
+                )
+                if (!isAdmin) {
+                    DrawerNavRow(
+                        icon = Icons.Default.AdminPanelSettings,
+                        label = "Call Admin",
+                        tag = "drawer_call_admin",
+                        iconTint = MaterialTheme.colorScheme.tertiary,
+                        iconBg = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.7f),
+                        badgeText = "HELP",
+                        badgeContainer = MaterialTheme.colorScheme.tertiaryContainer,
+                        badgeContent = MaterialTheme.colorScheme.onTertiaryContainer,
+                        onClick = { onCloseDrawer(); onCallAdmin() }
+                    )
+                }
+                if (isAdmin) {
+                    DrawerNavRow(
+                        icon = Icons.Default.Dashboard,
+                        label = "Admin Dashboard",
+                        tag = "drawer_admin_dashboard",
+                        onClick = { onCloseDrawer(); onAdminDashboardNavigate() }
+                    )
+                }
+                Spacer(Modifier.height(8.dp))
             }
 
-            Spacer(modifier = Modifier.height(8.dp))
-            HeroDivider()
-
-            NavigationDrawerItem(
-                icon = { Icon(Icons.Default.ReceiptLong, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
-                label = { Text("Receipt History & Reprint", fontWeight = FontWeight.SemiBold) },
-                selected = false,
-                onClick = {
-                    onCloseDrawer()
-                    onReceiptHistory()
-                },
-                modifier = Modifier.testTag("drawer_receipt_history")
-            )
-
-            NavigationDrawerItem(
-                icon = { Icon(Icons.Default.AssignmentReturn, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
-                label = { Text("Returns & Refunds", fontWeight = FontWeight.SemiBold) },
-                selected = false,
-                onClick = {
-                    onCloseDrawer()
-                    onReturns()
-                },
-                modifier = Modifier.testTag("drawer_returns_refunds")
-            )
-
-            NavigationDrawerItem(
-                icon = { Icon(Icons.Default.Transform, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
-                label = { Text("Bulk Repackaging (BOM)", fontWeight = FontWeight.SemiBold) },
-                selected = false,
-                onClick = {
-                    onCloseDrawer()
-                    onBulkProduction()
-                },
-                modifier = Modifier.testTag("drawer_bulk_production")
-            )
-
-            NavigationDrawerItem(
-                icon = { Icon(Icons.Default.PointOfSale, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
-                label = { Text("Cash In / Cash Out", fontWeight = FontWeight.SemiBold) },
-                selected = false,
-                onClick = {
-                    onCloseDrawer()
-                    onCashInOut()
-                },
-                modifier = Modifier.testTag("drawer_cash_in_out")
-            )
-
-            val isPhilippinesRegion = storeConfig?.countryCode?.equals(com.munzo.storepoint.data.RegionCatalog.COUNTRY_PH, ignoreCase = true) ?: true
-            NavigationDrawerItem(
-                icon = { Icon(Icons.Default.MenuBook, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
-                label = { Text(com.munzo.storepoint.data.RegionCatalog.creditDrawerLabel(isPhilippinesRegion), fontWeight = FontWeight.SemiBold) },
-                selected = false,
-                onClick = {
-                    onCloseDrawer()
-                    onSukiTab()
-                },
-                modifier = Modifier.testTag("drawer_suki_tab")
-            )
-
-            NavigationDrawerItem(
-                icon = { Icon(Icons.Default.ReceiptLong, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
-                label = { Text("Mid-Shift X-Reading", fontWeight = FontWeight.SemiBold) },
-                selected = false,
-                onClick = {
-                    onCloseDrawer()
-                    onXReading()
-                },
-                modifier = Modifier.testTag("drawer_x_reading")
-            )
-
-            NavigationDrawerItem(
-                icon = { Icon(Icons.Default.SwapHoriz, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
-                label = { Text("Switch Staff / Cashier", fontWeight = FontWeight.SemiBold) },
-                selected = false,
-                onClick = {
-                    onCloseDrawer()
-                    onFastCashierSwitch()
-                },
-                modifier = Modifier.testTag("drawer_switch_cashier")
-            )
-
-            if (activeUser?.role?.equals("ADMIN", ignoreCase = true) != true) {
-                NavigationDrawerItem(
-                    icon = { Icon(Icons.Default.AdminPanelSettings, contentDescription = null, tint = MaterialTheme.colorScheme.tertiary) },
-                    label = {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text("Call Admin", fontWeight = FontWeight.Bold)
-                            Surface(
-                                shape = CircleShape,
-                                color = MaterialTheme.colorScheme.tertiaryContainer,
-                                modifier = Modifier.padding(start = 4.dp)
-                            ) {
-                                Text(
-                                    text = "HELP",
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        fontSize = 9.sp,
-                                        fontWeight = FontWeight.ExtraBold,
-                                        letterSpacing = 0.5.sp
-                                    ),
-                                    color = MaterialTheme.colorScheme.onTertiaryContainer,
-                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                                )
-                            }
-                        }
-                    },
-                    selected = false,
-                    onClick = {
-                        onCloseDrawer()
-                        onCallAdmin()
-                    },
-                    modifier = Modifier.testTag("drawer_call_admin")
-                )
-            }
-
-            if (activeUser?.role == "ADMIN") {
-                NavigationDrawerItem(
-                    icon = { Icon(Icons.Default.Dashboard, contentDescription = null) },
-                    label = { Text("Admin Dashboard") },
-                    selected = false,
-                    onClick = {
-                        onCloseDrawer()
-                        onAdminDashboardNavigate()
-                    },
-                    modifier = Modifier.testTag("drawer_admin_dashboard")
-                )
-            }
-
-            HeroDivider(
-                modifier = Modifier.padding(horizontal = 12.dp),
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
-            )
-
-            Row(
+            // Pinned Bottom Action Footer (always accessible without scrolling)
+            HeroDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 4.dp, vertical = 6.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                    .background(MaterialTheme.colorScheme.surfaceContainer)
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Text(
-                    text = "Shift Session",
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Surface(
-                    shape = CircleShape,
-                    color = if (activeSession != null) MaterialTheme.colorScheme.errorContainer
-                    else MaterialTheme.colorScheme.surfaceContainerHighest
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
+                    HeroButton(
+                        onClick = {
+                            onCloseDrawer()
+                            if (activeSession != null) {
+                                onRequestShiftClose()
+                            } else {
+                                Toast.makeText(context, "No active shift running. Start a shift first.", Toast.LENGTH_SHORT).show()
+                            }
+                        },
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("drawer_end_shift_btn"),
+                        text = "End Shift",
+                        icon = Icons.Default.Assessment,
+                        color = HeroColor.Danger,
+                        variant = HeroButtonVariant.Solid,
+                        size = HeroSize.Md,
+                        enabled = activeSession != null
+                    )
+                    HeroButton(
+                        onClick = { onCloseDrawer(); onRequestLogout() },
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("drawer_logout_btn"),
+                        text = "Log Out",
+                        icon = Icons.AutoMirrored.Filled.ExitToApp,
+                        color = HeroColor.Default,
+                        variant = HeroButtonVariant.Bordered,
+                        size = HeroSize.Md
+                    )
+                }
+                Text(
+                    text = "StorePoint v$APP_VERSION · @uznom",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .clickable { onCloseDrawer(); onShowAbout() }
+                        .padding(horizontal = 8.dp, vertical = 2.dp)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun DrawerSectionLabel(text: String, topPadding: androidx.compose.ui.unit.Dp = 10.dp) {
+    Text(
+        text = text,
+        style = ExpressiveType.labelSmall,
+        fontWeight = FontWeight.Bold,
+        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f),
+        letterSpacing = 0.6.sp,
+        modifier = Modifier.padding(start = 10.dp, top = topPadding, bottom = 3.dp)
+    )
+}
+
+@Composable
+private fun DrawerNavRow(
+    icon: ImageVector,
+    label: String,
+    tag: String,
+    onClick: () -> Unit,
+    iconTint: Color = MaterialTheme.colorScheme.primary,
+    iconBg: Color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
+    badgeText: String? = null,
+    badgeContainer: Color = MaterialTheme.colorScheme.primaryContainer,
+    badgeContent: Color = MaterialTheme.colorScheme.onPrimaryContainer
+) {
+    val tactile = rememberTactileFeedback()
+    Surface(
+        onClick = {
+            tactile.perform(TactileHapticRole.Tap)
+            onClick()
+        },
+        shape = RoundedCornerShape(14.dp),
+        color = Color.Transparent,
+        modifier = Modifier
+            .fillMaxWidth()
+            .minimumInteractiveComponentSize()
+            .testTag(tag)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp, vertical = 7.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Surface(
+                shape = RoundedCornerShape(10.dp),
+                color = iconBg,
+                modifier = Modifier.size(34.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = iconTint,
+                        modifier = Modifier.size(19.dp)
+                    )
+                }
+            }
+            Text(
+                text = label,
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
+            if (badgeText != null) {
+                Surface(shape = CircleShape, color = badgeContainer) {
                     Text(
-                        text = if (activeSession != null) "SHIFT ACTIVE" else "NO ACTIVE SHIFT",
+                        text = badgeText,
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontSize = 9.sp,
                             fontWeight = FontWeight.ExtraBold,
                             letterSpacing = 0.5.sp
                         ),
-                        color = if (activeSession != null) MaterialTheme.colorScheme.onErrorContainer
-                        else MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                        color = badgeContent,
+                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
                     )
                 }
+            } else {
+                Icon(
+                    imageVector = Icons.Default.ChevronRight,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f),
+                    modifier = Modifier.size(18.dp)
+                )
             }
-
-            HeroButton(
-                onClick = {
-                    onCloseDrawer()
-                    if (activeSession != null) {
-                        onRequestShiftClose()
-                    } else {
-                        Toast.makeText(context, "No active shift running. Start a shift first.", Toast.LENGTH_SHORT).show()
-                    }
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("drawer_end_shift_btn"),
-                text = "End of Day Close Shift",
-                icon = Icons.Default.Assessment,
-                color = HeroColor.Danger,
-                variant = HeroButtonVariant.Solid,
-                size = HeroSize.Md,
-                enabled = activeSession != null
-            )
-
-            HeroButton(
-                onClick = {
-                    onCloseDrawer()
-                    onRequestLogout()
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("drawer_logout_btn"),
-                text = "Log Out Terminal",
-                icon = Icons.AutoMirrored.Filled.ExitToApp,
-                color = HeroColor.Default,
-                variant = HeroButtonVariant.Bordered,
-                size = HeroSize.Md
-            )
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            Text(
-                text = "StorePoint POS Terminal v$APP_VERSION",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.outline,
-                modifier = Modifier.align(Alignment.CenterHorizontally)
-            )
-            Text(
-                text = "Developed by uznom (GitHub: @uznom)",
-                style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier
-                    .align(Alignment.CenterHorizontally)
-                    .padding(bottom = 8.dp)
-                    .clickable {
-                        onCloseDrawer()
-                        onShowAbout()
-                    }
-            )
         }
     }
 }

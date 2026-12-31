@@ -318,7 +318,7 @@ fun AboutScreenContent(
                                 .weight(1f)
                                 .testTag("github_profile_uznom_button"),
                             icon = Icons.AutoMirrored.Filled.OpenInNew,
-                            text = "Made by @uznom"
+                            text = "Profile"
                         )
 
                         HeroOutlinedButton(

@@ -243,7 +243,7 @@ fun ReceiptHistoryContent(
                     modifier = Modifier.elasticValuePop(filteredTransactions.size)
                 ) { count ->
                     Text(
-                        text = "$count receipts matched",
+                        text = if (count == 1) "1 receipt matched" else "$count receipts matched",
                         style = MaterialTheme.typography.labelLarge.tabular,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface
@@ -446,7 +446,7 @@ private fun ReceiptHistoryRowCard(
 ) {
     val currentLocale = androidx.compose.ui.platform.LocalLocale.current.platformLocale
     val formattedDate = remember(transaction.timestamp, currentLocale) {
-        SimpleDateFormat("MMM dd, yyyy · hh:mm a", currentLocale).format(Date(transaction.timestamp))
+        SimpleDateFormat("MMM dd · hh:mm a", currentLocale).format(Date(transaction.timestamp))
     }
     val statusColor = when (transaction.status.uppercase()) {
         "REFUNDED", "PARTIALLY_REFUNDED" -> HeroColor.Warning
@@ -458,104 +458,68 @@ private fun ReceiptHistoryRowCard(
         HeroColor.Danger -> MaterialTheme.colorScheme.error
         else -> MaterialTheme.colorScheme.primary
     }
+    val metaSub = buildList {
+        if (transaction.seniorPwdName.isNotBlank()) add("SC/PWD: ${transaction.seniorPwdName}")
+        else if (transaction.customerName.isNotBlank()) add(transaction.customerName)
+        add(if (itemCount == 1) "1 item" else "$itemCount items")
+    }.joinToString(" · ")
 
     Surface(
         onClick = onClick,
-        shape = ExpressiveLargeIncreasedShape,
+        shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = BorderStroke(1.dp, accentTint.copy(alpha = 0.22f)),
-        modifier = modifier
-            .fillMaxWidth()
-            .testTag("receipt_row_${transaction.id}")
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
+        modifier = modifier.fillMaxWidth().testTag("receipt_row_${transaction.id}")
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+            Surface(
+                shape = RoundedCornerShape(11.dp),
+                color = accentTint.copy(alpha = 0.14f),
+                modifier = Modifier.size(38.dp)
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(Icons.Default.ReceiptLong, null, tint = accentTint, modifier = Modifier.size(20.dp))
+                }
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text("#TX-${transaction.id}", style = ExpressiveType.titleSmall.tabular, fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.onSurface)
+                        HeroChip(text = transaction.paymentMethod, color = HeroColor.Primary, variant = HeroChipVariant.Flat)
+                    }
                     Text(
-                        text = "#TX-${transaction.id}",
-                        style = MaterialTheme.typography.titleMedium.tabular,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = MaterialTheme.colorScheme.onSurface
+                        text = "$curr${String.format(Locale.US, "%.2f", transaction.totalAmount)}",
+                        style = ExpressiveType.titleSmall.tabular,
+                        fontWeight = FontWeight.Black,
+                        color = MaterialTheme.colorScheme.primary
                     )
-                    HeroChip(
-                        text = transaction.paymentMethod,
-                        color = HeroColor.Primary,
-                        variant = HeroChipVariant.Flat
+                }
+                Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+                    Text(
+                        text = "$formattedDate · @${transaction.cashierUsername}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
                     )
+                    HeroChip(text = transaction.status.replace('_', ' '), color = statusColor, variant = HeroChipVariant.Flat)
+                }
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(metaSub, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                     val statutoryBadge = when (transaction.discountType.uppercase()) {
                         "SENIOR_PWD" -> "SC/PWD 20%"
-                        "SENIOR_PWD_BNPC_5" -> "SC/PWD 5% BNPC"
+                        "SENIOR_PWD_BNPC_5" -> "SC/PWD 5%"
                         else -> null
                     }
                     if (statutoryBadge != null) {
-                        HeroChip(
-                            text = statutoryBadge,
-                            color = HeroColor.Success,
-                            variant = HeroChipVariant.Flat
-                        )
+                        HeroChip(text = statutoryBadge, color = HeroColor.Success, variant = HeroChipVariant.Flat)
                     }
                 }
-                Text(
-                    text = "$curr${String.format(Locale.US, "%.2f", transaction.totalAmount)}",
-                    style = MaterialTheme.typography.titleMedium.tabular,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = MaterialTheme.colorScheme.primary
-                )
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "$formattedDate · @${transaction.cashierUsername} · $itemCount items",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
-                )
-                HeroChip(
-                    text = transaction.status.replace('_', ' '),
-                    color = statusColor,
-                    variant = HeroChipVariant.Flat
-                )
-            }
-
-            val beneficiarySummary = buildList {
-                if (transaction.seniorPwdName.isNotBlank()) add("SC/PWD: ${transaction.seniorPwdName}")
-                if (transaction.seniorPwdId.isNotBlank()) add("ID: ${transaction.seniorPwdId}")
-            }.joinToString(" · ")
-            if (beneficiarySummary.isNotBlank()) {
-                Text(
-                    text = beneficiarySummary,
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.primary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            } else if (transaction.customerName.isNotBlank()) {
-                Text(
-                    text = transaction.customerName,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
             }
         }
     }

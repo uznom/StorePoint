@@ -168,33 +168,7 @@ internal fun CashierCompactWorkspace(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)
                         ) {
-                            if (tab.index == 0) {
-                                BadgedBox(badge = {
-                                    if (cartLineCount > 0) {
-                                        Badge(
-                                            containerColor = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.primary,
-                                            contentColor = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onPrimary,
-                                            modifier = Modifier.elasticValuePop(tab.badgeCount)
-                                        ) {
-                                            AnimatedContent(
-                                                targetState = tab.badgeCount,
-                                                transitionSpec = {
-                                                    (slideInVertically { height -> height } + fadeIn()).togetherWith(
-                                                        slideOutVertically { height -> -height } + fadeOut()
-                                                    )
-                                                },
-                                                label = "cartBadgeCount"
-                                            ) { count ->
-                                                Text("$count")
-                                            }
-                                        }
-                                    }
-                                }) {
-                                    Icon(tab.icon, null, modifier = Modifier.size(18.dp))
-                                }
-                            } else {
-                                Icon(tab.icon, null, modifier = Modifier.size(18.dp))
-                            }
+                            Icon(tab.icon, null, modifier = Modifier.size(18.dp))
                             Text(
                                 text = tab.label,
                                 maxLines = 1,

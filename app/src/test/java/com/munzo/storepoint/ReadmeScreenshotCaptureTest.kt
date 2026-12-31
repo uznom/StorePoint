@@ -302,7 +302,7 @@ class ReadmeScreenshotCaptureTest {
                 }
             }
         }
-        composeRule.waitUntilTextExists("Inventory & Audit Console")
+        composeRule.waitUntilTextExists("Inventory")
         saveRootPng("inventory_portal.png")
     }
 

@@ -361,6 +361,7 @@ internal fun AdminSideNavigationRail(
             .width(railWidth)
             .fillMaxHeight(),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
+        tonalElevation = 1.dp,
         shape = RoundedCornerShape(topEnd = 24.dp, bottomEnd = 24.dp)
     ) {
         Column(
@@ -368,7 +369,7 @@ internal fun AdminSideNavigationRail(
                 .fillMaxHeight()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 10.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
             horizontalAlignment = if (isExpanded) Alignment.Start else Alignment.CenterHorizontally
         ) {
             Row(
@@ -380,7 +381,7 @@ internal fun AdminSideNavigationRail(
             ) {
                 if (isExpanded) {
                     Text(
-                        text = "MANAGEMENT",
+                        text = "ADMIN MENU",
                         style = ExpressiveType.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(start = 8.dp)
@@ -416,12 +417,12 @@ internal fun AdminSideNavigationRail(
                     Text(
                         text = section.title,
                         style = ExpressiveType.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.padding(
                             start = 12.dp,
-                            top = if (sectionIndex == 0) 4.dp else 10.dp,
+                            top = if (sectionIndex == 0) 6.dp else 12.dp,
                             bottom = 2.dp
                         )
                     )
@@ -439,13 +440,13 @@ internal fun AdminSideNavigationRail(
                     val interactionSource = remember { MutableInteractionSource() }
                     if (isExpanded) {
                         Surface(
-                            shape = CircleShape,
+                            shape = RoundedCornerShape(14.dp),
                             color = if (selected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .minimumInteractiveComponentSize()
                                 .springStretchPress(interactionSource = interactionSource)
-                                .clip(CircleShape)
+                                .clip(RoundedCornerShape(14.dp))
                                 .clickable(
                                     interactionSource = interactionSource,
                                     indication = androidx.compose.material3.ripple(),
@@ -459,7 +460,7 @@ internal fun AdminSideNavigationRail(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                                    .padding(horizontal = 12.dp, vertical = 10.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(12.dp)
                             ) {

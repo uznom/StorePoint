@@ -559,7 +559,7 @@ private fun CashierProductGridTile(
                                 variant = HeroChipVariant.Flat,
                                 color = if (isOutOfStock) HeroColor.Danger else HeroColor.Warning
                             )
-                        } else if (item.trackInventory) {
+                        } else if (item.trackInventory && inCartQty == 0) {
                             Text(
                                 text = "${item.stockCount}",
                                 style = MaterialTheme.typography.labelSmall.tabular,

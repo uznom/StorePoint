@@ -1,8 +1,10 @@
 package com.munzo.storepoint.ui.screens
 
 import android.widget.Toast
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -20,9 +22,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.AddBusiness
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ErrorOutline
+import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Warning
@@ -63,6 +67,9 @@ import com.munzo.storepoint.ui.components.LazyPaginationFooter
 import com.munzo.storepoint.ui.components.rememberOffThreadFilteredList
 import com.munzo.storepoint.ui.components.rememberPaginatedList
 import com.munzo.storepoint.ui.layout.ScanSearchField
+import com.munzo.storepoint.ui.theme.ExpressiveType
+import com.munzo.storepoint.ui.theme.expressiveColors
+import com.munzo.storepoint.ui.theme.tabular
 import java.util.Locale
 
 /**
@@ -388,65 +395,99 @@ fun InventoryPriceCheckerTab(
                 contentType = { "price_check_product" }
             ) { model ->
                 val item = model.product
+                val roles = expressiveColors()
+                val isOut = item.stockCount <= 0
+                val isLow = item.stockCount in 1..lowStockThreshold
+                val statusTint = when {
+                    isOut -> MaterialTheme.colorScheme.error
+                    isLow -> roles.warning
+                    else -> MaterialTheme.colorScheme.primary
+                }
+                val statusBg = when {
+                    isOut -> MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.75f)
+                    isLow -> roles.warningContainer.copy(alpha = 0.75f)
+                    else -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
+                }
+                val statusIcon = when {
+                    isOut -> Icons.Default.ErrorOutline
+                    isLow -> Icons.Default.Warning
+                    else -> Icons.Default.Inventory2
+                }
+
                 HeroCard(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(18.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-                    ),
+                    shape = RoundedCornerShape(16.dp),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
                     onClick = {
                         selectedProduct = item
                         viewModel.playBeep()
                     }
                 ) {
                     Row(
-                        modifier = Modifier.padding(14.dp).fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 11.dp).fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                Text(item.name, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyLarge)
-                                val badgeColor = when {
-                                    item.stockCount <= 0 -> MaterialTheme.colorScheme.errorContainer
-                                    item.stockCount in 1..lowStockThreshold -> MaterialTheme.colorScheme.secondaryContainer
-                                    else -> MaterialTheme.colorScheme.primaryContainer
-                                }
-                                val badgeText = when {
-                                    item.stockCount <= 0 -> "OUT OF STOCK"
-                                    item.stockCount in 1..lowStockThreshold -> "LOW STOCK"
-                                    else -> "IN STOCK"
-                                }
-                                Surface(
-                                    shape = RoundedCornerShape(4.dp),
-                                    color = badgeColor
-                                ) {
-                                    Text(
-                                        text = badgeText,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        fontWeight = FontWeight.Bold,
-                                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp)
-                                    )
-                                }
+                        Surface(
+                            shape = RoundedCornerShape(11.dp),
+                            color = statusBg,
+                            modifier = Modifier.size(38.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(statusIcon, contentDescription = null, tint = statusTint, modifier = Modifier.size(20.dp))
                             }
+                        }
+
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(
-                                text = "Barcode: ${item.barcode.ifEmpty { "N/A" }} • Stock: ${item.stockCount} ${item.baseUom}",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.outline
+                                text = item.name,
+                                fontWeight = FontWeight.SemiBold,
+                                style = ExpressiveType.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = "${item.stockCount} ${item.baseUom} · ${item.barcode.ifEmpty { "No barcode" }}",
+                                style = MaterialTheme.typography.labelSmall.tabular,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
 
-                        Column(horizontalAlignment = Alignment.End) {
+                        Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(3.dp)) {
                             Text(
                                 text = "$curr${model.formattedPrice}",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = MaterialTheme.colorScheme.primary
+                                style = ExpressiveType.titleSmall.tabular,
+                                fontWeight = FontWeight.Black,
+                                color = MaterialTheme.colorScheme.primary,
+                                maxLines = 1
                             )
-                            Text("Tap to inspect", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+                            if (isOut || isLow) {
+                                Surface(
+                                    shape = CircleShape,
+                                    color = if (isOut) MaterialTheme.colorScheme.errorContainer else roles.warningContainer
+                                ) {
+                                    Text(
+                                        text = if (isOut) "OUT" else "LOW",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        color = if (isOut) MaterialTheme.colorScheme.onErrorContainer else roles.onWarningContainer,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 1.dp)
+                                    )
+                                }
+                            } else {
+                                Icon(
+                                    imageVector = Icons.Default.ChevronRight,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f),
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
                         }
                     }
                 }
