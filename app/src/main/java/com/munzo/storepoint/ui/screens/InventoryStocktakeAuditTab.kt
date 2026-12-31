@@ -2,6 +2,7 @@ package com.munzo.storepoint.ui.screens
 
 import android.widget.Toast
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -30,14 +31,6 @@ import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -57,7 +50,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.munzo.storepoint.data.Category
 import com.munzo.storepoint.data.Product
-import java.util.Locale
 import com.munzo.storepoint.ui.BarcodeScannerDialog
 import com.munzo.storepoint.ui.StorePointViewModel
 import com.munzo.storepoint.ui.components.ExpressiveWidthClass
@@ -67,13 +59,25 @@ import com.munzo.storepoint.ui.components.HeroCard
 import com.munzo.storepoint.ui.components.HeroColor
 import com.munzo.storepoint.ui.components.HeroInput
 import com.munzo.storepoint.ui.components.HeroSize
+import com.munzo.storepoint.ui.components.HyperOsCardDefaults
+import com.munzo.storepoint.ui.components.MiuixDropdownMenu
+import com.munzo.storepoint.ui.components.minTouchTarget
 import com.munzo.storepoint.ui.components.rememberExpressiveWidthClass
+import com.munzo.storepoint.ui.components.rememberOffThreadFilteredList
 import com.munzo.storepoint.ui.layout.ScanSearchField
 import com.munzo.storepoint.ui.theme.ExpressiveMetricCard
+import com.munzo.storepoint.ui.theme.HyperOsSquircleShape
+import com.munzo.storepoint.ui.theme.HyperOsTheme
 import com.munzo.storepoint.ui.theme.TactileHapticRole
 import com.munzo.storepoint.ui.theme.glassPanel
+import com.munzo.storepoint.ui.theme.hyperOsOverscrollVertical
 import com.munzo.storepoint.ui.theme.rememberTactileFeedback
 import com.munzo.storepoint.util.BarcodeConflictHelper
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.Text
+import java.util.Locale
 
 /**
  * Tab 2: Interactive Stocktake Audit Console (Inventory & Audit Portal)
@@ -108,7 +112,6 @@ fun InventoryStocktakeAuditTab(
                 tactile.perform(TactileHapticRole.ScanSuccess)
                 viewModel.playBeep()
                 if (openEditOnMatch || auditEditState.scanActionMode == AuditScanActionMode.SCAN_TO_EDIT) {
-                    // Open edit sheet immediately without changing the physical audit count
                     auditEditState.openEditForProduct(match)
                 } else {
                     val cur = auditedItems[match.id] ?: 0
@@ -122,7 +125,6 @@ fun InventoryStocktakeAuditTab(
         }
     }
 
-    // Listen to USB / Bluetooth HID barcode scans while in Inventory Portal Stocktake Audit tab
     LaunchedEffect(products, auditEditState.scanActionMode, auditEditState.showEditModal, auditEditState.quickScanBarcodeForProduct) {
         viewModel.hidBarcodeScans.collect { code ->
             val quickTarget = auditEditState.quickScanBarcodeForProduct
@@ -168,7 +170,7 @@ fun InventoryStocktakeAuditTab(
                 value = "$totalAudited",
                 subtitle = "of ${products.size} items",
                 icon = Icons.Default.Checklist,
-                accentColor = MaterialTheme.colorScheme.primary,
+                accentColor = HyperOsTheme.colorScheme.primary,
                 modifier = Modifier.weight(1f)
             )
 
@@ -177,7 +179,7 @@ fun InventoryStocktakeAuditTab(
                 value = "$matches",
                 subtitle = "DB matched",
                 icon = Icons.Default.CheckCircle,
-                accentColor = MaterialTheme.colorScheme.tertiary,
+                accentColor = HyperOsTheme.colorScheme.tertiary,
                 modifier = Modifier.weight(1f)
             )
 
@@ -186,12 +188,12 @@ fun InventoryStocktakeAuditTab(
                 value = "$discrepancies",
                 subtitle = if (discrepancies > 0) "Needs sync" else "All balanced",
                 icon = Icons.Default.Warning,
-                accentColor = if (discrepancies > 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.outline,
+                accentColor = if (discrepancies > 0) HyperOsTheme.colorScheme.error else HyperOsTheme.colorScheme.outline,
                 modifier = Modifier.weight(1f)
             )
         }
 
-        // Scan Mode Selector (Count Mode vs Scan & Edit Mode + direct Scan to Edit button)
+        // Scan Mode Selector
         AuditScanModeSelectorRow(
             state = auditEditState,
             onLaunchScanToEdit = {
@@ -200,7 +202,7 @@ fun InventoryStocktakeAuditTab(
             }
         )
 
-        // Action Toolbar with live search suggestions (supports Scan Barcode or Edit Details per item)
+        // Action Toolbar with live search suggestions
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -208,7 +210,7 @@ fun InventoryStocktakeAuditTab(
         ) {
             BoxWithConstraints(modifier = Modifier.weight(1f)) {
                 val searchCopy = ScanSearchField.copyFor(maxWidth, hasSiblingField = true)
-                val matchedSuggestions = com.munzo.storepoint.ui.components.rememberOffThreadFilteredList(
+                val matchedSuggestions = rememberOffThreadFilteredList(
                     source = catalogSnapshot.items,
                     query = auditQuery,
                     products.size
@@ -246,91 +248,101 @@ fun InventoryStocktakeAuditTab(
                             .fillMaxWidth()
                             .testTag("audit_input_field"),
                         singleLine = true,
-                        shape = RoundedCornerShape(16.dp),
+                        shape = HyperOsSquircleShape(16.dp),
                         trailingIcon = {
                             IconButton(
                                 onClick = {
                                     forceEditNextScan = false
                                     showAuditScanner = true
-                                }
+                                },
+                                modifier = Modifier.minTouchTarget()
                             ) {
-                                Icon(Icons.Default.QrCodeScanner, contentDescription = "Camera Scanner", tint = MaterialTheme.colorScheme.primary)
+                                Icon(
+                                    Icons.Default.QrCodeScanner,
+                                    contentDescription = "Camera Scanner",
+                                    tint = HyperOsTheme.colorScheme.primary
+                                )
                             }
                         }
                     )
 
                     if (isDropdownExpanded && matchedSuggestions.isNotEmpty()) {
-                        DropdownMenu(
+                        MiuixDropdownMenu(
                             expanded = isDropdownExpanded,
                             onDismissRequest = { isDropdownExpanded = false },
                             modifier = Modifier.fillMaxWidth(0.92f)
                         ) {
                             matchedSuggestions.forEach { prod ->
-                                DropdownMenuItem(
-                                    text = {
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.SpaceBetween,
-                                            verticalAlignment = Alignment.CenterVertically
-                                        ) {
-                                            Column(modifier = Modifier.weight(1f)) {
-                                                Text(prod.name, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
-                                                Text(
-                                                    "Barcode: ${prod.barcode.ifEmpty { "None" }} • Stock: ${prod.stockCount}",
-                                                    style = MaterialTheme.typography.labelSmall
-                                                )
-                                            }
-                                            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                                IconButton(
-                                                    onClick = {
-                                                        isDropdownExpanded = false
-                                                        auditQuery = ""
-                                                        auditEditState.openQuickBarcodeScanFor(prod)
-                                                    },
-                                                    modifier = Modifier
-                                                        .size(36.dp)
-                                                        .testTag("portal_audit_search_scan_barcode_btn_${prod.id}")
-                                                ) {
-                                                    Icon(
-                                                        Icons.Default.QrCodeScanner,
-                                                        contentDescription = "Scan Barcode for ${prod.name}",
-                                                        tint = MaterialTheme.colorScheme.primary,
-                                                        modifier = Modifier.size(18.dp)
-                                                    )
-                                                }
-                                                IconButton(
-                                                    onClick = {
-                                                        isDropdownExpanded = false
-                                                        auditQuery = ""
-                                                        auditEditState.openEditForProduct(prod)
-                                                    },
-                                                    modifier = Modifier
-                                                        .size(36.dp)
-                                                        .testTag("portal_audit_search_edit_item_btn_${prod.id}")
-                                                ) {
-                                                    Icon(
-                                                        Icons.Default.Edit,
-                                                        contentDescription = "Edit Details for ${prod.name}",
-                                                        tint = MaterialTheme.colorScheme.secondary,
-                                                        modifier = Modifier.size(18.dp)
-                                                    )
-                                                }
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .minTouchTarget()
+                                        .clickable {
+                                            isDropdownExpanded = false
+                                            auditQuery = ""
+                                            if (auditEditState.scanActionMode == AuditScanActionMode.SCAN_TO_EDIT) {
+                                                auditEditState.openEditForProduct(prod)
+                                            } else {
+                                                val cur = auditedItems[prod.id] ?: 0
+                                                auditedItems[prod.id] = cur + 1
+                                                viewModel.playBeep()
+                                                Toast.makeText(context, "Audited: ${prod.name} (+1)", Toast.LENGTH_SHORT).show()
                                             }
                                         }
-                                    },
-                                    onClick = {
-                                        isDropdownExpanded = false
-                                        auditQuery = ""
-                                        if (auditEditState.scanActionMode == AuditScanActionMode.SCAN_TO_EDIT) {
-                                            auditEditState.openEditForProduct(prod)
-                                        } else {
-                                            val cur = auditedItems[prod.id] ?: 0
-                                            auditedItems[prod.id] = cur + 1
-                                            viewModel.playBeep()
-                                            Toast.makeText(context, "Audited: ${prod.name} (+1)", Toast.LENGTH_SHORT).show()
+                                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            prod.name,
+                                            fontWeight = FontWeight.Bold,
+                                            style = HyperOsTheme.typography.bodyMedium,
+                                            color = HyperOsTheme.colorScheme.onSurface
+                                        )
+                                        Text(
+                                            "Barcode: ${prod.barcode.ifEmpty { "None" }} • Stock: ${prod.stockCount}",
+                                            style = HyperOsTheme.typography.labelSmall,
+                                            color = HyperOsTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                    Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                                        IconButton(
+                                            onClick = {
+                                                isDropdownExpanded = false
+                                                auditQuery = ""
+                                                auditEditState.openQuickBarcodeScanFor(prod)
+                                            },
+                                            modifier = Modifier
+                                                .minTouchTarget()
+                                                .testTag("portal_audit_search_scan_barcode_btn_${prod.id}")
+                                        ) {
+                                            Icon(
+                                                Icons.Default.QrCodeScanner,
+                                                contentDescription = "Scan Barcode for ${prod.name}",
+                                                tint = HyperOsTheme.colorScheme.primary,
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                        }
+                                        IconButton(
+                                            onClick = {
+                                                isDropdownExpanded = false
+                                                auditQuery = ""
+                                                auditEditState.openEditForProduct(prod)
+                                            },
+                                            modifier = Modifier
+                                                .minTouchTarget()
+                                                .testTag("portal_audit_search_edit_item_btn_${prod.id}")
+                                        ) {
+                                            Icon(
+                                                Icons.Default.Edit,
+                                                contentDescription = "Edit Details for ${prod.name}",
+                                                tint = HyperOsTheme.colorScheme.secondary,
+                                                modifier = Modifier.size(18.dp)
+                                            )
                                         }
                                     }
-                                )
+                                }
                             }
                         }
                     }
@@ -410,8 +422,9 @@ fun InventoryStocktakeAuditTab(
             ) {
                 Text(
                     text = "Audit Worksheet (${auditedItems.size} items monitored)",
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold
+                    style = HyperOsTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = HyperOsTheme.colorScheme.onSurface
                 )
 
                 Row(
@@ -465,8 +478,9 @@ fun InventoryStocktakeAuditTab(
             ) {
                 Text(
                     text = "Audit Worksheet (0 items monitored)",
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold
+                    style = HyperOsTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = HyperOsTheme.colorScheme.onSurface
                 )
             }
         }
@@ -475,7 +489,8 @@ fun InventoryStocktakeAuditTab(
         LazyColumn(
             modifier = Modifier
                 .weight(1f)
-                .fillMaxWidth(),
+                .fillMaxWidth()
+                .hyperOsOverscrollVertical(),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             if (auditedItems.isEmpty()) {
@@ -484,8 +499,10 @@ fun InventoryStocktakeAuditTab(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(top = 16.dp),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)),
-                        shape = RoundedCornerShape(20.dp)
+                        colors = HyperOsCardDefaults.cardColors(
+                            containerColor = HyperOsTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                        ),
+                        shape = HyperOsSquircleShape(20.dp)
                     ) {
                         Column(
                             modifier = Modifier
@@ -494,13 +511,23 @@ fun InventoryStocktakeAuditTab(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Icon(Icons.Default.QrCodeScanner, contentDescription = null, modifier = Modifier.size(40.dp), tint = MaterialTheme.colorScheme.primary)
-                            Text("Worksheet Empty", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
+                            Icon(
+                                Icons.Default.QrCodeScanner,
+                                contentDescription = null,
+                                modifier = Modifier.size(40.dp),
+                                tint = HyperOsTheme.colorScheme.primary
+                            )
+                            Text(
+                                "Worksheet Empty",
+                                fontWeight = FontWeight.Bold,
+                                style = HyperOsTheme.typography.titleSmall,
+                                color = HyperOsTheme.colorScheme.onSurface
+                            )
                             Text(
                                 text = "Scan or search items above to count physical inventory, edit product details, or assign barcodes.",
-                                style = MaterialTheme.typography.bodySmall,
+                                style = HyperOsTheme.typography.bodySmall,
                                 textAlign = TextAlign.Center,
-                                color = MaterialTheme.colorScheme.outline
+                                color = HyperOsTheme.colorScheme.outline
                             )
                         }
                     }
@@ -522,10 +549,10 @@ fun InventoryStocktakeAuditTab(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .glassPanel(cornerRadius = 16.dp),
-                            colors = CardDefaults.cardColors(
-                                containerColor = if (isMatch) Color.Transparent else MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.25f)
+                            colors = HyperOsCardDefaults.cardColors(
+                                containerColor = if (isMatch) Color.Transparent else HyperOsTheme.colorScheme.errorContainer.copy(alpha = 0.25f)
                             ),
-                            shape = RoundedCornerShape(16.dp)
+                            shape = HyperOsSquircleShape(16.dp)
                         ) {
                             Row(
                                 modifier = Modifier
@@ -535,20 +562,29 @@ fun InventoryStocktakeAuditTab(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
-                                    Text(item.name, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
-                                    Text("System Stock: $systemCount • Barcode: ${item.barcode.ifEmpty { "N/A" }}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+                                    Text(
+                                        item.name,
+                                        fontWeight = FontWeight.Bold,
+                                        style = HyperOsTheme.typography.bodyMedium,
+                                        color = HyperOsTheme.colorScheme.onSurface
+                                    )
+                                    Text(
+                                        "System Stock: $systemCount • Barcode: ${item.barcode.ifEmpty { "N/A" }}",
+                                        style = HyperOsTheme.typography.labelSmall,
+                                        color = HyperOsTheme.colorScheme.outline
+                                    )
 
                                     Row(
                                         verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp),
                                         modifier = Modifier.padding(top = 4.dp)
                                     ) {
                                         Surface(
                                             shape = RoundedCornerShape(6.dp),
                                             color = when {
-                                                isMatch -> MaterialTheme.colorScheme.primaryContainer
-                                                variance > 0 -> MaterialTheme.colorScheme.secondaryContainer
-                                                else -> MaterialTheme.colorScheme.errorContainer
+                                                isMatch -> HyperOsTheme.colorScheme.primaryContainer
+                                                variance > 0 -> HyperOsTheme.colorScheme.secondaryContainer
+                                                else -> HyperOsTheme.colorScheme.errorContainer
                                             }
                                         ) {
                                             Text(
@@ -558,21 +594,22 @@ fun InventoryStocktakeAuditTab(
                                                     else -> "Shortage ($variance)"
                                                 },
                                                 modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                                                style = MaterialTheme.typography.labelSmall,
-                                                fontWeight = FontWeight.Bold
+                                                style = HyperOsTheme.typography.labelSmall,
+                                                fontWeight = FontWeight.Bold,
+                                                color = HyperOsTheme.colorScheme.onSurface
                                             )
                                         }
 
                                         IconButton(
                                             onClick = { auditEditState.openQuickBarcodeScanFor(item) },
                                             modifier = Modifier
-                                                .size(30.dp)
+                                                .minTouchTarget()
                                                 .testTag("portal_audit_row_scan_barcode_btn_${item.id}")
                                         ) {
                                             Icon(
                                                 Icons.Default.QrCodeScanner,
                                                 contentDescription = "Scan Barcode for ${item.name}",
-                                                tint = MaterialTheme.colorScheme.primary,
+                                                tint = HyperOsTheme.colorScheme.primary,
                                                 modifier = Modifier.size(16.dp)
                                             )
                                         }
@@ -580,71 +617,116 @@ fun InventoryStocktakeAuditTab(
                                         IconButton(
                                             onClick = { auditEditState.openEditForProduct(item) },
                                             modifier = Modifier
-                                                .size(30.dp)
+                                                .minTouchTarget()
                                                 .testTag("portal_audit_row_edit_btn_${item.id}")
                                         ) {
                                             Icon(
                                                 Icons.Default.Edit,
                                                 contentDescription = "Edit Details for ${item.name}",
-                                                tint = MaterialTheme.colorScheme.secondary,
+                                                tint = HyperOsTheme.colorScheme.secondary,
                                                 modifier = Modifier.size(16.dp)
                                             )
                                         }
                                     }
                                 }
 
-                                // Physical quantity controls
+                                // Physical quantity controls with accessible >=48dp touch targets
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    horizontalArrangement = Arrangement.spacedBy(2.dp)
                                 ) {
                                     IconButton(
                                         onClick = {
                                             if (physicalCount > 0) auditedItems[productId] = physicalCount - 1
                                         },
-                                        modifier = Modifier
-                                            .size(32.dp)
-                                            .background(MaterialTheme.colorScheme.secondaryContainer, RoundedCornerShape(8.dp))
+                                        modifier = Modifier.minTouchTarget()
                                     ) {
-                                        Icon(Icons.Default.Remove, contentDescription = "Decrease", modifier = Modifier.size(16.dp))
+                                        Box(
+                                            modifier = Modifier
+                                                .size(32.dp)
+                                                .background(
+                                                    HyperOsTheme.colorScheme.secondaryContainer,
+                                                    HyperOsSquircleShape(8.dp)
+                                                ),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Icon(
+                                                Icons.Default.Remove,
+                                                contentDescription = "Decrease",
+                                                tint = HyperOsTheme.colorScheme.onSecondaryContainer,
+                                                modifier = Modifier.size(16.dp)
+                                            )
+                                        }
                                     }
 
                                     Text(
                                         text = "$physicalCount",
                                         fontWeight = FontWeight.Bold,
-                                        style = MaterialTheme.typography.titleMedium,
-                                        modifier = Modifier.widthIn(min = 28.dp),
+                                        style = HyperOsTheme.typography.titleMedium,
+                                        color = HyperOsTheme.colorScheme.onSurface,
+                                        modifier = Modifier.widthIn(min = 24.dp),
                                         textAlign = TextAlign.Center
                                     )
 
                                     IconButton(
                                         onClick = { auditedItems[productId] = physicalCount + 1 },
-                                        modifier = Modifier
-                                            .size(32.dp)
-                                            .background(MaterialTheme.colorScheme.secondaryContainer, RoundedCornerShape(8.dp))
+                                        modifier = Modifier.minTouchTarget()
                                     ) {
-                                        Icon(Icons.Default.Add, contentDescription = "Increase", modifier = Modifier.size(16.dp))
+                                        Box(
+                                            modifier = Modifier
+                                                .size(32.dp)
+                                                .background(
+                                                    HyperOsTheme.colorScheme.secondaryContainer,
+                                                    HyperOsSquircleShape(8.dp)
+                                                ),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Icon(
+                                                Icons.Default.Add,
+                                                contentDescription = "Increase",
+                                                tint = HyperOsTheme.colorScheme.onSecondaryContainer,
+                                                modifier = Modifier.size(16.dp)
+                                            )
+                                        }
                                     }
 
-                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Spacer(modifier = Modifier.width(2.dp))
 
                                     if (!isMatch) {
                                         IconButton(
                                             onClick = {
                                                 viewModel.saveProduct(item.copy(stockCount = physicalCount))
                                                 Toast.makeText(context, "${item.name} stock updated to $physicalCount!", Toast.LENGTH_SHORT).show()
-                                            }
+                                            },
+                                            modifier = Modifier.minTouchTarget()
                                         ) {
-                                            Icon(Icons.Default.Check, contentDescription = "Sync", tint = MaterialTheme.colorScheme.primary)
+                                            Icon(
+                                                Icons.Default.Check,
+                                                contentDescription = "Sync",
+                                                tint = HyperOsTheme.colorScheme.primary
+                                            )
                                         }
 
                                         IconButton(
                                             onClick = { onReceiveProduct(item) },
-                                            modifier = Modifier
-                                                .size(32.dp)
-                                                .background(MaterialTheme.colorScheme.tertiaryContainer, RoundedCornerShape(8.dp))
+                                            modifier = Modifier.minTouchTarget()
                                         ) {
-                                            Icon(Icons.Default.AddBusiness, contentDescription = "Restock", tint = MaterialTheme.colorScheme.onTertiaryContainer, modifier = Modifier.size(16.dp))
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(32.dp)
+                                                    .background(
+                                                        HyperOsTheme.colorScheme.tertiaryContainer,
+                                                        HyperOsSquircleShape(8.dp)
+                                                    ),
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                Icon(
+                                                    Icons.Default.AddBusiness,
+                                                    contentDescription = "Restock",
+                                                    tint = HyperOsTheme.colorScheme.onTertiaryContainer,
+                                                    modifier = Modifier.size(16.dp)
+                                                )
+                                            }
                                         }
                                     }
                                 }

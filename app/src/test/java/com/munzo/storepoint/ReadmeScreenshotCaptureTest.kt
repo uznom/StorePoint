@@ -5,8 +5,8 @@ import android.graphics.Canvas
 import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
+import top.yukonga.miuix.kmp.basic.Surface
+import com.munzo.storepoint.ui.theme.HyperOsTheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -219,7 +219,7 @@ class ReadmeScreenshotCaptureTest {
         composeRule.setContent {
             MyApplicationTheme(darkTheme = false) {
                 CompositionLocalProvider(LocalReduceMotion provides true) {
-                    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                    Surface(modifier = Modifier.fillMaxSize(), color = HyperOsTheme.colorScheme.background) {
                         CashierPOSScreen(
                             viewModel = vm,
                             onAdminDashboardNavigate = {},
@@ -242,7 +242,7 @@ class ReadmeScreenshotCaptureTest {
         composeRule.setContent {
             MyApplicationTheme(darkTheme = false) {
                 CompositionLocalProvider(LocalReduceMotion provides true) {
-                    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                    Surface(modifier = Modifier.fillMaxSize(), color = HyperOsTheme.colorScheme.background) {
                         AdminDashboardScreen(
                             viewModel = vm,
                             onBackToPOS = {},
@@ -269,7 +269,7 @@ class ReadmeScreenshotCaptureTest {
         composeRule.setContent {
             MyApplicationTheme(darkTheme = false) {
                 CompositionLocalProvider(LocalReduceMotion provides true) {
-                    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                    Surface(modifier = Modifier.fillMaxSize(), color = HyperOsTheme.colorScheme.background) {
                         CashierPOSScreen(
                             viewModel = vm,
                             onAdminDashboardNavigate = {},
@@ -292,7 +292,7 @@ class ReadmeScreenshotCaptureTest {
         composeRule.setContent {
             MyApplicationTheme(darkTheme = false) {
                 CompositionLocalProvider(LocalReduceMotion provides true) {
-                    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                    Surface(modifier = Modifier.fillMaxSize(), color = HyperOsTheme.colorScheme.background) {
                         InventoryPortalScreen(
                             viewModel = vm,
                             onLogout = {},
@@ -319,7 +319,7 @@ class ReadmeScreenshotCaptureTest {
         composeRule.setContent {
             MyApplicationTheme(darkTheme = false) {
                 CompositionLocalProvider(LocalReduceMotion provides true) {
-                    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                    Surface(modifier = Modifier.fillMaxSize(), color = HyperOsTheme.colorScheme.background) {
                         LoginScreen(
                             viewModel = vm,
                             onAboutNavigate = {},

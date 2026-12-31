@@ -24,8 +24,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AssignmentReturn
@@ -35,23 +35,16 @@ import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Print
 import androidx.compose.material.icons.filled.ReceiptLong
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -59,6 +52,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.R
 import com.munzo.storepoint.data.StoreConfig
 import com.munzo.storepoint.data.StorePointRepository
@@ -76,18 +70,33 @@ import com.munzo.storepoint.ui.components.HeroColor
 import com.munzo.storepoint.ui.components.HeroFilterChip
 import com.munzo.storepoint.ui.components.HeroInput
 import com.munzo.storepoint.ui.components.HeroSize
+import com.munzo.storepoint.ui.components.LazyPaginationFooter
+import com.munzo.storepoint.ui.components.minTouchTarget
+import com.munzo.storepoint.ui.components.rememberOffThreadFilteredList
+import com.munzo.storepoint.ui.components.rememberPaginatedList
 import com.munzo.storepoint.ui.layout.LocalAdaptiveMetrics
 import com.munzo.storepoint.ui.theme.ExpressiveLargeIncreasedShape
 import com.munzo.storepoint.ui.theme.ExpressiveType
 import com.munzo.storepoint.ui.theme.HeroUITheme
+import com.munzo.storepoint.ui.theme.HyperOsSquircleShape
+import com.munzo.storepoint.ui.theme.HyperOsTheme
 import com.munzo.storepoint.ui.theme.TactileHapticRole
 import com.munzo.storepoint.ui.theme.elasticValuePop
+import com.munzo.storepoint.ui.theme.hyperOsOverscrollHorizontal
+import com.munzo.storepoint.ui.theme.hyperOsOverscrollVertical
 import com.munzo.storepoint.ui.theme.rememberTactileFeedback
 import com.munzo.storepoint.ui.theme.tabular
 import com.munzo.storepoint.util.PdfExportUtil
 import com.munzo.storepoint.util.ReceiptDateRange
 import com.munzo.storepoint.util.ReceiptHistoryFilter
 import com.munzo.storepoint.util.ReceiptStatusFilter
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import top.yukonga.miuix.kmp.basic.HorizontalDivider
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.Text
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -96,7 +105,6 @@ import java.util.Locale
  * Shared searchable Receipt History & Reprint viewer used in both Admin Dashboard
  * and Cashier POS Drawer.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ReceiptHistoryContent(
     viewModel: StorePointViewModel,
@@ -116,15 +124,15 @@ fun ReceiptHistoryContent(
     var selectedTransaction by remember { mutableStateOf<Transaction?>(null) }
     var isPrinting by remember { mutableStateOf(false) }
 
-    val itemIndex by androidx.compose.runtime.produceState(emptyMap<Int, List<TransactionItem>>() to emptyMap<Int, Int>(), allItems) {
-        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+    val itemIndex by produceState(emptyMap<Int, List<TransactionItem>>() to emptyMap<Int, Int>(), allItems) {
+        value = withContext(Dispatchers.Default) {
             val grouped = allItems.groupBy { it.transactionId }
             grouped to grouped.mapValues { (_, list) -> list.sumOf { it.quantity } }
         }
     }
     val itemsByTxId = itemIndex.first
     val itemCountByTxId = itemIndex.second
-    val filteredTransactions = com.munzo.storepoint.ui.components.rememberOffThreadFilteredList(
+    val filteredTransactions = rememberOffThreadFilteredList(
         source = transactions,
         query = searchQuery,
         dateRange,
@@ -144,8 +152,8 @@ fun ReceiptHistoryContent(
                 .sumOf { it.totalAmount }
         )
     }
-    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
-    val paginatedWindow = com.munzo.storepoint.ui.components.rememberPaginatedList(
+    val listState = rememberLazyListState()
+    val paginatedWindow = rememberPaginatedList(
         items = filteredTransactions,
         listState = listState,
         resetKey = Triple(searchQuery, dateRange, statusFilter)
@@ -157,7 +165,6 @@ fun ReceiptHistoryContent(
             .testTag("receipt_history_root"),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // Search Input
         HeroInput(
             value = searchQuery,
             onValueChange = { searchQuery = it },
@@ -166,7 +173,10 @@ fun ReceiptHistoryContent(
             leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
             trailingIcon = {
                 if (searchQuery.isNotEmpty()) {
-                    IconButton(onClick = { searchQuery = "" }) {
+                    IconButton(
+                        onClick = { searchQuery = "" },
+                        modifier = Modifier.minTouchTarget()
+                    ) {
                         Icon(Icons.Default.Clear, contentDescription = "Clear search")
                     }
                 }
@@ -178,10 +188,10 @@ fun ReceiptHistoryContent(
             shape = HeroUITheme.radius.md
         )
 
-        // Date Range Filter Pills
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .hyperOsOverscrollHorizontal()
                 .horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
@@ -198,10 +208,10 @@ fun ReceiptHistoryContent(
             }
         }
 
-        // Status Filter Pills + Summary Badge
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .hyperOsOverscrollHorizontal()
                 .horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -219,11 +229,10 @@ fun ReceiptHistoryContent(
             }
         }
 
-        // Summary Strip
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = ExpressiveLargeIncreasedShape,
-            color = MaterialTheme.colorScheme.surfaceContainerHigh
+            color = HyperOsTheme.colorScheme.surfaceContainerHigh
         ) {
             Row(
                 modifier = Modifier
@@ -244,9 +253,9 @@ fun ReceiptHistoryContent(
                 ) { count ->
                     Text(
                         text = if (count == 1) "1 receipt matched" else "$count receipts matched",
-                        style = MaterialTheme.typography.labelLarge.tabular,
+                        style = HyperOsTheme.typography.labelLarge.tabular,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = HyperOsTheme.colorScheme.onSurface
                     )
                 }
                 AnimatedContent(
@@ -261,9 +270,9 @@ fun ReceiptHistoryContent(
                 ) { total ->
                     Text(
                         text = "Net Active: $curr${String.format(Locale.US, "%.2f", total)}",
-                        style = MaterialTheme.typography.labelLarge.tabular,
+                        style = HyperOsTheme.typography.labelLarge.tabular,
                         fontWeight = FontWeight.ExtraBold,
-                        color = MaterialTheme.colorScheme.primary
+                        color = HyperOsTheme.colorScheme.primary
                     )
                 }
             }
@@ -287,7 +296,8 @@ fun ReceiptHistoryContent(
                 state = listState,
                 modifier = Modifier
                     .weight(1f)
-                    .fillMaxWidth(),
+                    .fillMaxWidth()
+                    .hyperOsOverscrollVertical(),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
                 contentPadding = PaddingValues(bottom = 16.dp)
             ) {
@@ -309,7 +319,7 @@ fun ReceiptHistoryContent(
                 }
                 if (paginatedWindow.hasMore) {
                     item(key = "receipt_history_pagination_footer", contentType = "pagination_footer") {
-                        com.munzo.storepoint.ui.components.LazyPaginationFooter(
+                        LazyPaginationFooter(
                             shownCount = paginatedWindow.visibleItems.size,
                             totalCount = paginatedWindow.totalCount,
                             onLoadMore = paginatedWindow.onLoadMore
@@ -320,7 +330,6 @@ fun ReceiptHistoryContent(
         }
     }
 
-    // Receipt Detail Bottom Sheet
     selectedTransaction?.let { tx ->
         val txItems = itemsByTxId[tx.id].orEmpty()
         ExpressiveModalBottomSheet(
@@ -383,8 +392,8 @@ fun ReceiptHistoryDialog(
                 .fillMaxWidth()
                 .heightIn(min = 420.dp, max = metrics.heightDp * 0.88f),
             shape = HeroUITheme.radius.xxl,
-            backgroundColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-            borderColor = MaterialTheme.colorScheme.outlineVariant
+            backgroundColor = HyperOsTheme.colorScheme.surfaceContainerHigh,
+            borderColor = HyperOsTheme.colorScheme.outlineVariant
         ) {
             Column(
                 modifier = Modifier
@@ -404,21 +413,25 @@ fun ReceiptHistoryDialog(
                         Icon(
                             imageVector = Icons.Default.ReceiptLong,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary
+                            tint = HyperOsTheme.colorScheme.primary
                         )
                         Text(
                             text = stringResource(R.string.receipt_history_title),
                             style = ExpressiveType.titleLarge,
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = HyperOsTheme.colorScheme.onSurface
                         )
                     }
                     IconButton(
                         onClick = onDismiss,
                         modifier = Modifier
-                            .minimumInteractiveComponentSize()
+                            .minTouchTarget()
                             .testTag("receipt_history_close_btn")
                     ) {
-                        Icon(Icons.Default.Close, contentDescription = "Close receipt history")
+                        Icon(
+                            Icons.Default.Close,
+                            contentDescription = "Close receipt history",
+                            tint = HyperOsTheme.colorScheme.onSurface
+                        )
                     }
                 }
 
@@ -444,7 +457,7 @@ private fun ReceiptHistoryRowCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val currentLocale = androidx.compose.ui.platform.LocalLocale.current.platformLocale
+    val currentLocale = LocalLocale.current.platformLocale
     val formattedDate = remember(transaction.timestamp, currentLocale) {
         SimpleDateFormat("MMM dd · hh:mm a", currentLocale).format(Date(transaction.timestamp))
     }
@@ -454,9 +467,9 @@ private fun ReceiptHistoryRowCard(
         else -> HeroColor.Success
     }
     val accentTint = when (statusColor) {
-        HeroColor.Warning -> MaterialTheme.colorScheme.tertiary
-        HeroColor.Danger -> MaterialTheme.colorScheme.error
-        else -> MaterialTheme.colorScheme.primary
+        HeroColor.Warning -> HyperOsTheme.colorScheme.tertiary
+        HeroColor.Danger -> HyperOsTheme.colorScheme.error
+        else -> HyperOsTheme.colorScheme.primary
     }
     val metaSub = buildList {
         if (transaction.seniorPwdName.isNotBlank()) add("SC/PWD: ${transaction.seniorPwdName}")
@@ -466,18 +479,22 @@ private fun ReceiptHistoryRowCard(
 
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
-        modifier = modifier.fillMaxWidth().testTag("receipt_row_${transaction.id}")
+        shape = HyperOsSquircleShape(16.dp),
+        color = HyperOsTheme.colorScheme.surfaceContainerLow,
+        border = BorderStroke(1.dp, HyperOsTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
+        modifier = modifier
+            .fillMaxWidth()
+            .testTag("receipt_row_${transaction.id}")
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 12.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Surface(
-                shape = RoundedCornerShape(11.dp),
+                shape = HyperOsSquircleShape(11.dp),
                 color = accentTint.copy(alpha = 0.14f),
                 modifier = Modifier.size(38.dp)
             ) {
@@ -488,21 +505,26 @@ private fun ReceiptHistoryRowCard(
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text("#TX-${transaction.id}", style = ExpressiveType.titleSmall.tabular, fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.onSurface)
+                        Text(
+                            "#TX-${transaction.id}",
+                            style = ExpressiveType.titleSmall.tabular,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = HyperOsTheme.colorScheme.onSurface
+                        )
                         HeroChip(text = transaction.paymentMethod, color = HeroColor.Primary, variant = HeroChipVariant.Flat)
                     }
                     Text(
                         text = "$curr${String.format(Locale.US, "%.2f", transaction.totalAmount)}",
                         style = ExpressiveType.titleSmall.tabular,
                         fontWeight = FontWeight.Black,
-                        color = MaterialTheme.colorScheme.primary
+                        color = HyperOsTheme.colorScheme.primary
                     )
                 }
                 Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
                     Text(
                         text = "$formattedDate · @${transaction.cashierUsername}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = HyperOsTheme.typography.bodySmall,
+                        color = HyperOsTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f)
@@ -510,7 +532,14 @@ private fun ReceiptHistoryRowCard(
                     HeroChip(text = transaction.status.replace('_', ' '), color = statusColor, variant = HeroChipVariant.Flat)
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(metaSub, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                    Text(
+                        metaSub,
+                        style = HyperOsTheme.typography.labelSmall,
+                        color = HyperOsTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
+                    )
                     val statutoryBadge = when (transaction.discountType.uppercase()) {
                         "SENIOR_PWD" -> "SC/PWD 20%"
                         "SENIOR_PWD_BNPC_5" -> "SC/PWD 5%"
@@ -535,7 +564,7 @@ private fun ReceiptDetailSheetContent(
     onExportPdf: () -> Unit,
     onLaunchReturn: (() -> Unit)?
 ) {
-    val currentLocale = androidx.compose.ui.platform.LocalLocale.current.platformLocale
+    val currentLocale = LocalLocale.current.platformLocale
     val formattedDate = remember(transaction.timestamp, currentLocale) {
         SimpleDateFormat("MMM dd, yyyy · hh:mm:ss a", currentLocale).format(Date(transaction.timestamp))
     }
@@ -543,6 +572,7 @@ private fun ReceiptDetailSheetContent(
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            .hyperOsOverscrollVertical()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -556,12 +586,12 @@ private fun ReceiptDetailSheetContent(
                 Text(
                     text = "Receipt #TX-${transaction.id}",
                     style = ExpressiveType.headlineSmall.tabular,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = HyperOsTheme.colorScheme.onSurface
                 )
                 Text(
                     text = "$formattedDate · Cashier @${transaction.cashierUsername}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    style = HyperOsTheme.typography.bodySmall,
+                    color = HyperOsTheme.colorScheme.onSurfaceVariant
                 )
             }
             HeroChip(
@@ -574,8 +604,8 @@ private fun ReceiptDetailSheetContent(
         if (transaction.seniorPwdName.isNotBlank() || transaction.seniorPwdId.isNotBlank()) {
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(14.dp),
-                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
+                shape = HyperOsSquircleShape(14.dp),
+                color = HyperOsTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
             ) {
                 Column(
                     modifier = Modifier.padding(12.dp),
@@ -587,23 +617,23 @@ private fun ReceiptDetailSheetContent(
                         } else {
                             "Senior / PWD 20% Statutory Discount"
                         },
-                        style = MaterialTheme.typography.labelMedium,
+                        style = HyperOsTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary
+                        color = HyperOsTheme.colorScheme.primary
                     )
                     if (transaction.seniorPwdName.isNotBlank()) {
                         Text(
                             text = "Beneficiary: ${transaction.seniorPwdName}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurface
+                            style = HyperOsTheme.typography.bodySmall,
+                            color = HyperOsTheme.colorScheme.onSurface
                         )
                     }
                     if (transaction.seniorPwdId.isNotBlank()) {
                         Text(
                             text = "OSCA / PWD ID: ${transaction.seniorPwdId}",
-                            style = MaterialTheme.typography.bodySmall,
+                            style = HyperOsTheme.typography.bodySmall,
                             fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = HyperOsTheme.colorScheme.onSurface
                         )
                     }
                 }
@@ -611,26 +641,26 @@ private fun ReceiptDetailSheetContent(
         } else if (transaction.customerName.isNotBlank()) {
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(14.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerHigh
+                shape = HyperOsSquircleShape(14.dp),
+                color = HyperOsTheme.colorScheme.surfaceContainerHigh
             ) {
                 Text(
                     text = "Customer / Notes: ${transaction.customerName}",
-                    style = MaterialTheme.typography.bodySmall,
+                    style = HyperOsTheme.typography.bodySmall,
                     fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    color = HyperOsTheme.colorScheme.onSurface,
                     modifier = Modifier.padding(12.dp)
                 )
             }
         }
 
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        HorizontalDivider(color = HyperOsTheme.colorScheme.outlineVariant)
 
         if (items.isEmpty()) {
             Text(
                 text = "No line items recorded for this transaction.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                style = HyperOsTheme.typography.bodySmall,
+                color = HyperOsTheme.colorScheme.onSurfaceVariant
             )
         } else {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -643,28 +673,28 @@ private fun ReceiptDetailSheetContent(
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = item.productName,
-                                style = MaterialTheme.typography.bodyMedium,
+                                style = HyperOsTheme.typography.bodyMedium,
                                 fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.onSurface
+                                color = HyperOsTheme.colorScheme.onSurface
                             )
                             Text(
                                 text = "${item.quantity} × $curr${String.format(Locale.US, "%.2f", item.price)} (${item.uomName})",
-                                style = MaterialTheme.typography.labelSmall.tabular,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                style = HyperOsTheme.typography.labelSmall.tabular,
+                                color = HyperOsTheme.colorScheme.onSurfaceVariant
                             )
                         }
                         Text(
                             text = "$curr${String.format(Locale.US, "%.2f", item.price * item.quantity)}",
-                            style = MaterialTheme.typography.bodyMedium.tabular,
+                            style = HyperOsTheme.typography.bodyMedium.tabular,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = HyperOsTheme.colorScheme.onSurface
                         )
                     }
                 }
             }
         }
 
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        HorizontalDivider(color = HyperOsTheme.colorScheme.outlineVariant)
 
         ReceiptTotalRow("Subtotal / Net Base", "$curr${String.format(Locale.US, "%.2f", transaction.subtotal)}")
         if (transaction.discountAmount > 0.0) {
@@ -749,15 +779,15 @@ private fun ReceiptTotalRow(
     ) {
         Text(
             text = label,
-            style = if (bold) MaterialTheme.typography.titleSmall else MaterialTheme.typography.bodySmall,
+            style = if (bold) HyperOsTheme.typography.titleSmall else HyperOsTheme.typography.bodySmall,
             fontWeight = if (bold) FontWeight.ExtraBold else FontWeight.Normal,
-            color = if (bold) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
+            color = if (bold) HyperOsTheme.colorScheme.onSurface else HyperOsTheme.colorScheme.onSurfaceVariant
         )
         Text(
             text = value,
-            style = (if (bold) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodySmall).tabular,
+            style = (if (bold) HyperOsTheme.typography.titleMedium else HyperOsTheme.typography.bodySmall).tabular,
             fontWeight = if (bold) FontWeight.ExtraBold else FontWeight.SemiBold,
-            color = if (bold) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+            color = if (bold) HyperOsTheme.colorScheme.primary else HyperOsTheme.colorScheme.onSurface
         )
     }
 }

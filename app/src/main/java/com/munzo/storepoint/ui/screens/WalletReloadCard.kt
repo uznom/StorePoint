@@ -3,7 +3,6 @@ package com.munzo.storepoint.ui.screens
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -17,17 +16,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.History
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -45,26 +39,31 @@ import androidx.compose.ui.unit.dp
 import com.munzo.storepoint.data.StorePointRepository.WalletType
 import com.munzo.storepoint.data.WalletLedgerEntry
 import com.munzo.storepoint.ui.StorePointViewModel
-import com.munzo.storepoint.ui.components.*
+import com.munzo.storepoint.ui.components.ExpressiveAlertDialog
+import com.munzo.storepoint.ui.components.ExpressiveEmptyState
+import com.munzo.storepoint.ui.components.HeroButton
+import com.munzo.storepoint.ui.components.HeroCard
+import com.munzo.storepoint.ui.components.HeroFilterChip
+import com.munzo.storepoint.ui.components.HeroInput
+import com.munzo.storepoint.ui.components.HeroSpinner
+import com.munzo.storepoint.ui.components.HeroTextButton
+import com.munzo.storepoint.ui.components.HyperOsCardDefaults
+import com.munzo.storepoint.ui.components.LazyPaginationFooter
+import com.munzo.storepoint.ui.components.rememberPaginatedList
+import com.munzo.storepoint.ui.theme.HyperOsSquircleShape
+import com.munzo.storepoint.ui.theme.HyperOsTheme
+import com.munzo.storepoint.ui.theme.hyperOsOverscrollHorizontal
+import com.munzo.storepoint.ui.theme.hyperOsOverscrollVertical
 import kotlinx.coroutines.launch
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.Text
 import java.text.SimpleDateFormat
 import java.util.Date
-import java.util.Locale
+import kotlin.math.abs
 
 /**
  * Admin-only wallet reload and history.
- *
- * Owners fund their GCash / Smart-TNT / Globe-TM floats outside the app. This card is
- * where they tell StorePoint "I loaded P5,000 into Smart", so the float the POS sells
- * against is backed by real money.
- *
- * Every movement is written to the `wallet_ledger` table, so the balance is always
- * reconstructible and a shift-close discrepancy is a real signal rather than a
- * self-reported number. See [StorePointViewModel.reloadWallet].
- *
- * Reloading is admin-gated in the ViewModel, not just hidden here: a cashier topping
- * up their own float is a straightforward shrinkage vector, so the check fails closed
- * regardless of what the UI does.
  */
 @Composable
 fun WalletReloadCard(
@@ -92,8 +91,9 @@ fun WalletReloadCard(
 
     HeroCard(
         modifier = modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+        shape = HyperOsSquircleShape(18.dp),
+        colors = HyperOsCardDefaults.cardColors(
+            containerColor = HyperOsTheme.colorScheme.surfaceContainerLow
         )
     ) {
         Column(
@@ -107,44 +107,48 @@ fun WalletReloadCard(
                 Icon(
                     imageVector = Icons.Default.AccountBalanceWallet,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
+                    tint = HyperOsTheme.colorScheme.primary,
                     modifier = Modifier.size(32.dp)
                 )
                 Column(Modifier.weight(1f)) {
                     Text(
                         text = "Reload Wallet Float",
                         fontWeight = FontWeight.Bold,
-                        style = MaterialTheme.typography.titleMedium
+                        style = HyperOsTheme.typography.titleMedium,
+                        color = HyperOsTheme.colorScheme.onSurface
                     )
                     Text(
                         text = "Record money you loaded into your own e-wallet accounts.",
-                        style = MaterialTheme.typography.labelSmall
+                        style = HyperOsTheme.typography.labelSmall,
+                        color = HyperOsTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
 
             if (!isAdmin) {
                 Surface(
-                    shape = RoundedCornerShape(8.dp),
-                    color = MaterialTheme.colorScheme.errorContainer,
+                    shape = HyperOsSquircleShape(10.dp),
+                    color = HyperOsTheme.colorScheme.errorContainer,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
                         text = "Admin access required. Only an owner or supervisor can reload a wallet float.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onErrorContainer,
+                        style = HyperOsTheme.typography.bodySmall,
+                        color = HyperOsTheme.colorScheme.onErrorContainer,
                         modifier = Modifier.padding(12.dp)
                     )
                 }
             } else {
                 Text(
                     text = "Select the wallet you funded:",
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.SemiBold
+                    style = HyperOsTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = HyperOsTheme.colorScheme.onSurface
                 )
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .hyperOsOverscrollHorizontal()
                         .horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
@@ -164,7 +168,9 @@ fun WalletReloadCard(
                         dialogError = ""
                         showReloadDialog = true
                     },
-                    modifier = Modifier.fillMaxWidth().testTag("wallet_reload_open_btn"),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("wallet_reload_open_btn"),
                     icon = Icons.Default.Add,
                     text = "Reload $currentLabel"
                 )
@@ -183,14 +189,21 @@ fun WalletReloadCard(
         ExpressiveAlertDialog(
             onDismissRequest = { if (!isSaving) showReloadDialog = false },
             adaptiveSheetOnCompact = true,
-            icon = { Icon(Icons.Default.AccountBalanceWallet, contentDescription = null) },
+            icon = {
+                Icon(
+                    Icons.Default.AccountBalanceWallet,
+                    contentDescription = null,
+                    tint = HyperOsTheme.colorScheme.primary
+                )
+            },
             title = { Text("Reload $currentLabel") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(
                         "Enter the amount you loaded into your own $currentLabel account. " +
                             "This increases the float StorePoint sells from and is recorded in the wallet ledger.",
-                        style = MaterialTheme.typography.bodySmall
+                        style = HyperOsTheme.typography.bodySmall,
+                        color = HyperOsTheme.colorScheme.onSurfaceVariant
                     )
                     HeroInput(
                         value = amountInput,
@@ -203,7 +216,9 @@ fun WalletReloadCard(
                         singleLine = true,
                         isError = dialogError.isNotEmpty(),
                         enabled = !isSaving,
-                        modifier = Modifier.fillMaxWidth().testTag("wallet_reload_amount_input")
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("wallet_reload_amount_input")
                     )
                     HeroInput(
                         value = referenceInput,
@@ -212,13 +227,15 @@ fun WalletReloadCard(
                         placeholder = { Text("e.g. GCash ref no.") },
                         singleLine = true,
                         enabled = !isSaving,
-                        modifier = Modifier.fillMaxWidth().testTag("wallet_reload_ref_input")
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("wallet_reload_ref_input")
                     )
                     if (dialogError.isNotEmpty()) {
                         Text(
                             dialogError,
-                            color = MaterialTheme.colorScheme.error,
-                            style = MaterialTheme.typography.bodySmall
+                            color = HyperOsTheme.colorScheme.error,
+                            style = HyperOsTheme.typography.bodySmall
                         )
                     }
                 }
@@ -272,10 +289,6 @@ fun WalletReloadCard(
     }
 }
 
-/**
- * Shows the recorded movements for one wallet, newest first, plus the
- * system-derived balance that shift close reconciles against.
- */
 @Composable
 private fun WalletHistoryDialog(
     viewModel: StorePointViewModel,
@@ -288,7 +301,6 @@ private fun WalletHistoryDialog(
     var entries by remember { mutableStateOf<List<WalletLedgerEntry>?>(null) }
     var derivedBalance by remember { mutableStateOf<Double?>(null) }
 
-    // Load once per wallet when the dialog opens.
     remember(walletLabel) {
         scope.launch {
             entries = viewModel.getRecentWalletHistory(walletLabel, 50)
@@ -303,13 +315,21 @@ private fun WalletHistoryDialog(
         onDismissRequest = onDismiss,
         adaptiveSheetOnCompact = true,
         scrollable = false,
-        icon = { Icon(Icons.Default.History, contentDescription = null) },
+        icon = {
+            Icon(
+                Icons.Default.History,
+                contentDescription = null,
+                tint = HyperOsTheme.colorScheme.primary
+            )
+        },
         title = { Text("$walletLabel History") },
         text = {
             val list = entries
             when {
                 list == null -> Box(
-                    modifier = Modifier.fillMaxWidth().height(160.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(160.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     HeroSpinner()
@@ -323,7 +343,7 @@ private fun WalletHistoryDialog(
 
                 else -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     val totalInflow = list.filter { it.delta > 0 }.sumOf { it.delta }
-                    val totalOutflow = list.filter { it.delta < 0 }.sumOf { kotlin.math.abs(it.delta) }
+                    val totalOutflow = list.filter { it.delta < 0 }.sumOf { abs(it.delta) }
                     val totalFeeProfit = list.sumOf { entry ->
                         val feeMatch = Regex("""Fee Profit:\s*₱?([\d.]+)""").find(entry.notes)
                         feeMatch?.groupValues?.get(1)?.toDoubleOrNull() ?: 0.0
@@ -331,30 +351,29 @@ private fun WalletHistoryDialog(
 
                     derivedBalance?.let {
                         Surface(
-                            shape = RoundedCornerShape(14.dp),
-                            color = MaterialTheme.colorScheme.primaryContainer,
+                            shape = HyperOsSquircleShape(14.dp),
+                            color = HyperOsTheme.colorScheme.primaryContainer,
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Column(Modifier.padding(12.dp)) {
                                 Text(
                                     "System-derived balance",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                                    style = HyperOsTheme.typography.labelSmall,
+                                    color = HyperOsTheme.colorScheme.onPrimaryContainer
                                 )
                                 Text(
                                     "$curr${String.format(currentLocale, "%.2f", it)}",
-                                    style = MaterialTheme.typography.titleMedium,
+                                    style = HyperOsTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                                    color = HyperOsTheme.colorScheme.onPrimaryContainer
                                 )
                             }
                         }
                     }
 
-                    // Digital Float Ledger Summary (Inflows, Outflows, Service Fee Profits)
                     Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        shape = HyperOsSquircleShape(14.dp),
+                        color = HyperOsTheme.colorScheme.surfaceContainerLow,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(
@@ -363,31 +382,31 @@ private fun WalletHistoryDialog(
                         ) {
                             Text(
                                 "LEDGER RECONCILIATION SUMMARY",
-                                style = MaterialTheme.typography.labelSmall,
+                                style = HyperOsTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.outline
+                                color = HyperOsTheme.colorScheme.outline
                             )
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
-                                Text("Total Inflows (Reloads/Cash-In):", style = MaterialTheme.typography.bodySmall)
-                                Text("+$curr${String.format(currentLocale, "%.2f", totalInflow)}", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                                Text("Total Inflows (Reloads/Cash-In):", style = HyperOsTheme.typography.bodySmall, color = HyperOsTheme.colorScheme.onSurface)
+                                Text("+$curr${String.format(currentLocale, "%.2f", totalInflow)}", style = HyperOsTheme.typography.bodySmall, fontWeight = FontWeight.Bold, color = HyperOsTheme.colorScheme.primary)
                             }
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
-                                Text("Total Outflows (Disbursed/Sales):", style = MaterialTheme.typography.bodySmall)
-                                Text("-$curr${String.format(currentLocale, "%.2f", totalOutflow)}", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.error)
+                                Text("Total Outflows (Disbursed/Sales):", style = HyperOsTheme.typography.bodySmall, color = HyperOsTheme.colorScheme.onSurface)
+                                Text("-$curr${String.format(currentLocale, "%.2f", totalOutflow)}", style = HyperOsTheme.typography.bodySmall, fontWeight = FontWeight.Bold, color = HyperOsTheme.colorScheme.error)
                             }
                             if (totalFeeProfit > 0.0) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.SpaceBetween
                                 ) {
-                                    Text("Accumulated Fee Profits:", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.tertiary)
-                                    Text("+$curr${String.format(currentLocale, "%.2f", totalFeeProfit)}", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.tertiary)
+                                    Text("Accumulated Fee Profits:", style = HyperOsTheme.typography.bodySmall, fontWeight = FontWeight.Bold, color = HyperOsTheme.colorScheme.tertiary)
+                                    Text("+$curr${String.format(currentLocale, "%.2f", totalFeeProfit)}", style = HyperOsTheme.typography.bodySmall, fontWeight = FontWeight.ExtraBold, color = HyperOsTheme.colorScheme.tertiary)
                                 }
                             }
                         }
@@ -401,7 +420,9 @@ private fun WalletHistoryDialog(
                     )
                     LazyColumn(
                         state = walletListState,
-                        modifier = Modifier.heightIn(max = 280.dp),
+                        modifier = Modifier
+                            .heightIn(max = 280.dp)
+                            .hyperOsOverscrollVertical(),
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         items(
@@ -426,7 +447,6 @@ private fun WalletHistoryDialog(
     )
 }
 
-/** One ledger line: what moved, who moved it, and the running balance after. */
 @Composable
 private fun WalletLedgerRow(
     entry: WalletLedgerEntry,
@@ -435,12 +455,12 @@ private fun WalletLedgerRow(
 ) {
     val currentLocale = LocalLocale.current.platformLocale
     val isCredit = entry.delta >= 0.0
-    val tint = if (isCredit) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
+    val tint = if (isCredit) HyperOsTheme.colorScheme.primary else HyperOsTheme.colorScheme.error
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(8.dp))
+            .border(1.dp, HyperOsTheme.colorScheme.outlineVariant, HyperOsSquircleShape(10.dp))
             .padding(10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -448,15 +468,15 @@ private fun WalletLedgerRow(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = entry.type,
-                    style = MaterialTheme.typography.labelMedium,
+                    style = HyperOsTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold,
                     color = tint
                 )
                 Spacer(Modifier.width(6.dp))
                 Text(
                     text = formatter.format(Date(entry.timestamp)),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.outline
+                    style = HyperOsTheme.typography.labelSmall,
+                    color = HyperOsTheme.colorScheme.outline
                 )
             }
             Text(
@@ -464,16 +484,16 @@ private fun WalletLedgerRow(
                     append(entry.actorUsername)
                     if (entry.reference.isNotBlank()) append(" - ${entry.reference}")
                 },
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = HyperOsTheme.typography.bodySmall,
+                color = HyperOsTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
             if (entry.notes.isNotBlank()) {
                 Text(
                     text = entry.notes,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.outline,
+                    style = HyperOsTheme.typography.labelSmall,
+                    color = HyperOsTheme.colorScheme.outline,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -484,14 +504,14 @@ private fun WalletLedgerRow(
             Text(
                 text = (if (isCredit) "+" else "") +
                     "$curr${String.format(currentLocale, "%.2f", entry.delta)}",
-                style = MaterialTheme.typography.titleSmall,
+                style = HyperOsTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
                 color = tint
             )
             Text(
                 text = "bal $curr${String.format(currentLocale, "%.2f", entry.balanceAfter)}",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.outline
+                style = HyperOsTheme.typography.labelSmall,
+                color = HyperOsTheme.colorScheme.outline
             )
         }
     }

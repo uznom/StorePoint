@@ -32,17 +32,8 @@ import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.SwapHoriz
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -60,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.R
 import com.munzo.storepoint.data.User
 import com.munzo.storepoint.ui.BarcodeScannerDialog
@@ -74,17 +66,25 @@ import com.munzo.storepoint.ui.components.HeroColor
 import com.munzo.storepoint.ui.components.HeroDivider
 import com.munzo.storepoint.ui.components.HeroInput
 import com.munzo.storepoint.ui.components.HeroSize
+import com.munzo.storepoint.ui.components.HeroTextButton
+import com.munzo.storepoint.ui.components.minTouchTarget
 import com.munzo.storepoint.ui.layout.LocalAdaptiveMetrics
 import com.munzo.storepoint.ui.theme.ExpressiveLargeIncreasedShape
 import com.munzo.storepoint.ui.theme.ExpressiveMotion
 import com.munzo.storepoint.ui.theme.HeroUITheme
+import com.munzo.storepoint.ui.theme.HyperOsTheme
 import com.munzo.storepoint.ui.theme.LocalReduceMotion
 import com.munzo.storepoint.ui.theme.PinPadEntry
 import com.munzo.storepoint.ui.theme.TactileHapticRole
+import com.munzo.storepoint.ui.theme.hyperOsOverscrollVertical
 import com.munzo.storepoint.ui.theme.rememberTactileFeedback
 import com.munzo.storepoint.ui.theme.shakeOnTrigger
 import com.munzo.storepoint.util.BiometricAuthHelper
 import com.munzo.storepoint.util.SecurityHelper
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.Text
 
 private fun Context.findActivity(): android.app.Activity? {
     var context = this
@@ -100,7 +100,6 @@ private fun Context.findActivity(): android.app.Activity? {
  *  - Stage 1: Manual username entry validated via [LoginStageResolver].
  *  - Stage 2: 4-digit PIN pad + "Try another way" (Tap to Scan Badge / Scan Fingerprint).
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FastCashierSwitchDialog(
     viewModel: StorePointViewModel,
@@ -234,6 +233,7 @@ fun FastCashierSwitchDialog(
                 modifier = Modifier
                     .fillMaxWidth()
                     .imePadding()
+                    .hyperOsOverscrollVertical()
                     .verticalScroll(rememberScrollState())
                     .padding(22.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -267,7 +267,7 @@ fun FastCashierSwitchDialog(
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = stringResource(R.string.fast_switch_title),
-                                style = MaterialTheme.typography.titleMedium,
+                                style = HyperOsTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = HeroUITheme.colors.foreground,
                                 maxLines = 1,
@@ -275,7 +275,7 @@ fun FastCashierSwitchDialog(
                             )
                             Text(
                                 text = "Current: @${activeUser?.username ?: "None"} (${activeUser?.role ?: "STAFF"})",
-                                style = MaterialTheme.typography.labelSmall,
+                                style = HyperOsTheme.typography.labelSmall,
                                 color = HeroUITheme.colors.muted,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -286,7 +286,7 @@ fun FastCashierSwitchDialog(
                     IconButton(
                         onClick = onDismiss,
                         modifier = Modifier
-                            .minimumInteractiveComponentSize()
+                            .minTouchTarget()
                             .testTag("fast_switch_close_btn")
                     ) {
                         Icon(
@@ -320,7 +320,7 @@ fun FastCashierSwitchDialog(
                             ) {
                                 Text(
                                     text = stringResource(R.string.fast_switch_stage1_subtitle),
-                                    style = MaterialTheme.typography.bodySmall,
+                                    style = HyperOsTheme.typography.bodySmall,
                                     color = HeroUITheme.colors.muted
                                 )
 
@@ -335,7 +335,7 @@ fun FastCashierSwitchDialog(
                                     leadingIcon = { Icon(Icons.Default.Person, contentDescription = null) },
                                     isError = usernameError.isNotEmpty(),
                                     supportingText = if (usernameError.isNotEmpty()) {
-                                        { Text(usernameError, color = MaterialTheme.colorScheme.error) }
+                                        { Text(usernameError, color = HyperOsTheme.colorScheme.error) }
                                     } else {
                                         null
                                     },
@@ -386,8 +386,8 @@ fun FastCashierSwitchDialog(
                                 // Resolved Staff Identity Chip + Change Action
                                 Surface(
                                     shape = ExpressiveLargeIncreasedShape,
-                                    color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f),
-                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                                    color = HyperOsTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f),
+                                    border = BorderStroke(1.dp, HyperOsTheme.colorScheme.outlineVariant),
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
                                     Row(
@@ -404,7 +404,7 @@ fun FastCashierSwitchDialog(
                                         ) {
                                             Surface(
                                                 shape = CircleShape,
-                                                color = MaterialTheme.colorScheme.primaryContainer,
+                                                color = HyperOsTheme.colorScheme.primaryContainer,
                                                 modifier = Modifier.size(36.dp)
                                             ) {
                                                 Box(contentAlignment = Alignment.Center) {
@@ -415,7 +415,7 @@ fun FastCashierSwitchDialog(
                                                             else -> Icons.Default.Person
                                                         },
                                                         contentDescription = null,
-                                                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                                        tint = HyperOsTheme.colorScheme.onPrimaryContainer,
                                                         modifier = Modifier.size(20.dp)
                                                     )
                                                 }
@@ -423,7 +423,7 @@ fun FastCashierSwitchDialog(
                                             Column(modifier = Modifier.weight(1f)) {
                                                 Text(
                                                     text = "@${target?.username.orEmpty()}",
-                                                    style = MaterialTheme.typography.titleSmall,
+                                                    style = HyperOsTheme.typography.titleSmall,
                                                     fontWeight = FontWeight.Bold,
                                                     maxLines = 1,
                                                     overflow = TextOverflow.Ellipsis
@@ -436,7 +436,7 @@ fun FastCashierSwitchDialog(
                                             }
                                         }
 
-                                        TextButton(
+                                        HeroTextButton(
                                             onClick = {
                                                 tactile.perform(TactileHapticRole.Tap)
                                                 currentStage = LoginStage.USERNAME
@@ -444,7 +444,7 @@ fun FastCashierSwitchDialog(
                                                 pinError = ""
                                             },
                                             modifier = Modifier
-                                                .minimumInteractiveComponentSize()
+                                                .minTouchTarget()
                                                 .testTag("fast_switch_change_user_btn")
                                         ) {
                                             Text(stringResource(R.string.login_change_user), fontWeight = FontWeight.SemiBold)
@@ -454,7 +454,7 @@ fun FastCashierSwitchDialog(
 
                                 Text(
                                     text = stringResource(R.string.login_stage2_pin_title, SecurityHelper.PIN_LENGTH),
-                                    style = MaterialTheme.typography.bodySmall,
+                                    style = HyperOsTheme.typography.bodySmall,
                                     fontWeight = FontWeight.Medium,
                                     color = HeroUITheme.colors.muted
                                 )
@@ -477,13 +477,13 @@ fun FastCashierSwitchDialog(
                                         .testTag("fast_switch_pin_pad")
                                 )
 
-                                TextButton(
+                                HeroTextButton(
                                     onClick = {
                                         tactile.perform(TactileHapticRole.Tap)
                                         showTryAnotherWaySheet = true
                                     },
                                     modifier = Modifier
-                                        .minimumInteractiveComponentSize()
+                                        .minTouchTarget()
                                         .testTag("fast_switch_try_another_way_btn")
                                 ) {
                                     Icon(
@@ -531,7 +531,7 @@ fun FastCashierSwitchDialog(
         }
     }
 
-    // "Try Another Way" M3E Sheet: Tap to Scan Badge & Scan Fingerprint
+    // "Try Another Way" HyperOS Sheet: Tap to Scan Badge & Scan Fingerprint
     if (showTryAnotherWaySheet) {
         val target = resolvedTargetUser
         val canUseFingerprint = isBiometricEnabled &&
@@ -559,13 +559,13 @@ fun FastCashierSwitchDialog(
             ) {
                 Text(
                     text = stringResource(R.string.login_try_another_way),
-                    style = MaterialTheme.typography.titleLarge,
+                    style = HyperOsTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold
                 )
                 Text(
                     text = "Choose an alternate verification method for @${target?.username.orEmpty()}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    style = HyperOsTheme.typography.bodySmall,
+                    color = HyperOsTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(Modifier.height(4.dp))
                 // Option 1: Tap to Scan Badge
@@ -576,8 +576,8 @@ fun FastCashierSwitchDialog(
                         showBadgeScanner = true
                     },
                     shape = ExpressiveLargeIncreasedShape,
-                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
+                    color = HyperOsTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
+                    border = BorderStroke(1.dp, HyperOsTheme.colorScheme.primary.copy(alpha = 0.35f)),
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = 64.dp)
@@ -593,19 +593,19 @@ fun FastCashierSwitchDialog(
                         Icon(
                             imageVector = Icons.Default.QrCodeScanner,
                             contentDescription = stringResource(R.string.login_method_scan_badge_title),
-                            tint = MaterialTheme.colorScheme.primary,
+                            tint = HyperOsTheme.colorScheme.primary,
                             modifier = Modifier.size(26.dp)
                         )
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = stringResource(R.string.login_method_scan_badge_title),
-                                style = MaterialTheme.typography.titleSmall,
+                                style = HyperOsTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
                                 text = stringResource(R.string.login_method_scan_badge_subtitle),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                style = HyperOsTheme.typography.bodySmall,
+                                color = HyperOsTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }
@@ -624,14 +624,14 @@ fun FastCashierSwitchDialog(
                     },
                     shape = ExpressiveLargeIncreasedShape,
                     color = if (canUseFingerprint) {
-                        MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.45f)
+                        HyperOsTheme.colorScheme.tertiaryContainer.copy(alpha = 0.45f)
                     } else {
-                        MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.6f)
+                        HyperOsTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.6f)
                     },
                     border = BorderStroke(
                         1.dp,
-                        if (canUseFingerprint) MaterialTheme.colorScheme.tertiary.copy(alpha = 0.4f)
-                        else MaterialTheme.colorScheme.outlineVariant
+                        if (canUseFingerprint) HyperOsTheme.colorScheme.tertiary.copy(alpha = 0.4f)
+                        else HyperOsTheme.colorScheme.outlineVariant
                     ),
                     modifier = Modifier
                         .fillMaxWidth()
@@ -648,22 +648,22 @@ fun FastCashierSwitchDialog(
                         Icon(
                             imageVector = Icons.Default.Fingerprint,
                             contentDescription = stringResource(R.string.login_method_fingerprint_title),
-                            tint = if (canUseFingerprint) MaterialTheme.colorScheme.tertiary
-                            else MaterialTheme.colorScheme.onSurfaceVariant,
+                            tint = if (canUseFingerprint) HyperOsTheme.colorScheme.tertiary
+                            else HyperOsTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(26.dp)
                         )
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = stringResource(R.string.login_method_fingerprint_title),
-                                style = MaterialTheme.typography.titleSmall,
+                                style = HyperOsTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold,
-                                color = if (canUseFingerprint) MaterialTheme.colorScheme.onSurface
-                                else MaterialTheme.colorScheme.onSurfaceVariant
+                                color = if (canUseFingerprint) HyperOsTheme.colorScheme.onSurface
+                                else HyperOsTheme.colorScheme.onSurfaceVariant
                             )
                             Text(
                                 text = fingerprintSubtitle,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                style = HyperOsTheme.typography.bodySmall,
+                                color = HyperOsTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }

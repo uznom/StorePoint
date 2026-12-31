@@ -11,8 +11,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
+import top.yukonga.miuix.kmp.basic.Surface
+import com.munzo.storepoint.ui.theme.HyperOsTheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -93,7 +93,7 @@ class ExpressiveNativeMotionDebugTest {
                                         modifier = Modifier
                                             .size(28.dp)
                                             .clip(rememberExpressiveShape(kind))
-                                            .background(MaterialTheme.colorScheme.primaryContainer)
+                                            .background(HyperOsTheme.colorScheme.primaryContainer)
                                     )
                                 }
                             }
@@ -110,7 +110,7 @@ class ExpressiveNativeMotionDebugTest {
                                                 progress = morphFraction
                                             )
                                         )
-                                        .background(MaterialTheme.colorScheme.tertiaryContainer)
+                                        .background(HyperOsTheme.colorScheme.tertiaryContainer)
                                 )
                                 Box(
                                     modifier = Modifier
@@ -122,7 +122,7 @@ class ExpressiveNativeMotionDebugTest {
                                                 reduceMotion = false
                                             )
                                         )
-                                        .background(MaterialTheme.colorScheme.secondaryContainer)
+                                        .background(HyperOsTheme.colorScheme.secondaryContainer)
                                 )
                             }
                         }

@@ -12,6 +12,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,23 +23,19 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Error
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Snackbar
-import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.SnackbarVisuals
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -50,26 +47,28 @@ import com.munzo.storepoint.ui.StorePointUiEvent
 import com.munzo.storepoint.ui.StorePointViewModel
 import com.munzo.storepoint.ui.UiMessageSeverity
 import com.munzo.storepoint.ui.theme.ExpressiveMotion
+import com.munzo.storepoint.ui.theme.HyperOsSquircleShape
+import com.munzo.storepoint.ui.theme.HyperOsTheme
 import com.munzo.storepoint.ui.theme.LocalMotionIntensity
 import com.munzo.storepoint.ui.theme.LocalReduceMotion
 import com.munzo.storepoint.ui.theme.TactileHapticRole
+import com.munzo.storepoint.ui.theme.expressiveColors
 import com.munzo.storepoint.ui.theme.rememberTactileFeedback
 import com.munzo.storepoint.util.PdfExportUtil
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.Text
 
-private data class SeveritySnackbarVisuals(
-    override val message: String,
+private data class HyperOsToastState(
+    val id: Long,
+    val message: String,
     val severity: UiMessageSeverity,
-    val durationMs: Int = 4000,
-    override val actionLabel: String? = null,
-    override val withDismissAction: Boolean = true,
-    override val duration: SnackbarDuration = SnackbarDuration.Short
-) : SnackbarVisuals
+    val durationMs: Long
+)
 
 /**
- * Root Material 3 Expressive overlay consuming [StorePointViewModel.uiEvents] and rendering
- * top-anchored severity-styled snackbars with spring slide entrance, arrival haptics, and
- * a subtle countdown edge (plus system PDF print fallback handoffs).
+ * Root HyperOS toast/banner overlay consuming [StorePointViewModel.uiEvents] without Material 3 Snackbar.
  */
 @Composable
 fun StorePointUiEventHost(
@@ -80,9 +79,10 @@ fun StorePointUiEventHost(
     val tactile = rememberTactileFeedback()
     val reduceMotion = LocalReduceMotion.current
     val intensity = LocalMotionIntensity.current
-    val snackbarHostState = remember { SnackbarHostState() }
+    var activeToast by remember { mutableStateOf<HyperOsToastState?>(null) }
 
     LaunchedEffect(viewModel, tactile) {
+        var counter = 0L
         viewModel.uiEvents.collect { event ->
             when (event) {
                 is StorePointUiEvent.ShowMessage -> {
@@ -92,20 +92,13 @@ fun StorePointUiEventHost(
                         UiMessageSeverity.ERROR -> tactile.perform(TactileHapticRole.WarningReject)
                         UiMessageSeverity.INFO -> Unit
                     }
-                    // Launch so rapid events cancel the previous banner immediately without blocking the collector
-                    launch {
-                        snackbarHostState.currentSnackbarData?.dismiss()
-                        val duration = if (event.longDuration) SnackbarDuration.Long else SnackbarDuration.Short
-                        val durationMs = if (event.longDuration) 9000 else 3800
-                        snackbarHostState.showSnackbar(
-                            SeveritySnackbarVisuals(
-                                message = event.message,
-                                severity = event.severity,
-                                durationMs = durationMs,
-                                duration = duration
-                            )
-                        )
-                    }
+                    counter += 1L
+                    activeToast = HyperOsToastState(
+                        id = counter,
+                        message = event.message,
+                        severity = event.severity,
+                        durationMs = if (event.longDuration) 9000L else 3800L
+                    )
                 }
                 is StorePointUiEvent.OpenSystemPrintFallback -> {
                     PdfExportUtil.exportReceiptPdf(
@@ -119,88 +112,76 @@ fun StorePointUiEventHost(
         }
     }
 
+    LaunchedEffect(activeToast?.id) {
+        val current = activeToast ?: return@LaunchedEffect
+        delay(current.durationMs)
+        if (activeToast?.id == current.id) activeToast = null
+    }
+
     Box(
         modifier = modifier
             .fillMaxSize()
             .statusBarsPadding()
-            .padding(horizontal = 16.dp, vertical = 10.dp),
+            .padding(horizontal = 16.dp, vertical = 10.dp)
+            .testTag("storepoint_ui_snackbar_host"),
         contentAlignment = Alignment.TopCenter
     ) {
-        SnackbarHost(
-            hostState = snackbarHostState,
-            modifier = Modifier.testTag("storepoint_ui_snackbar_host")
-        ) { data ->
-            AnimatedContent(
-                targetState = data,
-                transitionSpec = {
-                    if (reduceMotion) {
-                        fadeIn(snap()) togetherWith fadeOut(snap())
-                    } else {
-                        (slideInVertically(animationSpec = ExpressiveMotion.fastSpatial(intensity)) { -it } +
-                            scaleIn(initialScale = 0.94f, animationSpec = ExpressiveMotion.defaultSpatial(intensity)) +
-                            fadeIn(animationSpec = ExpressiveMotion.fastEffects())) togetherWith
-                            (slideOutVertically(animationSpec = ExpressiveMotion.fastEffects()) { -it / 2 } +
-                                fadeOut(animationSpec = ExpressiveMotion.fastEffects()))
-                    }
-                },
-                label = "uiEventBanner"
-            ) { currentData ->
-                val visuals = currentData.visuals as? SeveritySnackbarVisuals
-                val severity = visuals?.severity ?: UiMessageSeverity.INFO
-                val durationMs = visuals?.durationMs ?: 3800
-                val (containerColor, contentColor, icon) = when (severity) {
-                    UiMessageSeverity.SUCCESS -> Triple(
-                        MaterialTheme.colorScheme.primaryContainer,
-                        MaterialTheme.colorScheme.onPrimaryContainer,
-                        Icons.Default.CheckCircle
-                    )
-                    UiMessageSeverity.WARNING -> Triple(
-                        MaterialTheme.colorScheme.tertiaryContainer,
-                        MaterialTheme.colorScheme.onTertiaryContainer,
-                        Icons.Default.Warning
-                    )
-                    UiMessageSeverity.ERROR -> Triple(
-                        MaterialTheme.colorScheme.errorContainer,
-                        MaterialTheme.colorScheme.onErrorContainer,
-                        Icons.Default.Error
-                    )
-                    UiMessageSeverity.INFO -> Triple(
-                        MaterialTheme.colorScheme.inverseSurface,
-                        MaterialTheme.colorScheme.inverseOnSurface,
-                        Icons.Default.Info
-                    )
+        AnimatedContent(
+            targetState = activeToast,
+            transitionSpec = {
+                if (reduceMotion) {
+                    fadeIn(snap()) togetherWith fadeOut(snap())
+                } else {
+                    (slideInVertically(animationSpec = ExpressiveMotion.fastSpatial(intensity)) { -it } +
+                        scaleIn(initialScale = 0.94f, animationSpec = ExpressiveMotion.defaultSpatial(intensity)) +
+                        fadeIn(animationSpec = ExpressiveMotion.fastEffects())) togetherWith
+                        (slideOutVertically(animationSpec = ExpressiveMotion.fastEffects()) { -it / 2 } +
+                            fadeOut(animationSpec = ExpressiveMotion.fastEffects()))
+                }
+            },
+            label = "uiEventBanner"
+        ) { toast ->
+            if (toast != null) {
+                val roles = expressiveColors()
+                val (containerColor, contentColor, icon) = when (toast.severity) {
+                    UiMessageSeverity.SUCCESS -> Triple(roles.successContainer, roles.onSuccessContainer, Icons.Default.CheckCircle)
+                    UiMessageSeverity.WARNING -> Triple(roles.warningContainer, roles.onWarningContainer, Icons.Default.Warning)
+                    UiMessageSeverity.ERROR -> Triple(HyperOsTheme.colorScheme.errorContainer, HyperOsTheme.colorScheme.onErrorContainer, Icons.Default.Error)
+                    UiMessageSeverity.INFO -> Triple(HyperOsTheme.colorScheme.inverseSurface, HyperOsTheme.colorScheme.inverseOnSurface, Icons.Default.Info)
                 }
 
-                val progress = remember(currentData) { Animatable(1f) }
-                LaunchedEffect(currentData, reduceMotion) {
+                val progress = remember(toast.id) { Animatable(1f) }
+                LaunchedEffect(toast.id, reduceMotion) {
                     if (!reduceMotion) {
                         progress.snapTo(1f)
                         progress.animateTo(
                             targetValue = 0f,
-                            animationSpec = tween(durationMillis = durationMs, easing = LinearEasing)
+                            animationSpec = tween(durationMillis = toast.durationMs.toInt(), easing = LinearEasing)
                         )
                     }
                 }
 
-                Snackbar(
-                    shape = RoundedCornerShape(18.dp),
-                    containerColor = containerColor,
-                    contentColor = contentColor
+                Surface(
+                    shape = HyperOsSquircleShape(18.dp),
+                    color = containerColor,
+                    contentColor = contentColor,
+                    shadowElevation = 4.dp,
+                    modifier = Modifier
+                        .widthIn(max = 520.dp)
+                        .clickable { activeToast = null }
                 ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            Icon(
-                                imageVector = icon,
-                                contentDescription = null,
-                                tint = contentColor,
-                                modifier = Modifier.size(20.dp)
-                            )
+                            Icon(imageVector = icon, contentDescription = null, tint = contentColor, modifier = Modifier.size(20.dp))
                             Text(
-                                text = currentData.visuals.message,
-                                style = MaterialTheme.typography.bodyMedium,
+                                text = toast.message,
+                                style = HyperOsTheme.typography.bodyMedium,
                                 fontWeight = FontWeight.Medium,
                                 color = contentColor
                             )

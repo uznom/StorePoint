@@ -9,18 +9,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Print
 import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -40,8 +34,14 @@ import com.munzo.storepoint.ui.components.HeroColor
 import com.munzo.storepoint.ui.components.HeroOutlinedButton
 import com.munzo.storepoint.ui.components.HeroSize
 import com.munzo.storepoint.ui.theme.HeroUITheme
+import com.munzo.storepoint.ui.theme.HyperOsSquircleShape
+import com.munzo.storepoint.ui.theme.HyperOsTheme
+import com.munzo.storepoint.ui.theme.hyperOsOverscrollHorizontal
 import com.munzo.storepoint.ui.theme.tabular
-import java.util.Locale
+import top.yukonga.miuix.kmp.basic.HorizontalDivider
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.Text
 import kotlin.math.abs
 
 @Composable
@@ -70,9 +70,9 @@ internal fun ShiftReconciliationHistoryCard(
         modifier = Modifier
             .fillMaxWidth()
             .testTag("shift_audit_card_${rec.id}"),
-        backgroundColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        borderColor = if (rec.hasDiscrepancy) MaterialTheme.colorScheme.error.copy(alpha = 0.45f)
-        else MaterialTheme.colorScheme.outlineVariant,
+        backgroundColor = HyperOsTheme.colorScheme.surfaceContainerLow,
+        borderColor = if (rec.hasDiscrepancy) HyperOsTheme.colorScheme.error.copy(alpha = 0.45f)
+        else HyperOsTheme.colorScheme.outlineVariant,
         shape = HeroUITheme.radius.xl,
         onClick = onToggleExpand
     ) {
@@ -94,7 +94,7 @@ internal fun ShiftReconciliationHistoryCard(
                     ) {
                         Text(
                             text = "Shift #${rec.sessionId} · ${rec.cashierUsername}",
-                            style = MaterialTheme.typography.titleSmall,
+                            style = HyperOsTheme.typography.titleSmall,
                             fontWeight = FontWeight.ExtraBold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -107,14 +107,14 @@ internal fun ShiftReconciliationHistoryCard(
                     }
                     Text(
                         text = timestampLabel,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        style = HyperOsTheme.typography.labelSmall,
+                        color = HyperOsTheme.colorScheme.onSurfaceVariant
                     )
                 }
                 Icon(
                     imageVector = if (isExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
                     contentDescription = if (isExpanded) "Collapse shift details" else "Expand shift details",
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    tint = HyperOsTheme.colorScheme.onSurfaceVariant
                 )
             }
 
@@ -128,7 +128,7 @@ internal fun ShiftReconciliationHistoryCard(
 
             AnimatedVisibility(visible = isExpanded) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+                    HorizontalDivider(color = HyperOsTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
 
                     ReconciliationBalanceRow(
                         label = "GCash Wallet",
@@ -174,6 +174,7 @@ internal fun ShiftReconciliationHistoryCard(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .hyperOsOverscrollHorizontal()
                                 .horizontalScroll(rememberScrollState()),
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
@@ -185,8 +186,8 @@ internal fun ShiftReconciliationHistoryCard(
 
                     if (rec.managerOverrideApproved || rec.discrepancyReason.isNotBlank()) {
                         Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.45f),
+                            shape = HyperOsSquircleShape(12.dp),
+                            color = HyperOsTheme.colorScheme.errorContainer.copy(alpha = 0.45f),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Column(
@@ -200,7 +201,7 @@ internal fun ShiftReconciliationHistoryCard(
                                     Icon(
                                         imageVector = if (rec.managerOverrideApproved) Icons.Default.VerifiedUser else Icons.Default.Warning,
                                         contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.error,
+                                        tint = HyperOsTheme.colorScheme.error,
                                         modifier = Modifier.size(16.dp)
                                     )
                                     Text(
@@ -209,16 +210,16 @@ internal fun ShiftReconciliationHistoryCard(
                                         } else {
                                             "Variance Noted"
                                         },
-                                        style = MaterialTheme.typography.labelMedium,
+                                        style = HyperOsTheme.typography.labelMedium,
                                         fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.onErrorContainer
+                                        color = HyperOsTheme.colorScheme.onErrorContainer
                                     )
                                 }
                                 if (rec.discrepancyReason.isNotBlank()) {
                                     Text(
                                         text = rec.discrepancyReason,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onErrorContainer
+                                        style = HyperOsTheme.typography.bodySmall,
+                                        color = HyperOsTheme.colorScheme.onErrorContainer
                                     )
                                 }
                             }
@@ -257,22 +258,22 @@ private fun ReconciliationBalanceRow(
     ) {
         Text(
             text = label,
-            style = MaterialTheme.typography.bodySmall,
+            style = HyperOsTheme.typography.bodySmall,
             fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = HyperOsTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.weight(1f)
         )
         Text(
             text = "Exp $curr${String.format(currentLocale, "%.2f", expected)} · Cnt $curr${String.format(currentLocale, "%.2f", counted)}",
-            style = MaterialTheme.typography.labelSmall.tabular,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = HyperOsTheme.typography.labelSmall.tabular,
+            color = HyperOsTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(end = 8.dp)
         )
         Text(
             text = if (isVariance) "$varPrefix$curr${String.format(currentLocale, "%.2f", variance)}" else "OK",
-            style = MaterialTheme.typography.labelMedium.tabular,
+            style = HyperOsTheme.typography.labelMedium.tabular,
             fontWeight = FontWeight.ExtraBold,
-            color = if (isVariance) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+            color = if (isVariance) HyperOsTheme.colorScheme.error else HyperOsTheme.colorScheme.primary
         )
     }
 }
@@ -290,8 +291,8 @@ internal fun ReturnHistoryCard(
         modifier = Modifier
             .fillMaxWidth()
             .testTag("return_audit_card_${ret.id}"),
-        backgroundColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        borderColor = MaterialTheme.colorScheme.outlineVariant,
+        backgroundColor = HyperOsTheme.colorScheme.surfaceContainerLow,
+        borderColor = HyperOsTheme.colorScheme.outlineVariant,
         shape = HeroUITheme.radius.xl
     ) {
         Column(
@@ -312,7 +313,7 @@ internal fun ReturnHistoryCard(
                     ) {
                         Text(
                             text = "#RET-${ret.id} (Orig #TX-${ret.originalTransactionId})",
-                            style = MaterialTheme.typography.titleSmall,
+                            style = HyperOsTheme.typography.titleSmall,
                             fontWeight = FontWeight.ExtraBold
                         )
                         HeroChip(
@@ -323,22 +324,22 @@ internal fun ReturnHistoryCard(
                     }
                     Text(
                         text = "$timestampLabel · Cashier: ${ret.cashierUsername}",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        style = HyperOsTheme.typography.labelSmall,
+                        color = HyperOsTheme.colorScheme.onSurfaceVariant
                     )
                     if (ret.customerName.isNotBlank()) {
                         Text(
                             text = "Customer: ${ret.customerName}",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            style = HyperOsTheme.typography.labelSmall,
+                            color = HyperOsTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
                 Text(
                     text = "-$curr${String.format(currentLocale, "%.2f", ret.totalRefundAmount)}",
-                    style = MaterialTheme.typography.titleMedium.tabular,
+                    style = HyperOsTheme.typography.titleMedium.tabular,
                     fontWeight = FontWeight.ExtraBold,
-                    color = MaterialTheme.colorScheme.error
+                    color = HyperOsTheme.colorScheme.error
                 )
             }
 
@@ -355,8 +356,8 @@ internal fun ReturnHistoryCard(
                 if (ret.notes.isNotBlank()) {
                     Text(
                         text = ret.notes,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = HyperOsTheme.typography.labelSmall,
+                        color = HyperOsTheme.colorScheme.onSurfaceVariant,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f)
@@ -365,7 +366,7 @@ internal fun ReturnHistoryCard(
             }
 
             if (entry.items.isNotEmpty()) {
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+                HorizontalDivider(color = HyperOsTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     entry.items.forEach { item ->
                         Row(
@@ -376,7 +377,7 @@ internal fun ReturnHistoryCard(
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = "${item.quantity}x ${item.productName} (${item.uomName})",
-                                    style = MaterialTheme.typography.bodySmall,
+                                    style = HyperOsTheme.typography.bodySmall,
                                     fontWeight = FontWeight.SemiBold,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
@@ -393,7 +394,7 @@ internal fun ReturnHistoryCard(
                                 )
                                 Text(
                                     text = "$curr${String.format(currentLocale, "%.2f", item.refundAmount)}",
-                                    style = MaterialTheme.typography.labelMedium.tabular,
+                                    style = HyperOsTheme.typography.labelMedium.tabular,
                                     fontWeight = FontWeight.Bold
                                 )
                             }

@@ -5,14 +5,37 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material.icons.filled.Backup
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.CleaningServices
+import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Error
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Security
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Speed
+import androidx.compose.material.icons.filled.Storage
+import androidx.compose.material.icons.filled.Upload
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -23,12 +46,30 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.munzo.storepoint.ui.StorePointViewModel
-import com.munzo.storepoint.ui.theme.*
-import com.munzo.storepoint.ui.components.*
-import com.munzo.storepoint.util.*
+import com.munzo.storepoint.ui.components.ExpressiveAlertDialog
+import com.munzo.storepoint.ui.components.HeroButton
+import com.munzo.storepoint.ui.components.HeroCard
+import com.munzo.storepoint.ui.components.HeroColor
+import com.munzo.storepoint.ui.components.HeroDivider
+import com.munzo.storepoint.ui.components.HeroFilledTonalButton
+import com.munzo.storepoint.ui.components.HeroInput
+import com.munzo.storepoint.ui.components.HeroSize
+import com.munzo.storepoint.ui.components.HeroTextButton
+import com.munzo.storepoint.ui.components.HyperOsCardDefaults
+import com.munzo.storepoint.ui.components.MiuixTintedIconChip
+import com.munzo.storepoint.ui.theme.ExpressiveMorphingBadge
+import com.munzo.storepoint.ui.theme.ExpressiveSquiggleLinearProgress
+import com.munzo.storepoint.ui.theme.ExpressiveType
+import com.munzo.storepoint.ui.theme.HyperOsSquircleShape
+import com.munzo.storepoint.ui.theme.HyperOsTheme
+import com.munzo.storepoint.ui.theme.PinPadEntry
+import com.munzo.storepoint.util.DatabaseBackupManager
+import com.munzo.storepoint.util.SecurityHelper
+import com.munzo.storepoint.ui.components.rememberActionTapGuard
 import kotlinx.coroutines.launch
-
-
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.Text
 
 @Composable
 fun AdminDatabaseMaintenanceSection(viewModel: StorePointViewModel) {
@@ -68,7 +109,6 @@ fun AdminDatabaseMaintenanceSection(viewModel: StorePointViewModel) {
     var backupPassphraseError by remember { mutableStateOf("") }
     var restorePassphrase by remember { mutableStateOf("") }
 
-    // Wipe data states
     // Full DB Restore Launcher
     val fullRestoreLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
@@ -105,303 +145,306 @@ fun AdminDatabaseMaintenanceSection(viewModel: StorePointViewModel) {
         }
     }
 
-        // --- DATABASE CONNECTION & PEAK PERFORMANCE ENGINE HEALTH ---
-        HeroCard(
-            modifier = Modifier.fillMaxWidth().testTag("db_connection_health_card"),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-            ),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+    // --- DATABASE CONNECTION & PEAK PERFORMANCE ENGINE HEALTH ---
+    HeroCard(
+        modifier = Modifier.fillMaxWidth().testTag("db_connection_health_card"),
+        colors = HyperOsCardDefaults.cardColors(
+            containerColor = HyperOsTheme.colorScheme.surfaceContainerHigh
+        ),
+        border = BorderStroke(1.dp, HyperOsTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Surface(
-                            shape = CircleShape,
-                            color = if (dbHealth?.isConnected == true) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.errorContainer,
-                            modifier = Modifier.size(40.dp)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = if (dbHealth?.isConnected == true) Icons.Default.Storage else Icons.Default.Warning,
-                                    contentDescription = null,
-                                    tint = if (dbHealth?.isConnected == true) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onErrorContainer,
-                                    modifier = Modifier.size(22.dp)
-                                )
-                            }
-                        }
-                        Column {
-                            Text(
-                                text = "Database Engine & Connection Health",
-                                fontWeight = FontWeight.Bold,
-                                style = MaterialTheme.typography.titleMedium
-                            )
-                            Text(
-                                text = "SQLite WAL Engine • Turbo Memory (128MB Cache, 256MB MMAP)",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-
-                    val badgeText = if (dbHealth == null) "CHECKING..." else if (dbHealth?.isConnected == true) "ACTIVE & PEAK" else "NO CONNECTIONS"
-                    val badgeColor = if (dbHealth?.isConnected == true) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.errorContainer
-                    val contentBadgeColor = if (dbHealth?.isConnected == true) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onErrorContainer
-                    ExpressiveMorphingBadge(
-                        text = badgeText,
-                        containerColor = badgeColor,
-                        contentColor = contentBadgeColor,
-                        icon = if (dbHealth?.isConnected == true) Icons.Default.CheckCircle else Icons.Default.Error
-                    )
-                }
-
-                if (isCheckingDbHealth) {
-                    ExpressiveSquiggleLinearProgress(
-                        color = MaterialTheme.colorScheme.primary,
-                        amplitude = 3.dp,
-                        wavelength = 20.dp
-                    )
-                }
-
-                dbHealth?.let { health ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Surface(
-                            modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(12.dp),
-                            color = MaterialTheme.colorScheme.surface
-                        ) {
-                            Column(modifier = Modifier.padding(10.dp)) {
-                                Text("Latency", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
-                                Text("${health.latencyMs} ms", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
-                            }
-                        }
-                        Surface(
-                            modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(12.dp),
-                            color = MaterialTheme.colorScheme.surface
-                        ) {
-                            Column(modifier = Modifier.padding(10.dp)) {
-                                Text("Write Mode", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
-                                Text(if (health.isWritable) "Read / Write" else "Read Only", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
-                            }
-                        }
-                        Surface(
-                            modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(12.dp),
-                            color = MaterialTheme.colorScheme.surface
-                        ) {
-                            Column(modifier = Modifier.padding(10.dp)) {
-                                Text("Integrity", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
-                                Text(if (health.integrityOk) "Passed (OK)" else "Corrupted", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium, color = if (health.integrityOk) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error)
-                            }
-                        }
-                    }
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Surface(
-                            modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(12.dp),
-                            color = MaterialTheme.colorScheme.surface
-                        ) {
-                            Column(modifier = Modifier.padding(10.dp)) {
-                                Text("WAL Journal", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
-                                Text("${health.walSizeKb} KB", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
-                            }
-                        }
-                        Surface(
-                            modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(12.dp),
-                            color = MaterialTheme.colorScheme.surface
-                        ) {
-                            Column(modifier = Modifier.padding(10.dp)) {
-                                Text("Print Queue", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
-                                Text(
-                                    text = if (pendingPrintJobs.isEmpty()) "Clear (0)" else "${pendingPrintJobs.size} Pending",
-                                    fontWeight = FontWeight.Bold,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = if (pendingPrintJobs.isEmpty()) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.tertiary
-                                )
-                            }
-                        }
-                    }
-
-                    Text(
-                        text = health.message,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.outline
-                    )
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    HeroFilledTonalButton(
-                        onClick = {
-                            if (isCheckingDbHealth || !maintenanceTapGuard.tryAcquire()) return@HeroFilledTonalButton
-                            isCheckingDbHealth = true
-                            viewModel.checkDatabaseHealth()
-                            android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
-                                isCheckingDbHealth = false
-                                Toast.makeText(context, "Database connection verified: Peak throughput active", Toast.LENGTH_SHORT).show()
-                            }, 500)
-                        },
-                        modifier = Modifier.weight(1f).testTag("audit_db_connections_btn"),
-                        icon = Icons.Default.Speed,
-                        text = "Verify Engine"
-                    )
-                    HeroFilledTonalButton(
-                        onClick = {
-                            if (isCompactingWal || !maintenanceTapGuard.tryAcquire()) return@HeroFilledTonalButton
-                            isCompactingWal = true
-                            viewModel.runWalCheckpoint { _, _ ->
-                                isCompactingWal = false
-                            }
-                        },
-                        enabled = !isCompactingWal,
-                        modifier = Modifier.weight(1f).testTag("admin_compact_wal_btn"),
-                        icon = Icons.Default.CleaningServices,
-                        text = if (isCompactingWal) "Compacting..." else "Compact WAL"
-                    )
-                }
-            }
-        }
-
-
-        // --- FULL DATABASE BACKUP & DISASTER RECOVERY ---
-        HeroCard(
-            modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-            )
-        ) {
-            Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.weight(1f)
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.Backup,
-                        contentDescription = "Full Disaster Recovery",
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(32.dp)
-                    )
+                    Surface(
+                        shape = CircleShape,
+                        color = if (dbHealth?.isConnected == true) HyperOsTheme.colorScheme.primaryContainer else HyperOsTheme.colorScheme.errorContainer,
+                        modifier = Modifier.size(40.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = if (dbHealth?.isConnected == true) Icons.Default.Storage else Icons.Default.Warning,
+                                contentDescription = null,
+                                tint = if (dbHealth?.isConnected == true) HyperOsTheme.colorScheme.onPrimaryContainer else HyperOsTheme.colorScheme.onErrorContainer,
+                                modifier = Modifier.size(22.dp)
+                            )
+                        }
+                    }
                     Column {
                         Text(
-                            text = "Database Disaster Recovery & Backup",
+                            text = "Database Engine & Connection Health",
                             fontWeight = FontWeight.Bold,
-                            style = MaterialTheme.typography.titleMedium
+                            style = HyperOsTheme.typography.titleMedium
                         )
                         Text(
-                            text = "Complete database snapshot with SHA-256 integrity verification.",
-                            style = MaterialTheme.typography.labelSmall
+                            text = "SQLite WAL Engine • Turbo Memory (128MB Cache, 256MB MMAP)",
+                            style = HyperOsTheme.typography.bodySmall,
+                            color = HyperOsTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
 
-                Text(
-                    text = "Export the entire operational state: Store configuration, user credentials, categories, product catalog, sales receipts, drawer shifts, cash payouts, and payment schedules.",
-                    style = MaterialTheme.typography.bodyMedium
+                val badgeText = if (dbHealth == null) "CHECKING..." else if (dbHealth?.isConnected == true) "ACTIVE & PEAK" else "NO CONNECTIONS"
+                val badgeColor = if (dbHealth?.isConnected == true) HyperOsTheme.colorScheme.primaryContainer else HyperOsTheme.colorScheme.errorContainer
+                val contentBadgeColor = if (dbHealth?.isConnected == true) HyperOsTheme.colorScheme.onPrimaryContainer else HyperOsTheme.colorScheme.onErrorContainer
+                ExpressiveMorphingBadge(
+                    text = badgeText,
+                    containerColor = badgeColor,
+                    contentColor = contentBadgeColor,
+                    icon = if (dbHealth?.isConnected == true) Icons.Default.CheckCircle else Icons.Default.Error
                 )
+            }
 
-                Text(
-                    text = "Automatic Transaction Safeguard: A full database backup is silently saved to device internal storage (Documents/StorePoint/Backups/) after every transaction. These backups survive app uninstallation and data clearing.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.primary
+            if (isCheckingDbHealth) {
+                ExpressiveSquiggleLinearProgress(
+                    color = HyperOsTheme.colorScheme.primary,
+                    amplitude = 3.dp,
+                    wavelength = 20.dp
                 )
+            }
 
-                if (backupSnapshots.isNotEmpty()) {
-                    val latest = backupSnapshots.first()
-                    Text(
-                        text = "Latest persistent vault: ${latest.name} (${latest.length() / 1024} KB)",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+            dbHealth?.let { health ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Surface(
+                        modifier = Modifier.weight(1f),
+                        shape = HyperOsSquircleShape(14.dp),
+                        color = HyperOsTheme.colorScheme.surface
+                    ) {
+                        Column(modifier = Modifier.padding(10.dp)) {
+                            Text("Latency", style = HyperOsTheme.typography.labelSmall, color = HyperOsTheme.colorScheme.outline)
+                            Text("${health.latencyMs} ms", fontWeight = FontWeight.Bold, style = HyperOsTheme.typography.bodyMedium, color = HyperOsTheme.colorScheme.primary)
+                        }
+                    }
+                    Surface(
+                        modifier = Modifier.weight(1f),
+                        shape = HyperOsSquircleShape(14.dp),
+                        color = HyperOsTheme.colorScheme.surface
+                    ) {
+                        Column(modifier = Modifier.padding(10.dp)) {
+                            Text("Write Mode", style = HyperOsTheme.typography.labelSmall, color = HyperOsTheme.colorScheme.outline)
+                            Text(if (health.isWritable) "Read / Write" else "Read Only", fontWeight = FontWeight.Bold, style = HyperOsTheme.typography.bodyMedium)
+                        }
+                    }
+                    Surface(
+                        modifier = Modifier.weight(1f),
+                        shape = HyperOsSquircleShape(14.dp),
+                        color = HyperOsTheme.colorScheme.surface
+                    ) {
+                        Column(modifier = Modifier.padding(10.dp)) {
+                            Text("Integrity", style = HyperOsTheme.typography.labelSmall, color = HyperOsTheme.colorScheme.outline)
+                            Text(
+                                if (health.integrityOk) "Passed (OK)" else "Corrupted",
+                                fontWeight = FontWeight.Bold,
+                                style = HyperOsTheme.typography.bodyMedium,
+                                color = if (health.integrityOk) HyperOsTheme.colorScheme.primary else HyperOsTheme.colorScheme.error
+                            )
+                        }
+                    }
                 }
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    HeroButton(
-                        modifier = Modifier.weight(1f).testTag("export_full_db_btn"),
-                        onClick = {
-                            backupPassphrase = ""
-                            backupPassphraseConfirm = ""
-                            backupPassphraseError = ""
-                            showExportEncryptDialog = true
-                        },
-                        text = "Export Full DB",
-                        icon = Icons.Default.Upload
-                    )
-
-                    HeroButton(
-                        modifier = Modifier.weight(1f).testTag("restore_full_db_btn"),
-                        onClick = {
-                            fullRestoreLauncher.launch("application/json")
-                        },
-                        color = HeroColor.Default,
-                        text = "Restore Full DB",
-                        icon = Icons.Default.Download
-                    )
-                }
-
-                // Dedicated Section: Store Inventory Data Transfer & Quick Share (.spinventory / .json)
-                HeroDivider(modifier = Modifier.padding(vertical = 4.dp))
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                    Surface(
+                        modifier = Modifier.weight(1f),
+                        shape = HyperOsSquircleShape(14.dp),
+                        color = HyperOsTheme.colorScheme.surface
                     ) {
-                        Column {
-                            Text("Import Inventory Data:", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
-                            Text("Receive Quick Share packages (.spinventory) or catalog backups.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+                        Column(modifier = Modifier.padding(10.dp)) {
+                            Text("WAL Journal", style = HyperOsTheme.typography.labelSmall, color = HyperOsTheme.colorScheme.outline)
+                            Text("${health.walSizeKb} KB", fontWeight = FontWeight.Bold, style = HyperOsTheme.typography.bodyMedium, color = HyperOsTheme.colorScheme.primary)
                         }
-                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            HeroTextButton(
-                                onClick = { viewModel.shareInventoryViaQuickShare(context) },
-                                size = HeroSize.Sm,
-                                icon = Icons.Default.Share,
-                                text = "Quick Share"
-                            )
-                            HeroButton(
-                                onClick = { importLauncher.launch("*/*") },
-                                size = HeroSize.Sm,
-                                text = "Import Inventory",
-                                icon = Icons.Default.Download,
-                                modifier = Modifier.testTag("import_inventory_data_btn")
+                    }
+                    Surface(
+                        modifier = Modifier.weight(1f),
+                        shape = HyperOsSquircleShape(14.dp),
+                        color = HyperOsTheme.colorScheme.surface
+                    ) {
+                        Column(modifier = Modifier.padding(10.dp)) {
+                            Text("Print Queue", style = HyperOsTheme.typography.labelSmall, color = HyperOsTheme.colorScheme.outline)
+                            Text(
+                                text = if (pendingPrintJobs.isEmpty()) "Clear (0)" else "${pendingPrintJobs.size} Pending",
+                                fontWeight = FontWeight.Bold,
+                                style = HyperOsTheme.typography.bodyMedium,
+                                color = if (pendingPrintJobs.isEmpty()) HyperOsTheme.colorScheme.primary else HyperOsTheme.colorScheme.tertiary
                             )
                         }
                     }
                 }
+
+                Text(
+                    text = health.message,
+                    style = HyperOsTheme.typography.labelSmall,
+                    color = HyperOsTheme.colorScheme.outline
+                )
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                HeroFilledTonalButton(
+                    onClick = {
+                        if (isCheckingDbHealth || !maintenanceTapGuard.tryAcquire()) return@HeroFilledTonalButton
+                        isCheckingDbHealth = true
+                        viewModel.checkDatabaseHealth()
+                        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+                            isCheckingDbHealth = false
+                            Toast.makeText(context, "Database connection verified: Peak throughput active", Toast.LENGTH_SHORT).show()
+                        }, 500)
+                    },
+                    modifier = Modifier.weight(1f).testTag("audit_db_connections_btn"),
+                    icon = Icons.Default.Speed,
+                    text = "Verify Engine"
+                )
+                HeroFilledTonalButton(
+                    onClick = {
+                        if (isCompactingWal || !maintenanceTapGuard.tryAcquire()) return@HeroFilledTonalButton
+                        isCompactingWal = true
+                        viewModel.runWalCheckpoint { _, _ ->
+                            isCompactingWal = false
+                        }
+                    },
+                    enabled = !isCompactingWal,
+                    modifier = Modifier.weight(1f).testTag("admin_compact_wal_btn"),
+                    icon = Icons.Default.CleaningServices,
+                    text = if (isCompactingWal) "Compacting..." else "Compact WAL"
+                )
             }
         }
+    }
 
+    // --- FULL DATABASE BACKUP & DISASTER RECOVERY ---
+    HeroCard(
+        modifier = Modifier.fillMaxWidth(),
+        colors = HyperOsCardDefaults.cardColors(
+            containerColor = HyperOsTheme.colorScheme.surfaceContainerLow
+        )
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                MiuixTintedIconChip(
+                    icon = Icons.Default.Backup,
+                    tint = HyperOsTheme.colorScheme.primary
+                )
+                Column {
+                    Text(
+                        text = "Database Disaster Recovery & Backup",
+                        fontWeight = FontWeight.Bold,
+                        style = HyperOsTheme.typography.titleMedium
+                    )
+                    Text(
+                        text = "Complete database snapshot with SHA-256 integrity verification.",
+                        style = HyperOsTheme.typography.labelSmall,
+                        color = HyperOsTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
 
-        AdminDataWipeSection(viewModel = viewModel)
+            Text(
+                text = "Export the entire operational state: Store configuration, user credentials, categories, product catalog, sales receipts, drawer shifts, cash payouts, and payment schedules.",
+                style = HyperOsTheme.typography.bodySmall,
+                color = HyperOsTheme.colorScheme.onSurfaceVariant
+            )
+
+            Text(
+                text = "Automatic Transaction Safeguard: A full database backup is silently saved to device internal storage (Documents/StorePoint/Backups/) after every transaction. These backups survive app uninstallation and data clearing.",
+                style = HyperOsTheme.typography.bodySmall,
+                color = HyperOsTheme.colorScheme.primary
+            )
+
+            if (backupSnapshots.isNotEmpty()) {
+                val latest = backupSnapshots.first()
+                Text(
+                    text = "Latest persistent vault: ${latest.name} (${latest.length() / 1024} KB)",
+                    style = HyperOsTheme.typography.labelSmall,
+                    color = HyperOsTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                HeroButton(
+                    modifier = Modifier.weight(1f).testTag("export_full_db_btn"),
+                    onClick = {
+                        backupPassphrase = ""
+                        backupPassphraseConfirm = ""
+                        backupPassphraseError = ""
+                        showExportEncryptDialog = true
+                    },
+                    text = "Export Full DB",
+                    icon = Icons.Default.Upload
+                )
+
+                HeroButton(
+                    modifier = Modifier.weight(1f).testTag("restore_full_db_btn"),
+                    onClick = { fullRestoreLauncher.launch("application/json") },
+                    color = HeroColor.Default,
+                    text = "Restore Full DB",
+                    icon = Icons.Default.Download
+                )
+            }
+
+            // Dedicated Section: Store Inventory Data Transfer & Quick Share (.spinventory / .json)
+            HeroDivider(modifier = Modifier.padding(vertical = 4.dp))
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Import Inventory Data:", style = HyperOsTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                        Text("Receive Quick Share packages (.spinventory) or catalog backups.", style = HyperOsTheme.typography.labelSmall, color = HyperOsTheme.colorScheme.outline)
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        HeroTextButton(
+                            onClick = { viewModel.shareInventoryViaQuickShare(context) },
+                            size = HeroSize.Sm,
+                            icon = Icons.Default.Share,
+                            text = "Quick Share"
+                        )
+                        HeroButton(
+                            onClick = { importLauncher.launch("*/*") },
+                            size = HeroSize.Sm,
+                            text = "Import Inventory",
+                            icon = Icons.Default.Download,
+                            modifier = Modifier.testTag("import_inventory_data_btn")
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    AdminDataWipeSection(viewModel = viewModel)
+
     // --- SECURE INVENTORY IMPORT ADMIN PIN VERIFICATION DIALOG ---
     if (showImportInventoryPinDialog) {
         ExpressiveAlertDialog(
@@ -411,17 +454,15 @@ fun AdminDatabaseMaintenanceSection(viewModel: StorePointViewModel) {
                 importInventoryPinError = ""
                 pendingImportInventoryContent = ""
             },
-            icon = { Icon(Icons.Default.Security, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
+            icon = { Icon(Icons.Default.Security, contentDescription = null, tint = HyperOsTheme.colorScheme.primary) },
             title = { Text("Admin Import Certification", style = ExpressiveType.headlineSmall) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
                         text = "You are importing inventory data (.spinventory package / catalog). Enter your Admin PIN (${SecurityHelper.PIN_LENGTH} digits) to certify and merge this into the active store catalog:",
-                        style = MaterialTheme.typography.bodyMedium
+                        style = HyperOsTheme.typography.bodyMedium
                     )
                     Spacer(Modifier.height(4.dp))
-                    // Keypad, not the IME: this certifies an import that overwrites the
-                    // live catalogue.
                     PinPadEntry(
                         pin = importInventoryPinInput,
                         onPinChange = {
@@ -483,19 +524,18 @@ fun AdminDatabaseMaintenanceSection(viewModel: StorePointViewModel) {
         )
     }
 
-
     // --- BACKUP ENCRYPTION EXPORT DIALOG (M2) ---
     if (showExportEncryptDialog) {
         ExpressiveAlertDialog(
             onDismissRequest = { showExportEncryptDialog = false },
             adaptiveSheetOnCompact = true,
-            icon = { Icon(Icons.Default.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
+            icon = { Icon(Icons.Default.Lock, contentDescription = null, tint = HyperOsTheme.colorScheme.primary) },
             title = { Text("Export Database Backup", style = ExpressiveType.headlineSmall) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
                         "Optionally protect this backup with a password (AES-256 + HMAC-SHA256). Leave the fields empty to export an unprotected file. Do not forget the password — it cannot be recovered.",
-                        style = MaterialTheme.typography.bodyMedium
+                        style = HyperOsTheme.typography.bodyMedium
                     )
                     HeroInput(
                         value = backupPassphrase,
@@ -514,7 +554,7 @@ fun AdminDatabaseMaintenanceSection(viewModel: StorePointViewModel) {
                         singleLine = true
                     )
                     if (backupPassphraseError.isNotEmpty()) {
-                        Text(backupPassphraseError, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                        Text(backupPassphraseError, color = HyperOsTheme.colorScheme.error, style = HyperOsTheme.typography.bodySmall)
                     }
                 }
             },
@@ -578,24 +618,24 @@ fun AdminDatabaseMaintenanceSection(viewModel: StorePointViewModel) {
                 restoreAdminPinInput = ""
                 restoreAdminPinError = ""
             },
-            icon = { Icon(Icons.Default.Warning, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
+            icon = { Icon(Icons.Default.Warning, contentDescription = null, tint = HyperOsTheme.colorScheme.error) },
             title = {
                 Text(
                     "Confirm Full Database Restore",
                     style = ExpressiveType.headlineSmall,
-                    color = MaterialTheme.colorScheme.error
+                    color = HyperOsTheme.colorScheme.error
                 )
             },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
                         "Restoring a database snapshot will overwrite existing local data with the contents of the backup file. This operation updates store configurations, user accounts, product catalogs, transactions, and shifts.",
-                        style = MaterialTheme.typography.bodyMedium
+                        style = HyperOsTheme.typography.bodyMedium
                     )
                     Text(
                         "An automated safety snapshot of the current state will be created before applying this restore.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.primary,
+                        style = HyperOsTheme.typography.bodySmall,
+                        color = HyperOsTheme.colorScheme.primary,
                         fontWeight = FontWeight.SemiBold
                     )
                     HeroInput(
@@ -608,7 +648,7 @@ fun AdminDatabaseMaintenanceSection(viewModel: StorePointViewModel) {
                     )
                     Text(
                         "Full restore overwrites store data. Enter your Admin PIN (${SecurityHelper.PIN_LENGTH} digits) to authorize:",
-                        style = MaterialTheme.typography.bodySmall,
+                        style = HyperOsTheme.typography.bodySmall,
                         fontWeight = FontWeight.SemiBold
                     )
                     HeroInput(
@@ -677,7 +717,7 @@ fun AdminDatabaseMaintenanceSection(viewModel: StorePointViewModel) {
                 Icon(
                     imageVector = if (summary.success) Icons.Default.CheckCircle else Icons.Default.Error,
                     contentDescription = null,
-                    tint = if (summary.success) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
+                    tint = if (summary.success) HyperOsTheme.colorScheme.primary else HyperOsTheme.colorScheme.error
                 )
             },
             title = {
@@ -691,11 +731,11 @@ fun AdminDatabaseMaintenanceSection(viewModel: StorePointViewModel) {
                     Text(summary.message, fontWeight = FontWeight.Medium)
                     if (summary.success) {
                         HeroDivider(modifier = Modifier.padding(vertical = 4.dp))
-                        Text("• Staff Users Restored: ${summary.usersCount}", style = MaterialTheme.typography.bodySmall)
-                        Text("• Products Restored: ${summary.productsCount}", style = MaterialTheme.typography.bodySmall)
-                        Text("• Transactions Restored: ${summary.transactionsCount}", style = MaterialTheme.typography.bodySmall)
+                        Text("• Staff Users Restored: ${summary.usersCount}", style = HyperOsTheme.typography.bodySmall)
+                        Text("• Products Restored: ${summary.productsCount}", style = HyperOsTheme.typography.bodySmall)
+                        Text("• Transactions Restored: ${summary.transactionsCount}", style = HyperOsTheme.typography.bodySmall)
                         if (summary.backupDate.isNotEmpty()) {
-                            Text("• Backup Date: ${summary.backupDate}", style = MaterialTheme.typography.bodySmall)
+                            Text("• Backup Date: ${summary.backupDate}", style = HyperOsTheme.typography.bodySmall)
                         }
                     }
                 }
@@ -705,6 +745,4 @@ fun AdminDatabaseMaintenanceSection(viewModel: StorePointViewModel) {
             }
         )
     }
-
-
 }

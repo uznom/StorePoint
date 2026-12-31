@@ -11,17 +11,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.PersonOutline
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -54,15 +48,23 @@ import com.munzo.storepoint.ui.components.HeroChipVariant
 import com.munzo.storepoint.ui.components.HeroColor
 import com.munzo.storepoint.ui.components.HeroInput
 import com.munzo.storepoint.ui.components.HeroSize
+import com.munzo.storepoint.ui.components.HyperOsCardDefaults
+import com.munzo.storepoint.ui.components.minTouchTarget
 import com.munzo.storepoint.ui.components.rememberActionTapGuard
 import com.munzo.storepoint.ui.layout.LocalAdaptiveMetrics
 import com.munzo.storepoint.ui.theme.ExpressiveType
+import com.munzo.storepoint.ui.theme.HyperOsSquircleShape
+import com.munzo.storepoint.ui.theme.HyperOsTheme
 import com.munzo.storepoint.ui.theme.TactileHapticRole
 import com.munzo.storepoint.ui.theme.glassPanel
+import com.munzo.storepoint.ui.theme.hyperOsOverscrollVertical
 import com.munzo.storepoint.ui.theme.rememberTactileFeedback
 import com.munzo.storepoint.ui.theme.tabular
 import com.munzo.storepoint.util.DigitalServicesHelper
 import com.munzo.storepoint.util.PendingDigitalService
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.Text
 import java.util.Locale
 
 @Composable
@@ -142,13 +144,14 @@ fun CashierPaymentDialog(
                 .heightIn(max = metrics.heightDp * metrics.dialogMaxHeightFraction)
                 .fillMaxWidth()
                 .glassPanel(cornerRadius = 24.dp),
-            shape = RoundedCornerShape(24.dp),
-            colors = CardDefaults.cardColors(containerColor = Color.Transparent)
+            shape = HyperOsSquircleShape(24.dp),
+            colors = HyperOsCardDefaults.cardColors(containerColor = Color.Transparent)
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .imePadding()
+                    .hyperOsOverscrollVertical()
                     .verticalScroll(rememberScrollState())
                     .padding(metrics.cardPadding),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -163,7 +166,7 @@ fun CashierPaymentDialog(
                         "Cash Checkout",
                         style = ExpressiveType.titleLarge,
                         fontWeight = FontWeight.ExtraBold,
-                        color = MaterialTheme.colorScheme.onSurface,
+                        color = HyperOsTheme.colorScheme.onSurface,
                         modifier = Modifier.weight(1f)
                     )
                     Row(
@@ -176,11 +179,14 @@ fun CashierPaymentDialog(
                             color = HeroColor.Primary,
                             variant = HeroChipVariant.Flat
                         )
-                        IconButton(onClick = onDismiss) {
+                        IconButton(
+                            onClick = onDismiss,
+                            modifier = Modifier.minTouchTarget()
+                        ) {
                             Icon(
                                 imageVector = Icons.Default.Close,
                                 contentDescription = "Close",
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                tint = HyperOsTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }
@@ -201,9 +207,9 @@ fun CashierPaymentDialog(
 
                 // High-contrast Total Due hero display (visually distinct from semantic green Change Return)
                 HeroCard(
-                    shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHighest),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.8f)),
+                    shape = HyperOsSquircleShape(20.dp),
+                    colors = HyperOsCardDefaults.cardColors(containerColor = HyperOsTheme.colorScheme.surfaceContainerHighest),
+                    border = BorderStroke(1.dp, HyperOsTheme.colorScheme.outlineVariant.copy(alpha = 0.8f)),
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("payment_total_due_card")
@@ -218,15 +224,15 @@ fun CashierPaymentDialog(
                         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(
                                 "TOTAL DUE",
-                                style = MaterialTheme.typography.labelMedium,
+                                style = HyperOsTheme.typography.labelMedium,
                                 fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = HyperOsTheme.colorScheme.onSurfaceVariant
                             )
                             if (discountEval.totals.discountAmount > 0.0 || discountEval.totals.vatExemptSales > 0.0) {
                                 Text(
                                     text = "Was $curr${String.format(currentLocale, "%.2f", totalAmount)}",
-                                    style = MaterialTheme.typography.labelSmall.tabular,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
+                                    style = HyperOsTheme.typography.labelSmall.tabular,
+                                    color = HyperOsTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
                                 )
                             }
                         }
@@ -234,7 +240,7 @@ fun CashierPaymentDialog(
                             "$curr${String.format(currentLocale, "%.2f", effectiveTotal)}",
                             style = ExpressiveType.headlineMedium.tabular,
                             fontWeight = FontWeight.Black,
-                            color = MaterialTheme.colorScheme.primary,
+                            color = HyperOsTheme.colorScheme.primary,
                             modifier = Modifier.testTag("payment_effective_total_value")
                         )
                     }
@@ -259,7 +265,7 @@ fun CashierPaymentDialog(
                         Icon(
                             imageVector = Icons.Default.PersonOutline,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            tint = HyperOsTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(20.dp)
                         )
                     },

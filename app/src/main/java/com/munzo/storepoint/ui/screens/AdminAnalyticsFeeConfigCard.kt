@@ -8,16 +8,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.PriceChange
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -39,8 +33,14 @@ import com.munzo.storepoint.ui.components.HeroColor
 import com.munzo.storepoint.ui.components.HeroInput
 import com.munzo.storepoint.ui.components.HeroSize
 import com.munzo.storepoint.ui.components.HeroTextButton
+import com.munzo.storepoint.ui.components.HyperOsCardDefaults
 import com.munzo.storepoint.ui.theme.ExpressiveType
+import com.munzo.storepoint.ui.theme.HyperOsSquircleShape
+import com.munzo.storepoint.ui.theme.HyperOsTheme
 import com.munzo.storepoint.ui.theme.tabular
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.Text
 import java.util.Locale
 
 @Composable
@@ -49,6 +49,7 @@ internal fun AnalyticsDigitalFeeConfigCard(
     curr: String,
     viewModel: StorePointViewModel?
 ) {
+    val colorScheme = HyperOsTheme.colorScheme
     var showEditFeesDialog by remember { mutableStateOf(false) }
     var editLoadFee by remember(storeConfig) { mutableStateOf(String.format(Locale.US, "%.2f", storeConfig.loadServiceFee)) }
     var editGcashFee by remember(storeConfig) { mutableStateOf(String.format(Locale.US, "%.2f", storeConfig.gcashServiceFee)) }
@@ -57,8 +58,8 @@ internal fun AnalyticsDigitalFeeConfigCard(
 
     HeroCard(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-        shape = RoundedCornerShape(24.dp)
+        colors = HyperOsCardDefaults.cardColors(containerColor = colorScheme.surfaceContainerLow),
+        shape = HyperOsSquircleShape(24.dp)
     ) {
         Column(
             modifier = Modifier
@@ -73,18 +74,19 @@ internal fun AnalyticsDigitalFeeConfigCard(
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.weight(1f)
                 ) {
                     Surface(
                         shape = CircleShape,
-                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),
+                        color = colorScheme.primary.copy(alpha = 0.15f),
                         modifier = Modifier.size(36.dp)
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
                                 imageVector = Icons.Default.PriceChange,
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
+                                tint = colorScheme.primary,
                                 modifier = Modifier.size(20.dp)
                             )
                         }
@@ -92,14 +94,14 @@ internal fun AnalyticsDigitalFeeConfigCard(
                     Column {
                         Text(
                             text = "Digital Service Fee Configuration",
-                            style = MaterialTheme.typography.titleMedium,
+                            style = HyperOsTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = colorScheme.onSurface
                         )
                         Text(
                             text = "Custom fee tuning for GCash tiers, Maya transfers & prepaid load",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.outline
+                            style = HyperOsTheme.typography.bodySmall,
+                            color = colorScheme.outline
                         )
                     }
                 }
@@ -155,10 +157,10 @@ internal fun AnalyticsDigitalFeeConfigCard(
                 Icon(
                     imageVector = Icons.Default.PriceChange,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary
+                    tint = colorScheme.primary
                 )
             },
-            title = { Text("Tune Digital Service Charges", style = ExpressiveType.headlineSmall) },
+            title = { Text("Tune Digital Service Charges", style = ExpressiveType.headlineSmall, color = colorScheme.onSurface) },
             text = {
                 Column(
                     modifier = Modifier.fillMaxWidth(),
@@ -166,8 +168,8 @@ internal fun AnalyticsDigitalFeeConfigCard(
                 ) {
                     Text(
                         "Set default store convenience fees for mobile load, GCash brackets, and Maya transfers.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        style = HyperOsTheme.typography.bodySmall,
+                        color = colorScheme.onSurfaceVariant
                     )
 
                     HeroInput(
@@ -242,19 +244,20 @@ private fun FeeSummaryPill(
     caption: String,
     modifier: Modifier = Modifier
 ) {
+    val colorScheme = HyperOsTheme.colorScheme
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh
+        shape = HyperOsSquircleShape(16.dp),
+        color = colorScheme.surfaceContainerHigh
     ) {
         Column(modifier = Modifier.padding(12.dp)) {
-            Text(title, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(title, style = HyperOsTheme.typography.labelSmall, color = colorScheme.onSurfaceVariant)
             Text(
                 amount,
                 style = ExpressiveType.titleSmall.tabular,
-                color = MaterialTheme.colorScheme.onSurface
+                color = colorScheme.onSurface
             )
-            Text(caption, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(caption, style = HyperOsTheme.typography.labelSmall, color = colorScheme.onSurfaceVariant)
         }
     }
 }

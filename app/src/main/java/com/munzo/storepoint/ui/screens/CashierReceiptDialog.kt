@@ -4,14 +4,30 @@ import android.widget.Toast
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.ElectricBolt
+import androidx.compose.material.icons.filled.Launch
+import androidx.compose.material.icons.filled.PictureAsPdf
+import androidx.compose.material.icons.filled.Print
+import androidx.compose.material.icons.filled.Verified
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
@@ -25,9 +41,19 @@ import com.munzo.storepoint.data.StoreConfig
 import com.munzo.storepoint.data.Transaction
 import com.munzo.storepoint.data.TransactionItem
 import com.munzo.storepoint.ui.StorePointViewModel
-import com.munzo.storepoint.ui.components.*
+import com.munzo.storepoint.ui.components.ExpressiveAlertDialog
+import com.munzo.storepoint.ui.components.HeroButton
+import com.munzo.storepoint.ui.components.HeroButtonVariant
+import com.munzo.storepoint.ui.components.HeroCard
+import com.munzo.storepoint.ui.components.HeroColor
+import com.munzo.storepoint.ui.components.HeroFilledTonalButton
+import com.munzo.storepoint.ui.components.HeroOutlinedButton
+import com.munzo.storepoint.ui.components.HeroSize
+import com.munzo.storepoint.ui.components.HyperOsCardDefaults
 import com.munzo.storepoint.ui.theme.ExpressiveMotion
 import com.munzo.storepoint.ui.theme.ExpressiveType
+import com.munzo.storepoint.ui.theme.HyperOsSquircleShape
+import com.munzo.storepoint.ui.theme.HyperOsTheme
 import com.munzo.storepoint.ui.theme.LocalMotionIntensity
 import com.munzo.storepoint.ui.theme.LocalReduceMotion
 import com.munzo.storepoint.ui.theme.MotionIntensity
@@ -39,7 +65,9 @@ import com.munzo.storepoint.ui.theme.tabular
 import com.munzo.storepoint.util.EscPosHelper
 import com.munzo.storepoint.util.PdfExportUtil
 import com.munzo.storepoint.util.PendingDigitalService
-import java.util.Locale
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.Text
 
 @Composable
 fun CashierReceiptDialog(
@@ -163,12 +191,12 @@ fun CashierReceiptDialog(
                     Text(
                         text = "Transaction #STP-${transaction.id}",
                         style = ExpressiveType.titleMedium.tabular,
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = HyperOsTheme.colorScheme.onSurface
                     )
                     Text(
                         text = "Saved offline • ${transaction.paymentMethod}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        style = HyperOsTheme.typography.bodySmall,
+                        color = HyperOsTheme.colorScheme.onSurfaceVariant
                     )
                 }
 
@@ -176,19 +204,19 @@ fun CashierReceiptDialog(
                     Text(
                         text = "Customer: ${transaction.customerName}",
                         fontWeight = FontWeight.SemiBold,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.primary
+                        style = HyperOsTheme.typography.bodyMedium,
+                        color = HyperOsTheme.colorScheme.primary
                     )
                 }
 
-                // Peak-End Isolated Change / Paid Highlight Card (Von Restorff Effect)
+                // Peak-End Isolated Change / Paid Highlight Card
                 if (transaction.changeAmount > 0.009) {
                     Surface(
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("receipt_change_highlight_card"),
-                        shape = RoundedCornerShape(18.dp),
-                        color = MaterialTheme.colorScheme.primaryContainer
+                        shape = HyperOsSquircleShape(18.dp),
+                        color = HyperOsTheme.colorScheme.primaryContainer
                     ) {
                         Column(
                             modifier = Modifier
@@ -200,12 +228,12 @@ fun CashierReceiptDialog(
                             Text(
                                 text = "CHANGE TO RETURN",
                                 style = ExpressiveType.labelSmall,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
+                                color = HyperOsTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
                             )
                             Text(
                                 text = "$curr${String.format(currentLocale, "%.2f", transaction.changeAmount)}",
                                 style = ExpressiveType.headlineMedium.tabular,
-                                color = MaterialTheme.colorScheme.primary
+                                color = HyperOsTheme.colorScheme.primary
                             )
                         }
                     }
@@ -237,41 +265,41 @@ fun CashierReceiptDialog(
                 // Clean Tabular Breakdown Card
                 HeroCard(
                     modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-                    shape = RoundedCornerShape(16.dp)
+                    colors = HyperOsCardDefaults.cardColors(containerColor = HyperOsTheme.colorScheme.surfaceContainerLow),
+                    shape = HyperOsSquircleShape(16.dp)
                 ) {
                     Column(
                         modifier = Modifier.padding(14.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text("Total Amount", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text("Total Amount", style = HyperOsTheme.typography.bodySmall, color = HyperOsTheme.colorScheme.onSurfaceVariant)
                             Text(
                                 "$curr${String.format(currentLocale, "%.2f", transaction.totalAmount)}",
                                 style = ExpressiveType.titleSmall.tabular,
-                                color = MaterialTheme.colorScheme.onSurface
+                                color = HyperOsTheme.colorScheme.onSurface
                             )
                         }
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text("Amount Tendered", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text("Amount Tendered", style = HyperOsTheme.typography.bodySmall, color = HyperOsTheme.colorScheme.onSurfaceVariant)
                             Text(
                                 "$curr${String.format(currentLocale, "%.2f", transaction.cashPaid)}",
-                                style = MaterialTheme.typography.bodyMedium.tabular,
+                                style = HyperOsTheme.typography.bodyMedium.tabular,
                                 fontWeight = FontWeight.SemiBold
                             )
                         }
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text("Change", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text("Change", style = HyperOsTheme.typography.bodySmall, color = HyperOsTheme.colorScheme.onSurfaceVariant)
                             Text(
                                 "$curr${String.format(currentLocale, "%.2f", transaction.changeAmount)}",
                                 style = ExpressiveType.titleSmall.tabular,
-                                color = MaterialTheme.colorScheme.primary
+                                color = HyperOsTheme.colorScheme.primary
                             )
                         }
                     }
                 }
 
-                // Secondary Receipt Output Actions (Fitts's Law: >=48dp touch targets, subordinate to Next Sale)
+                // Secondary Receipt Output Actions
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -317,10 +345,10 @@ fun CashierReceiptDialog(
                 if (pendingDigitalServices.isNotEmpty()) {
                     HeroCard(
                         modifier = Modifier.fillMaxWidth(),
-                        colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.primaryContainer
+                        colors = HyperOsCardDefaults.cardColors(
+                            containerColor = HyperOsTheme.colorScheme.primaryContainer
                         ),
-                        shape = RoundedCornerShape(16.dp)
+                        shape = HyperOsSquircleShape(16.dp)
                     ) {
                         Column(
                             modifier = Modifier.padding(12.dp),
@@ -333,20 +361,20 @@ fun CashierReceiptDialog(
                                 Icon(
                                     imageVector = Icons.Default.ElectricBolt,
                                     contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
+                                    tint = HyperOsTheme.colorScheme.primary,
                                     modifier = Modifier.size(20.dp)
                                 )
                                 Text(
                                     text = "DIGITAL SERVICE READY TO SEND",
                                     fontWeight = FontWeight.ExtraBold,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                                    style = HyperOsTheme.typography.labelMedium,
+                                    color = HyperOsTheme.colorScheme.onPrimaryContainer
                                 )
                             }
                             Text(
                                 text = "Customer has paid. Launch external app now to complete ${pendingDigitalServices.size} service(s).",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer
+                                style = HyperOsTheme.typography.bodySmall,
+                                color = HyperOsTheme.colorScheme.onPrimaryContainer
                             )
                             HeroButton(
                                 onClick = {

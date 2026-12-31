@@ -23,17 +23,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material.icons.filled.Restore
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -52,6 +47,11 @@ import com.munzo.storepoint.ui.components.HeroButton
 import com.munzo.storepoint.ui.components.HeroFilterChip
 import com.munzo.storepoint.ui.components.HeroInput
 import com.munzo.storepoint.ui.components.HeroTextButton
+import com.munzo.storepoint.ui.theme.HyperOsSquircleShape
+import com.munzo.storepoint.ui.theme.HyperOsTheme
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.Text
 
 @Composable
 internal fun CashierCallAdminDialog(
@@ -105,14 +105,14 @@ internal fun CashierCallAdminDialog(
             ) {
                 Text(
                     "Request immediate manager or admin assistance. Confirming will dial the administrator's phone number directly.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    style = HyperOsTheme.typography.bodyMedium,
+                    color = HyperOsTheme.colorScheme.onSurfaceVariant
                 )
 
                 if (adminPhoneInput.isNotBlank()) {
                     Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = MaterialTheme.colorScheme.tertiaryContainer,
+                        shape = HyperOsSquircleShape(14.dp),
+                        color = HyperOsTheme.colorScheme.tertiaryContainer,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(
@@ -120,26 +120,26 @@ internal fun CashierCallAdminDialog(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            Icon(Icons.Default.Phone, contentDescription = null, tint = MaterialTheme.colorScheme.tertiary)
+                            Icon(Icons.Default.Phone, contentDescription = null, tint = HyperOsTheme.colorScheme.tertiary)
                             Column {
                                 Text(
                                     text = "Admin Contact Number:",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    style = HyperOsTheme.typography.labelSmall,
+                                    color = HyperOsTheme.colorScheme.onSurfaceVariant
                                 )
                                 Text(
                                     text = adminPhoneInput,
-                                    style = MaterialTheme.typography.titleMedium,
+                                    style = HyperOsTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onTertiaryContainer
+                                    color = HyperOsTheme.colorScheme.onTertiaryContainer
                                 )
                             }
                         }
                     }
                 } else {
                     Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.25f),
+                        shape = HyperOsSquircleShape(12.dp),
+                        color = HyperOsTheme.colorScheme.errorContainer.copy(alpha = 0.25f),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(
@@ -147,11 +147,11 @@ internal fun CashierCallAdminDialog(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Icon(Icons.Default.Info, null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(20.dp))
+                            Icon(Icons.Default.Info, null, tint = HyperOsTheme.colorScheme.error, modifier = Modifier.size(20.dp))
                             Text(
                                 "No admin phone number is configured yet. Admin can set it under Admin Center > Security, or you may enter it below:",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onErrorContainer
+                                style = HyperOsTheme.typography.bodySmall,
+                                color = HyperOsTheme.colorScheme.onErrorContainer
                             )
                         }
                     }
@@ -175,7 +175,7 @@ internal fun CashierCallAdminDialog(
 
                 Text(
                     "Reason for Assistance:",
-                    style = MaterialTheme.typography.labelMedium,
+                    style = HyperOsTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold
                 )
 
@@ -259,8 +259,8 @@ internal fun CashierRestoredCartOverlay(
             exit = fadeOut() + slideOutVertically { -it }
         ) {
             Surface(
-                shape = MaterialTheme.shapes.large,
-                color = MaterialTheme.colorScheme.tertiaryContainer,
+                shape = HyperOsTheme.shapes.large,
+                color = HyperOsTheme.colorScheme.tertiaryContainer,
                 shadowElevation = 6.dp,
                 modifier = Modifier
                     .padding(horizontal = 16.dp, vertical = 8.dp)
@@ -274,12 +274,12 @@ internal fun CashierRestoredCartOverlay(
                     Icon(
                         imageVector = Icons.Default.Restore,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onTertiaryContainer
+                        tint = HyperOsTheme.colorScheme.onTertiaryContainer
                     )
                     Text(
                         text = "Restored $restoredLineCount item${if (restoredLineCount == 1) "" else "s"} from your last session",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onTertiaryContainer
+                        style = HyperOsTheme.typography.bodyMedium,
+                        color = HyperOsTheme.colorScheme.onTertiaryContainer
                     )
                 }
             }

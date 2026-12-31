@@ -6,12 +6,7 @@ import org.junit.Test
 /**
  * Locks the shipped palette to WCAG AA contrast.
  *
- * This exists because `StorePointTheme` now defaults `dynamicColor = false`. With
- * Material You enabled (the previous default), Android 12+ derives every role -
- * including `primary`, `onPrimaryContainer` and the `surfaceContainer*` ramp - from an
- * arbitrary wallpaper hue, so icon-on-surface pairs that pass here can silently drop
- * below AA on someone else's device. That was the "icons blend into their background"
- * symptom. The palette below is therefore the contract, and this test guards it.
+ * Locks the shipped HyperOS + Xiaomi Blue palette to WCAG AA contrast.
  *
  * Ratios are computed from the literal values in `Color.kt`, so editing a color without
  * checking its pairings fails the build.
@@ -43,31 +38,32 @@ class ThemeContrastTest {
         )
     }
 
-    // --- Light scheme (Color.kt light values) ---
+    // --- Light scheme (Color.kt HyperOS 2.0 pure neutral + Xiaomi Blue light values) ---
 
     @Test
     fun lightIconsAndTextMeetAA() {
-        assertAA("Launch icon on card", "#0035EA", "#F6F8FC")
-        assertAA("Scanner button icon", "#0035EA", "#E6EBF4")
-        assertAA("Category chip text", "#0A1D56", "#DCE5FF")
-        assertAA("LOW stock pill", "#4A148C", "#F1E8FF")
-        assertAA("OUT stock pill", "#7F1D1D", "#FEE2E2")
-        assertAA("Stock pill text", "#43474E", "#E6EBF4")
-        assertAA("Product title", "#1A1C1E", "#F6F8FC")
+        assertAA("Launch icon on card", "#145ED6", "#FFFFFF")
+        assertAA("Launch icon on low container", "#145ED6", "#F5F5F7")
+        assertAA("Scanner button icon", "#145ED6", "#EBECEF")
+        assertAA("Category chip text", "#0D3B8E", "#EBF3FF")
+        assertAA("LOW stock pill", "#3B1F99", "#EEEAFF")
+        assertAA("OUT stock pill", "#8C1D18", "#FDE8E8")
+        assertAA("Stock pill text", "#565963", "#EBECEF")
+        assertAA("Product title", "#19191B", "#FFFFFF")
     }
 
-    // --- Dark scheme (Color.kt refined M3 1.5.0 dark values) ---
+    // --- Dark scheme (Color.kt HyperOS 2.0 AMOLED dark values) ---
 
     @Test
     fun darkIconsAndTextMeetAA() {
-        assertAA("Launch icon on card", "#88A4FF", "#11182C")
-        assertAA("Scanner button icon", "#88A4FF", "#1F2945")
-        assertAA("Category chip text", "#E0E7FF", "#1E2D52")
-        assertAA("LOW stock pill", "#F3E8FF", "#3B0764")
-        assertAA("OUT stock pill", "#FEE2E2", "#7F1D1D")
-        assertAA("Stock pill text", "#C4C6CF", "#1F2945")
-        assertAA("Product title", "#E3E2E6", "#11182C")
-        assertAA("Dark switch/check thumb on primary", "#0A1633", "#88A4FF")
+        assertAA("Launch icon on card", "#5AA0FF", "#19191B")
+        assertAA("Scanner button icon", "#5AA0FF", "#262629")
+        assertAA("Category chip text", "#DCEBFF", "#162C4E")
+        assertAA("LOW stock pill", "#ECE6FF", "#2D2152")
+        assertAA("OUT stock pill", "#FFDAD6", "#451616")
+        assertAA("Stock pill text", "#A8AAB2", "#262629")
+        assertAA("Product title", "#F2F2F5", "#19191B")
+        assertAA("Dark switch/check thumb on primary", "#0D2448", "#5AA0FF")
         assertAA("Dark switch/check thumb on success", "#052E16", "#4ADE80")
     }
 
@@ -77,14 +73,13 @@ class ThemeContrastTest {
      */
     @Test
     fun stockStateBordersMeetNonTextContrast() {
-        // Solid tertiary on the card, i.e. the border before its alpha is applied.
         assertTrue(
-            "LOW-stock border must be distinguishable: ${"%.2f".format(ratio("#7C3AED", "#F6F8FC"))}:1",
-            ratio("#7C3AED", "#F6F8FC") >= 3.0
+            "LOW-stock border must be distinguishable: ${"%.2f".format(ratio("#6D4AFF", "#FFFFFF"))}:1",
+            ratio("#6D4AFF", "#FFFFFF") >= 3.0
         )
         assertTrue(
-            "OUT-stock border must be distinguishable: ${"%.2f".format(ratio("#DC2626", "#F6F8FC"))}:1",
-            ratio("#DC2626", "#F6F8FC") >= 3.0
+            "OUT-stock border must be distinguishable: ${"%.2f".format(ratio("#D32F2F", "#FFFFFF"))}:1",
+            ratio("#D32F2F", "#FFFFFF") >= 3.0
         )
     }
 }

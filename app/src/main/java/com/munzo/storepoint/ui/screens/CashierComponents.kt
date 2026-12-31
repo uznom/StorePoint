@@ -3,15 +3,15 @@ package com.munzo.storepoint.ui.screens
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.munzo.storepoint.ui.components.HeroCard
+import com.munzo.storepoint.ui.components.HyperOsCardDefaults
 import com.munzo.storepoint.ui.theme.ExpressiveMorphingLoader
 import com.munzo.storepoint.ui.theme.HeroUITheme
+import com.munzo.storepoint.ui.theme.HyperOsTheme
 import com.munzo.storepoint.ui.theme.rememberExpressiveShimmerBrush
 
 /**
@@ -27,10 +27,10 @@ fun ShimmerProductCard() {
             .fillMaxWidth()
             .height(132.dp),
         shape = HeroUITheme.radius.lg,
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+        colors = HyperOsCardDefaults.cardColors(
+            containerColor = HyperOsTheme.colorScheme.surfaceContainerLow
         ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+        elevation = HyperOsCardDefaults.cardElevation(defaultElevation = 0.5.dp)
     ) {
         Column(
             modifier = Modifier

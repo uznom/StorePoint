@@ -7,31 +7,29 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.munzo.storepoint.data.Category
 import com.munzo.storepoint.data.Product
+import com.munzo.storepoint.data.RegionCatalog
 import com.munzo.storepoint.data.StoreConfig
 import com.munzo.storepoint.data.User
 import com.munzo.storepoint.ui.StorePointViewModel
 import com.munzo.storepoint.ui.layout.AdminNavMode
 import com.munzo.storepoint.ui.layout.LocalAdaptiveMetrics
 import com.munzo.storepoint.ui.theme.ExpressiveMotion
+import com.munzo.storepoint.ui.theme.HyperOsTheme
 import com.munzo.storepoint.ui.theme.LocalMotionIntensity
 import com.munzo.storepoint.ui.theme.LocalReduceMotion
-import com.munzo.storepoint.util.DailyDashboardMetricsCalculator
 import com.munzo.storepoint.util.PdfExportUtil
+import top.yukonga.miuix.kmp.basic.Scaffold
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AdminDashboardScreen(
     viewModel: StorePointViewModel,
@@ -77,10 +75,11 @@ fun AdminDashboardScreen(
     var showBulkProductionDialog by remember { mutableStateOf(false) }
 
     val curr = storeConfig?.currencySymbol ?: "₱"
-    val isPhilippinesRegion = storeConfig?.countryCode?.equals(com.munzo.storepoint.data.RegionCatalog.COUNTRY_PH, ignoreCase = true) ?: true
+    val isPhilippinesRegion = storeConfig?.countryCode?.equals(RegionCatalog.COUNTRY_PH, ignoreCase = true) ?: true
     val tabs = remember(isPhilippinesRegion) { adminTabDestinations(isPhilippinesRegion) }
 
     Scaffold(
+        containerColor = HyperOsTheme.colorScheme.background,
         topBar = {
             AdminTopAppBar(
                 viewModel = viewModel,
@@ -116,7 +115,7 @@ fun AdminDashboardScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .background(MaterialTheme.colorScheme.background)
+                .background(HyperOsTheme.colorScheme.background)
         ) {
             if (metrics.adminNavMode != AdminNavMode.BottomBar) {
                 AdminSideNavigationRail(
@@ -141,141 +140,141 @@ fun AdminDashboardScreen(
                     transitionSpec = { ExpressiveMotion.tabTransition(reduceMotion, intensity) },
                     label = "adminTabContent"
                 ) { tabId ->
-                when (tabId) {
-                    "dashboard" -> {
-                        val transactions by viewModel.allTransactions.collectAsStateWithLifecycle()
-                        val transactionItems by viewModel.allTransactionItems.collectAsStateWithLifecycle()
-                        val returns by viewModel.allReturns.collectAsStateWithLifecycle()
-                        MainDashboardTab(
-                            storeConfig = storeConfig,
-                            transactions = transactions,
-                            transactionItems = transactionItems,
+                    when (tabId) {
+                        "dashboard" -> {
+                            val transactions by viewModel.allTransactions.collectAsStateWithLifecycle()
+                            val transactionItems by viewModel.allTransactionItems.collectAsStateWithLifecycle()
+                            val returns by viewModel.allReturns.collectAsStateWithLifecycle()
+                            MainDashboardTab(
+                                storeConfig = storeConfig,
+                                transactions = transactions,
+                                transactionItems = transactionItems,
+                                products = products,
+                                categories = categories,
+                                activeSession = activeSession,
+                                currencySymbol = curr,
+                                lowStockThreshold = lowStockThreshold,
+                                expiryWarningDays = expiryWarningDays,
+                                returns = returns,
+                                onRestockProduct = { productToRestock = it },
+                                onEditProduct = {
+                                    editingProduct = it
+                                    showProductDialog = true
+                                },
+                                onNavigateTab = { activeTab = it },
+                                onOpenPosRegister = onBackToPOS
+                            )
+                        }
+                        "analytics" -> {
+                            val transactions by viewModel.allTransactions.collectAsStateWithLifecycle()
+                            val transactionItems by viewModel.allTransactionItems.collectAsStateWithLifecycle()
+                            val sessions by viewModel.allCashierSessions.collectAsStateWithLifecycle()
+                            val returns by viewModel.allReturns.collectAsStateWithLifecycle()
+                            AnalyticsTab(
+                                transactions = transactions,
+                                transactionItems = transactionItems,
+                                sessions = sessions,
+                                products = products,
+                                curr = curr,
+                                gcashBalance = storeConfig?.gcashBalance ?: 0.0,
+                                smartLoadBalance = storeConfig?.smartLoadBalance ?: 0.0,
+                                globeLoadBalance = storeConfig?.globeLoadBalance ?: 0.0,
+                                storeConfig = storeConfig,
+                                viewModel = viewModel,
+                                returns = returns
+                            )
+                        }
+                        "products" -> ProductsTab(
                             products = products,
                             categories = categories,
-                            activeSession = activeSession,
-                            currencySymbol = curr,
-                            lowStockThreshold = lowStockThreshold,
-                            expiryWarningDays = expiryWarningDays,
-                            returns = returns,
-                            onRestockProduct = { productToRestock = it },
-                            onEditProduct = {
+                            curr = curr,
+                            onEdit = {
                                 editingProduct = it
                                 showProductDialog = true
                             },
-                            onNavigateTab = { activeTab = it },
-                            onOpenPosRegister = onBackToPOS
-                        )
-                    }
-                    "analytics" -> {
-                        val transactions by viewModel.allTransactions.collectAsStateWithLifecycle()
-                        val transactionItems by viewModel.allTransactionItems.collectAsStateWithLifecycle()
-                        val sessions by viewModel.allCashierSessions.collectAsStateWithLifecycle()
-                        val returns by viewModel.allReturns.collectAsStateWithLifecycle()
-                        AnalyticsTab(
-                            transactions = transactions,
-                            transactionItems = transactionItems,
-                            sessions = sessions,
-                            products = products,
-                            curr = curr,
-                            gcashBalance = storeConfig?.gcashBalance ?: 0.0,
-                            smartLoadBalance = storeConfig?.smartLoadBalance ?: 0.0,
-                            globeLoadBalance = storeConfig?.globeLoadBalance ?: 0.0,
-                            storeConfig = storeConfig,
-                            viewModel = viewModel,
-                            returns = returns
-                        )
-                    }
-                    "products" -> ProductsTab(
-                        products = products,
-                        categories = categories,
-                        curr = curr,
-                        onEdit = {
-                            editingProduct = it
-                            showProductDialog = true
-                        },
-                        onDelete = { id ->
-                            val item = productById[id] ?: products.find { it.id == id }
-                            deleteConfirmName = item?.name ?: "Product #$id"
-                            deleteConfirmId = id
-                            deleteConfirmType = "product"
-                        },
-                        onAddClick = {
-                            editingProduct = null
-                            showProductDialog = true
-                        },
-                        onRestockClick = { productToRestock = it },
-                        onVariantsClick = { productForVariants = it },
-                        viewModel = viewModel
-                    )
-                    "receipts" -> ReceiptHistoryContent(
-                        viewModel = viewModel,
-                        curr = curr,
-                        onRequestReturn = { showReturnRefundDialog = true }
-                    )
-                    "movements" -> InventoryMovementAuditTab(viewModel = viewModel)
-                    "audits" -> AdminAuditLogsTab(
-                        viewModel = viewModel,
-                        curr = curr,
-                        onRequestReturn = { showReturnRefundDialog = true }
-                    )
-                    "suki" -> AdminSukiCreditTab(viewModel = viewModel, curr = curr)
-                    "suppliers" -> SuppliersAndPurchasesTab(viewModel = viewModel)
-                    "categories" -> CategoriesTab(
-                        categories = categories,
-                        onDelete = { id ->
-                            val item = categories.find { it.id == id }
-                            deleteConfirmName = item?.name ?: "Category #$id"
-                            deleteConfirmId = id
-                            deleteConfirmType = "category"
-                        },
-                        onAddClick = {
-                            editingCategory = null
-                            showCategoryDialog = true
-                        },
-                        onEditClick = {
-                            editingCategory = it
-                            showCategoryDialog = true
-                        }
-                    )
-                    "users" -> {
-                        val users by viewModel.allUsers.collectAsStateWithLifecycle()
-                        UsersTab(
-                            users = users,
-                            onDelete = { name ->
-                                deleteConfirmName = name
-                                deleteConfirmId = name
-                                deleteConfirmType = "user"
+                            onDelete = { id ->
+                                val item = productById[id] ?: products.find { it.id == id }
+                                deleteConfirmName = item?.name ?: "Product #$id"
+                                deleteConfirmId = id
+                                deleteConfirmType = "product"
                             },
                             onAddClick = {
-                                editingUser = null
-                                showUserDialog = true
+                                editingProduct = null
+                                showProductDialog = true
                             },
-                            onEdit = { usr ->
-                                editingUser = usr
-                                showUserDialog = true
-                            },
-                            onPrintBadge = { usr ->
-                                val config = storeConfig ?: StoreConfig(
-                                    id = 1,
-                                    storeName = "StorePoint POS",
-                                    currencySymbol = "₱",
-                                    taxPercentage = 12.0
-                                )
-                                PdfExportUtil.exportCashierBadgePdf(
-                                    context = context,
-                                    storeConfig = config,
-                                    username = usr.username,
-                                    role = usr.role,
-                                    barcodeId = usr.barcodeId
-                                )
-                            },
+                            onRestockClick = { productToRestock = it },
+                            onVariantsClick = { productForVariants = it },
                             viewModel = viewModel
                         )
+                        "receipts" -> ReceiptHistoryContent(
+                            viewModel = viewModel,
+                            curr = curr,
+                            onRequestReturn = { showReturnRefundDialog = true }
+                        )
+                        "movements" -> InventoryMovementAuditTab(viewModel = viewModel)
+                        "audits" -> AdminAuditLogsTab(
+                            viewModel = viewModel,
+                            curr = curr,
+                            onRequestReturn = { showReturnRefundDialog = true }
+                        )
+                        "suki" -> AdminSukiCreditTab(viewModel = viewModel, curr = curr)
+                        "suppliers" -> SuppliersAndPurchasesTab(viewModel = viewModel)
+                        "categories" -> CategoriesTab(
+                            categories = categories,
+                            onDelete = { id ->
+                                val item = categories.find { it.id == id }
+                                deleteConfirmName = item?.name ?: "Category #$id"
+                                deleteConfirmId = id
+                                deleteConfirmType = "category"
+                            },
+                            onAddClick = {
+                                editingCategory = null
+                                showCategoryDialog = true
+                            },
+                            onEditClick = {
+                                editingCategory = it
+                                showCategoryDialog = true
+                            }
+                        )
+                        "users" -> {
+                            val users by viewModel.allUsers.collectAsStateWithLifecycle()
+                            UsersTab(
+                                users = users,
+                                onDelete = { name ->
+                                    deleteConfirmName = name
+                                    deleteConfirmId = name
+                                    deleteConfirmType = "user"
+                                },
+                                onAddClick = {
+                                    editingUser = null
+                                    showUserDialog = true
+                                },
+                                onEdit = { usr ->
+                                    editingUser = usr
+                                    showUserDialog = true
+                                },
+                                onPrintBadge = { usr ->
+                                    val config = storeConfig ?: StoreConfig(
+                                        id = 1,
+                                        storeName = "StorePoint POS",
+                                        currencySymbol = "₱",
+                                        taxPercentage = 12.0
+                                    )
+                                    PdfExportUtil.exportCashierBadgePdf(
+                                        context = context,
+                                        storeConfig = config,
+                                        username = usr.username,
+                                        role = usr.role,
+                                        barcodeId = usr.barcodeId
+                                    )
+                                },
+                                viewModel = viewModel
+                            )
+                        }
+                        "calendar" -> CalendarTab(viewModel = viewModel)
+                        "security" -> SecurityTab(viewModel)
+                        "about" -> AboutScreenContent(viewModel = viewModel, modifier = Modifier.fillMaxSize())
                     }
-                    "calendar" -> CalendarTab(viewModel = viewModel)
-                    "security" -> SecurityTab(viewModel)
-                    "about" -> AboutScreenContent(viewModel = viewModel, modifier = Modifier.fillMaxSize())
-                }
                 }
             }
         }

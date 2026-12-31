@@ -1,7 +1,9 @@
 package com.munzo.storepoint.ui.screens
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -19,11 +21,6 @@ import androidx.compose.material.icons.filled.Inventory
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.UploadFile
-import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
@@ -32,7 +29,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
@@ -49,9 +45,16 @@ import com.munzo.storepoint.ui.components.HeroFilledTonalButton
 import com.munzo.storepoint.ui.components.HeroFilterChip
 import com.munzo.storepoint.ui.components.HeroInput
 import com.munzo.storepoint.ui.components.HeroSize
+import com.munzo.storepoint.ui.components.minTouchTarget
 import com.munzo.storepoint.ui.components.rememberOffThreadFilteredList
 import com.munzo.storepoint.ui.theme.ExpressiveType
-import com.munzo.storepoint.ui.theme.HeroUITheme
+import com.munzo.storepoint.ui.theme.HyperOsSquircleShape
+import com.munzo.storepoint.ui.theme.HyperOsTheme
+import com.munzo.storepoint.ui.theme.hyperOsOverscrollHorizontal
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.Text
 import java.util.Locale
 
 private enum class CatalogStockFilter { All, LowStock, OutOfStock }
@@ -69,13 +72,14 @@ fun ProductsTab(
     viewModel: StorePointViewModel
 ) {
     val context = LocalContext.current
+    val colorScheme = HyperOsTheme.colorScheme
     var isStockCheckMode by remember { mutableStateOf(false) }
     val auditedItems = remember { mutableStateMapOf<Int, Int>() }
     var searchQuery by remember { mutableStateOf("") }
     var stockFilter by remember { mutableStateOf(CatalogStockFilter.All) }
     var showCsvToolsDialog by remember { mutableStateOf(false) }
 
-    androidx.activity.compose.BackHandler(enabled = isStockCheckMode) {
+    BackHandler(enabled = isStockCheckMode) {
         isStockCheckMode = false
         auditedItems.clear()
     }
@@ -136,7 +140,6 @@ fun ProductsTab(
     }
 
     Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        // Top Controls & Mode Toggle
         BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
             val isCompact = maxWidth < 560.dp
             if (isCompact) {
@@ -147,7 +150,8 @@ fun ProductsTab(
                     ProductsTabTitleBlock(isStockCheckMode = isStockCheckMode, compact = true)
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
                         HeroButton(
                             onClick = {
@@ -165,23 +169,39 @@ fun ProductsTab(
                         )
 
                         if (!isStockCheckMode) {
-                            FilledTonalIconButton(
+                            Surface(
                                 onClick = { showCsvToolsDialog = true },
+                                shape = HyperOsSquircleShape(14.dp),
+                                color = colorScheme.secondaryContainer,
                                 modifier = Modifier
-                                    .size(48.dp)
-                                    .clip(HeroUITheme.radius.md)
+                                    .minTouchTarget()
                                     .testTag("admin_catalog_csv_btn_compact")
                             ) {
-                                Icon(Icons.Default.UploadFile, contentDescription = "CSV Import / Export")
+                                Box(modifier = Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        Icons.Default.UploadFile,
+                                        contentDescription = "CSV Import / Export",
+                                        tint = colorScheme.onSecondaryContainer,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
                             }
-                            FilledTonalIconButton(
+                            Surface(
                                 onClick = { viewModel.shareInventoryViaQuickShare(context) },
+                                shape = HyperOsSquircleShape(14.dp),
+                                color = colorScheme.secondaryContainer,
                                 modifier = Modifier
-                                    .size(48.dp)
-                                    .clip(HeroUITheme.radius.md)
+                                    .minTouchTarget()
                                     .testTag("admin_catalog_quick_share_btn_compact")
                             ) {
-                                Icon(Icons.Default.Share, contentDescription = "Quick Share")
+                                Box(modifier = Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        Icons.Default.Share,
+                                        contentDescription = "Quick Share",
+                                        tint = colorScheme.onSecondaryContainer,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
                             }
                             HeroButton(
                                 onClick = onAddClick,
@@ -232,7 +252,7 @@ fun ProductsTab(
                             ) {
                                 Icon(Icons.Default.UploadFile, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text("CSV", style = MaterialTheme.typography.labelMedium)
+                                Text("CSV", style = HyperOsTheme.typography.labelMedium)
                             }
                             HeroFilledTonalButton(
                                 onClick = { viewModel.shareInventoryViaQuickShare(context) },
@@ -240,7 +260,7 @@ fun ProductsTab(
                             ) {
                                 Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text("Quick Share", style = MaterialTheme.typography.labelMedium)
+                                Text("Quick Share", style = HyperOsTheme.typography.labelMedium)
                             }
                             HeroButton(
                                 onClick = onAddClick,
@@ -268,7 +288,6 @@ fun ProductsTab(
                     .fillMaxWidth()
             )
         } else {
-            // Fast Catalog Search & Stock Health Filter Bar
             Column(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -280,7 +299,10 @@ fun ProductsTab(
                     leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                     trailingIcon = {
                         if (searchQuery.isNotEmpty()) {
-                            IconButton(onClick = { searchQuery = "" }) {
+                            IconButton(
+                                onClick = { searchQuery = "" },
+                                modifier = Modifier.minTouchTarget()
+                            ) {
                                 Icon(Icons.Default.Clear, contentDescription = "Clear search")
                             }
                         }
@@ -294,6 +316,7 @@ fun ProductsTab(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .hyperOsOverscrollHorizontal()
                         .horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
@@ -357,11 +380,12 @@ private fun ProductsTabTitleBlock(
     compact: Boolean,
     modifier: Modifier = Modifier
 ) {
+    val colorScheme = HyperOsTheme.colorScheme
     Column(modifier = modifier) {
         Text(
             text = if (isStockCheckMode) "Inventory Audit & Stocktake" else "Store Inventory Register",
             style = ExpressiveType.titleLarge,
-            color = if (isStockCheckMode) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+            color = if (isStockCheckMode) colorScheme.primary else colorScheme.onSurface,
             maxLines = if (compact) 1 else Int.MAX_VALUE,
             overflow = TextOverflow.Ellipsis
         )
@@ -371,8 +395,8 @@ private fun ProductsTabTitleBlock(
             } else {
                 "Manage items list and products database"
             },
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = HyperOsTheme.typography.bodySmall,
+            color = colorScheme.onSurfaceVariant,
             maxLines = if (compact) 1 else Int.MAX_VALUE,
             overflow = TextOverflow.Ellipsis
         )

@@ -11,21 +11,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Assessment
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.Inventory
-import androidx.compose.material.icons.filled.LocalShipping
-import androidx.compose.material.icons.filled.PointOfSale
-import androidx.compose.material.icons.filled.ReceiptLong
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.AssistChipDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -33,6 +20,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -45,12 +33,19 @@ import com.munzo.storepoint.data.ReturnTransaction
 import com.munzo.storepoint.data.StoreConfig
 import com.munzo.storepoint.data.Transaction
 import com.munzo.storepoint.data.TransactionItem
+import com.munzo.storepoint.ui.components.HeroChip
+import com.munzo.storepoint.ui.components.HeroChipVariant
+import com.munzo.storepoint.ui.components.HeroColor
 import com.munzo.storepoint.ui.layout.LocalAdaptiveMetrics
 import com.munzo.storepoint.ui.theme.ExpressiveStaggeredEntrance
+import com.munzo.storepoint.ui.theme.HyperOsTheme
+import com.munzo.storepoint.ui.theme.StorePointIcons
 import com.munzo.storepoint.ui.theme.TactileHapticRole
+import com.munzo.storepoint.ui.theme.hyperOsOverscrollVertical
 import com.munzo.storepoint.ui.theme.rememberTactileFeedback
 import com.munzo.storepoint.util.DailyDashboardMetricsCalculator
 import com.munzo.storepoint.util.StockAlertSeverity
+import top.yukonga.miuix.kmp.basic.Text
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -61,10 +56,6 @@ internal enum class StockAlertFilter {
     LOW_ONLY
 }
 
-/**
- * Primary Material 3 overview dashboard displaying real-time daily sales totals,
- * payment channel breakdown, hourly sales pulse, and actionable low-stock product alerts.
- */
 @Composable
 fun MainDashboardTab(
     storeConfig: StoreConfig?,
@@ -106,7 +97,7 @@ fun MainDashboardTab(
         }
     }
 
-    val currentLocale = androidx.compose.ui.platform.LocalLocale.current.platformLocale
+    val currentLocale = LocalLocale.current.platformLocale
     val formattedDate = remember(currentLocale) {
         SimpleDateFormat("EEE, MMM d, yyyy", currentLocale).format(Date())
     }
@@ -120,6 +111,7 @@ fun MainDashboardTab(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxHeight()
+                    .hyperOsOverscrollVertical()
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(metrics.sectionSpacing)
             ) {
@@ -156,6 +148,7 @@ fun MainDashboardTab(
                 modifier = Modifier
                     .weight(1.08f)
                     .fillMaxHeight()
+                    .hyperOsOverscrollVertical()
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(metrics.sectionSpacing)
             ) {
@@ -193,6 +186,7 @@ fun MainDashboardTab(
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .hyperOsOverscrollVertical()
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(metrics.sectionSpacing)
         ) {
@@ -274,108 +268,84 @@ private fun DashboardQuickActionsRow(
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
             text = "Quick Shortcuts",
-            style = MaterialTheme.typography.labelLarge,
+            style = HyperOsTheme.typography.labelLarge,
             fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            color = HyperOsTheme.colorScheme.onSurfaceVariant
         )
         FlowRow(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            AssistChip(
+            HeroChip(
+                text = "POS Register",
+                icon = StorePointIcons.Store,
+                color = HeroColor.Primary,
+                variant = HeroChipVariant.Flat,
                 onClick = {
                     tactile.perform(TactileHapticRole.Tap)
                     onOpenPosRegister()
-                },
-                label = { Text("POS Register", maxLines = 1) },
-                leadingIcon = {
-                    Icon(
-                        imageVector = Icons.Default.PointOfSale,
-                        contentDescription = null,
-                        modifier = Modifier.size(AssistChipDefaults.IconSize)
-                    )
                 },
                 modifier = Modifier
                     .heightIn(min = 48.dp)
                     .testTag("dashboard_open_pos_btn")
             )
-            AssistChip(
+            HeroChip(
+                text = "Receipt History",
+                icon = StorePointIcons.ReceiptText,
+                color = HeroColor.Default,
+                variant = HeroChipVariant.Flat,
                 onClick = {
                     tactile.perform(TactileHapticRole.Tap)
                     onOpenReceipts()
-                },
-                label = { Text("Receipt History", maxLines = 1) },
-                leadingIcon = {
-                    Icon(
-                        imageVector = Icons.Default.ReceiptLong,
-                        contentDescription = null,
-                        modifier = Modifier.size(AssistChipDefaults.IconSize)
-                    )
                 },
                 modifier = Modifier
                     .heightIn(min = 48.dp)
                     .testTag("dashboard_open_receipts_btn")
             )
-            AssistChip(
+            HeroChip(
+                text = "Stock Audit Log",
+                icon = StorePointIcons.History,
+                color = HeroColor.Default,
+                variant = HeroChipVariant.Flat,
                 onClick = {
                     tactile.perform(TactileHapticRole.Tap)
                     onOpenStockAudit()
-                },
-                label = { Text("Stock Audit Log", maxLines = 1) },
-                leadingIcon = {
-                    Icon(
-                        imageVector = Icons.Default.History,
-                        contentDescription = null,
-                        modifier = Modifier.size(AssistChipDefaults.IconSize)
-                    )
                 },
                 modifier = Modifier
                     .heightIn(min = 48.dp)
                     .testTag("dashboard_open_movements_btn")
             )
-            AssistChip(
+            HeroChip(
+                text = "Inventory Catalog",
+                icon = StorePointIcons.Package,
+                color = HeroColor.Default,
+                variant = HeroChipVariant.Flat,
                 onClick = {
                     tactile.perform(TactileHapticRole.Tap)
                     onOpenCatalog()
                 },
-                label = { Text("Inventory Catalog", maxLines = 1) },
-                leadingIcon = {
-                    Icon(
-                        imageVector = Icons.Default.Inventory,
-                        contentDescription = null,
-                        modifier = Modifier.size(AssistChipDefaults.IconSize)
-                    )
-                },
                 modifier = Modifier.heightIn(min = 48.dp)
             )
-            AssistChip(
+            HeroChip(
+                text = "Full Analytics",
+                icon = StorePointIcons.ChartIncreasing,
+                color = HeroColor.Default,
+                variant = HeroChipVariant.Flat,
                 onClick = {
                     tactile.perform(TactileHapticRole.Tap)
                     onOpenAnalytics()
                 },
-                label = { Text("Full Analytics", maxLines = 1) },
-                leadingIcon = {
-                    Icon(
-                        imageVector = Icons.Default.Assessment,
-                        contentDescription = null,
-                        modifier = Modifier.size(AssistChipDefaults.IconSize)
-                    )
-                },
                 modifier = Modifier.heightIn(min = 48.dp)
             )
-            AssistChip(
+            HeroChip(
+                text = "Suppliers & POs",
+                icon = StorePointIcons.Truck,
+                color = HeroColor.Default,
+                variant = HeroChipVariant.Flat,
                 onClick = {
                     tactile.perform(TactileHapticRole.Tap)
                     onOpenSuppliers()
-                },
-                label = { Text("Suppliers & POs", maxLines = 1) },
-                leadingIcon = {
-                    Icon(
-                        imageVector = Icons.Default.LocalShipping,
-                        contentDescription = null,
-                        modifier = Modifier.size(AssistChipDefaults.IconSize)
-                    )
                 },
                 modifier = Modifier.heightIn(min = 48.dp)
             )

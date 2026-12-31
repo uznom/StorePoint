@@ -12,19 +12,12 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.UploadFile
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -46,19 +39,24 @@ import com.munzo.storepoint.ui.components.HeroCard
 import com.munzo.storepoint.ui.components.HeroColor
 import com.munzo.storepoint.ui.components.HeroDivider
 import com.munzo.storepoint.ui.components.HeroSize
+import com.munzo.storepoint.ui.components.HyperOsCardDefaults
+import com.munzo.storepoint.ui.components.minTouchTarget
 import com.munzo.storepoint.ui.layout.LocalAdaptiveMetrics
+import com.munzo.storepoint.ui.theme.HyperOsSquircleShape
+import com.munzo.storepoint.ui.theme.HyperOsTheme
 import com.munzo.storepoint.ui.theme.TactileHapticRole
 import com.munzo.storepoint.ui.theme.glassPanel
+import com.munzo.storepoint.ui.theme.hyperOsOverscrollVertical
 import com.munzo.storepoint.ui.theme.rememberTactileFeedback
 import com.munzo.storepoint.util.CatalogCsvImportPreview
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.Text
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-/**
- * Offline CSV Bulk Catalog Export & Import dialog using Android Storage Access Framework (SAF).
- * Performs a dry-run validation preview (Insert / Update / Skipped) before committing atomically to SQLite.
- */
 @Composable
 fun AdminCsvImportDialog(
     viewModel: StorePointViewModel,
@@ -67,6 +65,7 @@ fun AdminCsvImportDialog(
     val context = LocalContext.current
     val metrics = LocalAdaptiveMetrics.current
     val tactile = rememberTactileFeedback()
+    val colorScheme = HyperOsTheme.colorScheme
     var preview by remember { mutableStateOf<CatalogCsvImportPreview?>(null) }
     var selectedFileName by remember { mutableStateOf<String?>(null) }
     var isImporting by remember { mutableStateOf(false) }
@@ -139,12 +138,13 @@ fun AdminCsvImportDialog(
                 .heightIn(max = metrics.heightDp * metrics.dialogMaxHeightFraction)
                 .fillMaxWidth()
                 .glassPanel(cornerRadius = 24.dp),
-            shape = RoundedCornerShape(24.dp),
-            colors = CardDefaults.cardColors(containerColor = Color.Transparent)
+            shape = HyperOsSquircleShape(24.dp),
+            colors = HyperOsCardDefaults.cardColors(containerColor = Color.Transparent)
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .hyperOsOverscrollVertical()
                     .verticalScroll(rememberScrollState())
                     .padding(metrics.cardPadding),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -155,31 +155,30 @@ fun AdminCsvImportDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("Offline CSV Catalog Tools", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        Text("Offline CSV Catalog Tools", style = HyperOsTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = colorScheme.onSurface)
                         Text(
                             "Bulk edit inventory in Excel or Google Sheets offline",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            style = HyperOsTheme.typography.labelSmall,
+                            color = colorScheme.onSurfaceVariant
                         )
                     }
-                    IconButton(onClick = onDismiss) {
-                        Icon(Icons.Default.Close, contentDescription = "Close")
+                    IconButton(onClick = onDismiss, modifier = Modifier.minTouchTarget()) {
+                        Icon(Icons.Default.Close, contentDescription = "Close", tint = colorScheme.onSurface)
                     }
                 }
 
-                // Export Section
                 Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerLow,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+                    shape = HyperOsSquircleShape(14.dp),
+                    color = colorScheme.surfaceContainerLow,
+                    border = BorderStroke(1.dp, colorScheme.outlineVariant.copy(alpha = 0.5f)),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("1. Export Current Catalog", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                        Text("1. Export Current Catalog", style = HyperOsTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = colorScheme.onSurface)
                         Text(
                             "Saves all products with columns: name, barcode, category, price, cost, stock, base_uom, expiration_date, quick_sell_pinned.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            style = HyperOsTheme.typography.bodySmall,
+                            color = colorScheme.onSurfaceVariant
                         )
                         HeroButton(
                             onClick = {
@@ -191,9 +190,7 @@ fun AdminCsvImportDialog(
                             color = HeroColor.Primary,
                             variant = HeroButtonVariant.Bordered,
                             size = HeroSize.Md,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("csv_export_btn")
+                            modifier = Modifier.fillMaxWidth().testTag("csv_export_btn")
                         )
                         HeroButton(
                             onClick = {
@@ -204,26 +201,23 @@ fun AdminCsvImportDialog(
                             color = HeroColor.Primary,
                             variant = HeroButtonVariant.Flat,
                             size = HeroSize.Sm,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("csv_export_bundled_ph_btn")
+                            modifier = Modifier.fillMaxWidth().testTag("csv_export_bundled_ph_btn")
                         )
                     }
                 }
 
-                // Import Section
                 Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerLow,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+                    shape = HyperOsSquircleShape(14.dp),
+                    color = colorScheme.surfaceContainerLow,
+                    border = BorderStroke(1.dp, colorScheme.outlineVariant.copy(alpha = 0.5f)),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("2. Import & Upsert CSV", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                        Text("2. Import & Upsert CSV", style = HyperOsTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = colorScheme.onSurface)
                         Text(
                             "Matches existing items by barcode or product name (including Variant / Size column). Supports both StorePoint CSVs and the 9-column PH Wholesale Distributor price sheet.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            style = HyperOsTheme.typography.bodySmall,
+                            color = colorScheme.onSurfaceVariant
                         )
                         HeroButton(
                             onClick = {
@@ -234,9 +228,7 @@ fun AdminCsvImportDialog(
                             color = HeroColor.Primary,
                             variant = HeroButtonVariant.Flat,
                             size = HeroSize.Md,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("csv_pick_file_btn")
+                            modifier = Modifier.fillMaxWidth().testTag("csv_pick_file_btn")
                         )
                         HeroButton(
                             onClick = {
@@ -259,41 +251,39 @@ fun AdminCsvImportDialog(
                             color = HeroColor.Primary,
                             variant = HeroButtonVariant.Bordered,
                             size = HeroSize.Sm,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("csv_load_bundled_ph_btn")
+                            modifier = Modifier.fillMaxWidth().testTag("csv_load_bundled_ph_btn")
                         )
                     }
                 }
 
-                // Dry-Run Preview Card
                 preview?.let { p ->
                     HeroDivider()
                     Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
+                        shape = HyperOsSquircleShape(14.dp),
+                        color = colorScheme.primaryContainer.copy(alpha = 0.35f),
+                        border = BorderStroke(1.dp, colorScheme.primary.copy(alpha = 0.35f)),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text(
                                 "Validation Preview (${selectedFileName ?: "CSV"})",
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold
+                                style = HyperOsTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = colorScheme.onSurface
                             )
-                            Text("• New products to insert: ${p.rowsToInsert.size}", style = MaterialTheme.typography.bodySmall)
-                            Text("• Existing products to update: ${p.rowsToUpdate.size}", style = MaterialTheme.typography.bodySmall)
+                            Text("• New products to insert: ${p.rowsToInsert.size}", style = HyperOsTheme.typography.bodySmall, color = colorScheme.onSurface)
+                            Text("• Existing products to update: ${p.rowsToUpdate.size}", style = HyperOsTheme.typography.bodySmall, color = colorScheme.onSurface)
                             if (p.blankPriceCount > 0) {
                                 Text(
                                     "• Blank prices defaulted to 0.00: ${p.blankPriceCount} (editable later)",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    style = HyperOsTheme.typography.bodySmall,
+                                    color = colorScheme.onSurfaceVariant
                                 )
                             }
                             Text(
                                 "• Skipped invalid rows: ${p.skippedRows.size}",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = if (p.skippedRows.isNotEmpty()) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
+                                style = HyperOsTheme.typography.bodySmall,
+                                color = if (p.skippedRows.isNotEmpty()) colorScheme.error else colorScheme.onSurface
                             )
 
                             if (p.skippedRows.isNotEmpty()) {
@@ -301,15 +291,15 @@ fun AdminCsvImportDialog(
                                     p.skippedRows.take(5).forEach { skip ->
                                         Text(
                                             text = "Row ${skip.rowNumber}: ${skip.reason}",
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.error
+                                            style = HyperOsTheme.typography.labelSmall,
+                                            color = colorScheme.error
                                         )
                                     }
                                     if (p.skippedRows.size > 5) {
                                         Text(
                                             text = "...and ${p.skippedRows.size - 5} more skipped rows",
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.error
+                                            style = HyperOsTheme.typography.labelSmall,
+                                            color = colorScheme.error
                                         )
                                     }
                                 }
@@ -334,9 +324,7 @@ fun AdminCsvImportDialog(
                         color = HeroColor.Primary,
                         variant = HeroButtonVariant.Solid,
                         size = HeroSize.Lg,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("csv_commit_import_btn")
+                        modifier = Modifier.fillMaxWidth().testTag("csv_commit_import_btn")
                     )
                 }
             }

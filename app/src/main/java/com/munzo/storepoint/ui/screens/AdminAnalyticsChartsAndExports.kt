@@ -11,16 +11,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.PictureAsPdf
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -45,8 +39,14 @@ import com.munzo.storepoint.ui.components.HeroColor
 import com.munzo.storepoint.ui.components.HeroDivider
 import com.munzo.storepoint.ui.components.HeroSize
 import com.munzo.storepoint.ui.components.HeroTextButton
+import com.munzo.storepoint.ui.components.HyperOsCardDefaults
 import com.munzo.storepoint.ui.theme.ExpressiveType
+import com.munzo.storepoint.ui.theme.HyperOsSquircleShape
+import com.munzo.storepoint.ui.theme.HyperOsTheme
 import com.munzo.storepoint.util.PdfExportUtil
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.Text
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -59,10 +59,11 @@ internal fun AnalyticsExportEngineCard(
     sessions: List<CashierSession>,
     products: List<Product>
 ) {
+    val colorScheme = HyperOsTheme.colorScheme
     HeroCard(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-        shape = RoundedCornerShape(24.dp)
+        colors = HyperOsCardDefaults.cardColors(containerColor = colorScheme.surfaceContainerLow),
+        shape = HyperOsSquircleShape(24.dp)
     ) {
         Column(
             modifier = Modifier.padding(18.dp),
@@ -76,16 +77,17 @@ internal fun AnalyticsExportEngineCard(
                 Column {
                     Text(
                         "PDF & CSV Financial Export Engine",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
+                        style = HyperOsTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = colorScheme.onSurface
                     )
                     Text(
                         "Export print-ready audit PDFs and spreadsheet CSV sheets",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.outline
+                        style = HyperOsTheme.typography.bodySmall,
+                        color = colorScheme.outline
                     )
                 }
-                Icon(Icons.Default.CloudDownload, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                Icon(Icons.Default.CloudDownload, contentDescription = null, tint = colorScheme.primary)
             }
 
             ExportEngineRow(
@@ -105,7 +107,7 @@ internal fun AnalyticsExportEngineCard(
                 }
             )
 
-            HeroDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+            HeroDivider(color = colorScheme.outlineVariant.copy(alpha = 0.5f))
 
             ExportEngineRow(
                 title = "Daily Register Journals",
@@ -124,7 +126,7 @@ internal fun AnalyticsExportEngineCard(
                 }
             )
 
-            HeroDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+            HeroDivider(color = colorScheme.outlineVariant.copy(alpha = 0.5f))
 
             ExportEngineRow(
                 title = "Inventory Valuation Reports",
@@ -155,14 +157,15 @@ private fun ExportEngineRow(
     onPdf: () -> Unit,
     onCsv: () -> Unit
 ) {
+    val colorScheme = HyperOsTheme.colorScheme
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Text(title, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
-            Text(subtitle, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+            Text(title, fontWeight = FontWeight.SemiBold, style = HyperOsTheme.typography.bodyMedium, color = colorScheme.onSurface)
+            Text(subtitle, style = HyperOsTheme.typography.labelSmall, color = colorScheme.outline)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             HeroButton(
@@ -193,22 +196,23 @@ internal fun AnalyticsShiftSessionsCard(
     curr: String,
     currentLocale: Locale
 ) {
+    val colorScheme = HyperOsTheme.colorScheme
     var visibleShiftCount by remember(sessions.size) { mutableIntStateOf(6) }
     val visibleSessions = remember(sessions, visibleShiftCount) {
         sessions.take(visibleShiftCount)
     }
 
-    Text("Staff Register Shift Sessions Log (${sessions.size})", style = ExpressiveType.titleMedium)
+    Text("Staff Register Shift Sessions Log (${sessions.size})", style = ExpressiveType.titleMedium, color = colorScheme.onSurface)
     HeroCard(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-        shape = RoundedCornerShape(24.dp)
+        colors = HyperOsCardDefaults.cardColors(containerColor = colorScheme.surfaceContainerLow),
+        shape = HyperOsSquircleShape(24.dp)
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
             if (sessions.isEmpty()) {
                 Text(
                     "No shifts recorded in local database yet.",
-                    color = MaterialTheme.colorScheme.outline,
+                    color = colorScheme.outline,
                     modifier = Modifier.padding(12.dp)
                 )
             } else {
@@ -221,30 +225,30 @@ internal fun AnalyticsShiftSessionsCard(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column {
-                            Text("Cashier: ${session.cashierUsername.uppercase()}", fontWeight = FontWeight.Bold)
+                            Text("Cashier: ${session.cashierUsername.uppercase()}", fontWeight = FontWeight.Bold, color = colorScheme.onSurface)
                             val stTime = SimpleDateFormat("MM-dd HH:mm", currentLocale).format(Date(session.startTime))
                             val edTime = if (session.endTime != null) {
                                 SimpleDateFormat("HH:mm", currentLocale).format(Date(session.endTime))
                             } else {
                                 "Active shift"
                             }
-                            Text("Time frame: $stTime - $edTime", style = MaterialTheme.typography.labelSmall)
+                            Text("Time frame: $stTime - $edTime", style = HyperOsTheme.typography.labelSmall, color = colorScheme.onSurfaceVariant)
                         }
 
                         Column(horizontalAlignment = Alignment.End) {
                             Text(
                                 text = if (session.status == "ACTIVE") "SHIFT ACTIVE" else "CLOSED",
-                                color = if (session.status == "ACTIVE") MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
-                                style = MaterialTheme.typography.labelMedium,
+                                color = if (session.status == "ACTIVE") colorScheme.primary else colorScheme.outline,
+                                style = HyperOsTheme.typography.labelMedium,
                                 fontWeight = FontWeight.Bold
                             )
-                            Text("Float start: $curr${session.startingCash}", style = MaterialTheme.typography.labelSmall)
+                            Text("Float start: $curr${session.startingCash}", style = HyperOsTheme.typography.labelSmall, color = colorScheme.onSurfaceVariant)
                             if (session.endingCash != null) {
-                                Text("Drawer end: $curr${session.endingCash}", style = MaterialTheme.typography.labelSmall)
+                                Text("Drawer end: $curr${session.endingCash}", style = HyperOsTheme.typography.labelSmall, color = colorScheme.onSurfaceVariant)
                             }
                         }
                     }
-                    HeroDivider(color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f))
+                    HeroDivider(color = colorScheme.onSurfaceVariant.copy(alpha = 0.5f))
                 }
                 if (visibleSessions.size < sessions.size) {
                     Spacer(modifier = Modifier.height(8.dp))
@@ -259,9 +263,9 @@ internal fun AnalyticsShiftSessionsCard(
     }
 }
 
-// Canvas-drawn sales trend diagram
 @Composable
 fun InteractiveSalesTrendChart(transactions: List<Transaction>, curr: String) {
+    val colorScheme = HyperOsTheme.colorScheme
     val rawPrices = transactions.map { it.totalAmount }
     val dataPoints = if (rawPrices.isEmpty()) {
         listOf(0f, 0f, 0f, 0f, 0f, 0f, 0f)
@@ -277,15 +281,15 @@ fun InteractiveSalesTrendChart(transactions: List<Transaction>, curr: String) {
         modifier = Modifier
             .fillMaxWidth()
             .height(200.dp),
-        shape = RoundedCornerShape(24.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow
+        shape = HyperOsSquircleShape(24.dp),
+        color = colorScheme.surfaceContainerLow
     ) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(16.dp)
         ) {
-            val chartAccent = MaterialTheme.colorScheme.primary
+            val chartAccent = colorScheme.primary
             Canvas(modifier = Modifier.fillMaxSize()) {
                 val width = size.width
                 val height = size.height
@@ -328,15 +332,15 @@ fun InteractiveSalesTrendChart(transactions: List<Transaction>, curr: String) {
             Text(
                 "Max plot value: $curr${Math.round(maxVal)}",
                 modifier = Modifier.align(Alignment.TopEnd),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                style = HyperOsTheme.typography.labelSmall,
+                color = colorScheme.onSurfaceVariant
             )
 
             Text(
                 "Time ->",
                 modifier = Modifier.align(Alignment.BottomEnd),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                style = HyperOsTheme.typography.labelSmall,
+                color = colorScheme.onSurfaceVariant
             )
         }
     }

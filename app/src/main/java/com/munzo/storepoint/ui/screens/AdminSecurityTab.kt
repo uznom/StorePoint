@@ -1,60 +1,84 @@
 package com.munzo.storepoint.ui.screens
 
-import android.app.admin.DevicePolicyManager
-import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Apps
+import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.Badge
+import androidx.compose.material.icons.filled.Call
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.LightMode
+import androidx.compose.material.icons.filled.Phone
+import androidx.compose.material.icons.filled.PhoneForwarded
+import androidx.compose.material.icons.filled.Save
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.SimCard
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.munzo.storepoint.KioskLockdownCapability
-import com.munzo.storepoint.LockdownStrength
-import com.munzo.storepoint.StorePointDeviceAdminReceiver
-import com.munzo.storepoint.data.*
+import com.munzo.storepoint.data.isPhilippinesRegion
 import com.munzo.storepoint.ui.StorePointViewModel
-import com.munzo.storepoint.ui.theme.*
-import com.munzo.storepoint.ui.components.*
-import com.munzo.storepoint.util.*
-import java.text.SimpleDateFormat
-import java.util.Date
+import com.munzo.storepoint.ui.components.HeroButton
+import com.munzo.storepoint.ui.components.HeroCard
+import com.munzo.storepoint.ui.components.HeroChip
+import com.munzo.storepoint.ui.components.HeroChipVariant
+import com.munzo.storepoint.ui.components.HeroColor
+import com.munzo.storepoint.ui.components.HeroInput
+import com.munzo.storepoint.ui.components.HeroOutlinedButton
+import com.munzo.storepoint.ui.components.HeroSize
+import com.munzo.storepoint.ui.components.HeroSwitch
+import com.munzo.storepoint.ui.components.HeroTextButton
+import com.munzo.storepoint.ui.components.HyperOsCardDefaults
+import com.munzo.storepoint.ui.components.MiuixDropdownMenu
+import com.munzo.storepoint.ui.components.MiuixDropdownMenuItem
+import com.munzo.storepoint.ui.components.minTouchTarget
+import com.munzo.storepoint.ui.theme.HyperOsSquircleShape
+import com.munzo.storepoint.ui.theme.HyperOsTheme
+import com.munzo.storepoint.ui.theme.hyperOsOverscrollHorizontal
+import com.munzo.storepoint.ui.theme.hyperOsOverscrollVertical
+import com.munzo.storepoint.util.DigitalServicesHelper
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.Text
 import java.util.Locale
-import kotlinx.coroutines.launch
-
 
 @Composable
 fun SecurityTab(viewModel: StorePointViewModel) {
     val context = LocalContext.current
-    val coroutineScope = rememberCoroutineScope()
 
     val isAlwaysOn by viewModel.isAlwaysOnEnabled.collectAsStateWithLifecycle()
     val activeUser by viewModel.activeUser.collectAsStateWithLifecycle()
@@ -89,8 +113,8 @@ fun SecurityTab(viewModel: StorePointViewModel) {
             resolveInfos.map {
                 it.activityInfo.packageName to it.loadLabel(pm).toString()
             }.filter { it.first != context.packageName }
-             .distinctBy { it.first }
-             .sortedBy { it.second.lowercase(Locale.ROOT) }
+                .distinctBy { it.first }
+                .sortedBy { it.second.lowercase(Locale.ROOT) }
         } catch (e: Exception) {
             emptyList()
         }
@@ -99,12 +123,13 @@ fun SecurityTab(viewModel: StorePointViewModel) {
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .hyperOsOverscrollVertical()
             .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         Text(
             text = "Settings & Device Security",
-            style = MaterialTheme.typography.titleLarge,
+            style = HyperOsTheme.typography.titleLarge,
             fontWeight = FontWeight.Bold
         )
 
@@ -129,8 +154,8 @@ fun SecurityTab(viewModel: StorePointViewModel) {
         // --- ADMIN ASSISTANCE & PHONE DIALING CONFIGURATION ---
         HeroCard(
             modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.25f)
+            colors = HyperOsCardDefaults.cardColors(
+                containerColor = HyperOsTheme.colorScheme.tertiaryContainer.copy(alpha = 0.25f)
             )
         ) {
             Column(
@@ -144,20 +169,20 @@ fun SecurityTab(viewModel: StorePointViewModel) {
                     Icon(
                         imageVector = Icons.Default.Phone,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.tertiary,
+                        tint = HyperOsTheme.colorScheme.tertiary,
                         modifier = Modifier.size(24.dp)
                     )
                     Column {
                         Text(
                             text = "Admin Assistance & Cashier Phone Dialing",
                             fontWeight = FontWeight.Bold,
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onSurface
+                            style = HyperOsTheme.typography.titleMedium,
+                            color = HyperOsTheme.colorScheme.onSurface
                         )
                         Text(
                             text = "Configured contact number dialed when cashiers trigger 'Call Admin' from the register.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            style = HyperOsTheme.typography.bodySmall,
+                            color = HyperOsTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
@@ -232,12 +257,11 @@ fun SecurityTab(viewModel: StorePointViewModel) {
             }
         }
 
-
         // --- ALLOWED TERMINAL APPS (WHITELIST FOR CASHIER TERMINAL) ---
         HeroCard(
             modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.25f)
+            colors = HyperOsCardDefaults.cardColors(
+                containerColor = HyperOsTheme.colorScheme.secondaryContainer.copy(alpha = 0.25f)
             )
         ) {
             Column(
@@ -251,20 +275,20 @@ fun SecurityTab(viewModel: StorePointViewModel) {
                     Icon(
                         imageVector = Icons.Default.Apps,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.secondary,
+                        tint = HyperOsTheme.colorScheme.secondary,
                         modifier = Modifier.size(24.dp)
                     )
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = "Allowed Terminal Apps (Launcher Whitelist)",
                             fontWeight = FontWeight.Bold,
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onSurface
+                            style = HyperOsTheme.typography.titleMedium,
+                            color = HyperOsTheme.colorScheme.onSurface
                         )
                         Text(
                             text = "Control which external applications the POS terminal is authorized to launch. Other apps are restricted from the cashier.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            style = HyperOsTheme.typography.bodySmall,
+                            color = HyperOsTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
@@ -276,9 +300,9 @@ fun SecurityTab(viewModel: StorePointViewModel) {
                 ) {
                     Text(
                         text = "${allowedAppsSet.size} of ${installedApps.size} apps authorized",
-                        style = MaterialTheme.typography.labelMedium,
+                        style = HyperOsTheme.typography.labelMedium,
                         fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.secondary
+                        color = HyperOsTheme.colorScheme.secondary
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         HeroTextButton(
@@ -309,7 +333,10 @@ fun SecurityTab(viewModel: StorePointViewModel) {
                     leadingIcon = { Icon(Icons.Default.Search, null, modifier = Modifier.size(18.dp)) },
                     trailingIcon = {
                         if (appSearchQuery.isNotEmpty()) {
-                                                        IconButton(onClick = { appSearchQuery = "" }) {
+                            IconButton(
+                                onClick = { appSearchQuery = "" },
+                                modifier = Modifier.minTouchTarget()
+                            ) {
                                 Icon(Icons.Default.Close, "Clear search", modifier = Modifier.size(16.dp))
                             }
                         }
@@ -326,8 +353,8 @@ fun SecurityTab(viewModel: StorePointViewModel) {
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(max = 280.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                    colors = HyperOsCardDefaults.cardColors(containerColor = HyperOsTheme.colorScheme.surface),
+                    border = BorderStroke(1.dp, HyperOsTheme.colorScheme.outlineVariant)
                 ) {
                     if (filteredApps.isEmpty()) {
                         Box(
@@ -336,12 +363,13 @@ fun SecurityTab(viewModel: StorePointViewModel) {
                                 .padding(24.dp),
                             contentAlignment = Alignment.Center
                         ) {
-                            Text("No applications found.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
+                            Text("No applications found.", style = HyperOsTheme.typography.bodySmall, color = HyperOsTheme.colorScheme.outline)
                         }
                     } else {
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .hyperOsOverscrollVertical()
                                 .verticalScroll(rememberScrollState())
                                 .padding(8.dp),
                             verticalArrangement = Arrangement.spacedBy(4.dp)
@@ -352,17 +380,17 @@ fun SecurityTab(viewModel: StorePointViewModel) {
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .background(
-                                            if (isAllowed) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.2f)
-                                             else Color.Transparent,
-                                            RoundedCornerShape(6.dp)
+                                            if (isAllowed) HyperOsTheme.colorScheme.primaryContainer.copy(alpha = 0.2f)
+                                            else Color.Transparent,
+                                            HyperOsSquircleShape(8.dp)
                                         )
                                         .padding(horizontal = 8.dp, vertical = 6.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.SpaceBetween
                                 ) {
                                     Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
-                                        Text(label, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                        Text(pkg, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Text(label, fontWeight = FontWeight.Bold, style = HyperOsTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Text(pkg, style = HyperOsTheme.typography.labelSmall, color = HyperOsTheme.colorScheme.outline, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     }
                                     HeroSwitch(
                                         checked = isAllowed,
@@ -385,13 +413,13 @@ fun SecurityTab(viewModel: StorePointViewModel) {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
                         text = "Preferred Load Application:",
-                        style = MaterialTheme.typography.labelMedium,
+                        style = HyperOsTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
                         text = "Default is USSD Dialer & SIM Toolkit. You can designate an installed app (e.g. Smart Padala, GlobeOne) as the dedicated load launcher.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        style = HyperOsTheme.typography.bodySmall,
+                        color = HyperOsTheme.colorScheme.onSurfaceVariant
                     )
 
                     var loadPickerExpanded by remember { mutableStateOf(false) }
@@ -411,12 +439,12 @@ fun SecurityTab(viewModel: StorePointViewModel) {
                             Text(currentLoadAppLabel, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Icon(Icons.Default.ArrowDropDown, null)
                         }
-                        DropdownMenu(
+                        MiuixDropdownMenu(
                             expanded = loadPickerExpanded,
                             onDismissRequest = { loadPickerExpanded = false }
                         ) {
-                            DropdownMenuItem(
-                                text = { Text("Default: Dialer & SIM Toolkit") },
+                            MiuixDropdownMenuItem(
+                                text = "Default: Dialer & SIM Toolkit",
                                 onClick = {
                                     preferredLoadApp = ""
                                     appsSavedFeedback = false
@@ -425,8 +453,8 @@ fun SecurityTab(viewModel: StorePointViewModel) {
                             )
                             val allowedInstalledApps = installedApps.filter { allowedAppsSet.contains(it.first) }
                             allowedInstalledApps.forEach { (pkg, name) ->
-                                DropdownMenuItem(
-                                    text = { Text(name) },
+                                MiuixDropdownMenuItem(
+                                    text = name,
                                     onClick = {
                                         preferredLoadApp = pkg
                                         appsSavedFeedback = false
@@ -453,15 +481,14 @@ fun SecurityTab(viewModel: StorePointViewModel) {
             }
         }
 
-
         // --- ALWAYS ON DISPLAY TOGGLE ---
         HeroCard(
             modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(
+            colors = HyperOsCardDefaults.cardColors(
                 containerColor = if (isAlwaysOn) {
-                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.15f)
+                    HyperOsTheme.colorScheme.primaryContainer.copy(alpha = 0.15f)
                 } else {
-                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
+                    HyperOsTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
                 }
             )
         ) {
@@ -480,18 +507,18 @@ fun SecurityTab(viewModel: StorePointViewModel) {
                     Icon(
                         imageVector = Icons.Default.LightMode,
                         contentDescription = "Always On Awake",
-                        tint = if (isAlwaysOn) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
+                        tint = if (isAlwaysOn) HyperOsTheme.colorScheme.primary else HyperOsTheme.colorScheme.outline
                     )
                     Column {
                         Text(
                             text = "Always-On Awake Mode",
                             fontWeight = FontWeight.Bold,
-                            style = MaterialTheme.typography.titleMedium
+                            style = HyperOsTheme.typography.titleMedium
                         )
                         Text(
                             text = "Keeps the checkout register screen lit continuously without dimming or screen-off timer shutdowns.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            style = HyperOsTheme.typography.bodySmall,
+                            color = HyperOsTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
@@ -502,10 +529,7 @@ fun SecurityTab(viewModel: StorePointViewModel) {
             }
         }
 
-
         // --- OWNER WALLET FLOAT RELOAD (Philippines digital services only) ---
-        // Admin-only, and recorded in the wallet_ledger table so every peso in/out of
-        // the owner's GCash / Smart / Globe floats is explainable. See WalletReloadCard.
         if (storeConfig?.isPhilippinesRegion == true) {
             WalletReloadCard(
                 viewModel = viewModel,
@@ -514,12 +538,11 @@ fun SecurityTab(viewModel: StorePointViewModel) {
             )
         }
 
-
         // --- AUTHORIZED TERMINAL APPLICATIONS WHITELIST ---
         HeroCard(
             modifier = Modifier.fillMaxWidth().testTag("kiosk_app_whitelisting_card"),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
+            colors = HyperOsCardDefaults.cardColors(
+                containerColor = HyperOsTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
             )
         ) {
             Column(
@@ -533,26 +556,26 @@ fun SecurityTab(viewModel: StorePointViewModel) {
                     Icon(
                         imageVector = Icons.Default.Apps,
                         contentDescription = "Authorized Terminal Apps",
-                        tint = MaterialTheme.colorScheme.primary,
+                        tint = HyperOsTheme.colorScheme.primary,
                         modifier = Modifier.size(32.dp)
                     )
                     Column {
                         Text(
                             text = "Kiosk Whitelisted Terminal Applications",
                             fontWeight = FontWeight.Bold,
-                            style = MaterialTheme.typography.titleMedium
+                            style = HyperOsTheme.typography.titleMedium
                         )
                         Text(
                             text = "Authorized banking, e-wallet, and utility apps cashiers may launch in kiosk mode.",
-                            style = MaterialTheme.typography.labelSmall
+                            style = HyperOsTheme.typography.labelSmall
                         )
                     }
                 }
 
                 Text(
                     text = "Whitelisted applications can be launched directly from the register without exiting Kiosk Mode or allowing unauthorized device access:",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    style = HyperOsTheme.typography.bodySmall,
+                    color = HyperOsTheme.colorScheme.onSurfaceVariant
                 )
 
                 // Whitelisted app items
@@ -560,11 +583,11 @@ fun SecurityTab(viewModel: StorePointViewModel) {
                     allowedTerminalApps.forEach { pkg ->
                         HeroCard(
                             modifier = Modifier.fillMaxWidth(),
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                            shape = RoundedCornerShape(8.dp)
+                            colors = HyperOsCardDefaults.cardColors(containerColor = HyperOsTheme.colorScheme.surface),
+                            shape = HyperOsSquircleShape(10.dp)
                         ) {
                             Row(
-                                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
@@ -578,14 +601,16 @@ fun SecurityTab(viewModel: StorePointViewModel) {
                                     else -> "Authorized App"
                                 }
                                 Column(modifier = Modifier.weight(1f)) {
-                                    Text(friendlyName, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
-                                    Text(pkg, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+                                    Text(friendlyName, fontWeight = FontWeight.Bold, style = HyperOsTheme.typography.bodyMedium)
+                                    Text(pkg, style = HyperOsTheme.typography.labelSmall, color = HyperOsTheme.colorScheme.outline)
                                 }
                                 IconButton(
                                     onClick = { viewModel.removeAllowedTerminalApp(pkg) },
-                                    modifier = Modifier.size(32.dp).testTag("remove_whitelist_${pkg}")
+                                    modifier = Modifier
+                                        .minTouchTarget()
+                                        .testTag("remove_whitelist_${pkg}")
                                 ) {
-                                    Icon(Icons.Default.Delete, contentDescription = "Remove", tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(16.dp))
+                                    Icon(Icons.Default.Delete, contentDescription = "Remove", tint = HyperOsTheme.colorScheme.error, modifier = Modifier.size(18.dp))
                                 }
                             }
                         }
@@ -593,9 +618,12 @@ fun SecurityTab(viewModel: StorePointViewModel) {
                 }
 
                 // Quick presets
-                Text("Quick Preset Whitelist Packages:", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                Text("Quick Preset Whitelist Packages:", style = HyperOsTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
                 Row(
-                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .hyperOsOverscrollHorizontal()
+                        .horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     listOf(
@@ -606,12 +634,14 @@ fun SecurityTab(viewModel: StorePointViewModel) {
                         "BPI" to "com.bpi.ng.app",
                         "UnionBank" to "com.unionbankph.online"
                     ).forEach { (label, pkg) ->
-                        AssistChip(
+                        HeroChip(
+                            text = "+$label",
+                            color = HeroColor.Primary,
+                            variant = HeroChipVariant.Flat,
                             onClick = {
                                 viewModel.addAllowedTerminalApp(pkg)
                                 Toast.makeText(context, "Added $label to Kiosk whitelist.", Toast.LENGTH_SHORT).show()
-                            },
-                            label = { Text("+$label") }
+                            }
                         )
                     }
                 }
@@ -645,7 +675,6 @@ fun SecurityTab(viewModel: StorePointViewModel) {
                 }
             }
         }
-
 
         AdminStaffSecuritySection(viewModel = viewModel)
     }

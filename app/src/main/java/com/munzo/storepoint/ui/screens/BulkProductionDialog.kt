@@ -1,10 +1,19 @@
 package com.munzo.storepoint.ui.screens
 
 import android.widget.Toast
-import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -13,12 +22,22 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Inventory2
+import androidx.compose.material.icons.filled.PrecisionManufacturing
+import androidx.compose.material.icons.filled.Transform
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -30,11 +49,35 @@ import com.munzo.storepoint.data.BillOfMaterials
 import com.munzo.storepoint.data.Product
 import com.munzo.storepoint.data.StorePointRepository
 import com.munzo.storepoint.ui.StorePointViewModel
-import com.munzo.storepoint.ui.components.*
+import com.munzo.storepoint.ui.components.ExpressiveAlertDialog
+import com.munzo.storepoint.ui.components.HeroButton
+import com.munzo.storepoint.ui.components.HeroCard
+import com.munzo.storepoint.ui.components.HeroCheckbox
+import com.munzo.storepoint.ui.components.HeroChip
+import com.munzo.storepoint.ui.components.HeroChipVariant
+import com.munzo.storepoint.ui.components.HeroColor
+import com.munzo.storepoint.ui.components.HeroDivider
+import com.munzo.storepoint.ui.components.HeroInput
+import com.munzo.storepoint.ui.components.HeroOutlinedButton
+import com.munzo.storepoint.ui.components.HeroSegmentedTabs
+import com.munzo.storepoint.ui.components.HeroSize
+import com.munzo.storepoint.ui.components.HeroTextButton
+import com.munzo.storepoint.ui.components.HyperOsCardDefaults
+import com.munzo.storepoint.ui.components.MiuixDropdownMenu
+import com.munzo.storepoint.ui.components.MiuixDropdownMenuItem
+import com.munzo.storepoint.ui.components.minTouchTarget
 import com.munzo.storepoint.ui.deleteBomRecipe
 import com.munzo.storepoint.ui.executeRepackagingProduction
 import com.munzo.storepoint.ui.theme.ExpressiveType
+import com.munzo.storepoint.ui.theme.HyperOsSquircleShape
+import com.munzo.storepoint.ui.theme.HyperOsTheme
 import com.munzo.storepoint.ui.theme.expressiveColors
+import com.munzo.storepoint.ui.theme.hyperOsOverscrollHorizontal
+import com.munzo.storepoint.ui.theme.hyperOsOverscrollVertical
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.Text
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -50,7 +93,6 @@ private data class RepackagingPreset(
     val packagingSize: String
 )
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BulkProductionDialog(
     viewModel: StorePointViewModel,
@@ -61,7 +103,6 @@ fun BulkProductionDialog(
     val allProducts by viewModel.allProducts.collectAsStateWithLifecycle()
     val allBoms by viewModel.allBOMs.collectAsStateWithLifecycle()
     val allProductionRuns by viewModel.allProductionRuns.collectAsStateWithLifecycle()
-    val allMovements by viewModel.allInventoryMovements.collectAsStateWithLifecycle()
     val storeConfig by viewModel.storeConfig.collectAsStateWithLifecycle()
     val curr = storeConfig?.currencySymbol ?: "₱"
 
@@ -80,14 +121,12 @@ fun BulkProductionDialog(
 
     var isExecuting by remember { mutableStateOf(false) }
 
-    // Dropdown expansion & inline filter states
     var rawDropdownExpanded by remember { mutableStateOf(false) }
     var targetDropdownExpanded by remember { mutableStateOf(false) }
     var rawDropdownSearch by remember { mutableStateOf("") }
     var targetDropdownSearch by remember { mutableStateOf("") }
     val productById by viewModel.productById.collectAsStateWithLifecycle()
 
-    // Repackaging Presets (Philippine retail scenarios: Water, Cooking Oil, Rice, Sugar)
     val presets = remember {
         listOf(
             RepackagingPreset(
@@ -143,7 +182,6 @@ fun BulkProductionDialog(
         )
     }
 
-    // Autofill from preset
     fun applyPreset(preset: RepackagingPreset) {
         val raw = allProducts.firstOrNull { it.name.contains(preset.rawKeyword, ignoreCase = true) }
         val target = allProducts.firstOrNull { it.name.contains(preset.targetKeyword, ignoreCase = true) }
@@ -158,7 +196,6 @@ fun BulkProductionDialog(
         wasteLossPctStr = String.format(Locale.US, "%.1f", preset.defaultWastePct)
     }
 
-    // Autofill from saved BOM recipe
     fun applyBom(bom: BillOfMaterials) {
         val raw = productById[bom.rawMaterialProductId] ?: allProducts.firstOrNull { it.id == bom.rawMaterialProductId }
         val target = productById[bom.targetRetailProductId] ?: allProducts.firstOrNull { it.id == bom.targetRetailProductId }
@@ -174,7 +211,6 @@ fun BulkProductionDialog(
         selectedTabIndex = 0
     }
 
-    // Prefill target selling price when selected
     LaunchedEffect(selectedTargetProduct) {
         val target = selectedTargetProduct
         if (target != null && retailPriceStr.isBlank()) {
@@ -191,7 +227,6 @@ fun BulkProductionDialog(
     val totalBatchRawCost = StorePointRepository.roundMoney(rawUsage * rawUnitCost)
     val wasteLossQty = if (targetYield > 0.0) (targetYield * (wastePct / 100.0)) else 0.0
 
-    // Unit Cost incorporates raw consumption divided by actual sellable yield
     val derivedUnitCost = if (targetYield > 0.0) {
         StorePointRepository.roundMoney(totalBatchRawCost / targetYield)
     } else 0.0
@@ -203,32 +238,38 @@ fun BulkProductionDialog(
 
     val isRawStockSufficient = selectedRawProduct?.let { it.stockCount >= rawUsage.toInt() } ?: false
     val canExecute = selectedRawProduct != null &&
-            selectedTargetProduct != null &&
-            selectedRawProduct?.id != selectedTargetProduct?.id &&
-            rawUsage > 0.0 &&
-            targetYield > 0.0 &&
-            isRawStockSufficient &&
-            !isExecuting
+        selectedTargetProduct != null &&
+        selectedRawProduct?.id != selectedTargetProduct?.id &&
+        rawUsage > 0.0 &&
+        targetYield > 0.0 &&
+        isRawStockSufficient &&
+        !isExecuting
 
     val dateFormat = remember { SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US) }
-
     val expressive = expressiveColors()
 
     ExpressiveAlertDialog(
         onDismissRequest = { if (!isExecuting) onDismiss() },
         scrollable = false,
         icon = {
-            Icon(Icons.Default.Transform, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+            Icon(
+                Icons.Default.Transform,
+                contentDescription = null,
+                tint = HyperOsTheme.colorScheme.primary
+            )
         },
         title = {
-            Text("Bulk-to-Retail Repackaging (BOM Engine)", style = ExpressiveType.headlineSmall)
+            Text(
+                "Bulk-to-Retail Repackaging (BOM Engine)",
+                style = ExpressiveType.headlineSmall,
+                color = HyperOsTheme.colorScheme.onSurface
+            )
         },
         text = {
             Column(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                // Navigation Tabs: Batch Production / Audit Trail / BOM Presets
                 val tabLabels = listOf(
                     "Repack Batch",
                     "Audit Trail (${allProductionRuns.size})",
@@ -250,61 +291,76 @@ fun BulkProductionDialog(
                 )
 
                 when (selectedTabIndex) {
-                    // TAB 0: REPACKAGING BATCH WORKFLOW
                     0 -> {
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .imePadding()
+                                .hyperOsOverscrollVertical()
                                 .verticalScroll(rememberScrollState()),
                             verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             Text(
                                 text = "Transform wholesale bulk stock (e.g., 20L Water/Oil, 50kg Sacks) into retail packaged SKUs with atomic inventory updates and derived unit costing.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                style = HyperOsTheme.typography.bodySmall,
+                                color = HyperOsTheme.colorScheme.onSurfaceVariant
                             )
 
-                            // Quick Preset Scenario Chips
-                            Text("Quick Presets (1-Tap Philippine Retail):", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                            Text(
+                                "Quick Presets (1-Tap Philippine Retail):",
+                                style = HyperOsTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = HyperOsTheme.colorScheme.primary
+                            )
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .horizontalScroll(androidx.compose.foundation.rememberScrollState()),
+                                    .hyperOsOverscrollHorizontal()
+                                    .horizontalScroll(rememberScrollState()),
                                 horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
                                 presets.forEach { p ->
-                                    SuggestionChip(
-                                        onClick = { applyPreset(p) },
-                                        label = { Text(p.title, fontSize = 11.sp) }
+                                    HeroChip(
+                                        text = p.title,
+                                        variant = HeroChipVariant.Flat,
+                                        color = HeroColor.Default,
+                                        onClick = { applyPreset(p) }
                                     )
                                 }
                             }
 
                             // 1. Source Raw Material Product
                             Surface(
-                                shape = RoundedCornerShape(12.dp),
-                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
-                                border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+                                shape = HyperOsSquircleShape(14.dp),
+                                color = HyperOsTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+                                border = BorderStroke(1.dp, HyperOsTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
-                                Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Column(
+                                    modifier = Modifier.padding(12.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
                                         horizontalArrangement = Arrangement.SpaceBetween,
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        Text("1. Source Raw Bulk Stock", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelLarge)
+                                        Text(
+                                            "1. Source Raw Bulk Stock",
+                                            fontWeight = FontWeight.Bold,
+                                            style = HyperOsTheme.typography.labelLarge,
+                                            color = HyperOsTheme.colorScheme.onSurface
+                                        )
                                         selectedRawProduct?.let { raw ->
                                             val rawOk = raw.stockCount >= rawUsage.toInt() && raw.stockCount > 0
                                             Surface(
                                                 shape = CircleShape,
-                                                color = if (rawOk) expressive.successContainer else MaterialTheme.colorScheme.errorContainer
+                                                color = if (rawOk) expressive.successContainer else HyperOsTheme.colorScheme.errorContainer
                                             ) {
                                                 Text(
                                                     text = if (rawOk) "IN STOCK" else "LOW/INSUFFICIENT",
-                                                    color = if (rawOk) expressive.onSuccessContainer else MaterialTheme.colorScheme.onErrorContainer,
-                                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, fontWeight = FontWeight.Bold),
+                                                    color = if (rawOk) expressive.onSuccessContainer else HyperOsTheme.colorScheme.onErrorContainer,
+                                                    style = HyperOsTheme.typography.labelSmall.copy(fontSize = 10.sp, fontWeight = FontWeight.Bold),
                                                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                                                 )
                                             }
@@ -320,14 +376,18 @@ fun BulkProductionDialog(
                                             trailingIcon = {
                                                 IconButton(
                                                     onClick = { rawDropdownExpanded = true },
-                                                    modifier = Modifier.testTag("bom_raw_product_dropdown")
+                                                    modifier = Modifier
+                                                        .minTouchTarget()
+                                                        .testTag("bom_raw_product_dropdown")
                                                 ) {
                                                     Icon(Icons.Default.ArrowDropDown, contentDescription = null)
                                                 }
                                             },
-                                            modifier = Modifier.fillMaxWidth().clickable { rawDropdownExpanded = true }
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .clickable { rawDropdownExpanded = true }
                                         )
-                                        DropdownMenu(
+                                        MiuixDropdownMenu(
                                             expanded = rawDropdownExpanded,
                                             onDismissRequest = { rawDropdownExpanded = false },
                                             modifier = Modifier.heightIn(max = 320.dp)
@@ -357,8 +417,8 @@ fun BulkProductionDialog(
                                                 seq.take(60).toList()
                                             }
                                             rawCandidates.forEach { prod ->
-                                                DropdownMenuItem(
-                                                    text = { Text("${prod.name} (Stock: ${prod.stockCount} ${prod.baseUom} • Cost: $curr${String.format(Locale.US, "%.2f", prod.cost)})") },
+                                                MiuixDropdownMenuItem(
+                                                    text = "${prod.name} (Stock: ${prod.stockCount} ${prod.baseUom} • Cost: $curr${String.format(Locale.US, "%.2f", prod.cost)})",
                                                     onClick = {
                                                         selectedRawProduct = prod
                                                         rawDropdownExpanded = false
@@ -376,8 +436,8 @@ fun BulkProductionDialog(
                                         ) {
                                             Text(
                                                 text = "On-Hand: ${raw.stockCount} ${raw.baseUom} • Raw Unit Cost: $curr${String.format(Locale.US, "%.2f", raw.cost)}",
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = if (raw.stockCount < rawUsage.toInt()) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+                                                style = HyperOsTheme.typography.bodySmall,
+                                                color = if (raw.stockCount < rawUsage.toInt()) HyperOsTheme.colorScheme.error else HyperOsTheme.colorScheme.primary,
                                                 fontWeight = FontWeight.SemiBold
                                             )
                                         }
@@ -388,25 +448,39 @@ fun BulkProductionDialog(
                                         onValueChange = { str -> if (str.all { it.isDigit() }) rawUsageQtyStr = str },
                                         label = { Text("Raw Batch Usage (${selectedRawProduct?.baseUom ?: "units"})") },
                                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                        modifier = Modifier.fillMaxWidth().testTag("raw_usage_input"),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .testTag("raw_usage_input"),
                                         singleLine = true,
                                         isError = !isRawStockSufficient
                                     )
                                     if (!isRawStockSufficient) {
-                                        Text("Insufficient stock in inventory for this batch size.", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.labelSmall)
+                                        Text(
+                                            "Insufficient stock in inventory for this batch size.",
+                                            color = HyperOsTheme.colorScheme.error,
+                                            style = HyperOsTheme.typography.labelSmall
+                                        )
                                     }
                                 }
                             }
 
                             // 2. Target Retail Output SKU & Packaging Spec
                             Surface(
-                                shape = RoundedCornerShape(12.dp),
-                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
-                                border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+                                shape = HyperOsSquircleShape(14.dp),
+                                color = HyperOsTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+                                border = BorderStroke(1.dp, HyperOsTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
-                                Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Text("2. Target Packaged Retail SKU", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelLarge)
+                                Column(
+                                    modifier = Modifier.padding(12.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Text(
+                                        "2. Target Packaged Retail SKU",
+                                        fontWeight = FontWeight.Bold,
+                                        style = HyperOsTheme.typography.labelLarge,
+                                        color = HyperOsTheme.colorScheme.onSurface
+                                    )
 
                                     Box(modifier = Modifier.fillMaxWidth()) {
                                         HeroInput(
@@ -417,14 +491,18 @@ fun BulkProductionDialog(
                                             trailingIcon = {
                                                 IconButton(
                                                     onClick = { targetDropdownExpanded = true },
-                                                    modifier = Modifier.testTag("bom_target_product_dropdown")
+                                                    modifier = Modifier
+                                                        .minTouchTarget()
+                                                        .testTag("bom_target_product_dropdown")
                                                 ) {
                                                     Icon(Icons.Default.ArrowDropDown, contentDescription = null)
                                                 }
                                             },
-                                            modifier = Modifier.fillMaxWidth().clickable { targetDropdownExpanded = true }
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .clickable { targetDropdownExpanded = true }
                                         )
-                                        DropdownMenu(
+                                        MiuixDropdownMenu(
                                             expanded = targetDropdownExpanded,
                                             onDismissRequest = { targetDropdownExpanded = false },
                                             modifier = Modifier.heightIn(max = 320.dp)
@@ -455,8 +533,8 @@ fun BulkProductionDialog(
                                                     .toList()
                                             }
                                             targetCandidates.forEach { prod ->
-                                                DropdownMenuItem(
-                                                    text = { Text("${prod.name} (Stock: ${prod.stockCount} ${prod.baseUom} • Price: $curr${String.format(Locale.US, "%.2f", prod.price)})") },
+                                                MiuixDropdownMenuItem(
+                                                    text = "${prod.name} (Stock: ${prod.stockCount} ${prod.baseUom} • Price: $curr${String.format(Locale.US, "%.2f", prod.price)})",
                                                     onClick = {
                                                         selectedTargetProduct = prod
                                                         retailPriceStr = String.format(Locale.US, "%.2f", prod.price)
@@ -471,7 +549,9 @@ fun BulkProductionDialog(
                                         value = packagingSizeStr,
                                         onValueChange = { packagingSizeStr = it },
                                         label = { Text("Packaging Size / Specification (e.g. 375ml bottle, 500ml bag)") },
-                                        modifier = Modifier.fillMaxWidth().testTag("packaging_spec_input"),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .testTag("packaging_spec_input"),
                                         singleLine = true
                                     )
 
@@ -481,7 +561,9 @@ fun BulkProductionDialog(
                                             onValueChange = { str -> if (str.all { it.isDigit() }) targetYieldQtyStr = str },
                                             label = { Text("Yield (${selectedTargetProduct?.baseUom ?: "pcs"})") },
                                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                            modifier = Modifier.weight(1f).testTag("target_yield_input"),
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .testTag("target_yield_input"),
                                             singleLine = true
                                         )
                                         HeroInput(
@@ -489,7 +571,9 @@ fun BulkProductionDialog(
                                             onValueChange = { wasteLossPctStr = it },
                                             label = { Text("Scrap / Waste %") },
                                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                                            modifier = Modifier.weight(1f).testTag("waste_pct_input"),
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .testTag("waste_pct_input"),
                                             singleLine = true
                                         )
                                     }
@@ -499,7 +583,9 @@ fun BulkProductionDialog(
                                         onValueChange = { retailPriceStr = it },
                                         label = { Text("Retail Selling Price ($curr)") },
                                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                                        modifier = Modifier.fillMaxWidth().testTag("retail_price_input"),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .testTag("retail_price_input"),
                                         singleLine = true
                                     )
                                 }
@@ -507,31 +593,41 @@ fun BulkProductionDialog(
 
                             // 3. Financial & Derived Cost Breakdown
                             Surface(
-                                shape = RoundedCornerShape(12.dp),
-                                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f),
-                                modifier = Modifier.fillMaxWidth().testTag("derived_economics_card")
+                                shape = HyperOsSquircleShape(14.dp),
+                                color = HyperOsTheme.colorScheme.primaryContainer.copy(alpha = 0.35f),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("derived_economics_card")
                             ) {
-                                Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    Text("3. Derived Economics & Profit Margin", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelLarge)
+                                Column(
+                                    modifier = Modifier.padding(12.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Text(
+                                        "3. Derived Economics & Profit Margin",
+                                        fontWeight = FontWeight.Bold,
+                                        style = HyperOsTheme.typography.labelLarge,
+                                        color = HyperOsTheme.colorScheme.onSurface
+                                    )
 
                                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                        Text("Total Batch Raw Material Cost:", style = MaterialTheme.typography.bodySmall)
-                                        Text("$curr${String.format(Locale.US, "%.2f", totalBatchRawCost)}", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodySmall)
+                                        Text("Total Batch Raw Material Cost:", style = HyperOsTheme.typography.bodySmall, color = HyperOsTheme.colorScheme.onSurface)
+                                        Text("$curr${String.format(Locale.US, "%.2f", totalBatchRawCost)}", fontWeight = FontWeight.Bold, style = HyperOsTheme.typography.bodySmall, color = HyperOsTheme.colorScheme.onSurface)
                                     }
 
                                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                        Text("Scrap / Loss Factor Deduction:", style = MaterialTheme.typography.bodySmall)
-                                        Text("${String.format(Locale.US, "%.1f", wasteLossQty)} units (${String.format(Locale.US, "%.1f", wastePct)}%)", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                                        Text("Scrap / Loss Factor Deduction:", style = HyperOsTheme.typography.bodySmall, color = HyperOsTheme.colorScheme.onSurface)
+                                        Text("${String.format(Locale.US, "%.1f", wasteLossQty)} units (${String.format(Locale.US, "%.1f", wastePct)}%)", style = HyperOsTheme.typography.bodySmall, color = HyperOsTheme.colorScheme.error)
                                     }
 
                                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                        Text("Derived Unit Cost (with scrap loss):", style = MaterialTheme.typography.bodySmall)
-                                        Text("$curr${String.format(Locale.US, "%.2f", derivedUnitCost)} / unit", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall)
+                                        Text("Derived Unit Cost (with scrap loss):", style = HyperOsTheme.typography.bodySmall, color = HyperOsTheme.colorScheme.onSurface)
+                                        Text("$curr${String.format(Locale.US, "%.2f", derivedUnitCost)} / unit", fontWeight = FontWeight.Bold, color = HyperOsTheme.colorScheme.primary, style = HyperOsTheme.typography.bodySmall)
                                     }
 
                                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                        Text("Unit Gross Profit:", style = MaterialTheme.typography.bodySmall)
-                                        Text("$curr${String.format(Locale.US, "%.2f", unitGrossProfit)}", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodySmall)
+                                        Text("Unit Gross Profit:", style = HyperOsTheme.typography.bodySmall, color = HyperOsTheme.colorScheme.onSurface)
+                                        Text("$curr${String.format(Locale.US, "%.2f", unitGrossProfit)}", fontWeight = FontWeight.Bold, style = HyperOsTheme.typography.bodySmall, color = HyperOsTheme.colorScheme.onSurface)
                                     }
 
                                     HeroDivider(modifier = Modifier.padding(vertical = 2.dp))
@@ -541,21 +637,18 @@ fun BulkProductionDialog(
                                         horizontalArrangement = Arrangement.SpaceBetween,
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        Text("Projected Profit Margin:", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
+                                        Text("Projected Profit Margin:", style = HyperOsTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold, color = HyperOsTheme.colorScheme.onSurface)
                                         val (marginBg, marginFg) = when {
                                             profitMarginPct >= 30.0 -> expressive.successContainer to expressive.onSuccessContainer
-                                            profitMarginPct >= 15.0 -> MaterialTheme.colorScheme.secondaryContainer to MaterialTheme.colorScheme.onSecondaryContainer
-                                            profitMarginPct >= 0.0 -> MaterialTheme.colorScheme.tertiaryContainer to MaterialTheme.colorScheme.onTertiaryContainer
-                                            else -> MaterialTheme.colorScheme.errorContainer to MaterialTheme.colorScheme.onErrorContainer
+                                            profitMarginPct >= 15.0 -> HyperOsTheme.colorScheme.secondaryContainer to HyperOsTheme.colorScheme.onSecondaryContainer
+                                            profitMarginPct >= 0.0 -> HyperOsTheme.colorScheme.tertiaryContainer to HyperOsTheme.colorScheme.onTertiaryContainer
+                                            else -> HyperOsTheme.colorScheme.errorContainer to HyperOsTheme.colorScheme.onErrorContainer
                                         }
-                                        Surface(
-                                            shape = CircleShape,
-                                            color = marginBg
-                                        ) {
+                                        Surface(shape = CircleShape, color = marginBg) {
                                             Text(
                                                 text = "${String.format(Locale.US, "%.1f", profitMarginPct)}% margin",
                                                 color = marginFg,
-                                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, fontWeight = FontWeight.Bold),
+                                                style = HyperOsTheme.typography.labelSmall.copy(fontSize = 10.sp, fontWeight = FontWeight.Bold),
                                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                                             )
                                         }
@@ -563,16 +656,21 @@ fun BulkProductionDialog(
                                 }
                             }
 
-                            // Recipe Save & Notes
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.fillMaxWidth()
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .minTouchTarget()
                             ) {
                                 HeroCheckbox(
                                     checked = saveAsBomRecipe,
                                     onCheckedChange = { saveAsBomRecipe = it }
                                 )
-                                Text("Save as standard Bill of Materials (BOM) recipe for 1-click repetition", style = MaterialTheme.typography.bodySmall)
+                                Text(
+                                    "Save as standard Bill of Materials (BOM) recipe for 1-click repetition",
+                                    style = HyperOsTheme.typography.bodySmall,
+                                    color = HyperOsTheme.colorScheme.onSurface
+                                )
                             }
 
                             HeroInput(
@@ -585,7 +683,6 @@ fun BulkProductionDialog(
                         }
                     }
 
-                    // TAB 1: IMMUTABLE AUDIT TRAIL (PRODUCTION RUNS & INVENTORY MOVEMENTS)
                     1 -> {
                         if (allProductionRuns.isEmpty()) {
                             Box(
@@ -594,45 +691,84 @@ fun BulkProductionDialog(
                                     .height(260.dp),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    Icon(Icons.Default.Inventory2, contentDescription = null, tint = MaterialTheme.colorScheme.outline, modifier = Modifier.size(40.dp))
-                                    Text("No production runs logged yet", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.outline)
+                                Column(
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Icon(
+                                        Icons.Default.Inventory2,
+                                        contentDescription = null,
+                                        tint = HyperOsTheme.colorScheme.outline,
+                                        modifier = Modifier.size(40.dp)
+                                    )
+                                    Text(
+                                        "No production runs logged yet",
+                                        style = HyperOsTheme.typography.bodyMedium,
+                                        color = HyperOsTheme.colorScheme.outline
+                                    )
                                 }
                             }
                         } else {
                             LazyColumn(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .heightIn(max = 420.dp),
+                                    .heightIn(max = 420.dp)
+                                    .hyperOsOverscrollVertical(),
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 items(allProductionRuns) { run ->
                                     HeroCard(
                                         modifier = Modifier.fillMaxWidth(),
-                                        shape = RoundedCornerShape(10.dp),
-                                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+                                        shape = HyperOsSquircleShape(12.dp),
+                                        colors = HyperOsCardDefaults.cardColors(
+                                            containerColor = HyperOsTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                                        )
                                     ) {
-                                        Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                                Surface(shape = RoundedCornerShape(4.dp), color = MaterialTheme.colorScheme.primaryContainer) {
-                                                    Text(run.productionCode, style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold), modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
+                                        Column(
+                                            modifier = Modifier.padding(10.dp),
+                                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                                        ) {
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                Surface(
+                                                    shape = RoundedCornerShape(4.dp),
+                                                    color = HyperOsTheme.colorScheme.primaryContainer
+                                                ) {
+                                                    Text(
+                                                        run.productionCode,
+                                                        style = HyperOsTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                                        color = HyperOsTheme.colorScheme.onPrimaryContainer,
+                                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                                    )
                                                 }
-                                                Text(dateFormat.format(Date(run.timestamp)), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+                                                Text(
+                                                    dateFormat.format(Date(run.timestamp)),
+                                                    style = HyperOsTheme.typography.labelSmall,
+                                                    color = HyperOsTheme.colorScheme.outline
+                                                )
                                             }
                                             Text(
                                                 text = "Consumed: ${run.rawMaterialQtyUsed.toInt()}x ${run.rawMaterialName} ➔ Produced: +${run.targetRetailQtyProduced.toInt()}x ${run.targetRetailProductName}",
                                                 fontWeight = FontWeight.Bold,
-                                                style = MaterialTheme.typography.bodySmall
+                                                style = HyperOsTheme.typography.bodySmall,
+                                                color = HyperOsTheme.colorScheme.onSurface
                                             )
                                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                                Text("Derived Cost: $curr${String.format(Locale.US, "%.2f", run.derivedRetailUnitCost)}", style = MaterialTheme.typography.labelSmall)
-                                                Text("Price: $curr${String.format(Locale.US, "%.2f", run.retailSellingPrice)}", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
-                                                Text("Scrap: ${String.format(Locale.US, "%.1f", run.wasteLossQty)} loss", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
+                                                Text("Derived Cost: $curr${String.format(Locale.US, "%.2f", run.derivedRetailUnitCost)}", style = HyperOsTheme.typography.labelSmall, color = HyperOsTheme.colorScheme.onSurface)
+                                                Text("Price: $curr${String.format(Locale.US, "%.2f", run.retailSellingPrice)}", style = HyperOsTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold, color = HyperOsTheme.colorScheme.onSurface)
+                                                Text("Scrap: ${String.format(Locale.US, "%.1f", run.wasteLossQty)} loss", style = HyperOsTheme.typography.labelSmall, color = HyperOsTheme.colorScheme.error)
                                             }
                                             if (run.notes.isNotBlank()) {
-                                                Text("Notes: ${run.notes}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                                Text("Notes: ${run.notes}", style = HyperOsTheme.typography.labelSmall, color = HyperOsTheme.colorScheme.onSurfaceVariant)
                                             }
-                                            Text("Operator: @${run.operatorUsername}", style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp), color = MaterialTheme.colorScheme.outline)
+                                            Text(
+                                                "Operator: @${run.operatorUsername}",
+                                                style = HyperOsTheme.typography.labelSmall.copy(fontSize = 9.sp),
+                                                color = HyperOsTheme.colorScheme.outline
+                                            )
                                         }
                                     }
                                 }
@@ -640,7 +776,6 @@ fun BulkProductionDialog(
                         }
                     }
 
-                    // TAB 2: SAVED BOM RECIPES
                     2 -> {
                         if (allBoms.isEmpty()) {
                             Box(
@@ -649,17 +784,34 @@ fun BulkProductionDialog(
                                     .height(260.dp),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    Icon(Icons.Default.Bookmark, contentDescription = null, tint = MaterialTheme.colorScheme.outline, modifier = Modifier.size(40.dp))
-                                    Text("No preset BOM recipes saved", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.outline)
-                                    Text("Check 'Save as standard BOM recipe' during a batch run to store it here.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+                                Column(
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Icon(
+                                        Icons.Default.Bookmark,
+                                        contentDescription = null,
+                                        tint = HyperOsTheme.colorScheme.outline,
+                                        modifier = Modifier.size(40.dp)
+                                    )
+                                    Text(
+                                        "No preset BOM recipes saved",
+                                        style = HyperOsTheme.typography.bodyMedium,
+                                        color = HyperOsTheme.colorScheme.outline
+                                    )
+                                    Text(
+                                        "Check 'Save as standard BOM recipe' during a batch run to store it here.",
+                                        style = HyperOsTheme.typography.labelSmall,
+                                        color = HyperOsTheme.colorScheme.outline
+                                    )
                                 }
                             }
                         } else {
                             LazyColumn(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .heightIn(max = 420.dp),
+                                    .heightIn(max = 420.dp)
+                                    .hyperOsOverscrollVertical(),
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 items(allBoms) { bom ->
@@ -671,22 +823,45 @@ fun BulkProductionDialog(
                                         ?: "Retail #${bom.targetRetailProductId}"
                                     HeroCard(
                                         modifier = Modifier.fillMaxWidth(),
-                                        shape = RoundedCornerShape(10.dp),
-                                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+                                        shape = HyperOsSquircleShape(12.dp),
+                                        colors = HyperOsCardDefaults.cardColors(
+                                            containerColor = HyperOsTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                                        )
                                     ) {
                                         Row(
-                                            modifier = Modifier.padding(10.dp).fillMaxWidth(),
+                                            modifier = Modifier
+                                                .padding(10.dp)
+                                                .fillMaxWidth(),
                                             horizontalArrangement = Arrangement.SpaceBetween,
                                             verticalAlignment = Alignment.CenterVertically
                                         ) {
-                                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                                Text("$rawName ➔ $targetName", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodySmall)
-                                                Text("Usage: ${bom.rawQuantityNeeded.toInt()} ➔ Yield: ${bom.producedRetailYield.toInt()} (Scrap: ${String.format(Locale.US, "%.1f", bom.wasteLossPercentage)}%)", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+                                            Column(
+                                                modifier = Modifier.weight(1f),
+                                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                                            ) {
+                                                Text(
+                                                    "$rawName ➔ $targetName",
+                                                    fontWeight = FontWeight.Bold,
+                                                    style = HyperOsTheme.typography.bodySmall,
+                                                    color = HyperOsTheme.colorScheme.onSurface
+                                                )
+                                                Text(
+                                                    "Usage: ${bom.rawQuantityNeeded.toInt()} ➔ Yield: ${bom.producedRetailYield.toInt()} (Scrap: ${String.format(Locale.US, "%.1f", bom.wasteLossPercentage)}%)",
+                                                    style = HyperOsTheme.typography.labelSmall,
+                                                    color = HyperOsTheme.colorScheme.outline
+                                                )
                                                 if (bom.notes.isNotBlank()) {
-                                                    Text(bom.notes, style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                                    Text(
+                                                        bom.notes,
+                                                        style = HyperOsTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                                                        color = HyperOsTheme.colorScheme.onSurfaceVariant
+                                                    )
                                                 }
                                             }
-                                            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                            Row(
+                                                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
                                                 HeroOutlinedButton(
                                                     onClick = { applyBom(bom) },
                                                     size = HeroSize.Sm,
@@ -698,9 +873,14 @@ fun BulkProductionDialog(
                                                             if (success) Toast.makeText(context, "Recipe deleted", Toast.LENGTH_SHORT).show()
                                                         }
                                                     },
-                                                    modifier = Modifier.size(34.dp)
+                                                    modifier = Modifier.minTouchTarget()
                                                 ) {
-                                                    Icon(Icons.Default.Delete, contentDescription = "Delete", tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(16.dp))
+                                                    Icon(
+                                                        Icons.Default.Delete,
+                                                        contentDescription = "Delete",
+                                                        tint = HyperOsTheme.colorScheme.error,
+                                                        modifier = Modifier.size(18.dp)
+                                                    )
                                                 }
                                             }
                                         }

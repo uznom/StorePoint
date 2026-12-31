@@ -37,13 +37,16 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Storefront
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import com.munzo.storepoint.ui.components.minTouchTarget
+import com.munzo.storepoint.ui.theme.HyperOsSquircleShape
+import com.munzo.storepoint.ui.theme.HyperOsTheme
+import com.munzo.storepoint.ui.theme.hyperOsOverscrollHorizontal
+import com.munzo.storepoint.ui.theme.hyperOsOverscrollVertical
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.Scaffold
+import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.Text
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -166,8 +169,7 @@ fun SetupScreen(viewModel: StorePointViewModel) {
     )
 
     Scaffold(
-        contentWindowInsets = WindowInsets.safeDrawing,
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = HyperOsTheme.colorScheme.background,
         topBar = {
             SetupWizardTopBar(
                 currentStage = effectiveStage,
@@ -259,13 +261,14 @@ fun SetupScreen(viewModel: StorePointViewModel) {
                 .fillMaxSize()
                 .padding(innerPadding)
                 .imePadding()
-                .background(MaterialTheme.colorScheme.background),
+                .background(HyperOsTheme.colorScheme.background),
             contentAlignment = Alignment.TopCenter
         ) {
             Column(
                 modifier = Modifier
                     .widthIn(max = metrics.maxFormWidth)
                     .fillMaxWidth()
+                    .hyperOsOverscrollVertical()
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = metrics.screenPadding, vertical = 16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
@@ -283,8 +286,8 @@ fun SetupScreen(viewModel: StorePointViewModel) {
                 ) { stage ->
                     HeroCard(
                         modifier = Modifier.fillMaxWidth(),
-                        backgroundColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                        borderColor = MaterialTheme.colorScheme.outlineVariant,
+                        backgroundColor = HyperOsTheme.colorScheme.surface,
+                        borderColor = HyperOsTheme.colorScheme.outlineVariant,
                         shape = HeroUITheme.radius.xxl
                     ) {
                         Column(
@@ -351,8 +354,7 @@ private fun SetupWizardTopBar(
     val displayProgress = currentDisplayIndex.toFloat() / totalSteps.toFloat()
 
     Surface(
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        tonalElevation = 1.dp,
+        color = HyperOsTheme.colorScheme.surfaceContainer,
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
@@ -372,14 +374,14 @@ private fun SetupWizardTopBar(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = stringResource(R.string.setup_title),
-                        style = MaterialTheme.typography.titleMedium,
+                        style = HyperOsTheme.typography.titleMedium,
                         fontWeight = FontWeight.ExtraBold,
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = HyperOsTheme.colorScheme.onSurface
                     )
                     Text(
                         text = currentStage.title,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        style = HyperOsTheme.typography.bodySmall,
+                        color = HyperOsTheme.colorScheme.onSurfaceVariant
                     )
                 }
 
@@ -398,11 +400,12 @@ private fun SetupWizardTopBar(
             ExpressiveSquiggleLinearProgress(
                 progress = displayProgress,
                 modifier = Modifier.padding(horizontal = 16.dp),
-                color = MaterialTheme.colorScheme.primary,
-                trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
+                color = HyperOsTheme.colorScheme.primary,
+                trackColor = HyperOsTheme.colorScheme.surfaceContainerHighest
             )
 
             LazyRow(
+                modifier = Modifier.hyperOsOverscrollHorizontal(),
                 contentPadding = PaddingValues(horizontal = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
@@ -420,18 +423,18 @@ private fun SetupWizardTopBar(
 
                     val pillBg by animateColorAsState(
                         targetValue = when {
-                            isActive -> MaterialTheme.colorScheme.primary
-                            isCompleted -> MaterialTheme.colorScheme.primaryContainer
-                            else -> MaterialTheme.colorScheme.surfaceContainerHigh
+                            isActive -> HyperOsTheme.colorScheme.primary
+                            isCompleted -> HyperOsTheme.colorScheme.primaryContainer
+                            else -> HyperOsTheme.colorScheme.surfaceContainerHigh
                         },
                         animationSpec = if (reduceMotion) snap() else ExpressiveMotion.fastEffects(),
                         label = "stagePillBg_${stage.name}"
                     )
                     val pillFg by animateColorAsState(
                         targetValue = when {
-                            isActive -> MaterialTheme.colorScheme.onPrimary
-                            isCompleted -> MaterialTheme.colorScheme.onPrimaryContainer
-                            else -> MaterialTheme.colorScheme.onSurfaceVariant
+                            isActive -> HyperOsTheme.colorScheme.onPrimary
+                            isCompleted -> HyperOsTheme.colorScheme.onPrimaryContainer
+                            else -> HyperOsTheme.colorScheme.onSurfaceVariant
                         },
                         animationSpec = if (reduceMotion) snap() else ExpressiveMotion.fastEffects(),
                         label = "stagePillFg_${stage.name}"
@@ -443,11 +446,11 @@ private fun SetupWizardTopBar(
                         shape = CircleShape,
                         color = pillBg,
                         border = if (!isActive && !isCompleted) {
-                            BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                            BorderStroke(1.dp, HyperOsTheme.colorScheme.outlineVariant)
                         } else null,
                         modifier = Modifier
-                            .minimumInteractiveComponentSize()
-                            .heightIn(min = 38.dp)
+                            .minTouchTarget()
+                            .heightIn(min = 48.dp)
                             .testTag("setup_stage_pill_${stage.name.lowercase()}")
                     ) {
                         Row(
@@ -461,11 +464,11 @@ private fun SetupWizardTopBar(
                                     .clip(CircleShape)
                                     .background(
                                         if (isActive) {
-                                            MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.22f)
+                                            HyperOsTheme.colorScheme.onPrimary.copy(alpha = 0.22f)
                                         } else if (isCompleted) {
-                                            MaterialTheme.colorScheme.primary
+                                            HyperOsTheme.colorScheme.primary
                                         } else {
-                                            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                                            HyperOsTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
                                         }
                                     ),
                                 contentAlignment = Alignment.Center
@@ -474,25 +477,25 @@ private fun SetupWizardTopBar(
                                     Icon(
                                         imageVector = Icons.Default.Check,
                                         contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onPrimary,
+                                        tint = HyperOsTheme.colorScheme.onPrimary,
                                         modifier = Modifier.size(13.dp)
                                     )
                                 } else {
                                     Text(
                                         text = "$displayStepNumber",
-                                        style = MaterialTheme.typography.labelSmall.tabular,
+                                        style = HyperOsTheme.typography.labelSmall.tabular,
                                         fontWeight = FontWeight.Bold,
                                         color = if (isActive) {
-                                            MaterialTheme.colorScheme.onPrimary
+                                            HyperOsTheme.colorScheme.onPrimary
                                         } else {
-                                            MaterialTheme.colorScheme.onSurfaceVariant
+                                            HyperOsTheme.colorScheme.onSurfaceVariant
                                         }
                                     )
                                 }
                             }
                             Text(
                                 text = stage.shortLabel,
-                                style = MaterialTheme.typography.labelMedium,
+                                style = HyperOsTheme.typography.labelMedium,
                                 fontWeight = if (isActive) FontWeight.ExtraBold else FontWeight.SemiBold,
                                 color = pillFg,
                                 maxLines = 1,
@@ -518,8 +521,7 @@ private fun SetupWizardBottomBar(
     val nextStage = SetupStageValidator.nextVisibleStage(currentStage, formData)
     val isFirstStage = visibleStages.firstOrNull() == currentStage
     Surface(
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        tonalElevation = 3.dp,
+        color = HyperOsTheme.colorScheme.surfaceContainer,
         shadowElevation = 4.dp,
         modifier = Modifier.fillMaxWidth()
     ) {

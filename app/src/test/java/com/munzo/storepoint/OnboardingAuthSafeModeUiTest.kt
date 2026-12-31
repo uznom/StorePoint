@@ -217,7 +217,7 @@ class OnboardingAuthSafeModeUiTest {
     }
 
     @Test
-    fun startupSafeMode_rendersCleanlyUnderBareMaterialTheme() {
+    fun startupSafeMode_rendersCleanlyUnderBareHyperOsTheme() {
         val context = StorePointRobolectricHarness.app()
         val syntheticCrash = RuntimeException("Simulated early crash before StorePointTheme")
         StartupBootGuard.recordUncaughtCrash(
@@ -232,8 +232,11 @@ class OnboardingAuthSafeModeUiTest {
 
         var retryTriggered = false
         composeRule.setContent {
-            // Mirrors MainActivity.kt safe mode host: bare MaterialTheme with NO StorePointTheme/HeroUI providers
-            androidx.compose.material3.MaterialTheme {
+            // Mirrors MainActivity.kt safe mode host: bare MiuixTheme with NO full ViewModel/HeroUI providers
+            top.yukonga.miuix.kmp.theme.MiuixTheme(
+                colors = com.munzo.storepoint.ui.theme.hyperOsLightColorScheme(),
+                textStyles = com.munzo.storepoint.ui.theme.hyperOsTextStyles()
+            ) {
                 StartupSafeModeScreen(
                     evaluation = evaluation,
                     onRetryNormalLaunch = { retryTriggered = true },
@@ -251,6 +254,6 @@ class OnboardingAuthSafeModeUiTest {
         retryBtn.performClick()
         composeRule.waitForIdle()
 
-        assertTrue("Retry Normal Launch callback must fire under bare MaterialTheme", retryTriggered)
+        assertTrue("Retry Normal Launch callback must fire under bare HyperOsTheme", retryTriggered)
     }
 }

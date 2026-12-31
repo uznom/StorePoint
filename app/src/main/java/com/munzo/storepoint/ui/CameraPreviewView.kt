@@ -16,8 +16,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.QrCodeScanner
-import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.Text
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -31,10 +33,11 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.munzo.storepoint.data.Product
 import com.munzo.storepoint.ui.components.*
 import com.munzo.storepoint.ui.theme.ExpressiveType
+import com.munzo.storepoint.ui.theme.HyperOsSquircleShape
+import com.munzo.storepoint.ui.theme.HyperOsTheme
 import com.munzo.storepoint.ui.theme.expressiveColors
 import com.munzo.storepoint.util.BarcodeScanCooldownGuard
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BarcodeScannerDialog(
     products: List<Product> = emptyList(),
@@ -82,11 +85,11 @@ fun BarcodeScannerDialog(
             Icon(
                 imageVector = Icons.Default.QrCodeScanner,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary
+                tint = HyperOsTheme.colorScheme.primary
             )
         },
         title = {
-            Text(title, style = ExpressiveType.headlineSmall)
+            Text(title, style = ExpressiveType.headlineSmall, color = HyperOsTheme.colorScheme.onSurface)
         },
         text = {
             Column(
@@ -98,8 +101,8 @@ fun BarcodeScannerDialog(
             ) {
                 Text(
                     text = instruction,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    style = HyperOsTheme.typography.bodySmall,
+                    color = HyperOsTheme.colorScheme.onSurfaceVariant
                 )
 
                 // 1) CameraX Box (Spacious Height for optimal scanning)
@@ -107,9 +110,9 @@ fun BarcodeScannerDialog(
                     modifier = Modifier
                         .height(260.dp)
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(16.dp))
+                        .clip(HyperOsSquircleShape(18.dp))
                         .background(Color.Black)
-                        .border(2.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(16.dp)),
+                        .border(2.dp, HyperOsTheme.colorScheme.primary, HyperOsSquircleShape(18.dp)),
                     contentAlignment = Alignment.Center
                 ) {
                     if (hasCameraPermission) {
@@ -127,13 +130,13 @@ fun BarcodeScannerDialog(
                             Text(
                                 "Camera Preview Running",
                                 color = Color.White,
-                                style = MaterialTheme.typography.bodyMedium
+                                style = HyperOsTheme.typography.bodyMedium
                             )
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
                                 "Grant camera permissions if needed.",
                                 color = Color.LightGray,
-                                style = MaterialTheme.typography.labelSmall,
+                                style = HyperOsTheme.typography.labelSmall,
                                 modifier = Modifier.align(Alignment.CenterHorizontally)
                             )
                         }
@@ -152,8 +155,8 @@ fun BarcodeScannerDialog(
                 // Continuous Scan Feedback Banner
                 if (!lastScannedBarcode.isNullOrBlank()) {
                     Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        color = MaterialTheme.colorScheme.primaryContainer,
+                        shape = HyperOsSquircleShape(12.dp),
+                        color = HyperOsTheme.colorScheme.primaryContainer,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(
@@ -164,14 +167,14 @@ fun BarcodeScannerDialog(
                             Icon(
                                 imageVector = Icons.Default.CheckCircle,
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
+                                tint = HyperOsTheme.colorScheme.primary,
                                 modifier = Modifier.size(18.dp)
                             )
                             Text(
                                 text = "Last scanned: $lastScannedBarcode",
-                                style = MaterialTheme.typography.bodySmall,
+                                style = HyperOsTheme.typography.bodySmall,
                                 fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer
+                                color = HyperOsTheme.colorScheme.onPrimaryContainer
                             )
                         }
                     }

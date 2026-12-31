@@ -22,24 +22,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -57,20 +42,29 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
 import com.munzo.storepoint.data.DatabaseRecoveryManager
+import com.munzo.storepoint.ui.components.minTouchTarget
+import com.munzo.storepoint.ui.theme.HyperOsSquircleShape
+import com.munzo.storepoint.ui.theme.HyperOsTheme
+import com.munzo.storepoint.ui.theme.hyperOsOverscrollVertical
 import com.munzo.storepoint.util.CrashDiagnosticsManager
 import com.munzo.storepoint.util.StartupBootGuard
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import top.yukonga.miuix.kmp.basic.HorizontalDivider
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.Scaffold
+import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.Text
 
 /**
- * Truly zero-dependency Startup Safe-Mode Recovery Screen with built-in Crash Log Viewer.
+ * Self-contained Startup Safe-Mode Recovery Screen with built-in Crash Log Viewer.
  *
- * Uses ONLY stock Material 3 components (no StorePointViewModel, Room, HeroUITheme,
- * ExpressiveType, custom icon shims, or expressive animations) so that even if any theme,
- * font, or subsystem fails under bare [MaterialTheme], the operator always lands on a
- * readable, actionable recovery console instead of a crash loop.
+ * Uses only lightweight Miuix primitives (`Scaffold`, `Surface`, `Text`, `Icon`,
+ * `HorizontalDivider`) so that even if ViewModel, Room, or feature subsystems fail,
+ * the operator always lands on a readable, actionable HyperOS recovery console.
  */
 @Composable
 fun StartupSafeModeScreen(
@@ -82,7 +76,7 @@ fun StartupSafeModeScreen(
     val scope = rememberCoroutineScope()
 
     var crashHistory by remember { mutableStateOf<List<CrashDiagnosticsManager.CrashRecord>>(emptyList()) }
-    var selectedTab by remember { mutableIntStateOf(0) } // 0 = Latest Trigger, 1 = Persisted Crash History
+    var selectedTab by remember { mutableIntStateOf(0) }
     var selectedHistoryIdx by remember { mutableIntStateOf(0) }
     var statusNotice by remember { mutableStateOf<String?>(null) }
     var showResetDbDialog by remember { mutableStateOf(false) }
@@ -134,7 +128,7 @@ fun StartupSafeModeScreen(
         CrashDiagnosticsManager.formatSingleCrashReport(crashHistory[safeIdx])
     }
 
-    val cs = MaterialTheme.colorScheme
+    val cs = HyperOsTheme.colorScheme
 
     Scaffold(
         modifier = Modifier
@@ -146,6 +140,7 @@ fun StartupSafeModeScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
+                .hyperOsOverscrollVertical()
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp),
             contentAlignment = Alignment.TopCenter
@@ -156,11 +151,10 @@ fun StartupSafeModeScreen(
                     .fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                // Header card
-                Card(
+                Surface(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(22.dp),
-                    colors = CardDefaults.cardColors(containerColor = cs.errorContainer)
+                    shape = HyperOsSquircleShape(22.dp),
+                    color = cs.errorContainer
                 ) {
                     Column(
                         modifier = Modifier.padding(18.dp),
@@ -171,7 +165,7 @@ fun StartupSafeModeScreen(
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             Surface(
-                                shape = RoundedCornerShape(10.dp),
+                                shape = HyperOsSquircleShape(10.dp),
                                 color = cs.error.copy(alpha = 0.16f),
                                 modifier = Modifier
                                     .size(36.dp)
@@ -189,7 +183,7 @@ fun StartupSafeModeScreen(
                             Text(
                                 text = "STOREPOINT SAFE MODE",
                                 color = cs.onErrorContainer,
-                                style = MaterialTheme.typography.labelSmall,
+                                style = HyperOsTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold,
                                 letterSpacing = 1.2.sp
                             )
@@ -197,44 +191,42 @@ fun StartupSafeModeScreen(
                         Text(
                             text = "Startup Recovery Console",
                             color = cs.onErrorContainer,
-                            style = MaterialTheme.typography.headlineSmall,
+                            style = HyperOsTheme.typography.headlineSmall,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
                             text = evaluation.reason,
                             color = cs.onErrorContainer.copy(alpha = 0.9f),
-                            style = MaterialTheme.typography.bodyMedium
+                            style = HyperOsTheme.typography.bodyMedium
                         )
                         Text(
                             text = deviceSummary,
                             color = cs.onErrorContainer.copy(alpha = 0.78f),
-                            style = MaterialTheme.typography.labelSmall
+                            style = HyperOsTheme.typography.labelSmall
                         )
                     }
                 }
 
-                // Inline feedback banner
                 statusNotice?.let { notice ->
                     Surface(
-                        shape = RoundedCornerShape(14.dp),
+                        shape = HyperOsSquircleShape(14.dp),
                         color = cs.primaryContainer,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
                             text = notice,
                             color = cs.onPrimaryContainer,
-                            style = MaterialTheme.typography.bodySmall,
+                            style = HyperOsTheme.typography.bodySmall,
                             fontWeight = FontWeight.Medium,
                             modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
                         )
                     }
                 }
 
-                // Crash summary card
-                Card(
+                Surface(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(containerColor = cs.surfaceContainerLow)
+                    shape = HyperOsSquircleShape(20.dp),
+                    color = cs.surfaceContainerLow
                 ) {
                     Column(
                         modifier = Modifier.padding(16.dp),
@@ -243,7 +235,7 @@ fun StartupSafeModeScreen(
                         Text(
                             text = "Triggering Error",
                             color = cs.onSurfaceVariant,
-                            style = MaterialTheme.typography.labelMedium,
+                            style = HyperOsTheme.typography.labelMedium,
                             fontWeight = FontWeight.SemiBold
                         )
                         Text(
@@ -257,17 +249,16 @@ fun StartupSafeModeScreen(
                             Text(
                                 text = evaluation.lastCrashMessage,
                                 color = cs.onSurface,
-                                style = MaterialTheme.typography.bodySmall
+                                style = HyperOsTheme.typography.bodySmall
                             )
                         }
                     }
                 }
 
-                // Log Viewer card
-                Card(
+                Surface(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(containerColor = cs.surfaceContainerLow)
+                    shape = HyperOsSquircleShape(20.dp),
+                    color = cs.surfaceContainerLow
                 ) {
                     Column(
                         modifier = Modifier.padding(16.dp),
@@ -281,13 +272,13 @@ fun StartupSafeModeScreen(
                             Text(
                                 text = "Crash Log Viewer",
                                 color = cs.onSurface,
-                                style = MaterialTheme.typography.titleMedium,
+                                style = HyperOsTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
                                 text = "${crashHistory.size} saved",
                                 color = cs.onSurfaceVariant,
-                                style = MaterialTheme.typography.labelSmall
+                                style = HyperOsTheme.typography.labelSmall
                             )
                         }
 
@@ -309,11 +300,11 @@ fun StartupSafeModeScreen(
                                 crashHistory.take(6).forEachIndexed { idx, rec ->
                                     val isSelected = idx == selectedHistoryIdx
                                     Surface(
-                                        shape = RoundedCornerShape(12.dp),
+                                        shape = HyperOsSquircleShape(12.dp),
                                         color = if (isSelected) cs.surfaceContainerHigh else cs.surfaceContainerLowest,
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .minimumInteractiveComponentSize()
+                                            .minTouchTarget()
                                             .clickable { selectedHistoryIdx = idx }
                                     ) {
                                         Row(
@@ -345,8 +336,8 @@ fun StartupSafeModeScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .heightIn(min = 180.dp, max = 300.dp)
-                                .background(cs.surfaceContainerLowest, RoundedCornerShape(14.dp))
-                                .border(1.dp, cs.outlineVariant, RoundedCornerShape(14.dp))
+                                .background(cs.surfaceContainerLowest, HyperOsSquircleShape(14.dp))
+                                .border(1.dp, cs.outlineVariant, HyperOsSquircleShape(14.dp))
                                 .verticalScroll(rememberScrollState())
                                 .horizontalScroll(rememberScrollState())
                                 .padding(12.dp)
@@ -364,7 +355,7 @@ fun StartupSafeModeScreen(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            OutlinedButton(
+                            Surface(
                                 onClick = {
                                     try {
                                         val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
@@ -374,13 +365,25 @@ fun StartupSafeModeScreen(
                                         statusNotice = "Could not copy log: ${e.message}"
                                     }
                                 },
+                                shape = HyperOsSquircleShape(14.dp),
+                                color = cs.surfaceContainer,
+                                border = BorderStroke(1.dp, cs.outlineVariant),
                                 modifier = Modifier
                                     .weight(1f)
                                     .heightIn(min = 48.dp)
                             ) {
-                                Text("Copy Log", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 12.dp)) {
+                                    Text(
+                                        "Copy Log",
+                                        style = HyperOsTheme.typography.labelLarge,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = cs.onSurface,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
                             }
-                            OutlinedButton(
+                            Surface(
                                 onClick = {
                                     try {
                                         val sendIntent = Intent(Intent.ACTION_SEND).apply {
@@ -393,11 +396,23 @@ fun StartupSafeModeScreen(
                                         statusNotice = "Share unavailable on this device: ${e.message}"
                                     }
                                 },
+                                shape = HyperOsSquircleShape(14.dp),
+                                color = cs.surfaceContainer,
+                                border = BorderStroke(1.dp, cs.outlineVariant),
                                 modifier = Modifier
                                     .weight(1f)
                                     .heightIn(min = 48.dp)
                             ) {
-                                Text("Share Log", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 12.dp)) {
+                                    Text(
+                                        "Share Log",
+                                        style = HyperOsTheme.typography.labelLarge,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = cs.onSurface,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
                             }
                         }
                     }
@@ -405,42 +420,51 @@ fun StartupSafeModeScreen(
 
                 HorizontalDivider(color = cs.outlineVariant)
 
-                // Primary recovery actions
-                Button(
+                Surface(
                     onClick = {
                         StartupBootGuard.clearSafeModeForRetry(context)
                         onRetryNormalLaunch()
                     },
                     enabled = !isResettingDb,
+                    shape = HyperOsSquircleShape(16.dp),
+                    color = cs.primary,
+                    contentColor = cs.onPrimary,
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = 52.dp)
-                        .testTag("safe_mode_retry_btn"),
-                    shape = RoundedCornerShape(16.dp)
+                        .testTag("safe_mode_retry_btn")
                 ) {
-                    Text(
-                        text = "Retry Normal Launch",
-                        fontWeight = FontWeight.Bold
-                    )
+                    Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 16.dp)) {
+                        Text(
+                            text = "Retry Normal Launch",
+                            style = HyperOsTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = cs.onPrimary
+                        )
+                    }
                 }
 
-                OutlinedButton(
+                Surface(
                     onClick = { showResetDbDialog = true },
                     enabled = !isResettingDb,
+                    shape = HyperOsSquircleShape(16.dp),
+                    color = cs.surface,
+                    border = BorderStroke(1.5.dp, cs.error),
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = 52.dp)
-                        .testTag("safe_mode_reset_db_btn"),
-                    shape = RoundedCornerShape(16.dp),
-                    border = BorderStroke(1.5.dp, cs.error),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = cs.error)
+                        .testTag("safe_mode_reset_db_btn")
                 ) {
-                    Text(
-                        text = if (isResettingDb) "Quarantining Database..." else "Quarantine & Reset Corrupted Database",
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                    Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 16.dp)) {
+                        Text(
+                            text = if (isResettingDb) "Quarantining Database..." else "Quarantine & Reset Corrupted Database",
+                            style = HyperOsTheme.typography.labelLarge,
+                            color = cs.error,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                 }
 
                 Spacer(modifier = Modifier.height(12.dp))
@@ -449,66 +473,97 @@ fun StartupSafeModeScreen(
     }
 
     if (showResetDbDialog) {
-        AlertDialog(
-            onDismissRequest = { if (!isResettingDb) showResetDbDialog = false },
-            icon = {
-                Icon(
-                    imageVector = Icons.Default.Warning,
-                    contentDescription = null,
-                    tint = cs.error
-                )
-            },
-            title = {
-                Text(
-                    text = "Quarantine & Reset Database?",
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold
-                )
-            },
-            text = {
-                Text(
-                    "StorePoint will move the current SQLite database files into a safe quarantine folder, " +
-                        "create a fresh database, and open the Backup Restore prompt so you can restore your latest snapshot."
-                )
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        isResettingDb = true
-                        showResetDbDialog = false
-                        scope.launch {
-                            try {
-                                val res = DatabaseRecoveryManager.quarantineAndResetDatabase(
-                                    context = context,
-                                    reason = "Operator triggered database reset from Safe Mode."
+        Dialog(onDismissRequest = { if (!isResettingDb) showResetDbDialog = false }) {
+            Surface(
+                shape = HyperOsSquircleShape(24.dp),
+                color = cs.surface,
+                contentColor = cs.onSurface,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier.padding(22.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Surface(
+                            shape = HyperOsSquircleShape(12.dp),
+                            color = cs.errorContainer,
+                            modifier = Modifier.size(40.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = Icons.Default.Warning,
+                                    contentDescription = null,
+                                    tint = cs.error,
+                                    modifier = Modifier.size(22.dp)
                                 )
-                                StartupBootGuard.clearSafeModeForRetry(context)
-                                val prompt = DatabaseRecoveryManager.buildRecoveryPromptState(
-                                    context = context,
-                                    reason = res.reason,
-                                    quarantinePath = res.quarantinedDir?.absolutePath
-                                )
-                                onDatabaseResetComplete(prompt)
-                            } catch (e: Throwable) {
-                                isResettingDb = false
-                                statusNotice = "Database reset failed: ${e.localizedMessage ?: e.javaClass.simpleName}"
                             }
                         }
-                    },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = cs.error,
-                        contentColor = cs.onError
+                        Text(
+                            text = "Quarantine & Reset Database?",
+                            style = HyperOsTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = cs.onSurface
+                        )
+                    }
+                    Text(
+                        text = "StorePoint will move the current SQLite database files into a safe quarantine folder, " +
+                            "create a fresh database, and open the Backup Restore prompt so you can restore your latest snapshot.",
+                        style = HyperOsTheme.typography.bodyMedium,
+                        color = cs.onSurfaceVariant
                     )
-                ) {
-                    Text("Quarantine & Reset")
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showResetDbDialog = false }) {
-                    Text("Cancel")
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End)
+                    ) {
+                        Surface(
+                            onClick = { showResetDbDialog = false },
+                            shape = HyperOsSquircleShape(12.dp),
+                            color = cs.surfaceContainerHigh,
+                            modifier = Modifier.minTouchTarget()
+                        ) {
+                            Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
+                                Text("Cancel", style = HyperOsTheme.typography.labelLarge, color = cs.onSurface)
+                            }
+                        }
+                        Surface(
+                            onClick = {
+                                isResettingDb = true
+                                showResetDbDialog = false
+                                scope.launch {
+                                    try {
+                                        val res = DatabaseRecoveryManager.quarantineAndResetDatabase(
+                                            context = context,
+                                            reason = "Operator triggered database reset from Safe Mode."
+                                        )
+                                        StartupBootGuard.clearSafeModeForRetry(context)
+                                        val prompt = DatabaseRecoveryManager.buildRecoveryPromptState(
+                                            context = context,
+                                            reason = res.reason,
+                                            quarantinePath = res.quarantinedDir?.absolutePath
+                                        )
+                                        onDatabaseResetComplete(prompt)
+                                    } catch (e: Throwable) {
+                                        isResettingDb = false
+                                        statusNotice = "Database reset failed: ${e.localizedMessage ?: e.javaClass.simpleName}"
+                                    }
+                                }
+                            },
+                            shape = HyperOsSquircleShape(12.dp),
+                            color = cs.error,
+                            modifier = Modifier.minTouchTarget()
+                        ) {
+                            Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
+                                Text("Quarantine & Reset", style = HyperOsTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = cs.onError)
+                            }
+                        }
+                    }
                 }
             }
-        )
+        }
     }
 }
 
@@ -518,20 +573,22 @@ private fun SafeModeTabButton(
     selected: Boolean,
     onClick: () -> Unit
 ) {
-    val cs = MaterialTheme.colorScheme
+    val cs = HyperOsTheme.colorScheme
     Surface(
-        shape = RoundedCornerShape(12.dp),
+        shape = HyperOsSquircleShape(12.dp),
         color = if (selected) cs.primary else cs.surfaceContainerHigh,
         modifier = Modifier
-            .minimumInteractiveComponentSize()
+            .minTouchTarget()
             .clickable(onClick = onClick)
     ) {
-        Text(
-            text = label,
-            color = if (selected) cs.onPrimary else cs.onSurfaceVariant,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)
-        )
+        Box(contentAlignment = Alignment.Center) {
+            Text(
+                text = label,
+                color = if (selected) cs.onPrimary else cs.onSurfaceVariant,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)
+            )
+        }
     }
 }

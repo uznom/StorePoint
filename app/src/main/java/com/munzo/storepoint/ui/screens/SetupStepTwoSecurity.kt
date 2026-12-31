@@ -23,13 +23,13 @@ import androidx.compose.material.icons.filled.FactCheck
 import androidx.compose.material.icons.filled.GppMaybe
 import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material.icons.filled.Shield
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import com.munzo.storepoint.ui.components.HeroTextButton
+import com.munzo.storepoint.ui.theme.HyperOsTheme
+import top.yukonga.miuix.kmp.basic.HorizontalDivider
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.Text
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -68,7 +68,7 @@ fun SetupStageAdminPanel(
             title = stringResource(R.string.setup_stage4_title),
             subtitle = stringResource(R.string.setup_stage4_subtitle),
             icon = Icons.Default.AdminPanelSettings,
-            iconColor = MaterialTheme.colorScheme.primary
+            iconColor = HyperOsTheme.colorScheme.primary
         )
 
         if (isExpanded) {
@@ -81,7 +81,7 @@ fun SetupStageAdminPanel(
                     onValueChange = { onUpdate(formData.copy(adminName = it)) },
                     label = { Text("Owner / Admin Full Name") },
                     placeholder = { Text("Juan Dela Cruz") },
-                    leadingIcon = { Icon(Icons.Default.Badge, null, tint = MaterialTheme.colorScheme.primary) },
+                    leadingIcon = { Icon(Icons.Default.Badge, null, tint = HyperOsTheme.colorScheme.primary) },
                     modifier = Modifier
                         .weight(1f)
                         .testTag("admin_name_input"),
@@ -97,7 +97,7 @@ fun SetupStageAdminPanel(
                     },
                     label = { Text("Admin Phone Number") },
                     placeholder = { Text("09171234567") },
-                    leadingIcon = { Icon(Icons.Default.Phone, null, tint = MaterialTheme.colorScheme.primary) },
+                    leadingIcon = { Icon(Icons.Default.Phone, null, tint = HyperOsTheme.colorScheme.primary) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                     modifier = Modifier
                         .weight(1f)
@@ -112,7 +112,7 @@ fun SetupStageAdminPanel(
                 onValueChange = { onUpdate(formData.copy(adminName = it)) },
                 label = { Text("Owner / Admin Full Name") },
                 placeholder = { Text("Juan Dela Cruz") },
-                leadingIcon = { Icon(Icons.Default.Badge, null, tint = MaterialTheme.colorScheme.primary) },
+                leadingIcon = { Icon(Icons.Default.Badge, null, tint = HyperOsTheme.colorScheme.primary) },
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("admin_name_input"),
@@ -129,7 +129,7 @@ fun SetupStageAdminPanel(
                 label = { Text("Admin Phone Number") },
                 placeholder = { Text("09171234567") },
                 supportingText = { Text("Dialed automatically when cashiers trigger 'Call Admin'") },
-                leadingIcon = { Icon(Icons.Default.Phone, null, tint = MaterialTheme.colorScheme.primary) },
+                leadingIcon = { Icon(Icons.Default.Phone, null, tint = HyperOsTheme.colorScheme.primary) },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                 modifier = Modifier
                     .fillMaxWidth()
@@ -145,7 +145,7 @@ fun SetupStageAdminPanel(
             label = { Text("Admin Username") },
             placeholder = { Text("admin") },
             supportingText = { Text("Used on Stage 1 of the staff login screen") },
-            leadingIcon = { Icon(Icons.Default.AccountCircle, null, tint = MaterialTheme.colorScheme.primary) },
+            leadingIcon = { Icon(Icons.Default.AccountCircle, null, tint = HyperOsTheme.colorScheme.primary) },
             modifier = Modifier
                 .fillMaxWidth()
                 .testTag("admin_user_input"),
@@ -164,9 +164,9 @@ fun SetupStageAdminPanel(
             ) {
                 Text(
                     text = "Master ${SecurityHelper.PIN_LENGTH}-Digit PIN",
-                    style = MaterialTheme.typography.labelLarge,
+                    style = HyperOsTheme.typography.labelLarge,
                     fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = HyperOsTheme.colorScheme.onSurface
                 )
                 if (adminPinWeak) {
                     HeroChip(text = "Too Weak", color = HeroColor.Danger, variant = HeroChipVariant.Flat)
@@ -191,7 +191,7 @@ fun SetupStageAdminPanel(
                     pinComplete -> "Master PIN verified and ready for encryption"
                     else -> "${formData.adminPassword.length}/${SecurityHelper.PIN_LENGTH} digits (numeric only)"
                 },
-                style = MaterialTheme.typography.labelSmall.tabular,
+                style = HyperOsTheme.typography.labelSmall.tabular,
                 color = when {
                     adminPinWeak -> HeroUITheme.colors.danger
                     pinComplete -> HeroUITheme.colors.success
@@ -217,7 +217,7 @@ fun SetupStageSecurityPanel(
             title = stringResource(R.string.setup_stage5_title),
             subtitle = stringResource(R.string.setup_stage5_subtitle),
             icon = Icons.Default.Shield,
-            iconColor = MaterialTheme.colorScheme.primary
+            iconColor = HyperOsTheme.colorScheme.primary
         )
 
         // Device Administrator Security Card
@@ -255,8 +255,8 @@ fun SetupStageSecurityPanel(
                         Text(
                             text = "Device Administrator",
                             fontWeight = FontWeight.Bold,
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onSurface
+                            style = HyperOsTheme.typography.titleMedium,
+                            color = HyperOsTheme.colorScheme.onSurface
                         )
                     }
                     HeroChip(
@@ -272,8 +272,8 @@ fun SetupStageSecurityPanel(
                     } else {
                         "Device Administrator privilege is required to lock kiosk mode and prevent unauthorized app uninstallation or clearing data."
                     },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    style = HyperOsTheme.typography.bodySmall,
+                    color = HyperOsTheme.colorScheme.onSurfaceVariant
                 )
                 if (!isDeviceAdminActive) {
                     Spacer(modifier = Modifier.height(12.dp))
@@ -296,8 +296,8 @@ fun SetupStageSecurityPanel(
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = ExpressiveLargeIncreasedShape,
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+            color = HyperOsTheme.colorScheme.surfaceContainerHigh,
+            border = BorderStroke(1.dp, HyperOsTheme.colorScheme.outlineVariant)
         ) {
             Column(
                 modifier = Modifier.padding(16.dp),
@@ -310,18 +310,18 @@ fun SetupStageSecurityPanel(
                     Icon(
                         imageVector = Icons.Default.FactCheck,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
+                        tint = HyperOsTheme.colorScheme.primary,
                         modifier = Modifier.size(20.dp)
                     )
                     Text(
                         text = stringResource(R.string.setup_review_summary_title),
-                        style = MaterialTheme.typography.titleSmall,
+                        style = HyperOsTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = HyperOsTheme.colorScheme.onSurface
                     )
                 }
 
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                HorizontalDivider(color = HyperOsTheme.colorScheme.outlineVariant)
 
                 ReviewRow(
                     label = "Store",
@@ -375,23 +375,17 @@ private fun ReviewRow(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = label,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                style = HyperOsTheme.typography.labelSmall,
+                color = HyperOsTheme.colorScheme.onSurfaceVariant
             )
             Text(
                 text = value,
-                style = MaterialTheme.typography.bodyMedium.tabular,
+                style = HyperOsTheme.typography.bodyMedium.tabular,
                 fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface
+                color = HyperOsTheme.colorScheme.onSurface
             )
         }
-        TextButton(onClick = onEdit) {
-            Text(
-                text = "Edit",
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.Bold
-            )
-        }
+        HeroTextButton(onClick = onEdit, text = "Edit")
     }
 }
 

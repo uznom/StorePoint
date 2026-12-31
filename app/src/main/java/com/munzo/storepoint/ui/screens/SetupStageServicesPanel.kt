@@ -26,12 +26,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.Payment
 import androidx.compose.material.icons.filled.PhoneAndroid
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import com.munzo.storepoint.ui.theme.HyperOsSquircleShape
+import com.munzo.storepoint.ui.theme.HyperOsTheme
+import top.yukonga.miuix.kmp.basic.HorizontalDivider
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -66,7 +67,7 @@ fun SetupStageServicesPanel(
             title = stringResource(R.string.setup_stage3_title),
             subtitle = stringResource(R.string.setup_stage3_subtitle),
             icon = Icons.Default.AccountBalanceWallet,
-            iconColor = MaterialTheme.colorScheme.primary
+            iconColor = HyperOsTheme.colorScheme.primary
         )
 
         ServiceToggleCard(
@@ -244,12 +245,12 @@ fun SetupStageServicesPanel(
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = ExpressiveLargeIncreasedShape,
-                color = MaterialTheme.colorScheme.surfaceContainerHigh
+                color = HyperOsTheme.colorScheme.surfaceContainerHigh
             ) {
                 Text(
                     text = stringResource(R.string.setup_services_none_hint),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = HyperOsTheme.typography.bodySmall,
+                    color = HyperOsTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(14.dp)
                 )
             }
@@ -270,18 +271,18 @@ private fun ServiceToggleCard(
     val reduceMotion = LocalReduceMotion.current
     val containerColor by animateColorAsState(
         targetValue = if (checked) {
-            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.32f)
+            HyperOsTheme.colorScheme.primaryContainer.copy(alpha = 0.36f)
         } else {
-            MaterialTheme.colorScheme.surfaceContainerLow
+            HyperOsTheme.colorScheme.surfaceContainerLow
         },
         animationSpec = if (reduceMotion) snap() else ExpressiveMotion.fastEffects(),
         label = "serviceCardBg"
     )
     val borderColor by animateColorAsState(
         targetValue = if (checked) {
-            MaterialTheme.colorScheme.primary
+            HyperOsTheme.colorScheme.primary
         } else {
-            MaterialTheme.colorScheme.outlineVariant
+            HyperOsTheme.colorScheme.outlineVariant
         },
         animationSpec = if (reduceMotion) snap() else ExpressiveMotion.fastEffects(),
         label = "serviceCardBorder"
@@ -307,11 +308,11 @@ private fun ServiceToggleCard(
                         .size(40.dp)
                         .background(
                             color = if (checked) {
-                                MaterialTheme.colorScheme.primaryContainer
+                                HyperOsTheme.colorScheme.primaryContainer
                             } else {
-                                MaterialTheme.colorScheme.surfaceContainerHighest
+                                HyperOsTheme.colorScheme.surfaceContainerHighest
                             },
-                            shape = RoundedCornerShape(12.dp)
+                            shape = HyperOsSquircleShape(12.dp)
                         ),
                     contentAlignment = Alignment.Center
                 ) {
@@ -319,9 +320,9 @@ private fun ServiceToggleCard(
                         imageVector = icon,
                         contentDescription = null,
                         tint = if (checked) {
-                            MaterialTheme.colorScheme.onPrimaryContainer
+                            HyperOsTheme.colorScheme.onPrimaryContainer
                         } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
+                            HyperOsTheme.colorScheme.onSurfaceVariant
                         },
                         modifier = Modifier.size(20.dp)
                     )
@@ -330,14 +331,14 @@ private fun ServiceToggleCard(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = title,
-                        style = MaterialTheme.typography.titleSmall,
+                        style = HyperOsTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = HyperOsTheme.colorScheme.onSurface
                     )
                     Text(
                         text = subtitle,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        style = HyperOsTheme.typography.bodySmall,
+                        color = HyperOsTheme.colorScheme.onSurfaceVariant
                     )
                 }
                 HeroCheckbox(
@@ -359,7 +360,7 @@ private fun ServiceToggleCard(
                 ) {
                     HorizontalDivider(
                         modifier = Modifier.padding(bottom = 12.dp),
-                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+                        color = HyperOsTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
                     )
                     expandedContent()
                 }

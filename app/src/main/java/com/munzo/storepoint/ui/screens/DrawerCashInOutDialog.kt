@@ -3,16 +3,34 @@ package com.munzo.storepoint.ui.screens
 import android.widget.Toast
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material.icons.filled.AddCircle
+import androidx.compose.material.icons.filled.ArrowDownward
+import androidx.compose.material.icons.filled.ArrowUpward
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.LockOpen
+import androidx.compose.material.icons.filled.PointOfSale
+import androidx.compose.material.icons.filled.RemoveCircle
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -26,15 +44,34 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.munzo.storepoint.data.StorePointRepository
 import com.munzo.storepoint.ui.StorePointViewModel
-import com.munzo.storepoint.ui.components.*
+import com.munzo.storepoint.ui.components.HeroButton
+import com.munzo.storepoint.ui.components.HeroButtonVariant
+import com.munzo.storepoint.ui.components.HeroCard
+import com.munzo.storepoint.ui.components.HeroCheckbox
+import com.munzo.storepoint.ui.components.HeroChip
+import com.munzo.storepoint.ui.components.HeroChipVariant
+import com.munzo.storepoint.ui.components.HeroColor
+import com.munzo.storepoint.ui.components.HeroDivider
+import com.munzo.storepoint.ui.components.HeroFilterChip
+import com.munzo.storepoint.ui.components.HeroInput
+import com.munzo.storepoint.ui.components.HeroOutlinedButton
+import com.munzo.storepoint.ui.components.HyperOsCardDefaults
+import com.munzo.storepoint.ui.components.minTouchTarget
 import com.munzo.storepoint.ui.theme.ExpressiveType
+import com.munzo.storepoint.ui.theme.HyperOsSquircleShape
+import com.munzo.storepoint.ui.theme.HyperOsTheme
 import com.munzo.storepoint.ui.theme.expressiveColors
+import com.munzo.storepoint.ui.theme.hyperOsOverscrollHorizontal
+import com.munzo.storepoint.ui.theme.hyperOsOverscrollVertical
 import com.munzo.storepoint.ui.theme.tabular
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.Text
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DrawerCashInOutDialog(
     viewModel: StorePointViewModel,
@@ -43,13 +80,11 @@ fun DrawerCashInOutDialog(
     val context = LocalContext.current
     val storeConfig by viewModel.storeConfig.collectAsStateWithLifecycle()
     val activeSession by viewModel.activeSession.collectAsStateWithLifecycle()
-    val activeUser by viewModel.activeUser.collectAsStateWithLifecycle()
     val allDrawerTransactions by viewModel.allDrawerTransactions.collectAsStateWithLifecycle()
 
     val curr = storeConfig?.currencySymbol ?: "₱"
     val currentDrawerCash = viewModel.getCurrentDrawerCash()
 
-    // Action mode: "CASH_IN" or "CASH_OUT"
     var selectedAction by remember { mutableStateOf("CASH_IN") }
     var amountText by remember { mutableStateOf("") }
     var reasonText by remember { mutableStateOf("") }
@@ -80,9 +115,9 @@ fun DrawerCashInOutDialog(
             modifier = Modifier
                 .fillMaxWidth(0.95f)
                 .fillMaxHeight(0.90f)
-                .clip(RoundedCornerShape(28.dp)),
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            tonalElevation = 6.dp
+                .clip(HyperOsSquircleShape(28.dp)),
+            shape = HyperOsSquircleShape(28.dp),
+            color = HyperOsTheme.colorScheme.surfaceContainerHigh
         ) {
             Column(
                 modifier = Modifier
@@ -97,36 +132,40 @@ fun DrawerCashInOutDialog(
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        modifier = Modifier.weight(1f)
                     ) {
                         Surface(
                             shape = CircleShape,
-                            color = MaterialTheme.colorScheme.primaryContainer,
+                            color = HyperOsTheme.colorScheme.primaryContainer,
                             modifier = Modifier.size(42.dp)
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
                                     Icons.Default.PointOfSale,
                                     contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary
+                                    tint = HyperOsTheme.colorScheme.primary
                                 )
                             }
                         }
                         Column {
                             Text(
                                 text = "Cash Drawer Management",
-                                style = MaterialTheme.typography.titleLarge,
+                                style = HyperOsTheme.typography.titleLarge,
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
                                 text = "Petty Cash Inflow & Operational Cash Disbursements",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                style = HyperOsTheme.typography.bodySmall,
+                                color = HyperOsTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }
 
-                    IconButton(onClick = onDismiss) {
+                    IconButton(
+                        onClick = onDismiss,
+                        modifier = Modifier.minTouchTarget()
+                    ) {
                         Icon(Icons.Default.Close, contentDescription = "Close")
                     }
                 }
@@ -136,16 +175,17 @@ fun DrawerCashInOutDialog(
                 Column(
                     modifier = Modifier
                         .weight(1f)
+                        .hyperOsOverscrollVertical()
                         .verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     // Balance & Shift Session Info Banner
                     HeroCard(
                         modifier = Modifier.fillMaxWidth(),
-                        colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)
+                        colors = HyperOsCardDefaults.cardColors(
+                            containerColor = HyperOsTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)
                         ),
-                        shape = RoundedCornerShape(14.dp)
+                        shape = HyperOsSquircleShape(16.dp)
                     ) {
                         Row(
                             modifier = Modifier
@@ -154,16 +194,16 @@ fun DrawerCashInOutDialog(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Column {
+                            Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = "Current Drawer Cash Balance",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    style = HyperOsTheme.typography.labelMedium,
+                                    color = HyperOsTheme.colorScheme.onSurfaceVariant
                                 )
                                 Text(
                                     text = "$curr${String.format(Locale.US, "%.2f", currentDrawerCash)}",
                                     style = ExpressiveType.headlineSmall.tabular,
-                                    color = MaterialTheme.colorScheme.primary,
+                                    color = HyperOsTheme.colorScheme.primary,
                                     modifier = Modifier.testTag("current_drawer_cash_display")
                                 )
                                 val sessionInfo = activeSession?.let {
@@ -172,14 +212,14 @@ fun DrawerCashInOutDialog(
                                 } ?: "No Active Session"
                                 Text(
                                     text = sessionInfo,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.outline
+                                    style = HyperOsTheme.typography.labelSmall,
+                                    color = HyperOsTheme.colorScheme.outline
                                 )
                             }
 
                             HeroButton(
                                 onClick = {
-                                    viewModel.kickCashDrawer { success, msg ->
+                                    viewModel.kickCashDrawer { _, msg ->
                                         Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
                                     }
                                 },
@@ -224,7 +264,7 @@ fun DrawerCashInOutDialog(
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(
                             text = if (selectedAction == "CASH_IN") "Amount to Insert into Drawer" else "Amount to Disburse from Drawer",
-                            style = MaterialTheme.typography.labelMedium,
+                            style = HyperOsTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold
                         )
 
@@ -245,23 +285,26 @@ fun DrawerCashInOutDialog(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .hyperOsOverscrollHorizontal()
                                 .horizontalScroll(rememberScrollState()),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             listOf(50.0, 100.0, 200.0, 500.0, 1000.0).forEach { inc ->
-                                AssistChip(
+                                HeroChip(
+                                    text = "+$curr${inc.toInt()}",
+                                    variant = HeroChipVariant.Flat,
                                     onClick = {
                                         val cur = amountText.toDoubleOrNull() ?: 0.0
                                         amountText = String.format(Locale.US, "%.2f", cur + inc)
                                     },
-                                    label = { Text("+$curr${inc.toInt()}") },
                                     modifier = Modifier.testTag("quick_add_${inc.toInt()}")
                                 )
                             }
                             if (amountText.isNotBlank()) {
-                                AssistChip(
-                                    onClick = { amountText = "" },
-                                    label = { Text("Clear") }
+                                HeroChip(
+                                    text = "Clear",
+                                    variant = HeroChipVariant.Flat,
+                                    onClick = { amountText = "" }
                                 )
                             }
                         }
@@ -271,7 +314,7 @@ fun DrawerCashInOutDialog(
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(
                             text = "Purpose / Category Preset",
-                            style = MaterialTheme.typography.labelMedium,
+                            style = HyperOsTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold
                         )
 
@@ -279,6 +322,7 @@ fun DrawerCashInOutDialog(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .hyperOsOverscrollHorizontal()
                                 .horizontalScroll(rememberScrollState()),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
@@ -307,28 +351,28 @@ fun DrawerCashInOutDialog(
                     // Projected Drawer Balance Preview
                     HeroCard(
                         modifier = Modifier.fillMaxWidth(),
-                        colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                        colors = HyperOsCardDefaults.cardColors(
+                            containerColor = HyperOsTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
                         ),
-                        shape = RoundedCornerShape(12.dp)
+                        shape = HyperOsSquircleShape(14.dp)
                     ) {
                         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text("Drawer Impact Summary", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                            Text("Drawer Impact Summary", style = HyperOsTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
-                                Text("Current Balance:", style = MaterialTheme.typography.bodySmall)
-                                Text("$curr${String.format(Locale.US, "%.2f", currentDrawerCash)}", style = MaterialTheme.typography.bodySmall)
+                                Text("Current Balance:", style = HyperOsTheme.typography.bodySmall)
+                                Text("$curr${String.format(Locale.US, "%.2f", currentDrawerCash)}", style = HyperOsTheme.typography.bodySmall)
                             }
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
                                 val deltaSign = if (selectedAction == "CASH_IN") "+" else "-"
-                                val deltaColor = if (selectedAction == "CASH_IN") expressive.success else MaterialTheme.colorScheme.error
-                                Text(if (selectedAction == "CASH_IN") "(+) Cash Inflow:" else "(-) Cash Outflow:", style = MaterialTheme.typography.bodySmall)
-                                Text("$deltaSign$curr${String.format(Locale.US, "%.2f", parsedAmount)}", style = MaterialTheme.typography.bodySmall.tabular, fontWeight = FontWeight.Bold, color = deltaColor)
+                                val deltaColor = if (selectedAction == "CASH_IN") expressive.success else HyperOsTheme.colorScheme.error
+                                Text(if (selectedAction == "CASH_IN") "(+) Cash Inflow:" else "(-) Cash Outflow:", style = HyperOsTheme.typography.bodySmall)
+                                Text("$deltaSign$curr${String.format(Locale.US, "%.2f", parsedAmount)}", style = HyperOsTheme.typography.bodySmall.tabular, fontWeight = FontWeight.Bold, color = deltaColor)
                             }
                             HeroDivider(thickness = 0.5.dp)
                             Row(
@@ -336,11 +380,11 @@ fun DrawerCashInOutDialog(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text("Projected Drawer Total:", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
+                                Text("Projected Drawer Total:", fontWeight = FontWeight.Bold, style = HyperOsTheme.typography.bodyMedium)
                                 Text(
                                     text = "$curr${String.format(Locale.US, "%.2f", projectedBalance)}",
                                     style = ExpressiveType.titleMedium.tabular,
-                                    color = if (projectedBalance < 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+                                    color = if (projectedBalance < 0) HyperOsTheme.colorScheme.error else HyperOsTheme.colorScheme.primary,
                                     modifier = Modifier.testTag("projected_drawer_balance_display")
                                 )
                             }
@@ -355,7 +399,8 @@ fun DrawerCashInOutDialog(
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier
-                                .clip(RoundedCornerShape(8.dp))
+                                .clip(HyperOsSquircleShape(10.dp))
+                                .minTouchTarget()
                                 .clickable { kickDrawer = !kickDrawer }
                                 .padding(4.dp)
                         ) {
@@ -365,13 +410,14 @@ fun DrawerCashInOutDialog(
                                 modifier = Modifier.testTag("kick_drawer_checkbox")
                             )
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("Kick Cash Drawer", style = MaterialTheme.typography.bodySmall)
+                            Text("Kick Cash Drawer", style = HyperOsTheme.typography.bodySmall)
                         }
 
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier
-                                .clip(RoundedCornerShape(8.dp))
+                                .clip(HyperOsSquircleShape(10.dp))
+                                .minTouchTarget()
                                 .clickable { printSlip = !printSlip }
                                 .padding(4.dp)
                         ) {
@@ -381,7 +427,7 @@ fun DrawerCashInOutDialog(
                                 modifier = Modifier.testTag("print_slip_checkbox")
                             )
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("Print Thermal Audit Slip", style = MaterialTheme.typography.bodySmall)
+                            Text("Print Thermal Audit Slip", style = HyperOsTheme.typography.bodySmall)
                         }
                     }
 
@@ -390,17 +436,17 @@ fun DrawerCashInOutDialog(
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(
                                 text = "Recent Shift Drawer Movements (${sessionDrawerTx.size})",
-                                style = MaterialTheme.typography.labelMedium,
+                                style = HyperOsTheme.typography.labelMedium,
                                 fontWeight = FontWeight.Bold
                             )
 
                             sessionDrawerTx.take(5).forEach { tx ->
                                 HeroCard(
                                     modifier = Modifier.fillMaxWidth(),
-                                    colors = CardDefaults.cardColors(
-                                        containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
+                                    colors = HyperOsCardDefaults.cardColors(
+                                        containerColor = HyperOsTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
                                     ),
-                                    shape = RoundedCornerShape(8.dp)
+                                    shape = HyperOsSquircleShape(10.dp)
                                 ) {
                                     Row(
                                         modifier = Modifier
@@ -418,25 +464,25 @@ fun DrawerCashInOutDialog(
                                                 val isTxIn = tx.amount > 0
                                                 Surface(
                                                     shape = CircleShape,
-                                                    color = if (isTxIn) expressive.successContainer else MaterialTheme.colorScheme.errorContainer
+                                                    color = if (isTxIn) expressive.successContainer else HyperOsTheme.colorScheme.errorContainer
                                                 ) {
                                                     Text(
                                                         text = if (isTxIn) "CASH IN" else "CASH OUT",
-                                                        style = MaterialTheme.typography.labelSmall,
-                                                        color = if (isTxIn) expressive.onSuccessContainer else MaterialTheme.colorScheme.onErrorContainer,
+                                                        style = HyperOsTheme.typography.labelSmall,
+                                                        color = if (isTxIn) expressive.onSuccessContainer else HyperOsTheme.colorScheme.onErrorContainer,
                                                         fontWeight = FontWeight.Bold,
                                                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                                                     )
                                                 }
                                                 Text(
                                                     text = sdf.format(Date(tx.timestamp)),
-                                                    style = MaterialTheme.typography.labelSmall,
-                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                    style = HyperOsTheme.typography.labelSmall,
+                                                    color = HyperOsTheme.colorScheme.onSurfaceVariant
                                                 )
                                             }
                                             Text(
                                                 text = tx.reason,
-                                                style = MaterialTheme.typography.bodySmall,
+                                                style = HyperOsTheme.typography.bodySmall,
                                                 maxLines = 1
                                             )
                                         }
@@ -444,7 +490,7 @@ fun DrawerCashInOutDialog(
                                         Text(
                                             text = "${if (tx.amount >= 0) "+" else ""}$curr${String.format(Locale.US, "%.2f", tx.amount)}",
                                             style = ExpressiveType.labelLarge.tabular,
-                                            color = if (tx.amount >= 0) expressive.success else MaterialTheme.colorScheme.error
+                                            color = if (tx.amount >= 0) expressive.success else HyperOsTheme.colorScheme.error
                                         )
                                     }
                                 }

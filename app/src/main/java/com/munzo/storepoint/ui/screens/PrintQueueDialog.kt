@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CleaningServices
 import androidx.compose.material.icons.filled.Close
@@ -20,12 +19,6 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Print
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Storage
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -35,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -50,16 +44,24 @@ import com.munzo.storepoint.ui.components.HeroColor
 import com.munzo.storepoint.ui.components.HeroDivider
 import com.munzo.storepoint.ui.components.HeroSize
 import com.munzo.storepoint.ui.components.HeroTextButton
+import com.munzo.storepoint.ui.components.HyperOsCardDefaults
+import com.munzo.storepoint.ui.components.minTouchTarget
 import com.munzo.storepoint.ui.components.rememberActionTapGuard
 import com.munzo.storepoint.ui.layout.LocalAdaptiveMetrics
 import com.munzo.storepoint.ui.theme.ExpressivePillBadge
+import com.munzo.storepoint.ui.theme.HyperOsSquircleShape
+import com.munzo.storepoint.ui.theme.HyperOsTheme
 import com.munzo.storepoint.ui.theme.TactileHapticRole
 import com.munzo.storepoint.ui.theme.glassPanel
+import com.munzo.storepoint.ui.theme.hyperOsOverscrollVertical
 import com.munzo.storepoint.ui.theme.rememberTactileFeedback
 import com.munzo.storepoint.util.EscPosHelper
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.Text
 import java.text.SimpleDateFormat
 import java.util.Date
-import java.util.Locale
 
 /**
  * Unified Offline Thermal Print Queue, 1-Tap Reprint Last Receipt (Thermal + System PDF fallback),
@@ -82,7 +84,7 @@ fun PrintQueueDialog(
     var isBusy by remember { mutableStateOf(false) }
     var isCompactingWal by remember { mutableStateOf(false) }
     val actionTapGuard = rememberActionTapGuard(600L)
-    val currentLocale = androidx.compose.ui.platform.LocalLocale.current.platformLocale
+    val currentLocale = LocalLocale.current.platformLocale
     val timeFmt = remember(currentLocale) { SimpleDateFormat("MMM dd, HH:mm", currentLocale) }
 
     val canReprint = lastReceipt != null || latestTransaction != null
@@ -99,8 +101,8 @@ fun PrintQueueDialog(
                 .heightIn(max = metrics.heightDp * metrics.dialogMaxHeightFraction)
                 .fillMaxWidth()
                 .glassPanel(cornerRadius = 24.dp),
-            shape = RoundedCornerShape(24.dp),
-            colors = CardDefaults.cardColors(containerColor = Color.Transparent)
+            shape = HyperOsSquircleShape(24.dp),
+            colors = HyperOsCardDefaults.cardColors(containerColor = Color.Transparent)
         ) {
             Column(
                 modifier = Modifier
@@ -115,28 +117,32 @@ fun PrintQueueDialog(
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.weight(1f)
                     ) {
-                        Icon(Icons.Default.Print, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                        Icon(Icons.Default.Print, contentDescription = null, tint = HyperOsTheme.colorScheme.primary)
                         Column {
-                            Text("Print Queue & Offline Diagnostics", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                            Text("Print Queue & Offline Diagnostics", style = HyperOsTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                             Text(
                                 "${pendingJobs.size} queued offline print job(s) • ${if (isSystemSpooler) "System Print" else "Thermal ESC/POS"}",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                style = HyperOsTheme.typography.labelSmall,
+                                color = HyperOsTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }
-                    IconButton(onClick = onDismiss) {
+                    IconButton(
+                        onClick = onDismiss,
+                        modifier = Modifier.minTouchTarget()
+                    ) {
                         Icon(Icons.Default.Close, contentDescription = "Close")
                     }
                 }
 
                 // 1-Tap Reprint Last Receipt Card
                 Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
+                    shape = HyperOsSquircleShape(14.dp),
+                    color = HyperOsTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
+                    border = BorderStroke(1.dp, HyperOsTheme.colorScheme.primary.copy(alpha = 0.35f)),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
@@ -147,13 +153,13 @@ fun PrintQueueDialog(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("Quick Reprint Last Receipt", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                            Text("Quick Reprint Last Receipt", style = HyperOsTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                             Text(
                                 text = lastReceipt?.label
                                     ?: latestTransaction?.let { "Receipt #TX-${it.id}" }
                                     ?: "No recent receipt available",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                style = HyperOsTheme.typography.labelSmall,
+                                color = HyperOsTheme.colorScheme.onSurfaceVariant
                             )
                         }
                         HeroButton(
@@ -177,11 +183,11 @@ fun PrintQueueDialog(
                     }
                 }
 
-                // Unified Offline Diagnostics Strip (SQLite Health, WAL Size, Last Auto-Backup)
+                // Unified Offline Diagnostics Strip
                 Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerLow,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+                    shape = HyperOsSquircleShape(14.dp),
+                    color = HyperOsTheme.colorScheme.surfaceContainerLow,
+                    border = BorderStroke(1.dp, HyperOsTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("offline_diagnostics_card")
@@ -201,7 +207,7 @@ fun PrintQueueDialog(
                             Icon(
                                 imageVector = Icons.Default.Storage,
                                 contentDescription = null,
-                                tint = if (dbHealth?.isConnected == true) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+                                tint = if (dbHealth?.isConnected == true) HyperOsTheme.colorScheme.primary else HyperOsTheme.colorScheme.error,
                                 modifier = Modifier.size(18.dp)
                             )
                             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -210,7 +216,7 @@ fun PrintQueueDialog(
                                 } ?: "Checking SQLite WAL..."
                                 Text(
                                     text = healthLabel,
-                                    style = MaterialTheme.typography.labelMedium,
+                                    style = HyperOsTheme.typography.labelMedium,
                                     fontWeight = FontWeight.SemiBold,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
@@ -220,8 +226,8 @@ fun PrintQueueDialog(
                                 } ?: "No auto-backup snapshot yet"
                                 Text(
                                     text = backupLabel,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    style = HyperOsTheme.typography.labelSmall,
+                                    color = HyperOsTheme.colorScheme.onSurfaceVariant,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
@@ -248,14 +254,14 @@ fun PrintQueueDialog(
 
                 if (pendingJobs.isEmpty()) {
                     Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        shape = HyperOsSquircleShape(14.dp),
+                        color = HyperOsTheme.colorScheme.surfaceContainerLow,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
                             text = "Print queue is clear. Failed Bluetooth, USB, or Network ESC/POS receipts will automatically appear here for offline retry.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = HyperOsTheme.typography.bodySmall,
+                            color = HyperOsTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(16.dp)
                         )
                     }
@@ -263,14 +269,15 @@ fun PrintQueueDialog(
                     LazyColumn(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .weight(1f, fill = false),
+                            .weight(1f, fill = false)
+                            .hyperOsOverscrollVertical(),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         items(pendingJobs, key = { it.id }) { job ->
                             Surface(
-                                shape = RoundedCornerShape(14.dp),
-                                color = MaterialTheme.colorScheme.surfaceContainerLow,
-                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+                                shape = HyperOsSquircleShape(14.dp),
+                                color = HyperOsTheme.colorScheme.surfaceContainerLow,
+                                border = BorderStroke(1.dp, HyperOsTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Row(
@@ -287,12 +294,12 @@ fun PrintQueueDialog(
                                         ) {
                                             ExpressivePillBadge(
                                                 text = job.jobType,
-                                                containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                                                contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                                                containerColor = HyperOsTheme.colorScheme.secondaryContainer,
+                                                contentColor = HyperOsTheme.colorScheme.onSecondaryContainer
                                             )
                                             Text(
                                                 text = job.label,
-                                                style = MaterialTheme.typography.labelLarge,
+                                                style = HyperOsTheme.typography.labelLarge,
                                                 fontWeight = FontWeight.Bold,
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis
@@ -300,14 +307,14 @@ fun PrintQueueDialog(
                                         }
                                         Text(
                                             text = "${timeFmt.format(Date(job.createdAt))} • Retries: ${job.retryCount}",
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            style = HyperOsTheme.typography.labelSmall,
+                                            color = HyperOsTheme.colorScheme.onSurfaceVariant
                                         )
                                         if (job.lastError.isNotBlank()) {
                                             Text(
                                                 text = job.lastError,
-                                                style = MaterialTheme.typography.labelSmall,
-                                                color = MaterialTheme.colorScheme.error,
+                                                style = HyperOsTheme.typography.labelSmall,
+                                                color = HyperOsTheme.colorScheme.error,
                                                 maxLines = 2,
                                                 overflow = TextOverflow.Ellipsis
                                             )
@@ -324,15 +331,17 @@ fun PrintQueueDialog(
                                                     Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
                                                 }
                                             },
-                                            enabled = !isBusy
+                                            enabled = !isBusy,
+                                            modifier = Modifier.minTouchTarget()
                                         ) {
-                                            Icon(Icons.Default.Refresh, "Retry", tint = MaterialTheme.colorScheme.primary)
+                                            Icon(Icons.Default.Refresh, "Retry", tint = HyperOsTheme.colorScheme.primary)
                                         }
                                         IconButton(
                                             onClick = { viewModel.deletePrintJob(job.id) },
-                                            enabled = !isBusy
+                                            enabled = !isBusy,
+                                            modifier = Modifier.minTouchTarget()
                                         ) {
-                                            Icon(Icons.Default.Delete, "Remove", tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(18.dp))
+                                            Icon(Icons.Default.Delete, "Remove", tint = HyperOsTheme.colorScheme.error, modifier = Modifier.size(18.dp))
                                         }
                                     }
                                 }

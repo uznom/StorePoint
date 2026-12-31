@@ -14,7 +14,6 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,22 +24,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ElevatedButton
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -60,45 +46,36 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.munzo.storepoint.ui.theme.ExpressiveMotion
-import com.munzo.storepoint.ui.theme.ExpressiveShapeKind
+import com.munzo.storepoint.ui.theme.HyperOsSquircleShape
+import com.munzo.storepoint.ui.theme.HyperOsTheme
 import com.munzo.storepoint.ui.theme.LocalReduceMotion
 import com.munzo.storepoint.ui.theme.TactileHapticRole
-import com.munzo.storepoint.ui.theme.rememberMorphShape
+import com.munzo.storepoint.ui.theme.hyperOsPressScale
 import com.munzo.storepoint.ui.theme.rememberTactileFeedback
-import com.munzo.storepoint.ui.theme.springStretchPress
 import kotlinx.coroutines.delay
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.Text
 
-/** Expressive button size variants XS–XL (M3E sizing). */
-enum class ExpressiveButtonSize(
-    val height: Dp,
-    val hPadding: Dp,
-    val iconSize: Dp,
-) {
-    XS(32.dp, 12.dp, 16.dp),
+enum class ExpressiveButtonSize(val height: Dp, val hPadding: Dp, val iconSize: Dp) {
+    XS(34.dp, 12.dp, 16.dp),
     S(40.dp, 16.dp, 18.dp),
     M(48.dp, 20.dp, 20.dp),
-    L(56.dp, 24.dp, 24.dp),
-    XL(72.dp, 32.dp, 28.dp);
+    L(54.dp, 24.dp, 22.dp),
+    XL(64.dp, 28.dp, 26.dp);
 }
 
-/** Typography for each expressive button size (theme-driven, not stored in enum). */
 @Composable
 fun expressiveButtonTextStyle(size: ExpressiveButtonSize): TextStyle = when (size) {
-    ExpressiveButtonSize.XS -> MaterialTheme.typography.labelMedium
-    ExpressiveButtonSize.S -> MaterialTheme.typography.labelLarge
-    ExpressiveButtonSize.M -> MaterialTheme.typography.labelLarge
-    ExpressiveButtonSize.L -> MaterialTheme.typography.titleMedium
-    ExpressiveButtonSize.XL -> MaterialTheme.typography.titleLarge
+    ExpressiveButtonSize.XS -> HyperOsTheme.typography.labelMedium
+    ExpressiveButtonSize.S -> HyperOsTheme.typography.labelLarge
+    ExpressiveButtonSize.M -> HyperOsTheme.typography.labelLarge
+    ExpressiveButtonSize.L -> HyperOsTheme.typography.titleMedium
+    ExpressiveButtonSize.XL -> HyperOsTheme.typography.titleLarge
 }
 
-/** Expressive button variants mapping onto M3 button roles. */
 enum class ExpressiveButtonVariant { FILLED, TONAL, OUTLINED, ELEVATED, TEXT }
 
-/**
- * The single expressive button for the whole app. Idle shape is a pill; pressing
- * morphs toward a squircle while applying balanced squash-and-stretch spring physics
- * and tactile haptic confirmation.
- */
 @Composable
 fun ExpressiveButton(
     onClick: () -> Unit,
@@ -113,114 +90,63 @@ fun ExpressiveButton(
     contentColor: Color? = null,
 ) {
     val interaction = remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
-    val reduceMotion = LocalReduceMotion.current
     val feedback = rememberTactileFeedback()
+    val c = HyperOsTheme.colorScheme
+    val shape = HyperOsSquircleShape(14.dp)
 
-    val cornerPercent by animateFloatAsState(
-        targetValue = if (pressed) 28f else 50f,
-        animationSpec = if (reduceMotion) snap() else ExpressiveMotion.tactileStretchSpring(),
-        label = "buttonCornerShape"
-    )
-    val shape = RoundedCornerShape(percent = cornerPercent.toInt())
-
-    val baseColors = when (variant) {
-        ExpressiveButtonVariant.FILLED -> ButtonDefaults.buttonColors()
-        ExpressiveButtonVariant.TONAL -> ButtonDefaults.filledTonalButtonColors()
-        ExpressiveButtonVariant.OUTLINED -> ButtonDefaults.outlinedButtonColors()
-        ExpressiveButtonVariant.ELEVATED -> ButtonDefaults.elevatedButtonColors()
-        ExpressiveButtonVariant.TEXT -> ButtonDefaults.textButtonColors()
+    val (defaultBg, defaultFg) = when (variant) {
+        ExpressiveButtonVariant.FILLED -> c.primary to c.onPrimary
+        ExpressiveButtonVariant.TONAL -> c.surfaceContainerHigh to c.onSurface
+        ExpressiveButtonVariant.OUTLINED -> Color.Transparent to c.primary
+        ExpressiveButtonVariant.ELEVATED -> c.surface to c.onSurface
+        ExpressiveButtonVariant.TEXT -> Color.Transparent to c.primary
     }
-    val colors = if (containerColor != null) {
-        when (variant) {
-            ExpressiveButtonVariant.FILLED -> ButtonDefaults.buttonColors(
-                containerColor = containerColor,
-                contentColor = contentColor ?: Color.Unspecified,
-            )
-            ExpressiveButtonVariant.TONAL -> ButtonDefaults.filledTonalButtonColors(
-                containerColor = containerColor,
-                contentColor = contentColor ?: Color.Unspecified,
-            )
-            ExpressiveButtonVariant.OUTLINED -> ButtonDefaults.outlinedButtonColors(
-                contentColor = contentColor ?: containerColor,
-            )
-            ExpressiveButtonVariant.ELEVATED -> ButtonDefaults.elevatedButtonColors(
-                containerColor = containerColor,
-                contentColor = contentColor ?: Color.Unspecified,
-            )
-            ExpressiveButtonVariant.TEXT -> ButtonDefaults.textButtonColors(
-                contentColor = contentColor ?: containerColor,
-            )
-        }
-    } else baseColors
-
+    val bg = (containerColor ?: defaultBg).let { if (enabled) it else it.copy(alpha = 0.4f) }
+    val fg = (contentColor ?: defaultFg).let { if (enabled) it else it.copy(alpha = 0.45f) }
     val border = if (variant == ExpressiveButtonVariant.OUTLINED) {
-        BorderStroke(1.dp, contentColor ?: containerColor ?: MaterialTheme.colorScheme.outline)
+        BorderStroke(1.dp, (contentColor ?: containerColor ?: c.outline).copy(alpha = if (enabled) 1f else 0.4f))
     } else null
 
-    val contentPadding = PaddingValues(horizontal = size.hPadding)
-    val mods = modifier
-        .height(size.height)
-        .springStretchPress(interactionSource = interaction, enabled = enabled)
-        .let { if (testTag != null) it.testTag(testTag) else it }
-
-    val handleClick: () -> Unit = {
-        feedback.perform(TactileHapticRole.Tap)
-        onClick()
-    }
-
-    when (variant) {
-        ExpressiveButtonVariant.FILLED -> Button(
-            onClick = handleClick, modifier = mods, enabled = enabled, shape = shape,
-            colors = colors, contentPadding = contentPadding, border = border,
-            interactionSource = interaction
-        ) { ExpressiveButtonContent(icon, label, size) }
-        ExpressiveButtonVariant.TONAL -> FilledTonalButton(
-            onClick = handleClick, modifier = mods, enabled = enabled, shape = shape,
-            colors = colors, contentPadding = contentPadding, border = border,
-            interactionSource = interaction
-        ) { ExpressiveButtonContent(icon, label, size) }
-        ExpressiveButtonVariant.OUTLINED -> OutlinedButton(
-            onClick = handleClick, modifier = mods, enabled = enabled, shape = shape,
-            colors = colors, contentPadding = contentPadding, border = border,
-            interactionSource = interaction
-        ) { ExpressiveButtonContent(icon, label, size) }
-        ExpressiveButtonVariant.ELEVATED -> ElevatedButton(
-            onClick = handleClick, modifier = mods, enabled = enabled, shape = shape,
-            colors = colors, contentPadding = contentPadding, border = border,
-            interactionSource = interaction
-        ) { ExpressiveButtonContent(icon, label, size) }
-        ExpressiveButtonVariant.TEXT -> TextButton(
-            onClick = handleClick, modifier = mods, enabled = enabled, shape = shape,
-            colors = colors, contentPadding = contentPadding, border = border,
-            interactionSource = interaction
-        ) { ExpressiveButtonContent(icon, label, size) }
-    }
-}
-
-@Composable
-private fun ExpressiveButtonContent(icon: ImageVector?, label: String?, size: ExpressiveButtonSize) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.Center
+    Surface(
+        onClick = {
+            feedback.perform(TactileHapticRole.Tap)
+            onClick()
+        },
+        modifier = modifier
+            .minTouchTarget()
+            .height(size.height.coerceAtLeast(48.dp))
+            .hyperOsPressScale(interactionSource = interaction, enabled = enabled)
+            .let { if (testTag != null) it.testTag(testTag) else it },
+        enabled = enabled,
+        shape = shape,
+        color = bg,
+        contentColor = fg,
+        border = border,
+        shadowElevation = if (variant == ExpressiveButtonVariant.ELEVATED) 1.dp else 0.dp,
+        interactionSource = interaction
     ) {
-        if (icon != null) {
-            Icon(icon, contentDescription = null, modifier = Modifier.size(size.iconSize))
-            if (label != null) Spacer(Modifier.width(8.dp))
-        }
-        if (label != null) {
-            Text(
-                text = label,
-                style = expressiveButtonTextStyle(size),
-                fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
+        Row(
+            modifier = Modifier.padding(horizontal = size.hPadding),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center
+        ) {
+            if (icon != null) {
+                Icon(icon, contentDescription = null, tint = fg, modifier = Modifier.size(size.iconSize))
+                if (label != null) Spacer(Modifier.width(8.dp))
+            }
+            if (label != null) {
+                Text(
+                    text = label,
+                    style = expressiveButtonTextStyle(size),
+                    fontWeight = FontWeight.Bold,
+                    color = fg,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
         }
     }
 }
-
-// Button groups
 
 @Composable
 fun ExpressiveButtonGroup(
@@ -232,47 +158,69 @@ fun ExpressiveButtonGroup(
 ) {
     val feedback = rememberTactileFeedback()
     if (connected) {
-        SingleChoiceSegmentedButtonRow(modifier = modifier) {
-            options.forEachIndexed { index, (icon, label) ->
-                SegmentedButton(
-                    selected = selectedIndex == index,
-                    onClick = {
-                        feedback.perform(TactileHapticRole.Tap)
-                        onSelected(index)
-                    },
-                    shape = SegmentedButtonDefaults.itemShape(index = index, count = options.size),
-                    icon = {
-                        if (icon != null) Icon(icon, contentDescription = null, Modifier.size(18.dp))
-                    },
-                    label = { Text(label, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold) },
-                    colors = SegmentedButtonDefaults.colors(
-                        activeContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                        activeContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                    )
-                )
+        Surface(
+            modifier = modifier,
+            shape = HyperOsSquircleShape(14.dp),
+            color = HyperOsTheme.colorScheme.surfaceContainerHigh
+        ) {
+            Row(modifier = Modifier.padding(3.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                options.forEachIndexed { index, (icon, label) ->
+                    val selected = selectedIndex == index
+                    Surface(
+                        onClick = {
+                            feedback.perform(TactileHapticRole.Tap)
+                            onSelected(index)
+                        },
+                        shape = HyperOsSquircleShape(11.dp),
+                        color = if (selected) HyperOsTheme.colorScheme.surface else Color.Transparent,
+                        shadowElevation = if (selected) 1.dp else 0.dp,
+                        modifier = Modifier.weight(1f).minTouchTarget()
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            if (icon != null) {
+                                Icon(
+                                    icon,
+                                    contentDescription = null,
+                                    tint = if (selected) HyperOsTheme.colorScheme.primary else HyperOsTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Spacer(Modifier.width(6.dp))
+                            }
+                            Text(
+                                text = label,
+                                style = HyperOsTheme.typography.labelLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = if (selected) HyperOsTheme.colorScheme.onSurface else HyperOsTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                }
             }
         }
     } else {
         Row(
             modifier = modifier,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
+            verticalAlignment = Alignment.CenterVertically
         ) {
             options.forEachIndexed { index, (icon, label) ->
                 ExpressiveButton(
                     onClick = { onSelected(index) },
                     label = label,
                     icon = icon,
-                    variant = if (selectedIndex == index) ExpressiveButtonVariant.FILLED
-                    else ExpressiveButtonVariant.TONAL,
-                    size = ExpressiveButtonSize.S,
+                    variant = if (selectedIndex == index) ExpressiveButtonVariant.FILLED else ExpressiveButtonVariant.TONAL,
+                    size = ExpressiveButtonSize.S
                 )
             }
         }
     }
 }
-
-// FAB + FAB menu
 
 data class ExpressiveFabMenuItem(
     val label: String,
@@ -292,13 +240,11 @@ fun ExpressiveFabMenu(
     val reduceMotion = LocalReduceMotion.current
     val feedback = rememberTactileFeedback()
     val interaction = remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
 
     Column(modifier = modifier, horizontalAlignment = Alignment.End) {
         items.forEachIndexed { index, item ->
             val enterDelay = if (reduceMotion) 0 else (items.size - 1 - index) * 30
             var appeared by remember { mutableStateOf(!expanded) }
-
             LaunchedEffect(expanded) {
                 appeared = !expanded
                 if (expanded) delay(enterDelay.toLong())
@@ -315,19 +261,18 @@ fun ExpressiveFabMenu(
             AnimatedVisibility(
                 visible = expanded,
                 enter = expandVertically(animationSpec = spring(stiffness = Spring.StiffnessMedium)),
-                exit = shrinkVertically(),
+                exit = shrinkVertically()
             ) {
                 Surface(
-                    shape = rememberMorphShape(
-                        target = ExpressiveShapeKind.PILL,
-                        initial = ExpressiveShapeKind.SQUIRCLE,
-                        reduceMotion = reduceMotion
-                    ),
-                    color = MaterialTheme.colorScheme.secondaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                    shape = HyperOsSquircleShape(14.dp),
+                    color = HyperOsTheme.colorScheme.surface,
+                    contentColor = HyperOsTheme.colorScheme.onSurface,
+                    shadowElevation = 2.dp,
+                    border = BorderStroke(0.75.dp, HyperOsTheme.colorScheme.outlineVariant),
                     modifier = Modifier
-                        .padding(vertical = 6.dp)
+                        .padding(vertical = 5.dp)
                         .scale(itemScale)
+                        .minTouchTarget()
                         .clickable {
                             feedback.perform(TactileHapticRole.Tap)
                             item.onClick()
@@ -337,28 +282,18 @@ fun ExpressiveFabMenu(
                     Row(
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Icon(item.icon, contentDescription = null, Modifier.size(20.dp))
-                        Text(item.label, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                        Icon(item.icon, contentDescription = null, tint = HyperOsTheme.colorScheme.primary, modifier = Modifier.size(19.dp))
+                        Text(item.label, style = HyperOsTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = HyperOsTheme.colorScheme.onSurface)
                     }
                 }
             }
         }
 
-        val idleShape = rememberMorphShape(
-            target = if (expanded) ExpressiveShapeKind.CutCornerPill else ExpressiveShapeKind.CIRCLE,
-            initial = ExpressiveShapeKind.CIRCLE,
-            reduceMotion = reduceMotion,
-        )
-        val pressedShape = rememberMorphShape(
-            target = if (pressed) ExpressiveShapeKind.SQUIRCLE else ExpressiveShapeKind.CIRCLE,
-            initial = ExpressiveShapeKind.CIRCLE,
-            reduceMotion = reduceMotion,
-        )
         val fabWidth by animateDpAsState(
             targetValue = if (expanded) 132.dp else 56.dp,
-            animationSpec = if (reduceMotion) snap() else spring(dampingRatio = 0.7f, stiffness = 380f),
+            animationSpec = if (reduceMotion) snap() else spring(dampingRatio = 0.72f, stiffness = 380f),
             label = "fabWidth"
         )
         Box(
@@ -366,39 +301,24 @@ fun ExpressiveFabMenu(
                 .padding(top = 8.dp)
                 .width(fabWidth)
                 .height(56.dp)
-                .springStretchPress(interactionSource = interaction)
-                .clip(if (pressed) pressedShape else idleShape)
-                .background(MaterialTheme.colorScheme.primaryContainer)
+                .hyperOsPressScale(interactionSource = interaction)
+                .clip(if (expanded) HyperOsSquircleShape(18.dp) else CircleShape)
+                .background(HyperOsTheme.colorScheme.primary)
                 .clickable(interactionSource = interaction, indication = null) {
                     feedback.perform(TactileHapticRole.Tap)
                     onExpandedChange(!expanded)
                 },
-            contentAlignment = Alignment.Center,
+            contentAlignment = Alignment.Center
         ) {
             androidx.compose.animation.AnimatedVisibility(visible = expanded, enter = fadeIn(), exit = fadeOut()) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        mainLabel,
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                    )
+                    Text(mainLabel, style = HyperOsTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = HyperOsTheme.colorScheme.onPrimary)
                     Spacer(Modifier.width(6.dp))
-                    Icon(
-                        mainIcon,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.size(20.dp)
-                    )
+                    Icon(mainIcon, contentDescription = null, tint = HyperOsTheme.colorScheme.onPrimary, modifier = Modifier.size(20.dp))
                 }
             }
             androidx.compose.animation.AnimatedVisibility(visible = !expanded, enter = fadeIn(), exit = fadeOut()) {
-                Icon(
-                    mainIcon,
-                    contentDescription = mainLabel,
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.size(24.dp)
-                )
+                Icon(mainIcon, contentDescription = mainLabel, tint = HyperOsTheme.colorScheme.onPrimary, modifier = Modifier.size(24.dp))
             }
         }
     }

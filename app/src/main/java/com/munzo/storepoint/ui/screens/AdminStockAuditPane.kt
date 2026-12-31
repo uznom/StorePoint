@@ -1,29 +1,21 @@
 package com.munzo.storepoint.ui.screens
 
 import android.widget.Toast
-import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.QrCodeScanner
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -38,6 +30,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.munzo.storepoint.data.Category
@@ -46,11 +39,21 @@ import com.munzo.storepoint.ui.BarcodeScannerDialog
 import com.munzo.storepoint.ui.StorePointViewModel
 import com.munzo.storepoint.ui.components.HeroCard
 import com.munzo.storepoint.ui.components.HeroInput
+import com.munzo.storepoint.ui.components.HyperOsCardDefaults
+import com.munzo.storepoint.ui.components.MiuixDropdownMenu
+import com.munzo.storepoint.ui.components.minTouchTarget
 import com.munzo.storepoint.ui.components.rememberOffThreadFilteredList
+import com.munzo.storepoint.ui.theme.HyperOsSquircleShape
+import com.munzo.storepoint.ui.theme.HyperOsTheme
 import com.munzo.storepoint.ui.theme.TactileHapticRole
 import com.munzo.storepoint.ui.theme.glassPanel
+import com.munzo.storepoint.ui.theme.hyperOsOverscrollVertical
 import com.munzo.storepoint.ui.theme.rememberTactileFeedback
 import com.munzo.storepoint.util.BarcodeConflictHelper
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.Text
 import java.util.Locale
 
 @Composable
@@ -154,8 +157,8 @@ internal fun AdminStockAuditPane(
             modifier = Modifier
                 .fillMaxWidth()
                 .glassPanel(cornerRadius = 24.dp),
-            colors = CardDefaults.cardColors(containerColor = Color.Transparent),
-            shape = RoundedCornerShape(24.dp)
+            colors = HyperOsCardDefaults.cardColors(containerColor = Color.Transparent),
+            shape = HyperOsSquircleShape(24.dp)
         ) {
             Column(
                 modifier = Modifier.padding(16.dp),
@@ -223,94 +226,100 @@ internal fun AdminStockAuditPane(
                                     onClick = {
                                         forceEditNextScan = false
                                         showScannerDialog = true
-                                    }
+                                    },
+                                    modifier = Modifier.minTouchTarget()
                                 ) {
-                                    Icon(Icons.Default.QrCodeScanner, "Launch Audit Scanner", tint = MaterialTheme.colorScheme.primary)
+                                    Icon(Icons.Default.QrCodeScanner, "Launch Audit Scanner", tint = HyperOsTheme.colorScheme.primary)
                                 }
                             }
                         )
 
                         if (isDropdownExpanded && matchedSuggestions.isNotEmpty()) {
-                            DropdownMenu(
+                            MiuixDropdownMenu(
                                 expanded = isDropdownExpanded,
                                 onDismissRequest = { isDropdownExpanded = false },
                                 modifier = Modifier.fillMaxWidth(0.92f)
                             ) {
                                 matchedSuggestions.forEach { prod ->
-                                    DropdownMenuItem(
-                                        text = {
-                                            Row(
-                                                modifier = Modifier.fillMaxWidth(),
-                                                horizontalArrangement = Arrangement.SpaceBetween,
-                                                verticalAlignment = Alignment.CenterVertically
-                                            ) {
-                                                Column(modifier = Modifier.weight(1f)) {
-                                                    Text(prod.name, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
-                                                    Text(
-                                                        "Barcode: ${prod.barcode.ifEmpty { "None" }} • Stock: ${prod.stockCount}",
-                                                        style = MaterialTheme.typography.labelSmall
-                                                    )
-                                                }
-                                                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                                    IconButton(
-                                                        onClick = {
-                                                            isDropdownExpanded = false
-                                                            manualAuditInput = ""
-                                                            auditEditState.openQuickBarcodeScanFor(prod)
-                                                        },
-                                                        modifier = Modifier
-                                                            .size(36.dp)
-                                                            .testTag("audit_search_scan_barcode_btn_${prod.id}")
-                                                    ) {
-                                                        Icon(
-                                                            Icons.Default.QrCodeScanner,
-                                                            contentDescription = "Scan Barcode for ${prod.name}",
-                                                            tint = MaterialTheme.colorScheme.primary,
-                                                            modifier = Modifier.size(18.dp)
-                                                        )
-                                                    }
-                                                    IconButton(
-                                                        onClick = {
-                                                            isDropdownExpanded = false
-                                                            manualAuditInput = ""
-                                                            auditEditState.openEditForProduct(prod)
-                                                        },
-                                                        modifier = Modifier
-                                                            .size(36.dp)
-                                                            .testTag("audit_search_edit_item_btn_${prod.id}")
-                                                    ) {
-                                                        Icon(
-                                                            Icons.Default.Edit,
-                                                            contentDescription = "Edit Details for ${prod.name}",
-                                                            tint = MaterialTheme.colorScheme.secondary,
-                                                            modifier = Modifier.size(18.dp)
-                                                        )
-                                                    }
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .heightIn(min = 48.dp)
+                                            .clickable {
+                                                tactile.perform(TactileHapticRole.Tap)
+                                                if (auditEditState.scanActionMode == AuditScanActionMode.SCAN_TO_EDIT) {
+                                                    manualAuditInput = ""
+                                                    isDropdownExpanded = false
+                                                    auditEditState.openEditForProduct(prod)
+                                                } else {
+                                                    val current = auditedItems[prod.id] ?: 0
+                                                    auditedItems[prod.id] = current + 1
+                                                    tactile.perform(TactileHapticRole.ScanSuccess)
+                                                    viewModel.playBeep()
+                                                    manualAuditInput = ""
+                                                    isDropdownExpanded = false
+                                                    Toast.makeText(context, "${prod.name} registered (+1)", Toast.LENGTH_SHORT).show()
                                                 }
                                             }
-                                        },
-                                        onClick = {
-                                            if (auditEditState.scanActionMode == AuditScanActionMode.SCAN_TO_EDIT) {
-                                                manualAuditInput = ""
-                                                isDropdownExpanded = false
-                                                auditEditState.openEditForProduct(prod)
-                                            } else {
-                                                val current = auditedItems[prod.id] ?: 0
-                                                auditedItems[prod.id] = current + 1
-                                                tactile.perform(TactileHapticRole.ScanSuccess)
-                                                viewModel.playBeep()
-                                                manualAuditInput = ""
-                                                isDropdownExpanded = false
-                                                Toast.makeText(context, "${prod.name} registered (+1)", Toast.LENGTH_SHORT).show()
+                                            .padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        Text(
+                                            text = prod.name,
+                                            style = HyperOsTheme.typography.bodyMedium,
+                                            fontWeight = FontWeight.Medium,
+                                            color = HyperOsTheme.colorScheme.onSurface,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                        Row(
+                                            horizontalArrangement = Arrangement.spacedBy(0.dp),
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            IconButton(
+                                                onClick = {
+                                                    isDropdownExpanded = false
+                                                    manualAuditInput = ""
+                                                    auditEditState.openQuickBarcodeScanFor(prod)
+                                                },
+                                                modifier = Modifier
+                                                    .minTouchTarget()
+                                                    .testTag("audit_search_scan_barcode_btn_${prod.id}")
+                                            ) {
+                                                Icon(
+                                                    Icons.Default.QrCodeScanner,
+                                                    contentDescription = "Scan Barcode for ${prod.name}",
+                                                    tint = HyperOsTheme.colorScheme.primary,
+                                                    modifier = Modifier.size(18.dp)
+                                                )
+                                            }
+                                            IconButton(
+                                                onClick = {
+                                                    isDropdownExpanded = false
+                                                    manualAuditInput = ""
+                                                    auditEditState.openEditForProduct(prod)
+                                                },
+                                                modifier = Modifier
+                                                    .minTouchTarget()
+                                                    .testTag("audit_search_edit_item_btn_${prod.id}")
+                                            ) {
+                                                Icon(
+                                                    Icons.Default.Edit,
+                                                    contentDescription = "Edit Details for ${prod.name}",
+                                                    tint = HyperOsTheme.colorScheme.secondary,
+                                                    modifier = Modifier.size(18.dp)
+                                                )
                                             }
                                         }
-                                    )
+                                    }
                                 }
                             }
                         }
                     }
 
-                    IconButton(
+                    Surface(
                         onClick = {
                             if (manualAuditInput.isNotBlank()) {
                                 val trimmedQuery = manualAuditInput.trim()
@@ -341,16 +350,19 @@ internal fun AdminStockAuditPane(
                                 }
                             }
                         },
+                        shape = HyperOsSquircleShape(14.dp),
+                        color = HyperOsTheme.colorScheme.primary,
                         modifier = Modifier
                             .size(48.dp)
-                            .background(MaterialTheme.colorScheme.primary, RoundedCornerShape(12.dp))
-                            .testTag("audit_manual_submit_btn"),
-                        colors = IconButtonDefaults.iconButtonColors(contentColor = MaterialTheme.colorScheme.onPrimary)
+                            .testTag("audit_manual_submit_btn")
                     ) {
-                        Icon(
-                            if (auditEditState.scanActionMode == AuditScanActionMode.SCAN_TO_EDIT) Icons.Default.Edit else Icons.Default.Add,
-                            "Search & Process Item"
-                        )
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = if (auditEditState.scanActionMode == AuditScanActionMode.SCAN_TO_EDIT) Icons.Default.Edit else Icons.Default.Add,
+                                contentDescription = "Search & Process Item",
+                                tint = HyperOsTheme.colorScheme.onPrimary
+                            )
+                        }
                     }
                 }
 
@@ -368,21 +380,21 @@ internal fun AdminStockAuditPane(
                         label = "Audited Items",
                         value = "$totalCheckedSize / ${products.size}",
                         popKey = totalCheckedSize,
-                        valueColor = MaterialTheme.colorScheme.onSurface,
+                        valueColor = HyperOsTheme.colorScheme.onSurface,
                         modifier = Modifier.weight(1f)
                     )
                     AuditSummaryCounterCard(
                         label = "In Sync",
                         value = "$perfectMatchSize",
                         popKey = perfectMatchSize,
-                        valueColor = MaterialTheme.colorScheme.primary,
+                        valueColor = HyperOsTheme.colorScheme.primary,
                         modifier = Modifier.weight(1f)
                     )
                     AuditSummaryCounterCard(
                         label = "Discrepancies",
                         value = "$discrepancySize",
                         popKey = discrepancySize,
-                        valueColor = if (discrepancySize > 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+                        valueColor = if (discrepancySize > 0) HyperOsTheme.colorScheme.error else HyperOsTheme.colorScheme.onSurface,
                         modifier = Modifier.weight(1f)
                     )
                 }
@@ -391,7 +403,7 @@ internal fun AdminStockAuditPane(
 
         Text(
             text = "Audit Worksheet Progress (${auditedItems.size} items monitored)",
-            style = MaterialTheme.typography.titleSmall,
+            style = HyperOsTheme.typography.titleSmall,
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier.padding(top = 4.dp)
         )
@@ -399,7 +411,8 @@ internal fun AdminStockAuditPane(
         LazyColumn(
             modifier = Modifier
                 .weight(1f)
-                .fillMaxWidth(),
+                .fillMaxWidth()
+                .hyperOsOverscrollVertical(),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             if (auditedItems.isEmpty()) {
@@ -408,7 +421,7 @@ internal fun AdminStockAuditPane(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(16.dp),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+                        colors = HyperOsCardDefaults.cardColors(containerColor = HyperOsTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
                     ) {
                         Column(
                             modifier = Modifier
@@ -417,12 +430,12 @@ internal fun AdminStockAuditPane(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Icon(Icons.Default.QrCodeScanner, null, modifier = Modifier.size(48.dp), tint = MaterialTheme.colorScheme.primary)
-                            Text("Empty Audit Worksheet", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                            Icon(Icons.Default.QrCodeScanner, null, modifier = Modifier.size(48.dp), tint = HyperOsTheme.colorScheme.primary)
+                            Text("Empty Audit Worksheet", style = HyperOsTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                             Text(
                                 "Scan a product's barcode to count or edit its details, or search an item above to assign a barcode.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = HyperOsTheme.typography.bodySmall,
+                                color = HyperOsTheme.colorScheme.onSurfaceVariant,
                                 textAlign = TextAlign.Center
                             )
                         }

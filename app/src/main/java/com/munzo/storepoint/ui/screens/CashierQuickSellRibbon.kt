@@ -12,12 +12,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Bolt
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -34,9 +28,16 @@ import com.munzo.storepoint.domain.CatalogIndexingEngine
 import com.munzo.storepoint.domain.CatalogProductUiModel
 import com.munzo.storepoint.ui.StorePointViewModel
 import com.munzo.storepoint.ui.components.HeroCard
+import com.munzo.storepoint.ui.components.HyperOsCardDefaults
 import com.munzo.storepoint.ui.theme.HeroUITheme
+import com.munzo.storepoint.ui.theme.HyperOsSquircleShape
+import com.munzo.storepoint.ui.theme.HyperOsTheme
+import com.munzo.storepoint.ui.theme.StorePointIcons
 import com.munzo.storepoint.ui.theme.TactileHapticRole
+import com.munzo.storepoint.ui.theme.hyperOsOverscrollHorizontal
 import com.munzo.storepoint.ui.theme.rememberTactileFeedback
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.Text
 
 /**
  * Compact 1-tap horizontal quick-sell ribbon displayed above the catalog grid
@@ -92,25 +93,32 @@ internal fun CashierQuickSellRibbon(
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             Icon(
-                imageVector = Icons.Default.Bolt,
+                imageVector = StorePointIcons.Zap,
                 contentDescription = null,
                 tint = HeroUITheme.colors.accent,
-                modifier = Modifier.size(15.dp)
+                modifier = Modifier.size(14.dp)
             )
             Text(
-                text = "QUICK SELL (${pinnedItems.size})",
-                style = MaterialTheme.typography.labelSmall,
+                text = "QUICK SELL",
+                style = HyperOsTheme.typography.labelSmall,
                 fontWeight = FontWeight.ExtraBold,
                 color = HeroUITheme.colors.accent
+            )
+            Text(
+                text = "· ${pinnedItems.size}",
+                style = HyperOsTheme.typography.labelSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = HeroUITheme.colors.muted
             )
         }
 
         LazyRow(
             modifier = Modifier
                 .fillMaxWidth()
+                .hyperOsOverscrollHorizontal()
                 .testTag("cashier_quick_sell_ribbon"),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             contentPadding = PaddingValues(end = 4.dp)
@@ -135,23 +143,18 @@ internal fun CashierQuickSellRibbon(
                     modifier = Modifier
                         .widthIn(min = 112.dp, max = 164.dp)
                         .testTag("quick_sell_tile_${item.id}"),
-                    shape = RoundedCornerShape(14.dp),
-                    colors = CardDefaults.cardColors(
+                    shape = HyperOsSquircleShape(14.dp),
+                    colors = HyperOsCardDefaults.cardColors(
                         containerColor = if (isOutOfStock) {
-                            HeroUITheme.colors.surfaceSecondary.copy(alpha = 0.5f)
+                            HeroUITheme.colors.surfaceSecondary.copy(alpha = 0.55f)
                         } else {
-                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
+                            HyperOsTheme.colorScheme.primaryContainer.copy(alpha = 0.72f)
                         }
                     ),
-                    border = BorderStroke(
-                        width = 1.dp,
-                        color = if (isOutOfStock) {
-                            HeroUITheme.colors.danger.copy(alpha = 0.4f)
-                        } else {
-                            MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
-                        }
-                    ),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+                    border = if (isOutOfStock) {
+                        BorderStroke(0.75.dp, HeroUITheme.colors.danger.copy(alpha = 0.42f))
+                    } else null,
+                    elevation = HyperOsCardDefaults.cardElevation(defaultElevation = 0.dp)
                 ) {
                     Column(
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
@@ -159,9 +162,9 @@ internal fun CashierQuickSellRibbon(
                     ) {
                         Text(
                             text = item.name,
-                            style = MaterialTheme.typography.labelMedium,
+                            style = HyperOsTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
-                            color = if (isOutOfStock) HeroUITheme.colors.muted else MaterialTheme.colorScheme.onSurface,
+                            color = if (isOutOfStock) HeroUITheme.colors.muted else HyperOsTheme.colorScheme.onSurface,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -172,9 +175,9 @@ internal fun CashierQuickSellRibbon(
                         ) {
                             Text(
                                 text = "$curr${model.formattedPrice}",
-                                style = MaterialTheme.typography.labelMedium,
+                                style = HyperOsTheme.typography.labelMedium,
                                 fontWeight = FontWeight.ExtraBold,
-                                color = MaterialTheme.colorScheme.primary,
+                                color = HyperOsTheme.colorScheme.primary,
                                 maxLines = 1
                             )
                             Text(
@@ -183,12 +186,12 @@ internal fun CashierQuickSellRibbon(
                                     model.uomCount > 1 -> "${model.uomCount} opt"
                                     else -> "${item.stockCount}"
                                 },
-                                style = MaterialTheme.typography.labelSmall,
+                                style = HyperOsTheme.typography.labelSmall,
                                 fontWeight = FontWeight.SemiBold,
                                 color = when {
                                     isOutOfStock -> HeroUITheme.colors.danger
-                                    model.uomCount > 1 -> MaterialTheme.colorScheme.primary
-                                    else -> MaterialTheme.colorScheme.onSurfaceVariant
+                                    model.uomCount > 1 -> HyperOsTheme.colorScheme.primary
+                                    else -> HyperOsTheme.colorScheme.onSurfaceVariant
                                 }
                             )
                         }

@@ -1,12 +1,14 @@
 package com.munzo.storepoint.ui.screens
 
 import android.content.Context
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.Launch
-import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -18,7 +20,12 @@ import com.munzo.storepoint.ui.components.ExpressiveAlertDialog
 import com.munzo.storepoint.ui.components.ExpressiveEmptyState
 import com.munzo.storepoint.ui.components.HeroCard
 import com.munzo.storepoint.ui.components.HeroTextButton
+import com.munzo.storepoint.ui.components.HyperOsCardDefaults
+import com.munzo.storepoint.ui.theme.HyperOsSquircleShape
+import com.munzo.storepoint.ui.theme.HyperOsTheme
 import com.munzo.storepoint.util.DigitalServicesHelper
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.Text
 
 @Composable
 fun CashierTerminalAppsDialog(
@@ -52,8 +59,8 @@ fun CashierTerminalAppsDialog(
             ) {
                 Text(
                     text = "Admin-whitelisted applications authorized for launch on this register terminal:",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    style = HyperOsTheme.typography.bodySmall,
+                    color = HyperOsTheme.colorScheme.onSurfaceVariant
                 )
 
                 if (launchableApps.isEmpty()) {
@@ -74,9 +81,9 @@ fun CashierTerminalAppsDialog(
                                     onDismiss()
                                 },
                                 modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(16.dp),
-                                colors = CardDefaults.cardColors(
-                                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+                                shape = HyperOsSquircleShape(16.dp),
+                                colors = HyperOsCardDefaults.cardColors(
+                                    containerColor = HyperOsTheme.colorScheme.surfaceContainerLow
                                 )
                             ) {
                                 Row(
@@ -87,10 +94,10 @@ fun CashierTerminalAppsDialog(
                                     horizontalArrangement = Arrangement.SpaceBetween
                                 ) {
                                     Column(modifier = Modifier.weight(1f)) {
-                                        Text(label, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
-                                        Text(pkg, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        Text(label, fontWeight = FontWeight.Bold, style = HyperOsTheme.typography.bodyMedium)
+                                        Text(pkg, style = HyperOsTheme.typography.labelSmall, color = HyperOsTheme.colorScheme.onSurfaceVariant)
                                     }
-                                    Icon(Icons.Default.Launch, contentDescription = "Launch", tint = MaterialTheme.colorScheme.primary)
+                                    Icon(Icons.Default.Launch, contentDescription = "Launch", tint = HyperOsTheme.colorScheme.primary)
                                 }
                             }
                         }

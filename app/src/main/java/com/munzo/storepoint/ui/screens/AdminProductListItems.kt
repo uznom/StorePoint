@@ -3,6 +3,7 @@ package com.munzo.storepoint.ui.screens
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -15,7 +16,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AddCircle
 import androidx.compose.material.icons.filled.Delete
@@ -25,17 +26,12 @@ import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.StarOutline
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedIconButton
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -48,15 +44,23 @@ import com.munzo.storepoint.ui.components.ExpressiveEmptyState
 import com.munzo.storepoint.ui.components.HeroCard
 import com.munzo.storepoint.ui.components.HeroDivider
 import com.munzo.storepoint.ui.components.HeroFilledTonalButton
+import com.munzo.storepoint.ui.components.HyperOsCardDefaults
 import com.munzo.storepoint.ui.components.LazyPaginationFooter
+import com.munzo.storepoint.ui.components.minTouchTarget
 import com.munzo.storepoint.ui.components.rememberPaginatedList
 import com.munzo.storepoint.ui.layout.LocalAdaptiveMetrics
 import com.munzo.storepoint.ui.theme.ExpressivePillBadge
 import com.munzo.storepoint.ui.theme.ExpressiveType
+import com.munzo.storepoint.ui.theme.HyperOsSquircleShape
+import com.munzo.storepoint.ui.theme.HyperOsTheme
 import com.munzo.storepoint.ui.theme.TactileHapticRole
 import com.munzo.storepoint.ui.theme.expressiveColors
+import com.munzo.storepoint.ui.theme.hyperOsOverscrollVertical
 import com.munzo.storepoint.ui.theme.rememberTactileFeedback
 import com.munzo.storepoint.ui.theme.tabular
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.Text
 
 @Composable
 internal fun AdminProductCatalogList(
@@ -104,6 +108,7 @@ internal fun AdminProductCatalogList(
     modifier: Modifier = Modifier
 ) {
     val metrics = LocalAdaptiveMetrics.current
+    val colorScheme = HyperOsTheme.colorScheme
 
     if (models.isEmpty()) {
         ExpressiveEmptyState(
@@ -125,16 +130,19 @@ internal fun AdminProductCatalogList(
     if (metrics.useTabularProductList) {
         Surface(
             modifier = modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(18.dp),
-            color = MaterialTheme.colorScheme.surface,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+            shape = HyperOsSquircleShape(18.dp),
+            color = colorScheme.surface,
+            border = BorderStroke(1.dp, colorScheme.outlineVariant.copy(alpha = 0.6f))
         ) {
             Column(modifier = Modifier.fillMaxWidth()) {
                 AdminProductTableHeader()
-                HeroDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+                HeroDivider(color = colorScheme.outlineVariant.copy(alpha = 0.6f))
                 LazyColumn(
                     state = listState,
-                    modifier = Modifier.weight(1f).fillMaxWidth()
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .hyperOsOverscrollVertical()
                 ) {
                     itemsIndexed(
                         items = paginatedWindow.visibleItems,
@@ -152,7 +160,7 @@ internal fun AdminProductCatalogList(
                             onVariantsClick = onVariantsClick,
                             onToggleQuickSellPin = onToggleQuickSellPin
                         )
-                        HeroDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
+                        HeroDivider(color = colorScheme.outlineVariant.copy(alpha = 0.35f))
                     }
                     if (paginatedWindow.hasMore) {
                         item(
@@ -173,7 +181,9 @@ internal fun AdminProductCatalogList(
     } else {
         LazyColumn(
             state = listState,
-            modifier = modifier.fillMaxWidth(),
+            modifier = modifier
+                .fillMaxWidth()
+                .hyperOsOverscrollVertical(),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             items(
@@ -209,49 +219,76 @@ internal fun AdminProductCatalogList(
 }
 
 @Composable
+private fun OutlinedActionIcon(
+    icon: ImageVector,
+    contentDescription: String,
+    tint: Color,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        onClick = onClick,
+        shape = CircleShape,
+        color = Color.Transparent,
+        border = BorderStroke(1.dp, HyperOsTheme.colorScheme.outlineVariant),
+        modifier = modifier.minTouchTarget()
+    ) {
+        Box(modifier = Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+            Icon(
+                imageVector = icon,
+                contentDescription = contentDescription,
+                tint = tint,
+                modifier = Modifier.size(17.dp)
+            )
+        }
+    }
+}
+
+@Composable
 private fun AdminProductTableHeader() {
+    val colorScheme = HyperOsTheme.colorScheme
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .background(colorScheme.surfaceContainerHigh)
             .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text(
             text = "PRODUCT / BARCODE",
-            style = MaterialTheme.typography.labelSmall,
+            style = HyperOsTheme.typography.labelSmall,
             fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = colorScheme.onSurfaceVariant,
             modifier = Modifier.weight(2.2f)
         )
         Text(
             text = "CATEGORY",
-            style = MaterialTheme.typography.labelSmall,
+            style = HyperOsTheme.typography.labelSmall,
             fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = colorScheme.onSurfaceVariant,
             modifier = Modifier.weight(1.1f)
         )
         Text(
             text = "PRICE / COST",
-            style = MaterialTheme.typography.labelSmall,
+            style = HyperOsTheme.typography.labelSmall,
             fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = colorScheme.onSurfaceVariant,
             modifier = Modifier.weight(1.1f)
         )
         Text(
             text = "STOCK",
-            style = MaterialTheme.typography.labelSmall,
+            style = HyperOsTheme.typography.labelSmall,
             fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.weight(1.0f)
+            color = colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(0.9f)
         )
         Text(
             text = "ACTIONS",
-            style = MaterialTheme.typography.labelSmall,
+            style = HyperOsTheme.typography.labelSmall,
             fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.width(254.dp)
+            color = colorScheme.onSurfaceVariant,
+            modifier = Modifier.width(304.dp)
         )
     }
 }
@@ -269,20 +306,17 @@ private fun AdminProductTableRow(
     onToggleQuickSellPin: (Product) -> Unit
 ) {
     val tactile = rememberTactileFeedback()
+    val colorScheme = HyperOsTheme.colorScheme
     val item = model.product
     val isLowStock = item.stockCount in 1..lowStockThreshold
     val isOutOfStock = item.stockCount <= 0
-    val rowBg = if (alternateRow) {
-        MaterialTheme.colorScheme.surfaceContainerLowest
-    } else {
-        MaterialTheme.colorScheme.surface
-    }
+    val rowBg = if (alternateRow) colorScheme.surfaceContainerLowest else colorScheme.surface
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .background(rowBg)
-            .padding(horizontal = 16.dp, vertical = 10.dp)
+            .padding(horizontal = 16.dp, vertical = 8.dp)
             .testTag("admin_product_item_${item.id}"),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -290,17 +324,17 @@ private fun AdminProductTableRow(
         Column(modifier = Modifier.weight(2.2f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 text = item.name,
-                style = MaterialTheme.typography.bodyMedium,
+                style = HyperOsTheme.typography.bodyMedium,
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface,
+                color = colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
             Text(
                 text = "#${item.id} • ${item.barcode.ifEmpty { "No barcode" }}" +
                     if (!item.expirationDate.isNullOrBlank()) " • Exp ${item.expirationDate}" else "",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = HyperOsTheme.typography.labelSmall,
+                color = colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -312,15 +346,15 @@ private fun AdminProductTableRow(
                     if (item.isBnpcEligible) {
                         ExpressivePillBadge(
                             text = "BNPC 5%",
-                            containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                            containerColor = colorScheme.secondaryContainer,
+                            contentColor = colorScheme.onSecondaryContainer
                         )
                     }
                     if (item.isVatExempt) {
                         ExpressivePillBadge(
                             text = "VAT-EXEMPT",
-                            containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                            contentColor = MaterialTheme.colorScheme.onTertiaryContainer
+                            containerColor = colorScheme.tertiaryContainer,
+                            contentColor = colorScheme.onTertiaryContainer
                         )
                     }
                 }
@@ -329,8 +363,8 @@ private fun AdminProductTableRow(
 
         Text(
             text = model.categoryName,
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.secondary,
+            style = HyperOsTheme.typography.labelMedium,
+            color = colorScheme.secondary,
             fontWeight = FontWeight.Medium,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -340,38 +374,38 @@ private fun AdminProductTableRow(
         Column(modifier = Modifier.weight(1.1f)) {
             Text(
                 text = "$curr${model.formattedPrice}",
-                style = MaterialTheme.typography.bodyMedium,
+                style = HyperOsTheme.typography.bodyMedium,
                 fontWeight = FontWeight.ExtraBold,
-                color = MaterialTheme.colorScheme.primary,
+                color = colorScheme.primary,
                 maxLines = 1
             )
             Text(
                 text = "Cost $curr${model.formattedCost}",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = HyperOsTheme.typography.labelSmall,
+                color = colorScheme.onSurfaceVariant,
                 maxLines = 1
             )
         }
 
-        Column(modifier = Modifier.weight(1.0f)) {
+        Column(modifier = Modifier.weight(0.9f)) {
             ExpressivePillBadge(
                 text = if (isOutOfStock) "OUT (0)" else "${item.stockCount} ${item.baseUom}",
                 containerColor = when {
-                    isOutOfStock -> MaterialTheme.colorScheme.errorContainer
-                    isLowStock -> MaterialTheme.colorScheme.tertiaryContainer
-                    else -> MaterialTheme.colorScheme.primaryContainer
+                    isOutOfStock -> colorScheme.errorContainer
+                    isLowStock -> colorScheme.tertiaryContainer
+                    else -> colorScheme.primaryContainer
                 },
                 contentColor = when {
-                    isOutOfStock -> MaterialTheme.colorScheme.error
-                    isLowStock -> MaterialTheme.colorScheme.onTertiaryContainer
-                    else -> MaterialTheme.colorScheme.onPrimaryContainer
+                    isOutOfStock -> colorScheme.error
+                    isLowStock -> colorScheme.onTertiaryContainer
+                    else -> colorScheme.onPrimaryContainer
                 }
             )
         }
 
         Row(
-            modifier = Modifier.width(254.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            modifier = Modifier.width(304.dp),
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             HeroFilledTonalButton(
@@ -384,58 +418,50 @@ private fun AdminProductTableRow(
             ) {
                 Icon(Icons.Default.AddCircle, contentDescription = "Restock", modifier = Modifier.size(15.dp))
                 Spacer(Modifier.width(4.dp))
-                Text("Restock", style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                Text("Restock", style = HyperOsTheme.typography.labelSmall, maxLines = 1)
             }
 
-            OutlinedIconButton(
+            OutlinedActionIcon(
+                icon = if (item.isQuickSellPinned) Icons.Default.Star else Icons.Default.StarOutline,
+                contentDescription = if (item.isQuickSellPinned) "Unpin Quick-Sell" else "Pin to Quick-Sell",
+                tint = if (item.isQuickSellPinned) expressiveColors().warning else colorScheme.onSurfaceVariant,
                 onClick = {
                     tactile.perform(TactileHapticRole.Tap)
                     onToggleQuickSellPin(item)
                 },
-                modifier = Modifier
-                    .size(34.dp)
-                    .testTag("product_pin_btn_${item.id}")
-            ) {
-                Icon(
-                    imageVector = if (item.isQuickSellPinned) Icons.Default.Star else Icons.Default.StarOutline,
-                    contentDescription = if (item.isQuickSellPinned) "Unpin Quick-Sell" else "Pin to Quick-Sell",
-                    tint = if (item.isQuickSellPinned) expressiveColors().warning else MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(16.dp)
-                )
-            }
+                modifier = Modifier.testTag("product_pin_btn_${item.id}")
+            )
 
-            OutlinedIconButton(
+            OutlinedActionIcon(
+                icon = Icons.Default.Layers,
+                contentDescription = "Variants & UOM",
+                tint = colorScheme.secondary,
                 onClick = {
                     tactile.perform(TactileHapticRole.Tap)
                     onVariantsClick(item)
                 },
-                modifier = Modifier
-                    .size(34.dp)
-                    .testTag("product_variants_btn_${item.id}")
-            ) {
-                Icon(Icons.Default.Layers, "Variants & UOM", tint = MaterialTheme.colorScheme.secondary, modifier = Modifier.size(15.dp))
-            }
+                modifier = Modifier.testTag("product_variants_btn_${item.id}")
+            )
 
-            OutlinedIconButton(
+            OutlinedActionIcon(
+                icon = Icons.Default.Edit,
+                contentDescription = "Edit product",
+                tint = colorScheme.primary,
                 onClick = {
                     tactile.perform(TactileHapticRole.Tap)
                     onEdit(item)
-                },
-                modifier = Modifier.size(34.dp)
-            ) {
-                Icon(Icons.Default.Edit, "Edit product", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(15.dp))
-            }
+                }
+            )
 
-            OutlinedIconButton(
+            OutlinedActionIcon(
+                icon = Icons.Default.Delete,
+                contentDescription = "Delete product",
+                tint = colorScheme.error,
                 onClick = {
                     tactile.perform(TactileHapticRole.Tap)
                     onDelete(item.id)
-                },
-                modifier = Modifier.size(34.dp),
-                colors = IconButtonDefaults.outlinedIconButtonColors(contentColor = MaterialTheme.colorScheme.error)
-            ) {
-                Icon(Icons.Default.Delete, "Delete product", tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(15.dp))
-            }
+                }
+            )
         }
     }
 }
@@ -452,6 +478,7 @@ private fun AdminProductCardItem(
     onToggleQuickSellPin: (Product) -> Unit
 ) {
     val tactile = rememberTactileFeedback()
+    val colorScheme = HyperOsTheme.colorScheme
     val item = model.product
     val isLowStock = item.stockCount in 1..lowStockThreshold
     val isOutOfStock = item.stockCount <= 0
@@ -461,8 +488,8 @@ private fun AdminProductCardItem(
             .fillMaxWidth()
             .padding(horizontal = 2.dp, vertical = 2.dp)
             .testTag("admin_product_item_${item.id}"),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-        shape = RoundedCornerShape(22.dp)
+        colors = HyperOsCardDefaults.cardColors(containerColor = colorScheme.surfaceContainerLow),
+        shape = HyperOsSquircleShape(22.dp)
     ) {
         Column(
             modifier = Modifier
@@ -479,15 +506,15 @@ private fun AdminProductCardItem(
                     Text(
                         text = item.name,
                         fontWeight = FontWeight.Bold,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
+                        style = HyperOsTheme.typography.titleMedium,
+                        color = colorScheme.onSurface,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
                         text = model.categoryName,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.secondary,
+                        style = HyperOsTheme.typography.labelMedium,
+                        color = colorScheme.secondary,
                         fontWeight = FontWeight.Medium,
                         maxLines = 1,
                         softWrap = false
@@ -500,15 +527,15 @@ private fun AdminProductCardItem(
                             if (item.isBnpcEligible) {
                                 ExpressivePillBadge(
                                     text = "BNPC 5%",
-                                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                                    containerColor = colorScheme.secondaryContainer,
+                                    contentColor = colorScheme.onSecondaryContainer
                                 )
                             }
                             if (item.isVatExempt) {
                                 ExpressivePillBadge(
                                     text = "VAT-EXEMPT",
-                                    containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                                    contentColor = MaterialTheme.colorScheme.onTertiaryContainer
+                                    containerColor = colorScheme.tertiaryContainer,
+                                    contentColor = colorScheme.onTertiaryContainer
                                 )
                             }
                         }
@@ -518,14 +545,14 @@ private fun AdminProductCardItem(
                 ExpressivePillBadge(
                     text = if (isOutOfStock) "STOCKED OUT" else "${item.stockCount} IN STOCK",
                     containerColor = when {
-                        isOutOfStock -> MaterialTheme.colorScheme.errorContainer
-                        isLowStock -> MaterialTheme.colorScheme.tertiaryContainer
-                        else -> MaterialTheme.colorScheme.primaryContainer
+                        isOutOfStock -> colorScheme.errorContainer
+                        isLowStock -> colorScheme.tertiaryContainer
+                        else -> colorScheme.primaryContainer
                     },
                     contentColor = when {
-                        isOutOfStock -> MaterialTheme.colorScheme.error
-                        isLowStock -> MaterialTheme.colorScheme.onTertiaryContainer
-                        else -> MaterialTheme.colorScheme.onPrimaryContainer
+                        isOutOfStock -> colorScheme.error
+                        isLowStock -> colorScheme.onTertiaryContainer
+                        else -> colorScheme.onPrimaryContainer
                     }
                 )
             }
@@ -538,8 +565,8 @@ private fun AdminProductCardItem(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = "ID: #${item.id}  •  Barcode: ${item.barcode.ifEmpty { "None" }}  •  Cost/Unit: $curr${model.formattedCost}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        style = HyperOsTheme.typography.bodySmall,
+                        color = colorScheme.onSurfaceVariant
                     )
                     if (!item.expirationDate.isNullOrBlank()) {
                         Row(
@@ -549,14 +576,14 @@ private fun AdminProductCardItem(
                             Icon(
                                 imageVector = Icons.Default.Event,
                                 contentDescription = "Expiration Date",
-                                tint = MaterialTheme.colorScheme.error,
+                                tint = colorScheme.error,
                                 modifier = Modifier.size(14.dp)
                             )
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(
                                 text = "Expires: ${item.expirationDate}",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.error,
+                                style = HyperOsTheme.typography.bodySmall,
+                                color = colorScheme.error,
                                 fontWeight = FontWeight.SemiBold,
                                 maxLines = 1,
                                 softWrap = false
@@ -568,13 +595,13 @@ private fun AdminProductCardItem(
                 Text(
                     text = "$curr${model.formattedPrice}",
                     style = ExpressiveType.titleLarge.tabular,
-                    color = MaterialTheme.colorScheme.primary,
+                    color = colorScheme.primary,
                     maxLines = 1,
                     softWrap = false
                 )
             }
 
-            HeroDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+            HeroDivider(color = colorScheme.outlineVariant.copy(alpha = 0.5f))
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -593,64 +620,54 @@ private fun AdminProductCardItem(
                 ) {
                     Icon(Icons.Default.AddCircle, contentDescription = "Receive / Restock Unit", modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text("Restock", style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text("Restock", style = HyperOsTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
 
-                Spacer(modifier = Modifier.width(6.dp))
-
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(2.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    OutlinedIconButton(
+                    OutlinedActionIcon(
+                        icon = if (item.isQuickSellPinned) Icons.Default.Star else Icons.Default.StarOutline,
+                        contentDescription = if (item.isQuickSellPinned) "Unpin Quick-Sell" else "Pin to Quick-Sell",
+                        tint = if (item.isQuickSellPinned) expressiveColors().warning else colorScheme.onSurfaceVariant,
                         onClick = {
                             tactile.perform(TactileHapticRole.Tap)
                             onToggleQuickSellPin(item)
                         },
-                        modifier = Modifier
-                            .size(38.dp)
-                            .testTag("product_pin_btn_${item.id}")
-                    ) {
-                        Icon(
-                            imageVector = if (item.isQuickSellPinned) Icons.Default.Star else Icons.Default.StarOutline,
-                            contentDescription = if (item.isQuickSellPinned) "Unpin Quick-Sell" else "Pin to Quick-Sell",
-                            tint = if (item.isQuickSellPinned) expressiveColors().warning else MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(17.dp)
-                        )
-                    }
+                        modifier = Modifier.testTag("product_pin_btn_${item.id}")
+                    )
 
-                    OutlinedIconButton(
+                    OutlinedActionIcon(
+                        icon = Icons.Default.Layers,
+                        contentDescription = "Variants & UOM",
+                        tint = colorScheme.secondary,
                         onClick = {
                             tactile.perform(TactileHapticRole.Tap)
                             onVariantsClick(item)
                         },
-                        modifier = Modifier
-                            .size(38.dp)
-                            .testTag("product_variants_btn_${item.id}")
-                    ) {
-                        Icon(Icons.Default.Layers, "Variants & UOM", tint = MaterialTheme.colorScheme.secondary, modifier = Modifier.size(16.dp))
-                    }
+                        modifier = Modifier.testTag("product_variants_btn_${item.id}")
+                    )
 
-                    OutlinedIconButton(
+                    OutlinedActionIcon(
+                        icon = Icons.Default.Edit,
+                        contentDescription = "Edit product",
+                        tint = colorScheme.primary,
                         onClick = {
                             tactile.perform(TactileHapticRole.Tap)
                             onEdit(item)
-                        },
-                        modifier = Modifier.size(38.dp)
-                    ) {
-                        Icon(Icons.Default.Edit, "Edit product", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
-                    }
+                        }
+                    )
 
-                    OutlinedIconButton(
+                    OutlinedActionIcon(
+                        icon = Icons.Default.Delete,
+                        contentDescription = "Delete product",
+                        tint = colorScheme.error,
                         onClick = {
                             tactile.perform(TactileHapticRole.Tap)
                             onDelete(item.id)
-                        },
-                        modifier = Modifier.size(38.dp),
-                        colors = IconButtonDefaults.outlinedIconButtonColors(contentColor = MaterialTheme.colorScheme.error)
-                    ) {
-                        Icon(Icons.Default.Delete, "Delete product", tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(16.dp))
-                    }
+                        }
+                    )
                 }
             }
         }

@@ -17,21 +17,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.FactCheck
 import androidx.compose.material.icons.filled.ReceiptLong
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -45,6 +38,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.R
 import com.munzo.storepoint.data.effectiveHasMaya
 import com.munzo.storepoint.ui.StorePointViewModel
@@ -54,16 +48,24 @@ import com.munzo.storepoint.ui.components.HeroFilterChip
 import com.munzo.storepoint.ui.components.HeroInput
 import com.munzo.storepoint.ui.components.HeroSegmentedTabs
 import com.munzo.storepoint.ui.components.HeroSize
+import com.munzo.storepoint.ui.components.minTouchTarget
 import com.munzo.storepoint.ui.printShiftReconciliationReceipt
+import com.munzo.storepoint.ui.theme.HyperOsSquircleShape
+import com.munzo.storepoint.ui.theme.HyperOsTheme
 import com.munzo.storepoint.ui.theme.TactileHapticRole
+import com.munzo.storepoint.ui.theme.hyperOsOverscrollHorizontal
+import com.munzo.storepoint.ui.theme.hyperOsOverscrollVertical
 import com.munzo.storepoint.ui.theme.rememberTactileFeedback
 import com.munzo.storepoint.ui.theme.tabular
 import com.munzo.storepoint.util.AuditHistoryFilter
 import com.munzo.storepoint.util.ReturnMethodFilter
 import com.munzo.storepoint.util.ShiftVarianceFilter
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.Text
 import java.text.SimpleDateFormat
 import java.util.Date
-import java.util.Locale
 import kotlin.math.abs
 
 /**
@@ -134,13 +136,13 @@ fun AdminAuditLogsTab(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = stringResource(R.string.audit_shifts_returns_title),
-                    style = MaterialTheme.typography.titleLarge,
+                    style = HyperOsTheme.typography.titleLarge,
                     fontWeight = FontWeight.ExtraBold
                 )
                 Text(
                     text = stringResource(R.string.audit_shifts_returns_subtitle),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    style = HyperOsTheme.typography.bodySmall,
+                    color = HyperOsTheme.colorScheme.onSurfaceVariant
                 )
             }
             if (activeSegment == "RETURNS") {
@@ -214,7 +216,10 @@ fun AdminAuditLogsTab(
                 leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                 trailingIcon = {
                     if (shiftQuery.isNotEmpty()) {
-                        IconButton(onClick = { shiftQuery = "" }) {
+                        IconButton(
+                            onClick = { shiftQuery = "" },
+                            modifier = Modifier.minTouchTarget()
+                        ) {
                             Icon(Icons.Default.Close, contentDescription = "Clear search")
                         }
                     }
@@ -228,6 +233,7 @@ fun AdminAuditLogsTab(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .hyperOsOverscrollHorizontal()
                     .horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
@@ -250,7 +256,9 @@ fun AdminAuditLogsTab(
             } else {
                 LazyColumn(
                     state = shiftListState,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier
+                        .weight(1f)
+                        .hyperOsOverscrollVertical(),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                     contentPadding = PaddingValues(bottom = 16.dp)
                 ) {
@@ -333,7 +341,10 @@ fun AdminAuditLogsTab(
                 leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                 trailingIcon = {
                     if (returnQuery.isNotEmpty()) {
-                        IconButton(onClick = { returnQuery = "" }) {
+                        IconButton(
+                            onClick = { returnQuery = "" },
+                            modifier = Modifier.minTouchTarget()
+                        ) {
                             Icon(Icons.Default.Close, contentDescription = "Clear search")
                         }
                     }
@@ -347,6 +358,7 @@ fun AdminAuditLogsTab(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .hyperOsOverscrollHorizontal()
                     .horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
@@ -369,7 +381,9 @@ fun AdminAuditLogsTab(
             } else {
                 LazyColumn(
                     state = returnListState,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier
+                        .weight(1f)
+                        .hyperOsOverscrollVertical(),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                     contentPadding = PaddingValues(bottom = 16.dp)
                 ) {
@@ -416,13 +430,13 @@ private fun AuditMetricTile(
     modifier: Modifier = Modifier
 ) {
     Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = if (highlight) MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.55f)
-        else MaterialTheme.colorScheme.surfaceContainerLow,
+        shape = HyperOsSquircleShape(16.dp),
+        color = if (highlight) HyperOsTheme.colorScheme.errorContainer.copy(alpha = 0.55f)
+        else HyperOsTheme.colorScheme.surfaceContainerLow,
         border = BorderStroke(
             1.dp,
-            if (highlight) MaterialTheme.colorScheme.error.copy(alpha = 0.35f)
-            else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+            if (highlight) HyperOsTheme.colorScheme.error.copy(alpha = 0.35f)
+            else HyperOsTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
         ),
         modifier = modifier
     ) {
@@ -432,16 +446,16 @@ private fun AuditMetricTile(
         ) {
             Text(
                 text = label,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = HyperOsTheme.typography.labelSmall,
+                color = HyperOsTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
             Text(
                 text = value,
-                style = MaterialTheme.typography.titleMedium.tabular,
+                style = HyperOsTheme.typography.titleMedium.tabular,
                 fontWeight = FontWeight.ExtraBold,
-                color = if (highlight) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+                color = if (highlight) HyperOsTheme.colorScheme.error else HyperOsTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -468,18 +482,18 @@ private fun AuditEmptyState(
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.outline,
+                tint = HyperOsTheme.colorScheme.outline,
                 modifier = Modifier.size(44.dp)
             )
             Text(
                 text = title,
-                style = MaterialTheme.typography.titleMedium,
+                style = HyperOsTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold
             )
             Text(
                 text = subtitle,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                style = HyperOsTheme.typography.bodySmall,
+                color = HyperOsTheme.colorScheme.onSurfaceVariant
             )
             Spacer(modifier = Modifier.height(4.dp))
         }

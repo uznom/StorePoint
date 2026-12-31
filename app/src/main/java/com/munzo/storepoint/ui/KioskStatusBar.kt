@@ -36,8 +36,10 @@ import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material.icons.filled.WifiOff
-import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.Text
 import androidx.compose.ui.Alignment
 import com.munzo.storepoint.ui.components.*
 import androidx.compose.ui.Modifier
@@ -52,6 +54,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.munzo.storepoint.ui.theme.ExpressiveOtpPinInput
 import com.munzo.storepoint.ui.theme.ExpressiveType
+import com.munzo.storepoint.ui.theme.HyperOsTheme
 import com.munzo.storepoint.ui.theme.PinPadEntry
 import com.munzo.storepoint.ui.theme.expressiveColors
 import com.munzo.storepoint.ui.theme.tactileBounce
@@ -66,7 +69,6 @@ private fun Context.findActivity(): android.app.Activity? {
     return null
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun KioskStatusBar(
     viewModel: StorePointViewModel,
@@ -240,16 +242,17 @@ fun KioskStatusBar(
                 Icon(
                     imageVector = Icons.Default.AdminPanelSettings,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
+                    tint = HyperOsTheme.colorScheme.primary,
                     modifier = Modifier.size(28.dp)
                 )
             },
-            title = { Text("Admin Authorization Required", style = ExpressiveType.headlineSmall) },
+            title = { Text("Admin Authorization Required", style = ExpressiveType.headlineSmall, color = HyperOsTheme.colorScheme.onSurface) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
                         text = "Modifying $targetActionName is restricted to terminal administrators. Enter the ${SecurityHelper.PIN_LENGTH}-Digit Admin PIN to proceed.",
-                        style = MaterialTheme.typography.bodyMedium
+                        style = HyperOsTheme.typography.bodyMedium,
+                        color = HyperOsTheme.colorScheme.onSurfaceVariant
                     )
                     Spacer(Modifier.height(4.dp))
                     ExpressiveOtpPinInput(
@@ -316,16 +319,17 @@ fun KioskStatusBar(
                 Icon(
                     imageVector = Icons.Default.LockOpen,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
+                    tint = HyperOsTheme.colorScheme.primary,
                     modifier = Modifier.size(28.dp)
                 )
             },
-            title = { Text("Kiosk Emergency Unlock", style = ExpressiveType.headlineSmall) },
+            title = { Text("Kiosk Emergency Unlock", style = ExpressiveType.headlineSmall, color = HyperOsTheme.colorScheme.onSurface) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
                         "Enter the Admin ${SecurityHelper.PIN_LENGTH}-Digit PIN to immediately stop Lock Task Mode and return to normal operation.",
-                        style = MaterialTheme.typography.bodyMedium
+                        style = HyperOsTheme.typography.bodyMedium,
+                        color = HyperOsTheme.colorScheme.onSurfaceVariant
                     )
                     Spacer(Modifier.height(4.dp))
                     // Keypad, not the IME: reachable from the status bar during lockdown,
@@ -387,7 +391,7 @@ fun KioskStatusBar(
     // --- CLEAN KIOSK STATUS STRIP ---
     Surface(
         modifier = modifier.fillMaxWidth(),
-        color = MaterialTheme.colorScheme.surfaceContainerLow
+        color = HyperOsTheme.colorScheme.surfaceContainerLow
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             BoxWithConstraints(
@@ -410,9 +414,9 @@ fun KioskStatusBar(
                     ) {
                         Text(
                             text = timeString.ifBlank { "--:--" },
-                            color = MaterialTheme.colorScheme.onSurface,
+                            color = HyperOsTheme.colorScheme.onSurface,
                             maxLines = 1,
-                            style = MaterialTheme.typography.labelMedium.copy(
+                            style = HyperOsTheme.typography.labelMedium.copy(
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 12.sp,
                                 letterSpacing = 0.2.sp
@@ -421,7 +425,7 @@ fun KioskStatusBar(
 
                         Surface(
                             shape = CircleShape,
-                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.8f),
+                            color = HyperOsTheme.colorScheme.primaryContainer.copy(alpha = 0.85f),
                             modifier = Modifier
                                 .clip(CircleShape)
                                 .tactileBounce()
@@ -441,14 +445,14 @@ fun KioskStatusBar(
                                 Icon(
                                     imageVector = Icons.Default.Lock,
                                     contentDescription = "Lockdown active",
-                                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    tint = HyperOsTheme.colorScheme.onPrimaryContainer,
                                     modifier = Modifier.size(11.dp)
                                 )
                                 Text(
                                     text = if (isCompactBar) "KIOSK" else "KIOSK LOCKED",
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    color = HyperOsTheme.colorScheme.onPrimaryContainer,
                                     maxLines = 1,
-                                    style = MaterialTheme.typography.labelSmall.copy(
+                                    style = HyperOsTheme.typography.labelSmall.copy(
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 10.sp,
                                         letterSpacing = 0.4.sp
@@ -465,11 +469,12 @@ fun KioskStatusBar(
                     ) {
                         val wifiContentColor by animateColorAsState(
                             targetValue = if (isWifiConnected || isWifiEnabled) {
-                                MaterialTheme.colorScheme.primary
+                                HyperOsTheme.colorScheme.primary
                             } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f)
+                                HyperOsTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f)
                             },
-                            animationSpec = tween(250)
+                            animationSpec = tween(250),
+                            label = "wifiColor"
                         )
 
                         Row(
@@ -494,7 +499,7 @@ fun KioskStatusBar(
                             if (!isCompactBar) {
                                 Text(
                                     text = if (isWifiConnected) "Wi-Fi" else if (isWifiEnabled) "On" else "Off",
-                                    style = MaterialTheme.typography.labelSmall.copy(
+                                    style = HyperOsTheme.typography.labelSmall.copy(
                                         fontSize = 10.sp,
                                         fontWeight = FontWeight.Medium
                                     ),
@@ -505,11 +510,12 @@ fun KioskStatusBar(
 
                         val btContentColor by animateColorAsState(
                             targetValue = if (isBluetoothEnabled) {
-                                MaterialTheme.colorScheme.primary
+                                HyperOsTheme.colorScheme.primary
                             } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f)
+                                HyperOsTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f)
                             },
-                            animationSpec = tween(250)
+                            animationSpec = tween(250),
+                            label = "btColor"
                         )
 
                         Row(
@@ -534,7 +540,7 @@ fun KioskStatusBar(
                             if (!isCompactBar) {
                                 Text(
                                     text = if (isBluetoothEnabled) "BT" else "Off",
-                                    style = MaterialTheme.typography.labelSmall.copy(
+                                    style = HyperOsTheme.typography.labelSmall.copy(
                                         fontSize = 10.sp,
                                         fontWeight = FontWeight.Medium
                                     ),
@@ -545,9 +551,9 @@ fun KioskStatusBar(
 
                         val isLowBattery = batteryPercent <= 20
                         val batteryTint = when {
-                            isLowBattery -> MaterialTheme.colorScheme.error
-                            isBatteryCharging -> MaterialTheme.colorScheme.primary
-                            else -> MaterialTheme.colorScheme.onSurfaceVariant
+                            isLowBattery -> HyperOsTheme.colorScheme.error
+                            isBatteryCharging -> HyperOsTheme.colorScheme.primary
+                            else -> HyperOsTheme.colorScheme.onSurfaceVariant
                         }
 
                         Row(
@@ -567,7 +573,7 @@ fun KioskStatusBar(
                             )
                             Text(
                                 text = "$batteryPercent%",
-                                style = MaterialTheme.typography.labelSmall.copy(
+                                style = HyperOsTheme.typography.labelSmall.copy(
                                     fontSize = 10.5.sp,
                                     fontWeight = FontWeight.SemiBold
                                 ),
@@ -607,7 +613,7 @@ fun KioskStatusBar(
                         color = warningColors.onWarningContainer,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        style = MaterialTheme.typography.labelSmall.copy(
+                        style = HyperOsTheme.typography.labelSmall.copy(
                             fontWeight = FontWeight.Bold,
                             fontSize = 10.5.sp
                         )
@@ -617,7 +623,7 @@ fun KioskStatusBar(
 
             HeroDivider(
                 thickness = 0.8.dp,
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
+                color = HyperOsTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
             )
         }
     }

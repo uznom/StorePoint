@@ -3,10 +3,8 @@ package com.munzo.storepoint.ui.screens
 import android.content.Context
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -18,9 +16,14 @@ import com.munzo.storepoint.ui.StorePointViewModel
 import com.munzo.storepoint.ui.components.*
 import com.munzo.storepoint.ui.theme.ExpressiveSquiggleLinearProgress
 import com.munzo.storepoint.ui.theme.ExpressiveType
+import com.munzo.storepoint.ui.theme.HyperOsSquircleShape
+import com.munzo.storepoint.ui.theme.HyperOsTheme
 import com.munzo.storepoint.ui.theme.tabular
 import com.munzo.storepoint.util.AppUpdateInfo
 import com.munzo.storepoint.util.UpdateDownloadState
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.Text
 
 /**
  * Dialogs for in-app OTA software updates via GitHub Releases.
@@ -43,14 +46,14 @@ fun AboutAppUpdateDialogs(
                 Icon(
                     imageVector = Icons.Default.ErrorOutline,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.error,
+                    tint = HyperOsTheme.colorScheme.error,
                     modifier = Modifier.size(30.dp)
                 )
             },
             title = { Text("Update Check Error", style = ExpressiveType.headlineSmall) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(updateError, style = MaterialTheme.typography.bodyMedium)
+                    Text(updateError, style = HyperOsTheme.typography.bodyMedium)
                     val helpText = when {
                         updateError.contains("404") ->
                             "The release or repository was not found on GitHub. If the repository is private, ensure your access token is configured, or publish an initial release via GitHub Actions."
@@ -63,8 +66,8 @@ fun AboutAppUpdateDialogs(
                     }
                     Text(
                         helpText,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        style = HyperOsTheme.typography.bodySmall,
+                        color = HyperOsTheme.colorScheme.onSurfaceVariant
                     )
                 }
             },
@@ -83,7 +86,7 @@ fun AboutAppUpdateDialogs(
                     Icon(
                         imageVector = Icons.Default.CheckCircle,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
+                        tint = HyperOsTheme.colorScheme.primary,
                         modifier = Modifier.size(30.dp)
                     )
                 },
@@ -92,13 +95,13 @@ fun AboutAppUpdateDialogs(
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(
                             "You are currently running the latest version (v$currentVersion).",
-                            style = MaterialTheme.typography.bodyMedium
+                            style = HyperOsTheme.typography.bodyMedium
                         )
                         if (updateInfo.latestVersionTag.isNotEmpty()) {
                             Text(
                                 "Latest GitHub tag: ${updateInfo.latestVersionTag}",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                style = HyperOsTheme.typography.bodySmall,
+                                color = HyperOsTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }
@@ -120,7 +123,7 @@ fun AboutAppUpdateDialogs(
                             Icon(
                                 imageVector = Icons.Default.SystemUpdate,
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
+                                tint = HyperOsTheme.colorScheme.primary,
                                 modifier = Modifier.size(30.dp)
                             )
                         },
@@ -133,8 +136,8 @@ fun AboutAppUpdateDialogs(
                                 verticalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
                                 Surface(
-                                    color = MaterialTheme.colorScheme.primaryContainer,
-                                    shape = RoundedCornerShape(16.dp),
+                                    color = HyperOsTheme.colorScheme.primaryContainer,
+                                    shape = HyperOsSquircleShape(16.dp),
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
                                     Row(
@@ -145,13 +148,13 @@ fun AboutAppUpdateDialogs(
                                         Column {
                                             Text(
                                                 "Current: v$currentVersion",
-                                                style = MaterialTheme.typography.labelMedium,
-                                                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.78f)
+                                                style = HyperOsTheme.typography.labelMedium,
+                                                color = HyperOsTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.78f)
                                             )
                                             Text(
                                                 "Available: ${updateInfo.latestVersionTag}",
                                                 style = ExpressiveType.titleSmall,
-                                                color = MaterialTheme.colorScheme.onPrimaryContainer
+                                                color = HyperOsTheme.colorScheme.onPrimaryContainer
                                             )
                                         }
                                         if (updateInfo.assetSize > 0) {
@@ -159,7 +162,7 @@ fun AboutAppUpdateDialogs(
                                             Text(
                                                 String.format(java.util.Locale.US, "%.1f MB", mb),
                                                 style = ExpressiveType.labelMedium.tabular,
-                                                color = MaterialTheme.colorScheme.onPrimaryContainer
+                                                color = HyperOsTheme.colorScheme.onPrimaryContainer
                                             )
                                         }
                                     }
@@ -169,12 +172,12 @@ fun AboutAppUpdateDialogs(
                                     Text(
                                         "Release Notes",
                                         style = ExpressiveType.labelLarge,
-                                        color = MaterialTheme.colorScheme.onSurface
+                                        color = HyperOsTheme.colorScheme.onSurface
                                     )
                                     Text(
                                         updateInfo.releaseNotes,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        style = HyperOsTheme.typography.bodySmall,
+                                        color = HyperOsTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
                             }
@@ -235,7 +238,7 @@ fun AboutAppUpdateDialogs(
                                     ) {
                                         Text(
                                             String.format(java.util.Locale.US, "%.1f MB / %.1f MB", downloadedMb, totalMb),
-                                            style = MaterialTheme.typography.bodySmall.tabular
+                                            style = HyperOsTheme.typography.bodySmall.tabular
                                         )
                                         Text(
                                             String.format(java.util.Locale.US, "%.0f%%", progress * 100),
@@ -247,7 +250,7 @@ fun AboutAppUpdateDialogs(
                                     ExpressiveSquiggleLinearProgress(modifier = Modifier.fillMaxWidth())
                                     Text(
                                         String.format(java.util.Locale.US, "%.1f MB downloaded...", downloadedMb),
-                                        style = MaterialTheme.typography.bodySmall.tabular
+                                        style = HyperOsTheme.typography.bodySmall.tabular
                                     )
                                 }
                             }
@@ -263,7 +266,7 @@ fun AboutAppUpdateDialogs(
                             Icon(
                                 imageVector = Icons.Default.CheckCircle,
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
+                                tint = HyperOsTheme.colorScheme.primary,
                                 modifier = Modifier.size(30.dp)
                             )
                         },
@@ -271,7 +274,7 @@ fun AboutAppUpdateDialogs(
                         text = {
                             Text(
                                 "The updated APK is ready to install. Tap below to launch the Android package installer.",
-                                style = MaterialTheme.typography.bodyMedium
+                                style = HyperOsTheme.typography.bodyMedium
                             )
                         },
                         confirmButton = {
@@ -300,7 +303,7 @@ fun AboutAppUpdateDialogs(
                             Icon(
                                 imageVector = Icons.Default.ErrorOutline,
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.error,
+                                tint = HyperOsTheme.colorScheme.error,
                                 modifier = Modifier.size(30.dp)
                             )
                         },
@@ -308,7 +311,7 @@ fun AboutAppUpdateDialogs(
                         text = {
                             Text(
                                 "Error downloading APK: ${downloadState.message}",
-                                style = MaterialTheme.typography.bodyMedium
+                                style = HyperOsTheme.typography.bodyMedium
                             )
                         },
                         confirmButton = {

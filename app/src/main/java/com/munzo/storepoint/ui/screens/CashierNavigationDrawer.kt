@@ -13,48 +13,16 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ExitToApp
-import androidx.compose.material.icons.filled.AccountCircle
-import androidx.compose.material.icons.filled.AdminPanelSettings
-import androidx.compose.material.icons.filled.Apps
-import androidx.compose.material.icons.filled.Assessment
-import androidx.compose.material.icons.filled.AssignmentReturn
-import androidx.compose.material.icons.filled.ChevronRight
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Dashboard
-import androidx.compose.material.icons.filled.HourglassEmpty
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Menu
-import androidx.compose.material.icons.filled.MenuBook
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.PointOfSale
-import androidx.compose.material.icons.filled.Print
-import androidx.compose.material.icons.filled.ReceiptLong
-import androidx.compose.material.icons.filled.SwapHoriz
-import androidx.compose.material.icons.filled.Transform
-import androidx.compose.material3.Badge
-import androidx.compose.material3.BadgedBox
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalDrawerSheet
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -82,14 +50,28 @@ import com.munzo.storepoint.ui.components.HeroButtonVariant
 import com.munzo.storepoint.ui.components.HeroColor
 import com.munzo.storepoint.ui.components.HeroDivider
 import com.munzo.storepoint.ui.components.HeroSize
+import com.munzo.storepoint.ui.components.MiuixDropdownMenu
+import com.munzo.storepoint.ui.components.MiuixDropdownMenuItem
+import com.munzo.storepoint.ui.components.minTouchTarget
 import com.munzo.storepoint.ui.theme.ExpressiveType
+import com.munzo.storepoint.ui.theme.HyperOsBadgeTone
+import com.munzo.storepoint.ui.theme.HyperOsIconBadge
+import com.munzo.storepoint.ui.theme.HyperOsSquircleShape
+import com.munzo.storepoint.ui.theme.HyperOsTheme
+import com.munzo.storepoint.ui.theme.StorePointIcons
 import com.munzo.storepoint.ui.theme.TactileHapticRole
 import com.munzo.storepoint.ui.theme.elasticValuePop
 import com.munzo.storepoint.ui.theme.expressiveColors
+import com.munzo.storepoint.ui.theme.hyperOsOverscrollVertical
 import com.munzo.storepoint.ui.theme.rememberTactileFeedback
 import com.munzo.storepoint.util.APP_VERSION
+import top.yukonga.miuix.kmp.basic.HorizontalDivider
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.SmallTitle
+import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.Text
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun CashierTopAppBar(
     viewModel: StorePointViewModel,
@@ -111,67 +93,90 @@ internal fun CashierTopAppBar(
     val tactile = rememberTactileFeedback()
     var showOverflowMenu by remember { mutableStateOf(false) }
 
-    Column(modifier = Modifier.background(MaterialTheme.colorScheme.surfaceContainerLow)) {
-        if (isKioskActive) {
-            KioskStatusBar(viewModel = viewModel)
-        }
-        TopAppBar(
-            windowInsets = if (isKioskActive) WindowInsets(0, 0, 0, 0) else TopAppBarDefaults.windowInsets,
-            navigationIcon = {
+    Surface(
+        color = HyperOsTheme.colorScheme.background,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            if (isKioskActive) {
+                KioskStatusBar(viewModel = viewModel)
+            }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .then(if (isKioskActive) Modifier else Modifier.statusBarsPadding())
+                    .heightIn(min = 58.dp)
+                    .padding(horizontal = 6.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 IconButton(
                     onClick = {
                         tactile.perform(TactileHapticRole.Tap)
                         onOpenDrawer()
                     },
-                    modifier = Modifier.testTag("hamburger_menu_button")
+                    modifier = Modifier.minTouchTarget().testTag("hamburger_menu_button")
                 ) {
-                    Icon(Icons.Default.Menu, contentDescription = "Open Sidebar Navigation")
+                    Icon(
+                        StorePointIcons.Menu,
+                        contentDescription = "Open Sidebar Navigation",
+                        tint = HyperOsTheme.colorScheme.onSurface,
+                        modifier = Modifier.size(21.dp)
+                    )
                 }
-            },
-            title = {
-                Column {
+
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(horizontal = 6.dp)
+                ) {
                     Text(
                         text = storeName,
-                        style = com.munzo.storepoint.ui.theme.ExpressiveType.titleMedium,
+                        style = ExpressiveType.titleMedium,
+                        color = HyperOsTheme.colorScheme.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
                         text = activeUser?.username ?: "Cashier",
-                        style = com.munzo.storepoint.ui.theme.ExpressiveType.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = ExpressiveType.labelSmall,
+                        color = HyperOsTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
-            },
-            actions = {
+
                 if (activeUser?.role?.equals("ADMIN", ignoreCase = true) == true && onAdminDashboardNavigate != null) {
-                    IconButton(
-                        onClick = {
-                            tactile.perform(TactileHapticRole.Tap)
-                            onAdminDashboardNavigate()
-                        },
-                        modifier = Modifier.testTag("top_bar_dashboard_btn")
-                    ) {
-                        BadgedBox(
-                            badge = {
-                                if (lowStockAlertCount > 0) {
-                                    Badge(
-                                        containerColor = MaterialTheme.colorScheme.error,
-                                        contentColor = MaterialTheme.colorScheme.onError,
-                                        modifier = Modifier.elasticValuePop(lowStockAlertCount)
-                                    ) {
-                                        Text(if (lowStockAlertCount > 99) "99+" else "$lowStockAlertCount")
-                                    }
-                                }
-                            }
+                    Box(contentAlignment = Alignment.Center) {
+                        IconButton(
+                            onClick = {
+                                tactile.perform(TactileHapticRole.Tap)
+                                onAdminDashboardNavigate()
+                            },
+                            modifier = Modifier.minTouchTarget().testTag("top_bar_dashboard_btn")
                         ) {
                             Icon(
-                                imageVector = Icons.Default.Dashboard,
+                                imageVector = StorePointIcons.Dashboard,
                                 contentDescription = "Main Dashboard ($lowStockAlertCount low stock alerts)",
-                                tint = MaterialTheme.colorScheme.primary
+                                tint = HyperOsTheme.colorScheme.primary,
+                                modifier = Modifier.size(21.dp)
                             )
+                        }
+                        if (lowStockAlertCount > 0) {
+                            Surface(
+                                shape = CircleShape,
+                                color = HyperOsTheme.colorScheme.error,
+                                modifier = Modifier
+                                    .align(Alignment.TopEnd)
+                                    .padding(top = 6.dp, end = 4.dp)
+                                    .elasticValuePop(lowStockAlertCount)
+                            ) {
+                                Text(
+                                    text = if (lowStockAlertCount > 99) "99+" else "$lowStockAlertCount",
+                                    style = HyperOsTheme.typography.labelSmall.copy(fontSize = 9.sp, fontWeight = FontWeight.Bold),
+                                    color = HyperOsTheme.colorScheme.onError,
+                                    modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
+                                )
+                            }
                         }
                     }
                 } else if (activeUser?.role?.equals("ADMIN", ignoreCase = true) != true) {
@@ -180,62 +185,83 @@ internal fun CashierTopAppBar(
                             tactile.perform(TactileHapticRole.Tap)
                             onCallAdmin()
                         },
-                        modifier = Modifier.testTag("top_bar_call_admin_btn")
+                        modifier = Modifier.minTouchTarget().testTag("top_bar_call_admin_btn")
                     ) {
                         Icon(
-                            imageVector = Icons.Default.AdminPanelSettings,
+                            imageVector = StorePointIcons.ShieldAlert,
                             contentDescription = "Call Admin / Supervisor Assistance",
-                            tint = MaterialTheme.colorScheme.tertiary
+                            tint = HyperOsTheme.colorScheme.tertiary,
+                            modifier = Modifier.size(21.dp)
                         )
                     }
                 }
-                IconButton(
-                    onClick = {
-                        tactile.perform(TactileHapticRole.Tap)
-                        onParked()
-                    },
-                    modifier = Modifier.testTag("parked_sidebar_button")
-                ) {
-                    BadgedBox(
-                        badge = {
-                            if (parkedCount > 0) {
-                                Badge(modifier = Modifier.elasticValuePop(parkedCount)) {
-                                    Text("$parkedCount")
-                                }
-                            }
-                        }
+
+                Box(contentAlignment = Alignment.Center) {
+                    IconButton(
+                        onClick = {
+                            tactile.perform(TactileHapticRole.Tap)
+                            onParked()
+                        },
+                        modifier = Modifier.minTouchTarget().testTag("parked_sidebar_button")
                     ) {
-                        Icon(Icons.Default.HourglassEmpty, contentDescription = "Held Transactions ($parkedCount)")
+                        Icon(
+                            StorePointIcons.Pause,
+                            contentDescription = "Held Transactions ($parkedCount)",
+                            tint = HyperOsTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                    if (parkedCount > 0) {
+                        Surface(
+                            shape = CircleShape,
+                            color = HyperOsTheme.colorScheme.primary,
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .padding(top = 6.dp, end = 5.dp)
+                                .elasticValuePop(parkedCount)
+                        ) {
+                            Text(
+                                text = "$parkedCount",
+                                style = HyperOsTheme.typography.labelSmall.copy(fontSize = 9.sp, fontWeight = FontWeight.Bold),
+                                color = HyperOsTheme.colorScheme.onPrimary,
+                                modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
+                            )
+                        }
                     }
                 }
-                Box {
+
+                Box(contentAlignment = Alignment.Center) {
                     IconButton(
                         onClick = {
                             tactile.perform(TactileHapticRole.Tap)
                             showOverflowMenu = true
                         },
-                        modifier = Modifier.testTag("top_bar_more_btn")
+                        modifier = Modifier.minTouchTarget().testTag("top_bar_more_btn")
                     ) {
-                        BadgedBox(
-                            badge = {
-                                if (pendingPrintCount > 0) {
-                                    Badge(
-                                        containerColor = MaterialTheme.colorScheme.error,
-                                        modifier = Modifier.elasticValuePop(pendingPrintCount)
-                                    )
-                                }
-                            }
-                        ) {
-                            Icon(Icons.Default.MoreVert, contentDescription = "More Actions")
-                        }
+                        Icon(
+                            StorePointIcons.MoreVertical,
+                            contentDescription = "More Actions",
+                            tint = HyperOsTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(21.dp)
+                        )
                     }
-                    DropdownMenu(
+                    if (pendingPrintCount > 0) {
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .padding(top = 10.dp, end = 10.dp)
+                                .size(8.dp)
+                                .background(HyperOsTheme.colorScheme.error, CircleShape)
+                                .elasticValuePop(pendingPrintCount)
+                        )
+                    }
+                    MiuixDropdownMenu(
                         expanded = showOverflowMenu,
                         onDismissRequest = { showOverflowMenu = false }
                     ) {
-                        DropdownMenuItem(
-                            text = { Text("Returns & Refunds") },
-                            leadingIcon = { Icon(Icons.Default.AssignmentReturn, contentDescription = null) },
+                        MiuixDropdownMenuItem(
+                            text = "Returns & Refunds",
+                            leadingIcon = StorePointIcons.ReturnOrder,
                             onClick = {
                                 showOverflowMenu = false
                                 tactile.perform(TactileHapticRole.Tap)
@@ -243,17 +269,10 @@ internal fun CashierTopAppBar(
                             },
                             modifier = Modifier.testTag("top_bar_return_btn")
                         )
-                        DropdownMenuItem(
-                            text = {
-                                Text(if (pendingPrintCount > 0) "Print Queue ($pendingPrintCount)" else "Print Queue")
-                            },
-                            leadingIcon = {
-                                Icon(
-                                    Icons.Default.Print,
-                                    contentDescription = null,
-                                    tint = if (pendingPrintCount > 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            },
+                        MiuixDropdownMenuItem(
+                            text = if (pendingPrintCount > 0) "Print Queue ($pendingPrintCount)" else "Print Queue",
+                            leadingIcon = StorePointIcons.Print,
+                            tint = if (pendingPrintCount > 0) HyperOsTheme.colorScheme.error else HyperOsTheme.colorScheme.onSurface,
                             onClick = {
                                 showOverflowMenu = false
                                 tactile.perform(TactileHapticRole.Tap)
@@ -261,9 +280,9 @@ internal fun CashierTopAppBar(
                             },
                             modifier = Modifier.testTag("top_bar_print_queue_btn")
                         )
-                        DropdownMenuItem(
-                            text = { Text("Terminal Apps") },
-                            leadingIcon = { Icon(Icons.Default.Apps, contentDescription = null) },
+                        MiuixDropdownMenuItem(
+                            text = "Terminal Apps",
+                            leadingIcon = StorePointIcons.Grid,
                             onClick = {
                                 showOverflowMenu = false
                                 tactile.perform(TactileHapticRole.Tap)
@@ -271,9 +290,9 @@ internal fun CashierTopAppBar(
                             },
                             modifier = Modifier.testTag("top_bar_terminal_apps_btn")
                         )
-                        DropdownMenuItem(
-                            text = { Text("About StorePoint") },
-                            leadingIcon = { Icon(Icons.Default.Info, contentDescription = null) },
+                        MiuixDropdownMenuItem(
+                            text = "About StorePoint",
+                            leadingIcon = StorePointIcons.Info,
                             onClick = {
                                 showOverflowMenu = false
                                 tactile.perform(TactileHapticRole.Tap)
@@ -283,15 +302,12 @@ internal fun CashierTopAppBar(
                         )
                     }
                 }
-            },
-            colors = TopAppBarDefaults.topAppBarColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-                titleContentColor = MaterialTheme.colorScheme.onSurface,
-                navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
-                actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant
+            }
+            HorizontalDivider(
+                thickness = 0.6.dp,
+                color = HyperOsTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
             )
-        )
+        }
     }
 }
 
@@ -324,14 +340,21 @@ internal fun CashierDrawerContent(
     val isAdmin = activeUser?.role?.equals("ADMIN", ignoreCase = true) == true
     val isPhilippinesRegion = storeConfig?.countryCode?.equals(RegionCatalog.COUNTRY_PH, ignoreCase = true) ?: true
 
-    ModalDrawerSheet(
-        drawerContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        drawerShape = RoundedCornerShape(topEnd = 24.dp, bottomEnd = 24.dp),
+    Surface(
+        color = HyperOsTheme.colorScheme.background,
+        shape = RoundedCornerShape(topEnd = 28.dp, bottomEnd = 28.dp),
+        shadowElevation = 10.dp,
         modifier = Modifier
             .fillMaxWidth(0.86f)
             .widthIn(max = 328.dp)
+            .fillMaxSize()
     ) {
-        Column(modifier = Modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .navigationBarsPadding()
+        ) {
             // Fixed Top Header: store title + live semantic shift status + close button
             Column(
                 modifier = Modifier
@@ -349,7 +372,7 @@ internal fun CashierDrawerContent(
                             text = storeConfig?.storeName ?: "StorePoint POS",
                             style = ExpressiveType.titleMedium,
                             fontWeight = FontWeight.ExtraBold,
-                            color = MaterialTheme.colorScheme.onSurface,
+                            color = HyperOsTheme.colorScheme.onSurface,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -361,7 +384,7 @@ internal fun CashierDrawerContent(
                                 modifier = Modifier
                                     .size(7.dp)
                                     .background(
-                                        color = if (isShiftActive) roles.success else MaterialTheme.colorScheme.outline,
+                                        color = if (isShiftActive) roles.success else HyperOsTheme.colorScheme.outline,
                                         shape = CircleShape
                                     )
                             )
@@ -369,24 +392,27 @@ internal fun CashierDrawerContent(
                                 text = if (isShiftActive) "Shift active" else "No active shift",
                                 style = ExpressiveType.labelSmall,
                                 fontWeight = FontWeight.SemiBold,
-                                color = if (isShiftActive) roles.success else MaterialTheme.colorScheme.onSurfaceVariant
+                                color = if (isShiftActive) roles.success else HyperOsTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }
-                    IconButton(onClick = { tactile.perform(TactileHapticRole.Tap); onCloseDrawer() }) {
+                    IconButton(
+                        onClick = { tactile.perform(TactileHapticRole.Tap); onCloseDrawer() },
+                        modifier = Modifier.minTouchTarget()
+                    ) {
                         Icon(
-                            imageVector = Icons.Default.Close,
+                            imageVector = StorePointIcons.Close,
                             contentDescription = "Close sidebar",
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            tint = HyperOsTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(20.dp)
                         )
                     }
                 }
 
                 // Compact active cashier profile card
                 Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainer,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
+                    shape = HyperOsSquircleShape(18.dp),
+                    color = HyperOsTheme.colorScheme.surface,
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(end = 8.dp)
@@ -401,14 +427,14 @@ internal fun CashierDrawerContent(
                         Surface(
                             modifier = Modifier.size(40.dp),
                             shape = CircleShape,
-                            color = MaterialTheme.colorScheme.primaryContainer
+                            color = HyperOsTheme.colorScheme.primaryContainer
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
-                                    imageVector = Icons.Default.AccountCircle,
+                                    imageVector = StorePointIcons.UserRound,
                                     contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                    modifier = Modifier.size(26.dp)
+                                    tint = HyperOsTheme.colorScheme.onPrimaryContainer,
+                                    modifier = Modifier.size(21.dp)
                                 )
                             }
                         }
@@ -417,7 +443,7 @@ internal fun CashierDrawerContent(
                                 text = activeUser?.username ?: "Cashier",
                                 style = ExpressiveType.titleSmall,
                                 fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface,
+                                color = HyperOsTheme.colorScheme.onSurface,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -425,28 +451,38 @@ internal fun CashierDrawerContent(
                                 text = activeUser?.role ?: "CASHIER",
                                 style = ExpressiveType.labelSmall,
                                 fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.primary
+                                color = HyperOsTheme.colorScheme.primary
                             )
                         }
-                        FilledTonalIconButton(
+                        Surface(
                             onClick = { tactile.perform(TactileHapticRole.Tap); onFastCashierSwitch() },
+                            shape = CircleShape,
+                            color = HyperOsTheme.colorScheme.secondaryContainer,
                             modifier = Modifier
-                                .size(48.dp)
+                                .minTouchTarget()
                                 .testTag("switch_cashier_btn")
                         ) {
-                            Icon(Icons.Default.SwapHoriz, contentDescription = "Fast Cashier Switch", modifier = Modifier.size(20.dp))
+                            Box(modifier = Modifier.padding(12.dp), contentAlignment = Alignment.Center) {
+                                Icon(
+                                    StorePointIcons.Refresh,
+                                    contentDescription = "Fast Cashier Switch",
+                                    tint = HyperOsTheme.colorScheme.onSecondaryContainer,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
                         }
                     }
                 }
             }
 
-            HeroDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
+            HeroDivider(thickness = 0.75.dp, color = HyperOsTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
 
             // Scrollable Grouped Navigation Content
             Column(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
+                    .hyperOsOverscrollVertical()
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 12.dp, vertical = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp)
@@ -466,69 +502,76 @@ internal fun CashierDrawerContent(
 
                 DrawerSectionLabel("TRANSACTIONS", topPadding = if (isShiftActive) 6.dp else 2.dp)
                 DrawerNavRow(
-                    icon = Icons.Default.ReceiptLong,
+                    icon = StorePointIcons.ReceiptText,
                     label = "Receipt History",
                     tag = "drawer_receipt_history",
+                    tone = HyperOsBadgeTone.Teal,
                     onClick = { onCloseDrawer(); onReceiptHistory() }
                 )
                 DrawerNavRow(
-                    icon = Icons.Default.AssignmentReturn,
+                    icon = StorePointIcons.ReturnOrder,
                     label = "Returns & Refunds",
                     tag = "drawer_returns_refunds",
+                    tone = HyperOsBadgeTone.Coral,
                     onClick = { onCloseDrawer(); onReturns() }
                 )
                 DrawerNavRow(
-                    icon = Icons.Default.MenuBook,
+                    icon = StorePointIcons.BookOpen,
                     label = RegionCatalog.creditDrawerLabel(isPhilippinesRegion),
                     tag = "drawer_suki_tab",
+                    tone = HyperOsBadgeTone.Amber,
                     onClick = { onCloseDrawer(); onSukiTab() }
                 )
 
                 DrawerSectionLabel("DRAWER & OPERATIONS")
                 DrawerNavRow(
-                    icon = Icons.Default.PointOfSale,
+                    icon = StorePointIcons.Wallet,
                     label = "Cash In / Out",
                     tag = "drawer_cash_in_out",
+                    tone = HyperOsBadgeTone.Emerald,
                     onClick = { onCloseDrawer(); onCashInOut() }
                 )
                 DrawerNavRow(
-                    icon = Icons.Default.Assessment,
+                    icon = StorePointIcons.ChartColumn,
                     label = "Mid-Shift X-Reading",
                     tag = "drawer_x_reading",
+                    tone = HyperOsBadgeTone.Indigo,
                     onClick = { onCloseDrawer(); onXReading() }
                 )
                 DrawerNavRow(
-                    icon = Icons.Default.Transform,
+                    icon = StorePointIcons.Factory,
                     label = "Bulk Repackaging",
                     tag = "drawer_bulk_production",
+                    tone = HyperOsBadgeTone.Violet,
                     onClick = { onCloseDrawer(); onBulkProduction() }
                 )
 
                 DrawerSectionLabel("STAFF & ACCESS")
                 DrawerNavRow(
-                    icon = Icons.Default.SwapHoriz,
+                    icon = StorePointIcons.Refresh,
                     label = "Switch Cashier",
                     tag = "drawer_switch_cashier",
+                    tone = HyperOsBadgeTone.Slate,
                     onClick = { onCloseDrawer(); onFastCashierSwitch() }
                 )
                 if (!isAdmin) {
                     DrawerNavRow(
-                        icon = Icons.Default.AdminPanelSettings,
+                        icon = StorePointIcons.ShieldAlert,
                         label = "Call Admin",
                         tag = "drawer_call_admin",
-                        iconTint = MaterialTheme.colorScheme.tertiary,
-                        iconBg = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.7f),
+                        tone = HyperOsBadgeTone.Amber,
                         badgeText = "HELP",
-                        badgeContainer = MaterialTheme.colorScheme.tertiaryContainer,
-                        badgeContent = MaterialTheme.colorScheme.onTertiaryContainer,
+                        badgeContainer = HyperOsTheme.colorScheme.tertiaryContainer,
+                        badgeContent = HyperOsTheme.colorScheme.onTertiaryContainer,
                         onClick = { onCloseDrawer(); onCallAdmin() }
                     )
                 }
                 if (isAdmin) {
                     DrawerNavRow(
-                        icon = Icons.Default.Dashboard,
+                        icon = StorePointIcons.Dashboard,
                         label = "Admin Dashboard",
                         tag = "drawer_admin_dashboard",
+                        tone = HyperOsBadgeTone.Blue,
                         onClick = { onCloseDrawer(); onAdminDashboardNavigate() }
                     )
                 }
@@ -536,11 +579,11 @@ internal fun CashierDrawerContent(
             }
 
             // Pinned Bottom Action Footer (always accessible without scrolling)
-            HeroDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
+            HeroDivider(thickness = 0.75.dp, color = HyperOsTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(MaterialTheme.colorScheme.surfaceContainer)
+                    .background(HyperOsTheme.colorScheme.surface)
                     .padding(horizontal = 14.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
@@ -562,7 +605,7 @@ internal fun CashierDrawerContent(
                             .weight(1f)
                             .testTag("drawer_end_shift_btn"),
                         text = "End Shift",
-                        icon = Icons.Default.Assessment,
+                        icon = StorePointIcons.ChartColumn,
                         color = HeroColor.Danger,
                         variant = HeroButtonVariant.Solid,
                         size = HeroSize.Md,
@@ -574,16 +617,16 @@ internal fun CashierDrawerContent(
                             .weight(1f)
                             .testTag("drawer_logout_btn"),
                         text = "Log Out",
-                        icon = Icons.AutoMirrored.Filled.ExitToApp,
+                        icon = StorePointIcons.LogOut,
                         color = HeroColor.Default,
-                        variant = HeroButtonVariant.Bordered,
+                        variant = HeroButtonVariant.Flat,
                         size = HeroSize.Md
                     )
                 }
                 Text(
                     text = "StorePoint v$APP_VERSION · @uznom",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = HyperOsTheme.typography.labelSmall,
+                    color = HyperOsTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier
                         .clip(CircleShape)
                         .clickable { onCloseDrawer(); onShowAbout() }
@@ -596,13 +639,14 @@ internal fun CashierDrawerContent(
 
 @Composable
 private fun DrawerSectionLabel(text: String, topPadding: androidx.compose.ui.unit.Dp = 10.dp) {
-    Text(
+    SmallTitle(
         text = text,
-        style = ExpressiveType.labelSmall,
-        fontWeight = FontWeight.Bold,
-        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f),
-        letterSpacing = 0.6.sp,
-        modifier = Modifier.padding(start = 10.dp, top = topPadding, bottom = 3.dp)
+        insideMargin = androidx.compose.foundation.layout.PaddingValues(
+            start = 10.dp,
+            end = 10.dp,
+            top = topPadding,
+            bottom = 3.dp
+        )
     )
 }
 
@@ -612,11 +656,10 @@ private fun DrawerNavRow(
     label: String,
     tag: String,
     onClick: () -> Unit,
-    iconTint: Color = MaterialTheme.colorScheme.primary,
-    iconBg: Color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
+    tone: HyperOsBadgeTone = HyperOsBadgeTone.Blue,
     badgeText: String? = null,
-    badgeContainer: Color = MaterialTheme.colorScheme.primaryContainer,
-    badgeContent: Color = MaterialTheme.colorScheme.onPrimaryContainer
+    badgeContainer: Color = HyperOsTheme.colorScheme.primaryContainer,
+    badgeContent: Color = HyperOsTheme.colorScheme.onPrimaryContainer
 ) {
     val tactile = rememberTactileFeedback()
     Surface(
@@ -624,11 +667,11 @@ private fun DrawerNavRow(
             tactile.perform(TactileHapticRole.Tap)
             onClick()
         },
-        shape = RoundedCornerShape(14.dp),
+        shape = HyperOsSquircleShape(14.dp),
         color = Color.Transparent,
         modifier = Modifier
             .fillMaxWidth()
-            .minimumInteractiveComponentSize()
+            .minTouchTarget()
             .testTag(tag)
     ) {
         Row(
@@ -638,25 +681,18 @@ private fun DrawerNavRow(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Surface(
-                shape = RoundedCornerShape(10.dp),
-                color = iconBg,
-                modifier = Modifier.size(34.dp)
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = null,
-                        tint = iconTint,
-                        modifier = Modifier.size(19.dp)
-                    )
-                }
-            }
+            HyperOsIconBadge(
+                icon = icon,
+                tone = tone,
+                size = 34.dp,
+                iconSize = 17.dp,
+                cornerRadius = 10.dp
+            )
             Text(
                 text = label,
-                style = MaterialTheme.typography.bodyMedium,
+                style = HyperOsTheme.typography.bodyMedium,
                 fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface,
+                color = HyperOsTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f)
@@ -665,7 +701,7 @@ private fun DrawerNavRow(
                 Surface(shape = CircleShape, color = badgeContainer) {
                     Text(
                         text = badgeText,
-                        style = MaterialTheme.typography.labelSmall.copy(
+                        style = HyperOsTheme.typography.labelSmall.copy(
                             fontSize = 9.sp,
                             fontWeight = FontWeight.ExtraBold,
                             letterSpacing = 0.5.sp
@@ -676,10 +712,10 @@ private fun DrawerNavRow(
                 }
             } else {
                 Icon(
-                    imageVector = Icons.Default.ChevronRight,
+                    imageVector = StorePointIcons.ChevronRight,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f),
-                    modifier = Modifier.size(18.dp)
+                    tint = HyperOsTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.42f),
+                    modifier = Modifier.size(16.dp)
                 )
             }
         }

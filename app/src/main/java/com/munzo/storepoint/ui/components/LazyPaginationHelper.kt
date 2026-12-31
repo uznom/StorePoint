@@ -8,11 +8,10 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import com.munzo.storepoint.ui.theme.HyperOsTheme
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.Text
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -268,8 +267,8 @@ fun LazyPaginationFooter(
             .fillMaxWidth()
             .padding(vertical = 4.dp)
             .testTag("lazy_pagination_load_more_btn"),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+        colors = HyperOsCardDefaults.cardColors(
+            containerColor = HyperOsTheme.colorScheme.surfaceContainerHigh
         )
     ) {
         Row(
@@ -281,14 +280,14 @@ fun LazyPaginationFooter(
         ) {
             Text(
                 text = "Showing $shownCount of $totalCount $itemLabel • Tap or scroll for more",
-                style = MaterialTheme.typography.labelMedium,
+                style = HyperOsTheme.typography.labelMedium,
                 fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.primary
+                color = HyperOsTheme.colorScheme.primary
             )
             Icon(
                 imageVector = Icons.Default.ExpandMore,
                 contentDescription = "Load more items",
-                tint = MaterialTheme.colorScheme.primary
+                tint = HyperOsTheme.colorScheme.primary
             )
         }
     }

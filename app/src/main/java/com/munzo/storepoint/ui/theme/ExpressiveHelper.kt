@@ -5,8 +5,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -21,29 +19,30 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /**
- * Applies a premium, modern glassmorphic panel style with realistic highlights.
- * Uses translucent linear gradients to simulate depth refraction, pairing with solid
- * specular top-and-left borders. Perfect for overlay sheets, modals, and login cards.
+ * HyperOS glassmorphic panel modifier using continuous squircle corners and API-safe frost.
  */
 @Composable
 fun Modifier.glassPanel(
-    cornerRadius: Dp = 24.dp,
+    cornerRadius: Dp = 20.dp,
     borderAlpha: Float = 0.25f,
     glareAlpha: Float = 0.08f,
     blurRadius: Dp = 0.dp
 ): Modifier {
-    val glassColor = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.85f)
-    val highlightColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)
+    val glassColor = HyperOsTheme.colorScheme.surfaceContainer.copy(
+        alpha = if (supportsHyperOsBlur) 0.85f else 0.96f
+    )
+    val highlightColor = HyperOsTheme.colorScheme.primary.copy(alpha = 0.22f)
+    val shape = remember(cornerRadius) { HyperOsSquircleShape(cornerRadius) }
 
     val gradientBrush = Brush.linearGradient(
         colors = listOf(
             glassColor,
-            glassColor.copy(alpha = 0.88f),
-            glassColor.copy(alpha = 0.55f)
+            glassColor.copy(alpha = if (supportsHyperOsBlur) 0.88f else 0.96f),
+            glassColor.copy(alpha = if (supportsHyperOsBlur) 0.65f else 0.92f)
         )
     )
 
-    val blurred = if (blurRadius > 0.dp) {
+    val blurred = if (blurRadius > 0.dp && supportsHyperOsBlur) {
         this.blur(blurRadius, edgeTreatment = BlurredEdgeTreatment.Rectangle)
     } else {
         this
@@ -52,12 +51,12 @@ fun Modifier.glassPanel(
     return blurred
         .graphicsLayer {
             clip = true
-            shape = RoundedCornerShape(cornerRadius)
+            this.shape = shape
         }
-        .background(brush = gradientBrush, shape = RoundedCornerShape(cornerRadius))
+        .background(brush = gradientBrush, shape = shape)
         .border(
             border = BorderStroke(
-                width = 1.dp,
+                width = 0.75.dp,
                 brush = Brush.verticalGradient(
                     colors = listOf(
                         Color.White.copy(alpha = borderAlpha + glareAlpha),
@@ -66,27 +65,24 @@ fun Modifier.glassPanel(
                     )
                 )
             ),
-            shape = RoundedCornerShape(cornerRadius)
+            shape = shape
         )
 }
 
 /**
- * Multi-state tactile modifier implementing balanced squash-and-stretch press physics.
- * Press feedback defaults to GPU-cheap ripple for high-velocity scrolling grids;
- * opt hero surfaces in via `pressFeedback = true`.
+ * HyperOS tactile bounce + Miuix press indication modifier.
  */
 @Composable
 fun Modifier.tactileBounce(
     pressFeedback: Boolean = false,
     hapticRole: TactileHapticRole? = null,
-    // Keep onClick LAST so trailing-lambda call sites (`.tactileBounce { ... }`) keep working.
     onClick: (() -> Unit)? = null
 ): Modifier {
     val interactionSource = remember { MutableInteractionSource() }
     val feedback = rememberTactileFeedback()
 
     val pressedModifier = if (pressFeedback) {
-        this.springStretchPress(interactionSource = interactionSource)
+        this.hyperOsPressScale(interactionSource = interactionSource)
     } else {
         this
     }
@@ -94,7 +90,7 @@ fun Modifier.tactileBounce(
     return if (onClick != null) {
         pressedModifier.clickable(
             interactionSource = interactionSource,
-            indication = androidx.compose.material3.ripple(),
+            indication = null,
             onClick = {
                 if (hapticRole != null) {
                     feedback.perform(hapticRole)
@@ -108,28 +104,28 @@ fun Modifier.tactileBounce(
 }
 
 /**
- * Material 3 Expressive Card styling conforming to Android 17 design language.
- * Features adaptive surface containers, organic corner radii (24dp), and crisp outline definition.
+ * HyperOS elevated squircle card modifier backed by [HyperOsTheme] surface luminance tiers.
  */
 @Composable
 fun Modifier.expressiveCard(
-    cornerRadius: Dp = 24.dp,
+    cornerRadius: Dp = 18.dp,
     containerColor: Color? = null,
     borderColor: Color? = null,
     elevation: Dp = 0.dp
 ): Modifier {
-    val isDark = MaterialTheme.colorScheme.background.red < 0.2f
+    val isDark = HyperOsTheme.colorScheme.background.luminance() < 0.2f
     val bg = containerColor ?: if (isDark) {
-        MaterialTheme.colorScheme.surfaceContainer
+        HyperOsTheme.colorScheme.surfaceContainer
     } else {
-        MaterialTheme.colorScheme.surfaceContainerLow
+        HyperOsTheme.colorScheme.surface
     }
-    val border = borderColor ?: MaterialTheme.colorScheme.outlineVariant.copy(
-        alpha = if (isDark) 0.35f else 0.45f
+    val border = borderColor ?: HyperOsTheme.colorScheme.outlineVariant.copy(
+        alpha = if (isDark) 0.55f else 0.7f
     )
+    val shape = remember(cornerRadius) { HyperOsSquircleShape(cornerRadius) }
 
     val baseModifier = if (elevation > 0.dp) {
-        this.shadow(elevation, RoundedCornerShape(cornerRadius), clip = false)
+        this.shadow(elevation, shape, clip = false)
     } else {
         this
     }
@@ -137,44 +133,45 @@ fun Modifier.expressiveCard(
     return baseModifier
         .graphicsLayer {
             clip = true
-            shape = RoundedCornerShape(cornerRadius)
+            this.shape = shape
         }
-        .background(bg, RoundedCornerShape(cornerRadius))
-        .border(1.dp, border, RoundedCornerShape(cornerRadius))
+        .background(bg, shape)
+        .border(0.75.dp, border, shape)
 }
 
 /**
- * Android 17 / Material 3 Expressive Frosted Glass Card with refraction highlight,
- * subtle ambient glow, and translucent glass background.
+ * HyperOS frosted glass card with subtle refraction rim and API < 33 fallback.
  */
 @Composable
 fun Modifier.expressiveGlassCard(
-    cornerRadius: Dp = 26.dp,
+    cornerRadius: Dp = 20.dp,
     accentGlow: Color? = null,
-    elevation: Dp = 2.dp,
+    elevation: Dp = 1.dp,
     blurRadius: Dp = 0.dp
 ): Modifier {
-    val glassBg = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.88f)
-    val highlightColor = accentGlow ?: MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)
-    val isDark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+    val glassBg = HyperOsTheme.colorScheme.surfaceContainer.copy(
+        alpha = if (supportsHyperOsBlur) 0.88f else 0.97f
+    )
+    val highlightColor = accentGlow ?: HyperOsTheme.colorScheme.primary.copy(alpha = 0.2f)
+    val isDark = HyperOsTheme.colorScheme.surface.luminance() < 0.5f
 
     val specularBrush = remember(glassBg, highlightColor, isDark) {
         Brush.verticalGradient(
             colors = listOf(
-                Color.White.copy(alpha = if (isDark) 0.25f else 0.50f),
+                Color.White.copy(alpha = if (isDark) 0.16f else 0.55f),
                 highlightColor,
                 Color.Transparent
             )
         )
     }
 
-    val blurred = if (blurRadius > 0.dp) {
+    val blurred = if (blurRadius > 0.dp && supportsHyperOsBlur) {
         this.blur(blurRadius, edgeTreatment = BlurredEdgeTreatment.Rectangle)
     } else {
         this
     }
 
-    val cardShape = remember(cornerRadius) { RoundedCornerShape(cornerRadius) }
+    val cardShape = remember(cornerRadius) { HyperOsSquircleShape(cornerRadius) }
     return blurred
         .shadow(
             elevation = elevation,
@@ -187,36 +184,37 @@ fun Modifier.expressiveGlassCard(
             shape = cardShape
         }
         .background(glassBg, cardShape)
-        .border(1.dp, specularBrush, cardShape)
+        .border(0.75.dp, specularBrush, cardShape)
 }
 
 /**
- * Frosted translucent glass background with rounded pill shape for floating bars.
+ * Frosted translucent HyperOS bar background with safe fallback for API < 33.
  */
 @Composable
 fun Modifier.frostedGlass(
-    cornerRadius: Dp = 24.dp,
-    alpha: Float = 0.85f,
+    cornerRadius: Dp = 20.dp,
+    alpha: Float = if (supportsHyperOsBlur) 0.84f else 0.96f,
     blurRadius: Dp = 0.dp
 ): Modifier {
-    val bg = MaterialTheme.colorScheme.surface.copy(alpha = alpha)
-    val isDark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+    val bg = HyperOsTheme.colorScheme.surface.copy(alpha = alpha)
+    val isDark = HyperOsTheme.colorScheme.surface.luminance() < 0.5f
     val borderBrush = Brush.verticalGradient(
         colors = listOf(
-            Color.White.copy(alpha = if (isDark) 0.22f else 0.55f),
-            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)
+            Color.White.copy(alpha = if (isDark) 0.16f else 0.6f),
+            HyperOsTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
         )
     )
-    val blurred = if (blurRadius > 0.dp) {
+    val blurred = if (blurRadius > 0.dp && supportsHyperOsBlur) {
         this.blur(blurRadius, edgeTreatment = BlurredEdgeTreatment.Rectangle)
     } else {
         this
     }
+    val shape = remember(cornerRadius) { HyperOsSquircleShape(cornerRadius) }
     return blurred
         .graphicsLayer {
             clip = true
-            shape = RoundedCornerShape(cornerRadius)
+            this.shape = shape
         }
-        .background(bg, RoundedCornerShape(cornerRadius))
-        .border(1.dp, borderBrush, RoundedCornerShape(cornerRadius))
+        .background(bg, shape)
+        .border(0.75.dp, borderBrush, shape)
 }

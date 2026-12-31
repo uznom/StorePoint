@@ -26,20 +26,6 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Launch
-import androidx.compose.material.icons.filled.QrCodeScanner
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -71,7 +57,9 @@ import com.munzo.storepoint.ui.components.HeroColor
 import com.munzo.storepoint.ui.components.HeroInput
 import com.munzo.storepoint.ui.components.HeroInputVariant
 import com.munzo.storepoint.ui.components.HeroSegmentedTabs
+import com.munzo.storepoint.ui.components.HyperOsCardDefaults
 import com.munzo.storepoint.ui.components.LazyPaginationFooter
+import com.munzo.storepoint.ui.components.minTouchTarget
 import com.munzo.storepoint.ui.components.rememberOffThreadFilteredList
 import com.munzo.storepoint.ui.components.rememberPaginatedGrid
 import com.munzo.storepoint.ui.layout.LocalAdaptiveMetrics
@@ -79,12 +67,21 @@ import com.munzo.storepoint.ui.layout.ScanSearchField
 import com.munzo.storepoint.ui.theme.ExpressiveMotion
 import com.munzo.storepoint.ui.theme.ExpressiveType
 import com.munzo.storepoint.ui.theme.HeroUITheme
+import com.munzo.storepoint.ui.theme.HyperOsSquircleShape
+import com.munzo.storepoint.ui.theme.HyperOsTheme
 import com.munzo.storepoint.ui.theme.LocalMotionIntensity
+import com.munzo.storepoint.ui.theme.StorePointIcons
 import com.munzo.storepoint.ui.theme.TactileHapticRole
 import com.munzo.storepoint.ui.theme.elasticValuePop
+import com.munzo.storepoint.ui.theme.hyperOsOverscrollHorizontal
+import com.munzo.storepoint.ui.theme.hyperOsOverscrollVertical
 import com.munzo.storepoint.ui.theme.rememberTactileFeedback
 import com.munzo.storepoint.ui.theme.shakeOnTrigger
 import com.munzo.storepoint.ui.theme.tabular
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.Text
 
 @Composable
 internal fun CashierCatalogPane(
@@ -192,7 +189,7 @@ internal fun CashierCatalogPane(
                     placeholder = {
                         Text(
                             text = searchCopy.placeholder,
-                            style = MaterialTheme.typography.bodyMedium,
+                            style = HyperOsTheme.typography.bodyMedium,
                             color = HeroUITheme.colors.muted,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -200,42 +197,48 @@ internal fun CashierCatalogPane(
                     },
                     leadingIcon = {
                         Icon(
-                            imageVector = Icons.Default.Search,
+                            imageVector = StorePointIcons.Search,
                             contentDescription = "Search",
-                            tint = HeroUITheme.colors.muted
+                            tint = HeroUITheme.colors.muted,
+                            modifier = Modifier.size(19.dp)
                         )
                     },
                     trailingIcon = {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            horizontalArrangement = Arrangement.spacedBy(2.dp),
                             modifier = Modifier.padding(end = 4.dp)
                         ) {
                             if (searchQuery.isNotEmpty()) {
-                                IconButton(onClick = { onSearchQueryChange("") }) {
+                                IconButton(
+                                    onClick = { onSearchQueryChange("") },
+                                    modifier = Modifier.minTouchTarget()
+                                ) {
                                     Icon(
-                                        imageVector = Icons.Default.Close,
+                                        imageVector = StorePointIcons.Close,
                                         contentDescription = "Clear search",
-                                        tint = HeroUITheme.colors.muted
+                                        tint = HeroUITheme.colors.muted,
+                                        modifier = Modifier.size(18.dp)
                                     )
                                 }
                             }
-                            FilledTonalIconButton(
+                            Surface(
                                 onClick = {
                                     tactile.perform(TactileHapticRole.Tap)
                                     onOpenScanner()
                                 },
-                                modifier = Modifier.testTag("barcode_cam_trigger"),
-                                colors = IconButtonDefaults.filledTonalIconButtonColors(
-                                    containerColor = HeroUITheme.colors.accent.copy(alpha = 0.14f),
-                                    contentColor = HeroUITheme.colors.accent
-                                )
+                                shape = CircleShape,
+                                color = HeroUITheme.colors.accent.copy(alpha = 0.14f),
+                                modifier = Modifier.minTouchTarget().testTag("barcode_cam_trigger")
                             ) {
-                                Icon(
-                                    imageVector = Icons.Default.QrCodeScanner,
-                                    contentDescription = "Scan",
-                                    tint = HeroUITheme.colors.accent
-                                )
+                                Box(modifier = Modifier.padding(12.dp), contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = StorePointIcons.ScanBarcode,
+                                        contentDescription = "Scan",
+                                        tint = HeroUITheme.colors.accent,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
                             }
                         }
                     },
@@ -259,6 +262,7 @@ internal fun CashierCatalogPane(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .hyperOsOverscrollHorizontal()
                     .horizontalScroll(rememberScrollState())
                     .padding(vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -393,11 +397,11 @@ internal fun CashierCatalogPane(
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
-                            .background(MaterialTheme.colorScheme.surfaceContainerLowest, RoundedCornerShape(16.dp)),
+                            .background(HyperOsTheme.colorScheme.surfaceContainerLowest, HyperOsSquircleShape(16.dp)),
                         contentAlignment = Alignment.Center
                     ) {
                         ExpressiveEmptyState(
-                            icon = Icons.Default.Search,
+                            icon = StorePointIcons.Search,
                             title = "No matching products",
                             subtitle = "Ensure items are set up in the Admin catalog or adjust your search filter."
                         )
@@ -415,7 +419,7 @@ internal fun CashierCatalogPane(
                         columns = GridCells.Adaptive(minSize = metrics.catalogMinCellWidth),
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp),
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1f).hyperOsOverscrollVertical()
                     ) {
                         items(
                             items = paginatedWindow.visibleItems,
@@ -488,23 +492,20 @@ private fun CashierProductGridTile(
             .shakeOnTrigger(rejectShake, amplitude = 6f)
             .testTag("product_card_${item.id}"),
         shape = HeroUITheme.radius.lg,
-        colors = CardDefaults.cardColors(
+        colors = HyperOsCardDefaults.cardColors(
             containerColor = when {
-                isOutOfStock -> MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.6f)
-                inCartQty > 0 -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.34f)
-                else -> MaterialTheme.colorScheme.surfaceContainerLow
+                isOutOfStock -> HyperOsTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.58f)
+                inCartQty > 0 -> HyperOsTheme.colorScheme.primaryContainer.copy(alpha = 0.36f)
+                else -> HyperOsTheme.colorScheme.surface
             }
         ),
-        border = BorderStroke(
-            width = if (inCartQty > 0) 1.5.dp else 1.dp,
-            color = when {
-                isOutOfStock -> HeroUITheme.colors.danger.copy(alpha = 0.4f)
-                inCartQty > 0 -> MaterialTheme.colorScheme.primary.copy(alpha = 0.65f)
-                isLowStock -> HeroUITheme.colors.warning.copy(alpha = 0.5f)
-                else -> HeroUITheme.colors.border
-            }
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = if (isOutOfStock) 0.dp else 1.dp)
+        border = when {
+            isOutOfStock -> BorderStroke(1.dp, HeroUITheme.colors.danger.copy(alpha = 0.42f))
+            inCartQty > 0 -> BorderStroke(1.5.dp, HyperOsTheme.colorScheme.primary.copy(alpha = 0.65f))
+            isLowStock -> BorderStroke(1.dp, HeroUITheme.colors.warning.copy(alpha = 0.52f))
+            else -> null
+        },
+        elevation = HyperOsCardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
             Column(
                 modifier = Modifier
@@ -512,21 +513,37 @@ private fun CashierProductGridTile(
                     .padding(horizontal = 12.dp, vertical = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                // Clean header: quiet uppercase category label + prominent status badge only when actionable
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        text = model.categoryName.uppercase(java.util.Locale.ROOT),
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = if (isOutOfStock) HeroUITheme.colors.muted.copy(alpha = 0.7f) else MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false)
-                    )
+                    Row(
+                        modifier = Modifier.weight(1f, fill = false),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(6.dp)
+                                .background(
+                                    color = when {
+                                        isOutOfStock -> HeroUITheme.colors.danger
+                                        isLowStock -> HeroUITheme.colors.warning
+                                        else -> HyperOsTheme.colorScheme.primary.copy(alpha = 0.65f)
+                                    },
+                                    shape = CircleShape
+                                )
+                        )
+                        Text(
+                            text = model.categoryName.uppercase(java.util.Locale.ROOT),
+                            style = HyperOsTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = if (isOutOfStock) HeroUITheme.colors.muted.copy(alpha = 0.7f) else HyperOsTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -538,7 +555,7 @@ private fun CashierProductGridTile(
                         ) {
                             Surface(
                                 shape = CircleShape,
-                                color = MaterialTheme.colorScheme.primary,
+                                color = HyperOsTheme.colorScheme.primary,
                                 shadowElevation = 1.dp,
                                 modifier = Modifier
                                     .elasticValuePop(inCartQty)
@@ -548,7 +565,7 @@ private fun CashierProductGridTile(
                                     text = "×$inCartQty",
                                     style = ExpressiveType.labelSmall.tabular,
                                     fontWeight = FontWeight.ExtraBold,
-                                    color = MaterialTheme.colorScheme.onPrimary,
+                                    color = HyperOsTheme.colorScheme.onPrimary,
                                     modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
                                 )
                             }
@@ -562,7 +579,7 @@ private fun CashierProductGridTile(
                         } else if (item.trackInventory && inCartQty == 0) {
                             Text(
                                 text = "${item.stockCount}",
-                                style = MaterialTheme.typography.labelSmall.tabular,
+                                style = HyperOsTheme.typography.labelSmall.tabular,
                                 fontWeight = FontWeight.SemiBold,
                                 color = HeroUITheme.colors.muted
                             )
@@ -570,18 +587,16 @@ private fun CashierProductGridTile(
                     }
                 }
 
-                // Prominent 2-line product title
                 Text(
                     text = item.name,
-                    style = MaterialTheme.typography.titleSmall,
+                    style = HyperOsTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
-                    color = if (isOutOfStock) HeroUITheme.colors.muted else MaterialTheme.colorScheme.onSurface,
+                    color = if (isOutOfStock) HeroUITheme.colors.muted else HyperOsTheme.colorScheme.onSurface,
                     maxLines = 2,
                     minLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
 
-                // Footer: high-contrast tabular price + compact options pill or quick-launch icon
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -589,9 +604,9 @@ private fun CashierProductGridTile(
                 ) {
                     Text(
                         text = "$curr${model.formattedPrice}",
-                        style = MaterialTheme.typography.titleMedium.tabular,
+                        style = HyperOsTheme.typography.titleMedium.tabular,
                         fontWeight = FontWeight.Black,
-                        color = if (isOutOfStock) HeroUITheme.colors.muted else MaterialTheme.colorScheme.primary,
+                        color = if (isOutOfStock) HeroUITheme.colors.muted else HyperOsTheme.colorScheme.primary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false)
@@ -599,14 +614,14 @@ private fun CashierProductGridTile(
 
                     if (model.uomCount > 1) {
                         Surface(
-                            shape = RoundedCornerShape(8.dp),
-                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)
+                            shape = HyperOsSquircleShape(8.dp),
+                            color = HyperOsTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)
                         ) {
                             Text(
                                 text = "${model.uomCount} opt",
-                                style = MaterialTheme.typography.labelSmall.tabular,
+                                style = HyperOsTheme.typography.labelSmall.tabular,
                                 fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                color = HyperOsTheme.colorScheme.onPrimaryContainer,
                                 modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
                             )
                         }
@@ -634,13 +649,38 @@ private fun CashierProductGridTile(
                                 } catch (_: Exception) {
                                 }
                             },
-                            modifier = Modifier.minimumInteractiveComponentSize()
+                            modifier = Modifier.minTouchTarget()
                         ) {
                             Icon(
-                                imageVector = Icons.Default.Launch,
+                                imageVector = StorePointIcons.ExternalLink,
                                 contentDescription = "Launch payment app or dial USSD",
                                 tint = HeroUITheme.colors.accent,
                                 modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    } else if (!isOutOfStock) {
+                        Box(
+                            modifier = Modifier
+                                .size(26.dp)
+                                .background(
+                                    color = if (inCartQty > 0) {
+                                        HyperOsTheme.colorScheme.primary
+                                    } else {
+                                        HyperOsTheme.colorScheme.primaryContainer.copy(alpha = 0.8f)
+                                    },
+                                    shape = CircleShape
+                                ),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = StorePointIcons.Plus,
+                                contentDescription = null,
+                                tint = if (inCartQty > 0) {
+                                    HyperOsTheme.colorScheme.onPrimary
+                                } else {
+                                    HyperOsTheme.colorScheme.primary
+                                },
+                                modifier = Modifier.size(15.dp)
                             )
                         }
                     }

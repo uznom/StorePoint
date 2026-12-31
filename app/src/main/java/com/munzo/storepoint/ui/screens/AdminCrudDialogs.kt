@@ -1,13 +1,9 @@
 package com.munzo.storepoint.ui.screens
 
-import android.media.AudioManager
-import android.media.ToneGenerator
-import android.os.Handler
-import android.os.Looper
-import android.util.Log
 import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -20,7 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Clear
@@ -29,12 +24,6 @@ import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.VerifiedUser
-import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -64,11 +53,20 @@ import com.munzo.storepoint.ui.components.HeroFilterChip
 import com.munzo.storepoint.ui.components.HeroInput
 import com.munzo.storepoint.ui.components.HeroSize
 import com.munzo.storepoint.ui.components.HeroTextButton
+import com.munzo.storepoint.ui.components.minTouchTarget
 import com.munzo.storepoint.ui.layout.LocalAdaptiveMetrics
 import com.munzo.storepoint.ui.theme.ExpressiveOtpPinInput
+import com.munzo.storepoint.ui.theme.HyperOsSquircleShape
+import com.munzo.storepoint.ui.theme.HyperOsTheme
 import com.munzo.storepoint.ui.theme.TactileHapticRole
+import com.munzo.storepoint.ui.theme.hyperOsOverscrollHorizontal
 import com.munzo.storepoint.ui.theme.rememberTactileFeedback
+import com.munzo.storepoint.util.ScannerAudioHelper
 import com.munzo.storepoint.util.SecurityHelper
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.Text
 
 @Composable
 internal fun AdminDeleteConfirmDialog(
@@ -77,13 +75,15 @@ internal fun AdminDeleteConfirmDialog(
     onDismiss: () -> Unit
 ) {
     val tactile = rememberTactileFeedback()
+    val colorScheme = HyperOsTheme.colorScheme
 
     ExpressiveAlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(text = "Confirm Deletion") },
+        title = { Text(text = "Confirm Deletion", color = colorScheme.onSurface) },
         text = {
             Text(
-                text = "Are you absolutely sure you want to delete '$targetName'? This choice is permanent and cannot be undone."
+                text = "Are you absolutely sure you want to delete '$targetName'? This choice is permanent and cannot be undone.",
+                color = colorScheme.onSurfaceVariant
             )
         },
         confirmButton = {
@@ -95,8 +95,8 @@ internal fun AdminDeleteConfirmDialog(
                 label = "Delete",
                 variant = ExpressiveButtonVariant.FILLED,
                 size = ExpressiveButtonSize.M,
-                containerColor = MaterialTheme.colorScheme.error,
-                contentColor = MaterialTheme.colorScheme.onError
+                containerColor = colorScheme.error,
+                contentColor = colorScheme.onError
             )
         },
         dismissButton = {
@@ -112,6 +112,7 @@ internal fun AdminCategoryCrudDialog(
     onDismiss: () -> Unit
 ) {
     val tactile = rememberTactileFeedback()
+    val colorScheme = HyperOsTheme.colorScheme
     var categoryNameInput by remember(editingCategory) { mutableStateOf(editingCategory?.name ?: "") }
     var selectedColor by remember(editingCategory) {
         mutableStateOf(editingCategory?.colorAccent?.ifBlank { "#2563EB" } ?: "#2563EB")
@@ -150,7 +151,12 @@ internal fun AdminCategoryCrudDialog(
         dismissButton = {
             HeroTextButton(onClick = onDismiss, text = "Cancel")
         },
-        title = { Text(if (editingCategory == null) "Add Category Folder" else "Edit Category Details") },
+        title = {
+            Text(
+                if (editingCategory == null) "Add Category Folder" else "Edit Category Details",
+                color = colorScheme.onSurface
+            )
+        },
         text = {
             Column(
                 modifier = Modifier.fillMaxWidth(),
@@ -167,38 +173,52 @@ internal fun AdminCategoryCrudDialog(
                 )
 
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("Color Accent:", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+                    Text("Color Accent:", style = HyperOsTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = colorScheme.onSurface)
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .hyperOsOverscrollHorizontal()
                             .horizontalScroll(rememberScrollState())
                             .testTag("category_color_picker"),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         CATEGORY_COLOR_PRESETS.forEach { (hex, label) ->
                             val isSelected = selectedColor.equals(hex, ignoreCase = true)
                             val chipColor = parseCategoryColor(hex)
                             Surface(
+                                onClick = {
+                                    tactile.perform(TactileHapticRole.Tap)
+                                    selectedColor = hex
+                                },
                                 shape = CircleShape,
-                                color = chipColor,
-                                border = if (isSelected) BorderStroke(2.5.dp, MaterialTheme.colorScheme.onSurface) else null,
+                                color = Color.Transparent,
                                 modifier = Modifier
-                                    .size(36.dp)
+                                    .minTouchTarget()
                                     .testTag("category_color_chip_$hex")
-                                    .clickable {
-                                        tactile.perform(TactileHapticRole.Tap)
-                                        selectedColor = hex
-                                    }
                             ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    if (isSelected) {
-                                        Icon(
-                                            Icons.Default.Check,
-                                            contentDescription = label,
-                                            tint = Color.White,
-                                            modifier = Modifier.size(20.dp)
-                                        )
+                                Box(
+                                    modifier = Modifier.size(48.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(36.dp)
+                                            .background(chipColor, CircleShape)
+                                            .then(
+                                                if (isSelected) Modifier.border(2.5.dp, colorScheme.onSurface, CircleShape)
+                                                else Modifier
+                                            ),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        if (isSelected) {
+                                            Icon(
+                                                Icons.Default.Check,
+                                                contentDescription = label,
+                                                tint = Color.White,
+                                                modifier = Modifier.size(20.dp)
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -207,19 +227,19 @@ internal fun AdminCategoryCrudDialog(
                 }
 
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("Icon Badge:", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+                    Text("Icon Badge:", style = HyperOsTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = colorScheme.onSurface)
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .hyperOsOverscrollHorizontal()
                             .horizontalScroll(rememberScrollState())
                             .testTag("category_icon_picker"),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         CATEGORY_ICON_PRESETS.forEach { (iconKey, label) ->
-                            val isSelected = selectedIcon.equals(iconKey, ignoreCase = true)
                             HeroFilterChip(
-                                selected = isSelected,
+                                selected = selectedIcon.equals(iconKey, ignoreCase = true),
                                 onClick = { selectedIcon = iconKey },
                                 icon = getCategoryIconVector(iconKey),
                                 label = label,
@@ -229,10 +249,10 @@ internal fun AdminCategoryCrudDialog(
                     }
                 }
 
-                val previewColor = parseCategoryColor(selectedColor, MaterialTheme.colorScheme.primary)
+                val previewColor = parseCategoryColor(selectedColor, colorScheme.primary)
                 val previewIcon = getCategoryIconVector(selectedIcon)
                 Surface(
-                    shape = RoundedCornerShape(12.dp),
+                    shape = HyperOsSquircleShape(12.dp),
                     color = previewColor.copy(alpha = 0.12f),
                     border = BorderStroke(1.dp, previewColor.copy(alpha = 0.5f)),
                     modifier = Modifier
@@ -245,7 +265,7 @@ internal fun AdminCategoryCrudDialog(
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Surface(
-                            shape = RoundedCornerShape(8.dp),
+                            shape = HyperOsSquircleShape(8.dp),
                             color = previewColor,
                             modifier = Modifier.size(32.dp)
                         ) {
@@ -262,12 +282,13 @@ internal fun AdminCategoryCrudDialog(
                             Text(
                                 text = if (categoryNameInput.isBlank()) "Category Preview" else categoryNameInput,
                                 fontWeight = FontWeight.Bold,
-                                style = MaterialTheme.typography.bodyMedium
+                                style = HyperOsTheme.typography.bodyMedium,
+                                color = colorScheme.onSurface
                             )
                             Text(
                                 text = "Color: $selectedColor • Icon: $selectedIcon",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.outline
+                                style = HyperOsTheme.typography.labelSmall,
+                                color = colorScheme.outline
                             )
                         }
                     }
@@ -285,6 +306,7 @@ internal fun AdminUserCrudDialog(
 ) {
     val context = LocalContext.current
     val tactile = rememberTactileFeedback()
+    val colorScheme = HyperOsTheme.colorScheme
     var inputUsername by remember(editingUser) { mutableStateOf(editingUser?.username ?: "") }
     var inputPin by remember(editingUser) { mutableStateOf("") }
     var inputBarcodeId by remember(editingUser) { mutableStateOf(editingUser?.barcodeId ?: "") }
@@ -353,9 +375,7 @@ internal fun AdminUserCrudDialog(
                             ).show()
                         }
                     },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("user_submit"),
+                    modifier = Modifier.fillMaxWidth().testTag("user_submit"),
                     text = if (editingUser != null) "Save Changes" else "Add Staff User",
                     icon = if (editingUser != null) Icons.Default.Save else Icons.Default.PersonAdd,
                     color = HeroColor.Primary,
@@ -365,9 +385,7 @@ internal fun AdminUserCrudDialog(
 
                 HeroButton(
                     onClick = onDismiss,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("user_cancel"),
+                    modifier = Modifier.fillMaxWidth().testTag("user_cancel"),
                     text = "Cancel",
                     icon = Icons.Default.Close,
                     color = HeroColor.Default,
@@ -380,8 +398,9 @@ internal fun AdminUserCrudDialog(
         title = {
             Text(
                 text = if (editingUser != null) "Edit Staff Account" else "Add Local Staff Account",
-                style = MaterialTheme.typography.headlineSmall,
+                style = HyperOsTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold,
+                color = colorScheme.onSurface,
                 modifier = Modifier.fillMaxWidth(),
                 textAlign = TextAlign.Start
             )
@@ -395,9 +414,7 @@ internal fun AdminUserCrudDialog(
                     value = inputUsername,
                     onValueChange = { inputUsername = it },
                     label = { Text("Username") },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("staff_username_input"),
+                    modifier = Modifier.fillMaxWidth().testTag("staff_username_input"),
                     singleLine = true,
                     enabled = editingUser == null
                 )
@@ -409,9 +426,9 @@ internal fun AdminUserCrudDialog(
                         } else {
                             "${SecurityHelper.PIN_LENGTH}-Digit Security PIN"
                         },
-                        style = MaterialTheme.typography.labelMedium,
+                        style = HyperOsTheme.typography.labelMedium,
                         fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = colorScheme.onSurfaceVariant
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     val pinIsWeak = inputPin.isNotEmpty() && SecurityHelper.isWeakPin(inputPin)
@@ -420,9 +437,7 @@ internal fun AdminUserCrudDialog(
                         onPinChange = { inputPin = it },
                         isMasked = true,
                         isError = pinIsWeak,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("staff_password_input")
+                        modifier = Modifier.fillMaxWidth().testTag("staff_password_input")
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
@@ -431,11 +446,11 @@ internal fun AdminUserCrudDialog(
                             inputPin.length == SecurityHelper.PIN_LENGTH -> "✓ PIN ready"
                             else -> "${inputPin.length}/${SecurityHelper.PIN_LENGTH} digits"
                         },
-                        style = MaterialTheme.typography.labelSmall,
+                        style = HyperOsTheme.typography.labelSmall,
                         color = when {
-                            pinIsWeak -> MaterialTheme.colorScheme.error
-                            inputPin.length == SecurityHelper.PIN_LENGTH -> MaterialTheme.colorScheme.primary
-                            else -> MaterialTheme.colorScheme.outline
+                            pinIsWeak -> colorScheme.error
+                            inputPin.length == SecurityHelper.PIN_LENGTH -> colorScheme.primary
+                            else -> colorScheme.outline
                         }
                     )
                 }
@@ -451,13 +466,14 @@ internal fun AdminUserCrudDialog(
                         onValueChange = { inputBarcodeId = it },
                         label = { Text("Staff Badge Barcode ID") },
                         placeholder = { Text("e.g. EMP_ID_789") },
-                        modifier = Modifier
-                            .weight(1f)
-                            .testTag("staff_barcode_input"),
+                        modifier = Modifier.weight(1f).testTag("staff_barcode_input"),
                         singleLine = true,
                         trailingIcon = {
                             if (inputBarcodeId.isNotEmpty()) {
-                                IconButton(onClick = { inputBarcodeId = "" }) {
+                                IconButton(
+                                    onClick = { inputBarcodeId = "" },
+                                    modifier = Modifier.minTouchTarget()
+                                ) {
                                     Icon(Icons.Default.Clear, "Clear")
                                 }
                             }
@@ -465,13 +481,17 @@ internal fun AdminUserCrudDialog(
                     )
 
                     if (isTablet) {
-                        FilledIconButton(
+                        Surface(
                             onClick = { showStaffCameraScanner = true },
+                            shape = CircleShape,
+                            color = colorScheme.primary,
                             modifier = Modifier
-                                .size(56.dp)
+                                .minTouchTarget()
                                 .testTag("staff_barcode_scan_button")
                         ) {
-                            Icon(Icons.Default.QrCodeScanner, contentDescription = "Scan with Camera")
+                            Box(modifier = Modifier.size(56.dp), contentAlignment = Alignment.Center) {
+                                Icon(Icons.Default.QrCodeScanner, contentDescription = "Scan with Camera", tint = colorScheme.onPrimary)
+                            }
                         }
                     }
                 }
@@ -484,7 +504,7 @@ internal fun AdminUserCrudDialog(
                             inputBarcodeId = code
                             showStaffCameraScanner = false
                             tactile.perform(TactileHapticRole.ScanSuccess)
-                            com.munzo.storepoint.util.ScannerAudioHelper.playScanBeep("AdminCrudDialogs")
+                            ScannerAudioHelper.playScanBeep("AdminCrudDialogs")
                         },
                         onDismiss = { showStaffCameraScanner = false }
                     )
@@ -493,9 +513,9 @@ internal fun AdminUserCrudDialog(
                 Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
                         text = "Privilege Role:",
-                        style = MaterialTheme.typography.labelMedium,
+                        style = HyperOsTheme.typography.labelMedium,
                         fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = colorScheme.onSurfaceVariant
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                         HeroChip(
@@ -524,9 +544,9 @@ internal fun AdminUserCrudDialog(
 
                 if (inputRole == "INVENTORY") {
                     Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.55f),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.tertiary.copy(alpha = 0.4f)),
+                        shape = HyperOsSquircleShape(12.dp),
+                        color = colorScheme.tertiaryContainer.copy(alpha = 0.55f),
+                        border = BorderStroke(1.dp, colorScheme.tertiary.copy(alpha = 0.4f)),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(
@@ -537,20 +557,20 @@ internal fun AdminUserCrudDialog(
                             Icon(
                                 imageVector = Icons.Default.VerifiedUser,
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.tertiary,
+                                tint = colorScheme.tertiary,
                                 modifier = Modifier.size(20.dp)
                             )
                             Column {
                                 Text(
                                     text = "Admin Certified Inventory Role",
-                                    style = MaterialTheme.typography.labelMedium,
+                                    style = HyperOsTheme.typography.labelMedium,
                                     fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onTertiaryContainer
+                                    color = colorScheme.onTertiaryContainer
                                 )
                                 Text(
                                     text = "Authorized by Administrator. Grants inventory auditing, price checks, and Quick Share sync.",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.85f)
+                                    style = HyperOsTheme.typography.bodySmall,
+                                    color = colorScheme.onTertiaryContainer.copy(alpha = 0.85f)
                                 )
                             }
                         }

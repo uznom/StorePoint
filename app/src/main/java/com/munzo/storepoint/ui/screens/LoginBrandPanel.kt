@@ -18,16 +18,15 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Security
-import androidx.compose.material.icons.filled.Shield
-import androidx.compose.material.icons.filled.Storage
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import com.munzo.storepoint.ui.theme.HyperOsBadgeTone
+import com.munzo.storepoint.ui.theme.HyperOsIconBadge
+import com.munzo.storepoint.ui.theme.HyperOsSquircleShape
+import com.munzo.storepoint.ui.theme.HyperOsTheme
+import com.munzo.storepoint.ui.theme.StorePointIcons
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.Text
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -69,9 +68,8 @@ internal fun LoginExpandedBrandPanel(
 
     HeroCard(
         modifier = modifier.fillMaxHeight(),
-        shape = RoundedCornerShape(28.dp),
-        backgroundColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        borderColor = MaterialTheme.colorScheme.outlineVariant
+        shape = HyperOsSquircleShape(28.dp),
+        backgroundColor = HyperOsTheme.colorScheme.surface
     ) {
         Column(
             modifier = Modifier
@@ -88,7 +86,7 @@ internal fun LoginExpandedBrandPanel(
                     text = storeName,
                     style = ExpressiveType.headlineMedium,
                     fontWeight = FontWeight.ExtraBold,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    color = HyperOsTheme.colorScheme.onSurface,
                     textAlign = TextAlign.Center,
                     modifier = Modifier
                         .celebratePulse(trigger = pulseTrigger)
@@ -105,14 +103,13 @@ internal fun LoginExpandedBrandPanel(
                 HeroChip(
                     text = "SECURE COMMERCIAL POS TERMINAL",
                     color = HeroColor.Primary,
-                    variant = HeroChipVariant.Flat,
-                    icon = Icons.Default.Shield
+                    variant = HeroChipVariant.Flat
                 )
                 Spacer(modifier = Modifier.height(10.dp))
                 Text(
                     text = "Fast, offline-first point of sale",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = HyperOsTheme.typography.bodyMedium,
+                    color = HyperOsTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center
                 )
             }
@@ -122,7 +119,8 @@ internal fun LoginExpandedBrandPanel(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 LoginFeatureHighlightRow(
-                    icon = Icons.Default.Security,
+                    icon = StorePointIcons.ShieldCheck,
+                    tone = HyperOsBadgeTone.Blue,
                     title = if (currentStage == LoginStage.USERNAME) {
                         "Stage 1 · Identify Staff Account"
                     } else {
@@ -135,7 +133,8 @@ internal fun LoginExpandedBrandPanel(
                     }
                 )
                 LoginFeatureHighlightRow(
-                    icon = Icons.Default.Storage,
+                    icon = StorePointIcons.Database,
+                    tone = HyperOsBadgeTone.Emerald,
                     title = "Offline-First Local Register",
                     subtitle = "Salted PBKDF2 PIN storage and hardware-backed biometric checks stay strictly on this device."
                 )
@@ -146,7 +145,7 @@ internal fun LoginExpandedBrandPanel(
                 color = HeroColor.Default,
                 variant = HeroButtonVariant.Light,
                 size = HeroSize.Md,
-                icon = Icons.Default.Info,
+                icon = StorePointIcons.Info,
                 text = "About StorePoint & Compliance",
                 modifier = Modifier.testTag("about_storepoint_button")
             )
@@ -158,12 +157,12 @@ internal fun LoginExpandedBrandPanel(
 private fun LoginFeatureHighlightRow(
     icon: ImageVector,
     title: String,
-    subtitle: String
+    subtitle: String,
+    tone: HyperOsBadgeTone = HyperOsBadgeTone.Blue
 ) {
     Surface(
-        shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
+        shape = HyperOsSquircleShape(18.dp),
+        color = HyperOsTheme.colorScheme.surfaceContainerLow,
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
@@ -171,31 +170,24 @@ private fun LoginFeatureHighlightRow(
             horizontalArrangement = Arrangement.spacedBy(14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Surface(
-                shape = RoundedCornerShape(14.dp),
-                color = MaterialTheme.colorScheme.primaryContainer,
-                modifier = Modifier.size(44.dp)
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.size(22.dp)
-                    )
-                }
-            }
+            HyperOsIconBadge(
+                icon = icon,
+                tone = tone,
+                size = 44.dp,
+                iconSize = 21.dp,
+                cornerRadius = 13.dp
+            )
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.titleSmall,
+                    style = HyperOsTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = HyperOsTheme.colorScheme.onSurface
                 )
                 Text(
                     text = subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    style = HyperOsTheme.typography.bodySmall,
+                    color = HyperOsTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
@@ -218,15 +210,16 @@ internal fun KioskEmergencyUnlockDialog(
         onDismissRequest = onDismiss,
         icon = {
             Icon(
-                imageVector = Icons.Default.Security,
+                imageVector = StorePointIcons.ShieldAlert,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.error
+                tint = HyperOsTheme.colorScheme.error
             )
         },
         title = {
             Text(
                 text = "Kiosk Emergency Unlock",
-                style = ExpressiveType.headlineSmall
+                style = ExpressiveType.headlineSmall,
+                color = HyperOsTheme.colorScheme.onSurface
             )
         },
         text = {
@@ -236,8 +229,8 @@ internal fun KioskEmergencyUnlockDialog(
             ) {
                 Text(
                     text = "Enter the Admin 4-Digit PIN to immediately stop Lock Task Mode and return to normal operation.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    style = HyperOsTheme.typography.bodyMedium,
+                    color = HyperOsTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(Modifier.height(4.dp))
                 PinPadEntry(

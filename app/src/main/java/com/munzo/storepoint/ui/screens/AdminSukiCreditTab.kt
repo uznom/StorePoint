@@ -2,6 +2,7 @@ package com.munzo.storepoint.ui.screens
 
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -11,7 +12,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.Clear
@@ -21,28 +22,22 @@ import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Payments
 import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.munzo.storepoint.data.CustomerAccount
 import com.munzo.storepoint.ui.StorePointViewModel
 import com.munzo.storepoint.ui.components.ExpressiveAlertDialog
@@ -55,14 +50,22 @@ import com.munzo.storepoint.ui.components.HeroFilterChip
 import com.munzo.storepoint.ui.components.HeroInput
 import com.munzo.storepoint.ui.components.HeroSize
 import com.munzo.storepoint.ui.components.HeroTextButton
+import com.munzo.storepoint.ui.components.HyperOsCardDefaults
 import com.munzo.storepoint.ui.components.LazyPaginationFooter
+import com.munzo.storepoint.ui.components.minTouchTarget
 import com.munzo.storepoint.ui.components.rememberOffThreadFilteredList
 import com.munzo.storepoint.ui.components.rememberPaginatedList
 import com.munzo.storepoint.ui.theme.ExpressivePillBadge
 import com.munzo.storepoint.ui.theme.ExpressiveSquiggleLinearProgress
 import com.munzo.storepoint.ui.theme.ExpressiveType
+import com.munzo.storepoint.ui.theme.HyperOsSquircleShape
+import com.munzo.storepoint.ui.theme.HyperOsTheme
+import com.munzo.storepoint.ui.theme.hyperOsOverscrollVertical
 import com.munzo.storepoint.ui.theme.tabular
-import java.util.Locale
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.Text
 
 @Composable
 fun AdminSukiCreditTab(
@@ -124,8 +127,8 @@ fun AdminSukiCreditTab(
                 Text(com.munzo.storepoint.data.RegionCatalog.creditSectionTitle(isPhilippinesRegion), style = ExpressiveType.titleLarge)
                 Text(
                     com.munzo.storepoint.data.RegionCatalog.creditSectionSubtitle(isPhilippinesRegion),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    style = HyperOsTheme.typography.bodySmall,
+                    color = HyperOsTheme.colorScheme.onSurfaceVariant
                 )
             }
             HeroButton(
@@ -150,13 +153,13 @@ fun AdminSukiCreditTab(
             SukiKpiMiniCard(
                 label = "Total Receivables",
                 value = "$curr${String.format(currentLocale, "%.2f", totalReceivables)}",
-                accentColor = MaterialTheme.colorScheme.error,
+                accentColor = HyperOsTheme.colorScheme.error,
                 modifier = Modifier.weight(1f)
             )
             SukiKpiMiniCard(
                 label = "With Balance",
                 value = "$unpaidAccountsCount / ${customers.size}",
-                accentColor = MaterialTheme.colorScheme.primary,
+                accentColor = HyperOsTheme.colorScheme.primary,
                 modifier = Modifier.weight(1f)
             )
         }
@@ -174,7 +177,10 @@ fun AdminSukiCreditTab(
                 leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                 trailingIcon = {
                     if (searchQuery.isNotEmpty()) {
-                        IconButton(onClick = { searchQuery = "" }) {
+                        IconButton(
+                            onClick = { searchQuery = "" },
+                            modifier = Modifier.minTouchTarget()
+                        ) {
                             Icon(Icons.Default.Clear, contentDescription = "Clear")
                         }
                     }
@@ -205,7 +211,8 @@ fun AdminSukiCreditTab(
                 state = listState,
                 modifier = Modifier
                     .weight(1f)
-                    .fillMaxWidth(),
+                    .fillMaxWidth()
+                    .hyperOsOverscrollVertical(),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 items(
@@ -219,8 +226,8 @@ fun AdminSukiCreditTab(
 
                     HeroCard(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(20.dp),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+                        shape = HyperOsSquircleShape(20.dp),
+                        colors = HyperOsCardDefaults.cardColors(containerColor = HyperOsTheme.colorScheme.surfaceContainerLow)
                     ) {
                         Column(
                             modifier = Modifier
@@ -236,7 +243,7 @@ fun AdminSukiCreditTab(
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
                                         text = customer.name,
-                                        style = MaterialTheme.typography.titleMedium,
+                                        style = HyperOsTheme.typography.titleMedium,
                                         fontWeight = FontWeight.Bold,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
@@ -246,8 +253,8 @@ fun AdminSukiCreditTab(
                                             customer.phone.takeIf { it.isNotBlank() },
                                             customer.address.takeIf { it.isNotBlank() }
                                         ).joinToString(" • ").ifBlank { "No contact details" },
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        style = HyperOsTheme.typography.bodySmall,
+                                        color = HyperOsTheme.colorScheme.onSurfaceVariant,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
@@ -255,14 +262,14 @@ fun AdminSukiCreditTab(
                                 ExpressivePillBadge(
                                     text = "$curr${String.format(currentLocale, "%.2f", customer.currentBalance)}",
                                     containerColor = if (customer.currentBalance > 0.01) {
-                                        MaterialTheme.colorScheme.errorContainer
+                                        HyperOsTheme.colorScheme.errorContainer
                                     } else {
-                                        MaterialTheme.colorScheme.primaryContainer
+                                        HyperOsTheme.colorScheme.primaryContainer
                                     },
                                     contentColor = if (customer.currentBalance > 0.01) {
-                                        MaterialTheme.colorScheme.error
+                                        HyperOsTheme.colorScheme.error
                                     } else {
-                                        MaterialTheme.colorScheme.onPrimaryContainer
+                                        HyperOsTheme.colorScheme.onPrimaryContainer
                                     }
                                 )
                             }
@@ -274,19 +281,19 @@ fun AdminSukiCreditTab(
                                 ) {
                                     Text(
                                         "Credit Utilization",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        style = HyperOsTheme.typography.labelSmall,
+                                        color = HyperOsTheme.colorScheme.onSurfaceVariant
                                     )
                                     Text(
                                         "Limit: $curr${String.format(currentLocale, "%.2f", customer.creditLimit)}",
-                                        style = MaterialTheme.typography.labelSmall,
+                                        style = HyperOsTheme.typography.labelSmall,
                                         fontWeight = FontWeight.SemiBold
                                     )
                                 }
                                 ExpressiveSquiggleLinearProgress(
                                     progress = usage,
                                     modifier = Modifier.fillMaxWidth(),
-                                    color = if (usage >= 0.9f) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+                                    color = if (usage >= 0.9f) HyperOsTheme.colorScheme.error else HyperOsTheme.colorScheme.primary
                                 )
                             }
 
@@ -305,31 +312,30 @@ fun AdminSukiCreditTab(
                                     enabled = customer.currentBalance > 0.01
                                 )
                                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    FilledTonalIconButton(
-                                        onClick = { historyTarget = customer },
-                                        modifier = Modifier.size(48.dp)
-                                    ) {
-                                        Icon(Icons.Default.History, "Ledger", modifier = Modifier.size(18.dp))
-                                    }
-                                    FilledTonalIconButton(
+                                    SukiTonalCircleAction(
+                                        icon = Icons.Default.History,
+                                        contentDescription = "Ledger",
+                                        containerColor = HyperOsTheme.colorScheme.secondaryContainer,
+                                        contentColor = HyperOsTheme.colorScheme.onSecondaryContainer,
+                                        onClick = { historyTarget = customer }
+                                    )
+                                    SukiTonalCircleAction(
+                                        icon = Icons.Default.Edit,
+                                        contentDescription = "Edit",
+                                        containerColor = HyperOsTheme.colorScheme.primaryContainer,
+                                        contentColor = HyperOsTheme.colorScheme.primary,
                                         onClick = {
                                             editingCustomer = customer
                                             showFormDialog = true
-                                        },
-                                        modifier = Modifier.size(48.dp)
-                                    ) {
-                                        Icon(Icons.Default.Edit, "Edit", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
-                                    }
-                                    FilledTonalIconButton(
-                                        onClick = { deleteTarget = customer },
-                                        modifier = Modifier.size(48.dp),
-                                        colors = IconButtonDefaults.filledTonalIconButtonColors(
-                                            containerColor = MaterialTheme.colorScheme.errorContainer,
-                                            contentColor = MaterialTheme.colorScheme.onErrorContainer
-                                        )
-                                    ) {
-                                        Icon(Icons.Default.Delete, "Delete", modifier = Modifier.size(18.dp))
-                                    }
+                                        }
+                                    )
+                                    SukiTonalCircleAction(
+                                        icon = Icons.Default.Delete,
+                                        contentDescription = "Delete",
+                                        containerColor = HyperOsTheme.colorScheme.errorContainer,
+                                        contentColor = HyperOsTheme.colorScheme.onErrorContainer,
+                                        onClick = { deleteTarget = customer }
+                                    )
                                 }
                             }
                         }
@@ -384,7 +390,7 @@ fun AdminSukiCreditTab(
                 Icon(
                     imageVector = Icons.Default.Delete,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.error
+                    tint = HyperOsTheme.colorScheme.error
                 )
             },
             title = { Text("Delete $creditTerm Account?", style = ExpressiveType.headlineSmall) },
@@ -420,19 +426,45 @@ fun AdminSukiCreditTab(
 }
 
 @Composable
-private fun SukiKpiMiniCard(
-    label: String,
-    value: String,
-    accentColor: androidx.compose.ui.graphics.Color,
+private fun SukiTonalCircleAction(
+    icon: ImageVector,
+    contentDescription: String,
+    containerColor: Color,
+    contentColor: Color,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Surface(
-        shape = RoundedCornerShape(18.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        onClick = onClick,
+        shape = CircleShape,
+        color = containerColor,
+        modifier = modifier.size(48.dp)
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                imageVector = icon,
+                contentDescription = contentDescription,
+                tint = contentColor,
+                modifier = Modifier.size(18.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun SukiKpiMiniCard(
+    label: String,
+    value: String,
+    accentColor: Color,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        shape = HyperOsSquircleShape(18.dp),
+        color = HyperOsTheme.colorScheme.surfaceContainerLow,
         modifier = modifier
     ) {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(label, style = HyperOsTheme.typography.labelSmall, color = HyperOsTheme.colorScheme.onSurfaceVariant)
             Text(value, style = ExpressiveType.titleLarge.tabular, color = accentColor, maxLines = 1)
         }
     }

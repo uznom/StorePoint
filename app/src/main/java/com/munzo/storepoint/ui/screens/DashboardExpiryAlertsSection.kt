@@ -11,18 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material.icons.filled.Verified
-import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -33,19 +21,28 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.munzo.storepoint.data.Product
+import com.munzo.storepoint.ui.components.HeroButton
+import com.munzo.storepoint.ui.components.HeroButtonVariant
 import com.munzo.storepoint.ui.components.HeroCard
 import com.munzo.storepoint.ui.components.HeroChip
 import com.munzo.storepoint.ui.components.HeroChipVariant
 import com.munzo.storepoint.ui.components.HeroColor
+import com.munzo.storepoint.ui.components.HeroSize
+import com.munzo.storepoint.ui.components.minTouchTarget
 import com.munzo.storepoint.ui.theme.ExpressiveLargeIncreasedShape
 import com.munzo.storepoint.ui.theme.HeroUITheme
+import com.munzo.storepoint.ui.theme.HyperOsBadgeTone
+import com.munzo.storepoint.ui.theme.HyperOsIconBadge
+import com.munzo.storepoint.ui.theme.HyperOsSquircleShape
+import com.munzo.storepoint.ui.theme.HyperOsTheme
+import com.munzo.storepoint.ui.theme.StorePointIcons
 import com.munzo.storepoint.ui.theme.tabular
 import com.munzo.storepoint.util.ExpiryAlertItem
 import com.munzo.storepoint.util.ExpiryAlertSeverity
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.Text
 
-/**
- * Proactive Expiring & Expired Perishable Stock Alert section for the Main Dashboard.
- */
 @Composable
 fun DashboardExpiryAlertsSection(
     expiryAlerts: List<ExpiryAlertItem>,
@@ -55,12 +52,13 @@ fun DashboardExpiryAlertsSection(
     onEditProduct: (Product) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val colorScheme = HyperOsTheme.colorScheme
     HeroCard(
         modifier = modifier
             .fillMaxWidth()
             .testTag("dashboard_expiry_alerts_section"),
-        backgroundColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        borderColor = MaterialTheme.colorScheme.outlineVariant,
+        backgroundColor = colorScheme.surface,
+        borderWidth = 0.dp,
         shape = HeroUITheme.radius.xxl
     ) {
         Column(
@@ -79,41 +77,25 @@ fun DashboardExpiryAlertsSection(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     modifier = Modifier.weight(1f)
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(40.dp)
-                            .background(
-                                color = if (expiredCount > 0) {
-                                    MaterialTheme.colorScheme.errorContainer
-                                } else {
-                                    MaterialTheme.colorScheme.tertiaryContainer
-                                },
-                                shape = RoundedCornerShape(12.dp)
-                            ),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = if (expiredCount > 0) Icons.Default.Warning else Icons.Default.Schedule,
-                            contentDescription = stringResource(R.string.dashboard_expiry_alerts_title),
-                            tint = if (expiredCount > 0) {
-                                MaterialTheme.colorScheme.onErrorContainer
-                            } else {
-                                MaterialTheme.colorScheme.onTertiaryContainer
-                            },
-                            modifier = Modifier.size(22.dp)
-                        )
-                    }
+                    HyperOsIconBadge(
+                        icon = if (expiredCount > 0) StorePointIcons.Warning else StorePointIcons.ClockAlert,
+                        tone = if (expiredCount > 0) HyperOsBadgeTone.Coral else HyperOsBadgeTone.Amber,
+                        size = 40.dp,
+                        iconSize = 20.dp,
+                        cornerRadius = 12.dp,
+                        contentDescription = stringResource(R.string.dashboard_expiry_alerts_title)
+                    )
                     Column {
                         Text(
                             text = stringResource(R.string.dashboard_expiry_alerts_title),
-                            style = MaterialTheme.typography.titleMedium,
+                            style = HyperOsTheme.typography.titleMedium,
                             fontWeight = FontWeight.ExtraBold,
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = colorScheme.onSurface
                         )
                         Text(
                             text = "Perishables expiring within $expiryWarningDays days",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            style = HyperOsTheme.typography.bodySmall,
+                            color = colorScheme.onSurfaceVariant
                         )
                     }
                 }
@@ -131,7 +113,7 @@ fun DashboardExpiryAlertsSection(
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = ExpressiveLargeIncreasedShape,
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh
+                    color = colorScheme.surfaceContainerHigh
                 ) {
                     Row(
                         modifier = Modifier
@@ -141,22 +123,22 @@ fun DashboardExpiryAlertsSection(
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.Default.Verified,
+                            imageVector = StorePointIcons.ShieldCheck,
                             contentDescription = null,
                             tint = HeroUITheme.colors.success,
-                            modifier = Modifier.size(26.dp)
+                            modifier = Modifier.size(24.dp)
                         )
                         Column {
                             Text(
                                 text = stringResource(R.string.dashboard_expiry_empty_title),
-                                style = MaterialTheme.typography.titleSmall,
+                                style = HyperOsTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface
+                                color = colorScheme.onSurface
                             )
                             Text(
                                 text = stringResource(R.string.dashboard_expiry_empty_subtitle, expiryWarningDays),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                style = HyperOsTheme.typography.bodySmall,
+                                color = colorScheme.onSurfaceVariant
                             )
                         }
                     }
@@ -180,6 +162,7 @@ private fun ExpiryAlertRow(
     alert: ExpiryAlertItem,
     onEditProduct: () -> Unit
 ) {
+    val colorScheme = HyperOsTheme.colorScheme
     val badgeColor = when (alert.severity) {
         ExpiryAlertSeverity.EXPIRED -> HeroColor.Danger
         ExpiryAlertSeverity.URGENT_7D -> HeroColor.Warning
@@ -196,15 +179,11 @@ private fun ExpiryAlertRow(
             .fillMaxWidth()
             .testTag("expiry_alert_row_${alert.product.id}"),
         shape = ExpressiveLargeIncreasedShape,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        border = BorderStroke(
-            width = 1.dp,
-            color = if (alert.severity == ExpiryAlertSeverity.EXPIRED) {
-                MaterialTheme.colorScheme.error.copy(alpha = 0.5f)
-            } else {
-                MaterialTheme.colorScheme.outlineVariant
-            }
-        )
+        color = if (alert.severity == ExpiryAlertSeverity.EXPIRED) {
+            colorScheme.errorContainer.copy(alpha = 0.25f)
+        } else {
+            colorScheme.surfaceContainerLow
+        }
     ) {
         Row(
             modifier = Modifier
@@ -219,9 +198,9 @@ private fun ExpiryAlertRow(
             ) {
                 Text(
                     text = alert.product.name,
-                    style = MaterialTheme.typography.titleSmall,
+                    style = HyperOsTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    color = colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -236,8 +215,8 @@ private fun ExpiryAlertRow(
                     )
                     Text(
                         text = "Exp ${alert.expirationDate} · ${alert.product.stockCount} ${alert.product.baseUom}",
-                        style = MaterialTheme.typography.labelSmall.tabular,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = HyperOsTheme.typography.labelSmall.tabular,
+                        color = colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -246,20 +225,17 @@ private fun ExpiryAlertRow(
 
             Spacer(modifier = Modifier.width(8.dp))
 
-            FilledTonalButton(
+            HeroButton(
                 onClick = onEditProduct,
+                text = "Inspect",
+                icon = StorePointIcons.Edit,
+                color = HeroColor.Primary,
+                variant = HeroButtonVariant.Flat,
+                size = HeroSize.Sm,
                 modifier = Modifier
-                    .minimumInteractiveComponentSize()
+                    .minTouchTarget()
                     .testTag("expiry_inspect_btn_${alert.product.id}")
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Edit,
-                    contentDescription = null,
-                    modifier = Modifier.size(16.dp)
-                )
-                Spacer(modifier = Modifier.width(4.dp))
-                Text("Inspect", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
-            }
+            )
         }
     }
 }

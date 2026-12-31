@@ -4,11 +4,8 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.MaterialShapes
-import androidx.compose.material3.Shapes
-import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.geometry.Offset
@@ -27,127 +24,115 @@ import androidx.graphics.shapes.pill
 import androidx.graphics.shapes.rectangle
 import androidx.graphics.shapes.star
 
-// Material 3 Expressive 1.5.0 corner tokens
-
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-val ExpressiveShapes = Shapes(
-    extraSmall = RoundedCornerShape(4.dp),
-    small = RoundedCornerShape(8.dp),
-    medium = RoundedCornerShape(12.dp),
-    large = RoundedCornerShape(16.dp),
-    largeIncreased = RoundedCornerShape(20.dp),
-    extraLarge = RoundedCornerShape(28.dp),
-    extraLargeIncreased = RoundedCornerShape(32.dp),
-    extraExtraLarge = RoundedCornerShape(48.dp)
+/**
+ * Pure Compose shape scale modeled on Xiaomi HyperOS continuous squircles (zero Material 3 dependency).
+ */
+@Immutable
+data class StorePointShapes(
+    val extraSmall: Shape,
+    val small: Shape,
+    val medium: Shape,
+    val large: Shape,
+    val largeIncreased: Shape,
+    val extraLarge: Shape,
+    val extraLargeIncreased: Shape,
+    val extraExtraLarge: Shape
 )
 
-val ExpressiveLargeIncreasedShape = RoundedCornerShape(20.dp)
-val ExpressiveExtraLargeIncreasedShape = RoundedCornerShape(32.dp)
-val ExpressiveExtraExtraLargeShape = RoundedCornerShape(48.dp)
+val ExpressiveShapes = StorePointShapes(
+    extraSmall = HyperOsSquircleShape(6.dp),
+    small = HyperOsSquircleShape(10.dp),
+    medium = HyperOsSquircleShape(14.dp),
+    large = HyperOsSquircleShape(18.dp),
+    largeIncreased = HyperOsSquircleShape(20.dp),
+    extraLarge = HyperOsSquircleShape(24.dp),
+    extraLargeIncreased = HyperOsSquircleShape(28.dp),
+    extraExtraLarge = HyperOsSquircleShape(36.dp)
+)
+
+val ExpressiveLargeIncreasedShape = HyperOsSquircleShape(20.dp)
+val ExpressiveExtraLargeIncreasedShape = HyperOsSquircleShape(28.dp)
+val ExpressiveExtraExtraLargeShape = HyperOsSquircleShape(36.dp)
 
 val ExpressiveAsymmetricShape = RoundedCornerShape(
-    topStart = 28.dp, bottomEnd = 28.dp, topEnd = 12.dp, bottomStart = 12.dp
+    topStart = 24.dp, bottomEnd = 24.dp, topEnd = 12.dp, bottomStart = 12.dp
 )
-val ExpressiveButtonShape = RoundedCornerShape(20.dp)
-val ExpressiveCardShape = RoundedCornerShape(24.dp)
-
-val ExpressiveSheetShape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp)
-val ExpressiveSmallCardShape = RoundedCornerShape(12.dp)
-val ExpressiveLargeCardShape = RoundedCornerShape(28.dp)
+val ExpressiveButtonShape = HyperOsSquircleShape(16.dp)
+val ExpressiveCardShape = HyperOsSquircleShape(18.dp)
+val ExpressiveSheetShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+val ExpressiveSmallCardShape = HyperOsSquircleShape(12.dp)
+val ExpressiveLargeCardShape = HyperOsSquircleShape(22.dp)
 val ExpressiveBottomSheetShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
-val ExpressiveDialogShape = RoundedCornerShape(28.dp)
-val ExpressiveSearchBarShape = RoundedCornerShape(28.dp)
-val ExpressiveChipShape = RoundedCornerShape(12.dp)
-val ExpressiveFabShape = RoundedCornerShape(20.dp)
+val ExpressiveDialogShape = HyperOsSquircleShape(24.dp)
+val ExpressiveSearchBarShape = RoundedCornerShape(999.dp)
+val ExpressiveChipShape = HyperOsSquircleShape(12.dp)
+val ExpressiveFabShape = HyperOsSquircleShape(18.dp)
 
-// Polygon presets (M3E 1.5.0 MaterialShapes)
-
-/** Expressive polygon shape vocabulary aligned with Material 3 Expressive 1.5.0. */
 enum class ExpressiveShapeKind {
-    /** Soft squircle — default expressive container shape. */
     SQUIRCLE,
-
-    /** Perfect circle. */
     CIRCLE,
-
-    /** Pill / stadium. */
     PILL,
-
-    /** Cut-corner pill — top-left & bottom-right rounded, top-right & bottom-left sharp. */
     CutCornerPill,
-
-    /** 9-sided "cookie" with heavy rounding — hero emphasis shape. */
     COOKIE,
-
-    /** 4-leaf clover — celebratory / success emphasis shape. */
     CLOVER,
-
-    /** 6-sided soft hexagon — secondary container accent. */
     HEXAGON,
-
-    /** Smooth square. */
     SQUARE,
-
-    /** Architectural arch — hero illustration framing. */
     ARCH
 }
 
-/** Builds the named expressive polygon in a normalized box, preferring MaterialShapes 1.5.0 presets. */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+/** Builds clean rounded polygons using `androidx.graphics.shapes` (zero Material 3 dependency). */
 fun expressivePolygon(kind: ExpressiveShapeKind): RoundedPolygon = when (kind) {
-    ExpressiveShapeKind.SQUIRCLE -> MaterialShapes.Square
-    ExpressiveShapeKind.CIRCLE -> MaterialShapes.Circle
-    ExpressiveShapeKind.PILL -> MaterialShapes.Pill
-    ExpressiveShapeKind.CutCornerPill -> {
-        RoundedPolygon(
-            vertices = floatArrayOf(
-                -1f, -0.45f,
-                -0.45f, -1f,
-                 0.45f, -1f,
-                 1f, -0.45f,
-                 1f,  0.45f,
-                 0.45f,  1f,
-                -0.45f,  1f,
-                -1f,  0.45f
-            ),
-            rounding = CornerRounding(0.35f, 0.6f),
-            perVertexRounding = listOf(
-                CornerRounding(0.42f, 0.75f),
-                CornerRounding(0.42f, 0.75f),
-                CornerRounding(0f),
-                CornerRounding(0f),
-                CornerRounding(0.42f, 0.75f),
-                CornerRounding(0.42f, 0.75f),
-                CornerRounding(0f),
-                CornerRounding(0f)
-            ),
-            centerX = 0f,
-            centerY = 0f
-        )
-    }
-    ExpressiveShapeKind.COOKIE -> MaterialShapes.Cookie9Sided
-    ExpressiveShapeKind.CLOVER -> MaterialShapes.Clover4Leaf
-    ExpressiveShapeKind.HEXAGON -> MaterialShapes.Gem
+    ExpressiveShapeKind.SQUIRCLE -> RoundedPolygon.rectangle(
+        width = 2f, height = 2f, rounding = CornerRounding(0.45f, 0.75f)
+    )
+    ExpressiveShapeKind.CIRCLE -> RoundedPolygon.circle(numVertices = 16)
+    ExpressiveShapeKind.PILL -> RoundedPolygon.pill(width = 2f, height = 1.2f)
+    ExpressiveShapeKind.CutCornerPill -> RoundedPolygon(
+        vertices = floatArrayOf(
+            -1f, -0.45f, -0.45f, -1f, 0.45f, -1f, 1f, -0.45f,
+            1f, 0.45f, 0.45f, 1f, -0.45f, 1f, -1f, 0.45f
+        ),
+        rounding = CornerRounding(0.35f, 0.6f),
+        centerX = 0f,
+        centerY = 0f
+    )
+    ExpressiveShapeKind.COOKIE -> RoundedPolygon.star(
+        numVerticesPerRadius = 9,
+        innerRadius = 0.82f,
+        rounding = CornerRounding(0.45f, 0.65f)
+    )
+    ExpressiveShapeKind.CLOVER -> RoundedPolygon.star(
+        numVerticesPerRadius = 4,
+        innerRadius = 0.76f,
+        rounding = CornerRounding(0.55f, 0.8f)
+    )
+    ExpressiveShapeKind.HEXAGON -> RoundedPolygon(
+        numVertices = 6,
+        rounding = CornerRounding(0.35f, 0.6f)
+    )
     ExpressiveShapeKind.SQUARE -> RoundedPolygon.rectangle(
         width = 2f, height = 2f, rounding = CornerRounding(0.35f, 0.1f)
     )
-    ExpressiveShapeKind.ARCH -> MaterialShapes.Arch
+    ExpressiveShapeKind.ARCH -> RoundedPolygon.rectangle(
+        width = 2f, height = 2f, rounding = CornerRounding(0.55f, 0.6f)
+    )
 }
 
-/** Returns a cached Compose [Shape] for a Material 3 Expressive 1.5.0 polygon preset. */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun rememberExpressiveShape(kind: ExpressiveShapeKind): Shape =
-    remember(kind) { expressivePolygon(kind) }.toShape()
+    remember(kind) {
+        when (kind) {
+            ExpressiveShapeKind.SQUIRCLE -> HyperOsSquircleShape(14.dp)
+            ExpressiveShapeKind.CIRCLE -> RoundedCornerShape(percent = 50)
+            ExpressiveShapeKind.PILL -> RoundedCornerShape(percent = 50)
+            else -> expressivePolygon(kind).asComposeShape()
+        }
+    }
 
-/**
- * A Compose [Shape] that renders the supplied [Morph] at a given [progress] (0..1).
- */
 class MorphShape(
     private val morph: Morph,
     private val progress: Float,
 ) : Shape {
-
     override fun createOutline(
         size: Size,
         layoutDirection: LayoutDirection,
@@ -178,18 +163,12 @@ class MorphShape(
     }
 }
 
-/** Convenience: renders a static polygon as a Compose shape (via identity morph). */
 fun RoundedPolygon.asComposeShape(): MorphShape =
     MorphShape(Morph(this, RoundedPolygon(this)), 0f)
 
-/** Convenience: renders an animated morph between two polygons. */
 fun expressiveMorphShape(from: ExpressiveShapeKind, to: ExpressiveShapeKind, progress: Float): MorphShape =
     MorphShape(Morph(expressivePolygon(from), expressivePolygon(to)), progress)
 
-/**
- * Remembers and spring-animates a shape morph from [initial] to [target]. When
- * reduce-motion is enabled the transition snaps instantly (no animation).
- */
 @Composable
 fun rememberMorphShape(
     target: ExpressiveShapeKind,
@@ -201,11 +180,7 @@ fun rememberMorphShape(
     val morph = remember(startPolygon, targetPolygon) { Morph(startPolygon, targetPolygon) }
     val progress by animateFloatAsState(
         targetValue = 1f,
-        animationSpec = if (reduceMotion) {
-            snap()
-        } else {
-            spring(dampingRatio = 0.72f, stiffness = 420f)
-        },
+        animationSpec = if (reduceMotion) snap() else spring(dampingRatio = 0.72f, stiffness = 420f),
         label = "morphProgress"
     )
     return remember(morph, progress) { MorphShape(morph, progress) }

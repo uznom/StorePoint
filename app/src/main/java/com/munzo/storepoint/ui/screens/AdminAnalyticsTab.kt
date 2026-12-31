@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Leaderboard
@@ -21,11 +20,6 @@ import androidx.compose.material.icons.filled.MonetizationOn
 import androidx.compose.material.icons.filled.ShoppingBasket
 import androidx.compose.material.icons.filled.TrendingUp
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
@@ -49,14 +43,20 @@ import com.munzo.storepoint.data.isPhilippinesRegion
 import com.munzo.storepoint.data.taxExemptSalesLabel
 import com.munzo.storepoint.ui.StorePointViewModel
 import com.munzo.storepoint.ui.components.ExpressiveEmptyState
-import com.munzo.storepoint.ui.theme.ExpressiveMetricCard
 import com.munzo.storepoint.ui.components.HeroCard
+import com.munzo.storepoint.ui.components.HyperOsCardDefaults
+import com.munzo.storepoint.ui.theme.ExpressiveMetricCard
 import com.munzo.storepoint.ui.theme.ExpressiveType
+import com.munzo.storepoint.ui.theme.HyperOsSquircleShape
+import com.munzo.storepoint.ui.theme.HyperOsTheme
 import com.munzo.storepoint.ui.theme.expressiveColors
+import com.munzo.storepoint.ui.theme.hyperOsOverscrollVertical
 import com.munzo.storepoint.ui.theme.tabular
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.Text
 import java.util.Locale
 
-// Analytics and Financial Reporting Page
 @Composable
 fun AnalyticsTab(
     transactions: List<Transaction>,
@@ -73,6 +73,7 @@ fun AnalyticsTab(
 ) {
     val context = LocalContext.current
     val currentLocale = LocalLocale.current.platformLocale
+    val colorScheme = HyperOsTheme.colorScheme
     val activeSales = remember(transactions) {
         transactions.filter {
             !it.status.equals("VOIDED", ignoreCase = true) &&
@@ -169,6 +170,7 @@ fun AnalyticsTab(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .hyperOsOverscrollVertical()
             .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
@@ -181,7 +183,7 @@ fun AnalyticsTab(
                 title = "Total Net Sales",
                 value = "$curr${String.format(Locale.US, "%.2f", totalRevenue)}",
                 icon = Icons.Default.TrendingUp,
-                accentColor = MaterialTheme.colorScheme.primary
+                accentColor = colorScheme.primary
             )
             ExpressiveMetricCard(
                 modifier = Modifier.weight(1f),
@@ -201,25 +203,24 @@ fun AnalyticsTab(
                 title = "Avg Basket Ticket Size",
                 value = "$curr${String.format(Locale.US, "%.2f", avgTransaction)}",
                 icon = Icons.Default.ShoppingBasket,
-                accentColor = MaterialTheme.colorScheme.secondary
+                accentColor = colorScheme.secondary
             )
             ExpressiveMetricCard(
                 modifier = Modifier.weight(1f),
                 title = "Low-Stock Warnings",
                 value = "${lowStockCount + outOfStockCount} items",
                 icon = Icons.Default.Warning,
-                accentColor = if (outOfStockCount > 0) MaterialTheme.colorScheme.error else expressive.warning,
+                accentColor = if (outOfStockCount > 0) colorScheme.error else expressive.warning,
                 subtitle = if (outOfStockCount > 0) "$outOfStockCount out of stock" else "$lowStockCount low stock"
             )
         }
 
-        // Tax & Discount Summary Card
         HeroCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .testTag("analytics_tax_summary_card"),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-            shape = RoundedCornerShape(22.dp)
+            colors = HyperOsCardDefaults.cardColors(containerColor = colorScheme.surfaceContainerLow),
+            shape = HyperOsSquircleShape(22.dp)
         ) {
             Column(
                 modifier = Modifier.padding(16.dp),
@@ -227,51 +228,52 @@ fun AnalyticsTab(
             ) {
                 Text(
                     text = if (storeConfig?.isPhilippinesRegion == false) "Tax & Discount Summary" else "Tax & Statutory Discount Summary",
-                    style = MaterialTheme.typography.titleSmall,
+                    style = HyperOsTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = colorScheme.onSurface
                 )
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(taxCollectedLabel, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(taxCollectedLabel, style = HyperOsTheme.typography.labelSmall, color = colorScheme.onSurfaceVariant)
                         Text(
                             "$curr${String.format(Locale.US, "%.2f", totalVatCollected)}",
-                            style = MaterialTheme.typography.bodyMedium.tabular,
-                            fontWeight = FontWeight.Bold
+                            style = HyperOsTheme.typography.bodyMedium.tabular,
+                            fontWeight = FontWeight.Bold,
+                            color = colorScheme.onSurface
                         )
                     }
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(taxExemptLabel, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(taxExemptLabel, style = HyperOsTheme.typography.labelSmall, color = colorScheme.onSurfaceVariant)
                         Text(
                             "$curr${String.format(Locale.US, "%.2f", totalVatExemptSales)}",
-                            style = MaterialTheme.typography.bodyMedium.tabular,
-                            fontWeight = FontWeight.Bold
+                            style = HyperOsTheme.typography.bodyMedium.tabular,
+                            fontWeight = FontWeight.Bold,
+                            color = colorScheme.onSurface
                         )
                     }
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("Total Discounts", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("Total Discounts", style = HyperOsTheme.typography.labelSmall, color = colorScheme.onSurfaceVariant)
                         Text(
                             "$curr${String.format(Locale.US, "%.2f", totalStatutoryAndOrderDiscounts)}",
-                            style = MaterialTheme.typography.bodyMedium.tabular,
+                            style = HyperOsTheme.typography.bodyMedium.tabular,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary
+                            color = colorScheme.primary
                         )
                     }
                 }
             }
         }
 
-        Text("Sales Revenue Trend Visualization", style = ExpressiveType.titleMedium)
+        Text("Sales Revenue Trend Visualization", style = ExpressiveType.titleMedium, color = colorScheme.onSurface)
         InteractiveSalesTrendChart(activeSales, curr)
 
-        // Top-Performing Product Rankings
         HeroCard(
             modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-            shape = RoundedCornerShape(24.dp)
+            colors = HyperOsCardDefaults.cardColors(containerColor = colorScheme.surfaceContainerLow),
+            shape = HyperOsSquircleShape(24.dp)
         ) {
             Column(
                 modifier = Modifier.padding(18.dp),
@@ -285,20 +287,20 @@ fun AnalyticsTab(
                     Column {
                         Text(
                             "Top-Performing Product Rankings",
-                            style = MaterialTheme.typography.titleMedium,
+                            style = HyperOsTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = colorScheme.onSurface
                         )
                         Text(
                             "Best-selling catalog items ranked by volume & revenue",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.outline
+                            style = HyperOsTheme.typography.bodySmall,
+                            color = colorScheme.outline
                         )
                     }
                     Icon(
                         imageVector = Icons.Default.Leaderboard,
                         contentDescription = "Rankings",
-                        tint = MaterialTheme.colorScheme.primary
+                        tint = colorScheme.primary
                     )
                 }
 
@@ -315,13 +317,13 @@ fun AnalyticsTab(
                             0 -> expressive.rankGold
                             1 -> expressive.rankSilver
                             2 -> expressive.rankBronze
-                            else -> MaterialTheme.colorScheme.onSurfaceVariant
+                            else -> colorScheme.onSurfaceVariant
                         }
 
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .background(MaterialTheme.colorScheme.surfaceContainerHigh, RoundedCornerShape(16.dp))
+                                .background(colorScheme.surfaceContainerHigh, HyperOsSquircleShape(16.dp))
                                 .padding(12.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
@@ -345,13 +347,14 @@ fun AnalyticsTab(
                                     Text(
                                         productName,
                                         style = ExpressiveType.titleSmall,
+                                        color = colorScheme.onSurface,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
                                     Text(
                                         "$qtySold units sold • Profit: $curr${String.format(Locale.US, "%.2f", profit)}",
-                                        style = MaterialTheme.typography.labelSmall.tabular,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        style = HyperOsTheme.typography.labelSmall.tabular,
+                                        color = colorScheme.onSurfaceVariant
                                     )
                                 }
                             }
@@ -359,7 +362,7 @@ fun AnalyticsTab(
                             Text(
                                 "$curr${String.format(Locale.US, "%.2f", sales)}",
                                 style = ExpressiveType.titleMedium.tabular,
-                                color = MaterialTheme.colorScheme.primary
+                                color = colorScheme.primary
                             )
                         }
                     }

@@ -6,14 +6,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.PointOfSale
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -38,11 +34,15 @@ import com.munzo.storepoint.ui.components.HeroButton
 import com.munzo.storepoint.ui.components.HeroInput
 import com.munzo.storepoint.ui.components.HeroSize
 import com.munzo.storepoint.ui.components.HeroTextButton
+import com.munzo.storepoint.ui.theme.HyperOsSquircleShape
+import com.munzo.storepoint.ui.theme.HyperOsTheme
 import com.munzo.storepoint.ui.theme.MayaColor
 import com.munzo.storepoint.ui.theme.tabular
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.Text
 import java.text.SimpleDateFormat
 import java.util.Date
-import java.util.Locale
 
 @Composable
 internal fun CashierDrawerBalancesCard(
@@ -56,9 +56,9 @@ internal fun CashierDrawerBalancesCard(
     val currentLocale = LocalLocale.current.platformLocale
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+        shape = HyperOsSquircleShape(16.dp),
+        color = HyperOsTheme.colorScheme.surfaceContainer,
+        border = BorderStroke(1.dp, HyperOsTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
     ) {
         Column(
             modifier = Modifier
@@ -69,13 +69,13 @@ internal fun CashierDrawerBalancesCard(
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(
                     "Shift started",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    style = HyperOsTheme.typography.bodySmall,
+                    color = HyperOsTheme.colorScheme.onSurfaceVariant
                 )
                 val startTimeFormatted = SimpleDateFormat("HH:mm", currentLocale).format(Date(session.startTime))
                 Text(
                     text = if (isSensitiveDataVisible) startTimeFormatted else "••:••",
-                    style = MaterialTheme.typography.bodySmall.tabular,
+                    style = HyperOsTheme.typography.bodySmall.tabular,
                     fontWeight = FontWeight.Bold
                 )
             }
@@ -88,12 +88,12 @@ internal fun CashierDrawerBalancesCard(
                 Column {
                     Text(
                         "Opening cash",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        style = HyperOsTheme.typography.bodySmall,
+                        color = HyperOsTheme.colorScheme.onSurfaceVariant
                     )
                     Text(
                         text = if (isSensitiveDataVisible) "$curr${String.format(currentLocale, "%.2f", session.startingCash)}" else "$curr••••",
-                        style = MaterialTheme.typography.bodyMedium.tabular,
+                        style = HyperOsTheme.typography.bodyMedium.tabular,
                         fontWeight = FontWeight.Bold
                     )
                 }
@@ -106,67 +106,67 @@ internal fun CashierDrawerBalancesCard(
                 )
             }
 
-        if (storeConfig?.effectiveHasGCash == true) {
-            WalletBalanceRowWithAdjust(
-                title = "GCash Balance",
-                dialogTitle = "Update GCash Balance",
-                dialogBody = "Enter the accurate secondary GCash digital balance of this outlet's retailing account:",
-                fieldLabel = "GCash Balance ($curr)",
-                buttonTag = "drawer_adjust_gcash_btn",
-                fieldTag = "temp_gcash_balance_field",
-                balance = storeConfig.gcashBalance,
-                curr = curr,
-                isSensitiveDataVisible = isSensitiveDataVisible,
-                valueColor = MaterialTheme.colorScheme.tertiary,
-                onSave = { viewModel.reconcileWalletBalance("GCash", it, notes = "Drawer balance adjustment") }
-            )
-        }
+            if (storeConfig?.effectiveHasGCash == true) {
+                WalletBalanceRowWithAdjust(
+                    title = "GCash Balance",
+                    dialogTitle = "Update GCash Balance",
+                    dialogBody = "Enter the accurate secondary GCash digital balance of this outlet's retailing account:",
+                    fieldLabel = "GCash Balance ($curr)",
+                    buttonTag = "drawer_adjust_gcash_btn",
+                    fieldTag = "temp_gcash_balance_field",
+                    balance = storeConfig.gcashBalance,
+                    curr = curr,
+                    isSensitiveDataVisible = isSensitiveDataVisible,
+                    valueColor = HyperOsTheme.colorScheme.tertiary,
+                    onSave = { viewModel.reconcileWalletBalance("GCash", it, notes = "Drawer balance adjustment") }
+                )
+            }
 
-        if (storeConfig?.effectiveHasMaya == true) {
-            WalletBalanceRowWithAdjust(
-                title = "Maya Balance",
-                dialogTitle = "Update Maya Balance",
-                dialogBody = "Enter the current Maya digital wallet balance for this outlet's retailing account:",
-                fieldLabel = "Maya Balance ($curr)",
-                buttonTag = "drawer_adjust_maya_btn",
-                fieldTag = "temp_maya_balance_field",
-                balance = storeConfig.mayaBalance,
-                curr = curr,
-                isSensitiveDataVisible = isSensitiveDataVisible,
-                valueColor = MayaColor,
-                onSave = { viewModel.reconcileWalletBalance("Maya", it, notes = "Drawer balance adjustment") }
-            )
-        }
+            if (storeConfig?.effectiveHasMaya == true) {
+                WalletBalanceRowWithAdjust(
+                    title = "Maya Balance",
+                    dialogTitle = "Update Maya Balance",
+                    dialogBody = "Enter the current Maya digital wallet balance for this outlet's retailing account:",
+                    fieldLabel = "Maya Balance ($curr)",
+                    buttonTag = "drawer_adjust_maya_btn",
+                    fieldTag = "temp_maya_balance_field",
+                    balance = storeConfig.mayaBalance,
+                    curr = curr,
+                    isSensitiveDataVisible = isSensitiveDataVisible,
+                    valueColor = MayaColor,
+                    onSave = { viewModel.reconcileWalletBalance("Maya", it, notes = "Drawer balance adjustment") }
+                )
+            }
 
-        if (storeConfig?.effectiveHasLoad == true) {
-            WalletBalanceRowWithAdjust(
-                title = "Smart/TNT Load Wallet",
-                dialogTitle = "Update Smart/TNT Load Wallet",
-                dialogBody = "Enter current retailer load wallet balance for Smart/TNT (2% rebate active):",
-                fieldLabel = "Smart Load Balance ($curr)",
-                buttonTag = "drawer_adjust_smart_btn",
-                fieldTag = "temp_smart_balance_field",
-                balance = storeConfig.smartLoadBalance,
-                curr = curr,
-                isSensitiveDataVisible = isSensitiveDataVisible,
-                valueColor = MaterialTheme.colorScheme.primary,
-                onSave = { viewModel.reconcileWalletBalance("Smart", it, notes = "Drawer balance adjustment") }
-            )
+            if (storeConfig?.effectiveHasLoad == true) {
+                WalletBalanceRowWithAdjust(
+                    title = "Smart/TNT Load Wallet",
+                    dialogTitle = "Update Smart/TNT Load Wallet",
+                    dialogBody = "Enter current retailer load wallet balance for Smart/TNT (2% rebate active):",
+                    fieldLabel = "Smart Load Balance ($curr)",
+                    buttonTag = "drawer_adjust_smart_btn",
+                    fieldTag = "temp_smart_balance_field",
+                    balance = storeConfig.smartLoadBalance,
+                    curr = curr,
+                    isSensitiveDataVisible = isSensitiveDataVisible,
+                    valueColor = HyperOsTheme.colorScheme.primary,
+                    onSave = { viewModel.reconcileWalletBalance("Smart", it, notes = "Drawer balance adjustment") }
+                )
 
-            WalletBalanceRowWithAdjust(
-                title = "Globe/TM Load Wallet",
-                dialogTitle = "Update Globe/TM Load Wallet",
-                dialogBody = "Enter current retailer load wallet balance for Globe/TM (2% rebate active):",
-                fieldLabel = "Globe Load Balance ($curr)",
-                buttonTag = "drawer_adjust_globe_btn",
-                fieldTag = "temp_globe_balance_field",
-                balance = storeConfig.globeLoadBalance,
-                curr = curr,
-                isSensitiveDataVisible = isSensitiveDataVisible,
-                valueColor = MaterialTheme.colorScheme.secondary,
-                onSave = { viewModel.reconcileWalletBalance("Globe", it, notes = "Drawer balance adjustment") }
-            )
-        }
+                WalletBalanceRowWithAdjust(
+                    title = "Globe/TM Load Wallet",
+                    dialogTitle = "Update Globe/TM Load Wallet",
+                    dialogBody = "Enter current retailer load wallet balance for Globe/TM (2% rebate active):",
+                    fieldLabel = "Globe Load Balance ($curr)",
+                    buttonTag = "drawer_adjust_globe_btn",
+                    fieldTag = "temp_globe_balance_field",
+                    balance = storeConfig.globeLoadBalance,
+                    curr = curr,
+                    isSensitiveDataVisible = isSensitiveDataVisible,
+                    valueColor = HyperOsTheme.colorScheme.secondary,
+                    onSave = { viewModel.reconcileWalletBalance("Globe", it, notes = "Drawer balance adjustment") }
+                )
+            }
         }
     }
 }
@@ -196,12 +196,12 @@ private fun WalletBalanceRowWithAdjust(
         Column {
             Text(
                 title,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                style = HyperOsTheme.typography.bodySmall,
+                color = HyperOsTheme.colorScheme.onSurfaceVariant
             )
             Text(
                 text = if (isSensitiveDataVisible) "$curr${String.format(currentLocale, "%.2f", balance)}" else "$curr••••",
-                style = MaterialTheme.typography.bodyMedium.tabular,
+                style = HyperOsTheme.typography.bodyMedium.tabular,
                 fontWeight = FontWeight.Bold,
                 color = valueColor
             )
@@ -221,13 +221,13 @@ private fun WalletBalanceRowWithAdjust(
         ExpressiveAlertDialog(
             onDismissRequest = { showDialog = false },
             adaptiveSheetOnCompact = true,
-            icon = { androidx.compose.material3.Icon(Icons.Default.Edit, contentDescription = null) },
+            icon = { Icon(Icons.Default.Edit, contentDescription = null) },
             title = { Text(dialogTitle) },
             text = {
                 Column(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Text(dialogBody, style = MaterialTheme.typography.bodyMedium)
+                    Text(dialogBody, style = HyperOsTheme.typography.bodyMedium)
                     HeroInput(
                         value = tempBalStr,
                         onValueChange = { tempBalStr = it },

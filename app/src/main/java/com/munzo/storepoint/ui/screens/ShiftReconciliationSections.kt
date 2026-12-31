@@ -11,17 +11,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Fingerprint
 import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -41,11 +36,16 @@ import com.munzo.storepoint.ui.components.HeroButtonVariant
 import com.munzo.storepoint.ui.components.HeroColor
 import com.munzo.storepoint.ui.components.HeroDivider
 import com.munzo.storepoint.ui.components.HeroInput
+import com.munzo.storepoint.ui.theme.HyperOsSquircleShape
+import com.munzo.storepoint.ui.theme.HyperOsTheme
 import com.munzo.storepoint.ui.theme.TactileHapticRole
 import com.munzo.storepoint.ui.theme.expressiveColors
 import com.munzo.storepoint.ui.theme.rememberTactileFeedback
 import com.munzo.storepoint.util.BiometricAuthHelper
 import com.munzo.storepoint.util.SecurityHelper
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.Text
 import java.util.Locale
 
 internal fun Context.findReconciliationActivity(): Activity? {
@@ -93,9 +93,9 @@ internal fun ShiftReconciliationCashCard(
     )
 
     Surface(
-        shape = RoundedCornerShape(12.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+        shape = HyperOsSquircleShape(14.dp),
+        color = HyperOsTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+        border = BorderStroke(1.dp, HyperOsTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -104,13 +104,13 @@ internal fun ShiftReconciliationCashCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("1. Cash Drawer Physical Count", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelLarge)
+                Text("1. Cash Drawer Physical Count", fontWeight = FontWeight.Bold, style = HyperOsTheme.typography.labelLarge)
                 Surface(
                     shape = CircleShape,
                     color = if (!hasEnteredCashCount) {
-                        MaterialTheme.colorScheme.surfaceContainerHighest
+                        HyperOsTheme.colorScheme.surfaceContainerHighest
                     } else if (hasCashDiscrepancy) {
-                        MaterialTheme.colorScheme.errorContainer
+                        HyperOsTheme.colorScheme.errorContainer
                     } else {
                         expressive.successContainer
                     }
@@ -119,10 +119,10 @@ internal fun ShiftReconciliationCashCard(
                         text = if (!hasEnteredCashCount) "COUNT REQUIRED"
                         else if (hasCashDiscrepancy) "VARIANCE: $curr${String.format(Locale.US, "%.2f", cashVariance)}"
                         else "BALANCED",
-                        color = if (!hasEnteredCashCount) MaterialTheme.colorScheme.onSurfaceVariant
-                        else if (hasCashDiscrepancy) MaterialTheme.colorScheme.onErrorContainer
+                        color = if (!hasEnteredCashCount) HyperOsTheme.colorScheme.onSurfaceVariant
+                        else if (hasCashDiscrepancy) HyperOsTheme.colorScheme.onErrorContainer
                         else expressive.onSuccessContainer,
-                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, fontWeight = FontWeight.Bold),
+                        style = HyperOsTheme.typography.labelSmall.copy(fontSize = 10.sp, fontWeight = FontWeight.Bold),
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                     )
                 }
@@ -130,8 +130,8 @@ internal fun ShiftReconciliationCashCard(
 
             Text(
                 text = if (activeRegion.isPhilippines) "Peso Paper Bills" else "Paper Bills / Notes (${activeRegion.displayName})",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.primary,
+                style = HyperOsTheme.typography.labelSmall,
+                color = HyperOsTheme.colorScheme.primary,
                 fontWeight = FontWeight.SemiBold
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -159,8 +159,8 @@ internal fun ShiftReconciliationCashCard(
 
             Text(
                 text = if (activeRegion.isPhilippines) "Philippine Coins Breakdown" else "Coins Breakdown",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.primary,
+                style = HyperOsTheme.typography.labelSmall,
+                color = HyperOsTheme.colorScheme.primary,
                 fontWeight = FontWeight.SemiBold
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -200,7 +200,7 @@ internal fun ShiftReconciliationCashCard(
                     Text(
                         if (activeRegion.isPhilippines) "Other Loose Coins & Centavos ($curr)"
                         else "Other Loose Coins ($curr)",
-                        style = MaterialTheme.typography.labelSmall
+                        style = HyperOsTheme.typography.labelSmall
                     )
                 },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
@@ -211,16 +211,16 @@ internal fun ShiftReconciliationCashCard(
             HeroDivider(modifier = Modifier.padding(vertical = 4.dp))
 
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("Bills Subtotal:", style = MaterialTheme.typography.bodySmall)
-                Text("$curr${String.format(Locale.US, "%.2f", totalBills)}", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
+                Text("Bills Subtotal:", style = HyperOsTheme.typography.bodySmall)
+                Text("$curr${String.format(Locale.US, "%.2f", totalBills)}", style = HyperOsTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
             }
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("Coins Subtotal:", style = MaterialTheme.typography.bodySmall)
-                Text("$curr${String.format(Locale.US, "%.2f", totalCoins)}", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
+                Text("Coins Subtotal:", style = HyperOsTheme.typography.bodySmall)
+                Text("$curr${String.format(Locale.US, "%.2f", totalCoins)}", style = HyperOsTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
             }
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("Total Counted Cash:", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
-                Text("$curr${String.format(Locale.US, "%.2f", totalCountedCash)}", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
+                Text("Total Counted Cash:", style = HyperOsTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
+                Text("$curr${String.format(Locale.US, "%.2f", totalCountedCash)}", style = HyperOsTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
             }
         }
     }
@@ -238,48 +238,48 @@ internal fun ShiftDrawerFormulaCard(
 ) {
     val expressive = expressiveColors()
     Surface(
-        shape = RoundedCornerShape(12.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+        shape = HyperOsSquircleShape(14.dp),
+        color = HyperOsTheme.colorScheme.surfaceContainerLow,
+        border = BorderStroke(1.dp, HyperOsTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
         modifier = Modifier.fillMaxWidth().testTag("drawer_formula_card")
     ) {
         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
                 "Drawer Balance Formula Breakdown",
                 fontWeight = FontWeight.Bold,
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary
+                style = HyperOsTheme.typography.labelLarge,
+                color = HyperOsTheme.colorScheme.primary
             )
             Text(
                 "(Starting Float + Cash Sales + Cash In - Cash Out - Refunds)",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.outline
+                style = HyperOsTheme.typography.labelSmall,
+                color = HyperOsTheme.colorScheme.outline
             )
             HeroDivider(modifier = Modifier.padding(vertical = 2.dp))
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("Starting Float:", style = MaterialTheme.typography.bodySmall)
-                Text("$curr${String.format(Locale.US, "%.2f", startingFloat)}", style = MaterialTheme.typography.bodySmall)
+                Text("Starting Float:", style = HyperOsTheme.typography.bodySmall)
+                Text("$curr${String.format(Locale.US, "%.2f", startingFloat)}", style = HyperOsTheme.typography.bodySmall)
             }
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("(+) Cash Sales:", style = MaterialTheme.typography.bodySmall)
-                Text("+$curr${String.format(Locale.US, "%.2f", cashSales)}", style = MaterialTheme.typography.bodySmall, color = expressive.success)
+                Text("(+) Cash Sales:", style = HyperOsTheme.typography.bodySmall)
+                Text("+$curr${String.format(Locale.US, "%.2f", cashSales)}", style = HyperOsTheme.typography.bodySmall, color = expressive.success)
             }
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("(+) Cash In (Additions):", style = MaterialTheme.typography.bodySmall)
-                Text("+$curr${String.format(Locale.US, "%.2f", cashIn)}", style = MaterialTheme.typography.bodySmall, color = expressive.success)
+                Text("(+) Cash In (Additions):", style = HyperOsTheme.typography.bodySmall)
+                Text("+$curr${String.format(Locale.US, "%.2f", cashIn)}", style = HyperOsTheme.typography.bodySmall, color = expressive.success)
             }
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("(-) Cash Out (Payouts/Expenses):", style = MaterialTheme.typography.bodySmall)
-                Text("-$curr${String.format(Locale.US, "%.2f", cashOut)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                Text("(-) Cash Out (Payouts/Expenses):", style = HyperOsTheme.typography.bodySmall)
+                Text("-$curr${String.format(Locale.US, "%.2f", cashOut)}", style = HyperOsTheme.typography.bodySmall, color = HyperOsTheme.colorScheme.error)
             }
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("(-) Cash Refunds:", style = MaterialTheme.typography.bodySmall)
-                Text("-$curr${String.format(Locale.US, "%.2f", cashRefunds)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                Text("(-) Cash Refunds:", style = HyperOsTheme.typography.bodySmall)
+                Text("-$curr${String.format(Locale.US, "%.2f", cashRefunds)}", style = HyperOsTheme.typography.bodySmall, color = HyperOsTheme.colorScheme.error)
             }
             HeroDivider(modifier = Modifier.padding(vertical = 2.dp))
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("(=) Expected Cash Drawer:", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
-                Text("$curr${String.format(Locale.US, "%.2f", expectedCash)}", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
+                Text("(=) Expected Cash Drawer:", style = HyperOsTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
+                Text("$curr${String.format(Locale.US, "%.2f", expectedCash)}", style = HyperOsTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
             }
         }
     }
@@ -303,9 +303,9 @@ internal fun ShiftDigitalWalletCard(
 ) {
     val expressive = expressiveColors()
     Surface(
-        shape = RoundedCornerShape(12.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+        shape = HyperOsSquircleShape(14.dp),
+        color = HyperOsTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+        border = BorderStroke(1.dp, HyperOsTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -314,28 +314,28 @@ internal fun ShiftDigitalWalletCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(title, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelLarge)
+                Text(title, fontWeight = FontWeight.Bold, style = HyperOsTheme.typography.labelLarge)
                 Surface(
                     shape = CircleShape,
-                    color = if (hasDiscrepancy) MaterialTheme.colorScheme.errorContainer else expressive.successContainer
+                    color = if (hasDiscrepancy) HyperOsTheme.colorScheme.errorContainer else expressive.successContainer
                 ) {
                     Text(
                         text = if (hasDiscrepancy) "VAR: $curr${String.format(Locale.US, "%.2f", variance)}" else "MATCH",
-                        color = if (hasDiscrepancy) MaterialTheme.colorScheme.onErrorContainer else expressive.onSuccessContainer,
-                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, fontWeight = FontWeight.Bold),
+                        color = if (hasDiscrepancy) HyperOsTheme.colorScheme.onErrorContainer else expressive.onSuccessContainer,
+                        style = HyperOsTheme.typography.labelSmall.copy(fontSize = 10.sp, fontWeight = FontWeight.Bold),
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                     )
                 }
             }
 
-            Text(formulaHint, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+            Text(formulaHint, style = HyperOsTheme.typography.labelSmall, color = HyperOsTheme.colorScheme.outline)
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("Starting Balance: $curr${String.format(Locale.US, "%.2f", startingBalance)}", style = MaterialTheme.typography.bodySmall)
-                Text("Inflow: +$curr${String.format(Locale.US, "%.2f", inflow)}", style = MaterialTheme.typography.bodySmall)
+                Text("Starting Balance: $curr${String.format(Locale.US, "%.2f", startingBalance)}", style = HyperOsTheme.typography.bodySmall)
+                Text("Inflow: +$curr${String.format(Locale.US, "%.2f", inflow)}", style = HyperOsTheme.typography.bodySmall)
             }
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("Disbursed: -$curr${String.format(Locale.US, "%.2f", disbursed)}", style = MaterialTheme.typography.bodySmall)
-                Text("Expected Ledger: $curr${String.format(Locale.US, "%.2f", expectedBalance)}", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
+                Text("Disbursed: -$curr${String.format(Locale.US, "%.2f", disbursed)}", style = HyperOsTheme.typography.bodySmall)
+                Text("Expected Ledger: $curr${String.format(Locale.US, "%.2f", expectedBalance)}", style = HyperOsTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
             }
 
             HeroInput(
@@ -364,14 +364,14 @@ internal fun ShiftPrepaidLoadCard(
     onGlobeChange: (String) -> Unit
 ) {
     Surface(
-        shape = RoundedCornerShape(12.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+        shape = HyperOsSquircleShape(14.dp),
+        color = HyperOsTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+        border = BorderStroke(1.dp, HyperOsTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("3. Prepaid Load SIM Ending Balances", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelLarge)
-            Text("Beginning vs. ending SIM balance evaluated against mobile reload sales.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+            Text("3. Prepaid Load SIM Ending Balances", fontWeight = FontWeight.Bold, style = HyperOsTheme.typography.labelLarge)
+            Text("Beginning vs. ending SIM balance evaluated against mobile reload sales.", style = HyperOsTheme.typography.labelSmall, color = HyperOsTheme.colorScheme.outline)
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Column(modifier = Modifier.weight(1f)) {
@@ -383,8 +383,8 @@ internal fun ShiftPrepaidLoadCard(
                         modifier = Modifier.fillMaxWidth().testTag("count_smart_input"),
                         singleLine = true
                     )
-                    Text("Start: ${String.format(Locale.US, "%.0f", smartStartingBalance)} | Sales: ${String.format(Locale.US, "%.0f", smartReloadSales)}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
-                    Text("Expected: ${String.format(Locale.US, "%.0f", expectedSmartLoad)}", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
+                    Text("Start: ${String.format(Locale.US, "%.0f", smartStartingBalance)} | Sales: ${String.format(Locale.US, "%.0f", smartReloadSales)}", style = HyperOsTheme.typography.labelSmall, color = HyperOsTheme.colorScheme.outline)
+                    Text("Expected: ${String.format(Locale.US, "%.0f", expectedSmartLoad)}", style = HyperOsTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
                 }
                 Column(modifier = Modifier.weight(1f)) {
                     HeroInput(
@@ -395,8 +395,8 @@ internal fun ShiftPrepaidLoadCard(
                         modifier = Modifier.fillMaxWidth().testTag("count_globe_input"),
                         singleLine = true
                     )
-                    Text("Start: ${String.format(Locale.US, "%.0f", globeStartingBalance)} | Sales: ${String.format(Locale.US, "%.0f", globeReloadSales)}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
-                    Text("Expected: ${String.format(Locale.US, "%.0f", expectedGlobeLoad)}", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
+                    Text("Start: ${String.format(Locale.US, "%.0f", globeStartingBalance)} | Sales: ${String.format(Locale.US, "%.0f", globeReloadSales)}", style = HyperOsTheme.typography.labelSmall, color = HyperOsTheme.colorScheme.outline)
+                    Text("Expected: ${String.format(Locale.US, "%.0f", expectedGlobeLoad)}", style = HyperOsTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
                 }
             }
         }
@@ -422,19 +422,19 @@ internal fun ShiftDiscrepancyOverrideCard(
     val expressive = expressiveColors()
 
     Surface(
-        shape = RoundedCornerShape(12.dp),
-        color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.3f),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.error),
+        shape = HyperOsSquircleShape(14.dp),
+        color = HyperOsTheme.colorScheme.errorContainer.copy(alpha = 0.3f),
+        border = BorderStroke(1.dp, HyperOsTheme.colorScheme.error),
         modifier = Modifier.fillMaxWidth().testTag("discrepancy_override_card")
     ) {
         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Icon(Icons.Default.Warning, contentDescription = null, tint = MaterialTheme.colorScheme.error)
-                Text("Reconciliation Variance Detected!", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.error)
+                Icon(Icons.Default.Warning, contentDescription = null, tint = HyperOsTheme.colorScheme.error)
+                Text("Reconciliation Variance Detected!", fontWeight = FontWeight.Bold, color = HyperOsTheme.colorScheme.error)
             }
             Text(
                 text = "A variance exists between counted totals and system ledgers. A supervisor/manager PIN and mandatory explanatory notes are required to close this shift.",
-                style = MaterialTheme.typography.bodySmall
+                style = HyperOsTheme.typography.bodySmall
             )
 
             HeroInput(
@@ -472,7 +472,7 @@ internal fun ShiftDiscrepancyOverrideCard(
             }
 
             overrideError?.let {
-                Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.labelSmall)
+                Text(it, color = HyperOsTheme.colorScheme.error, style = HyperOsTheme.typography.labelSmall)
             }
 
             if (!managerOverrideVerified) {
@@ -540,13 +540,13 @@ internal fun ShiftDiscrepancyOverrideCard(
                 }
             } else {
                 Surface(
-                    shape = RoundedCornerShape(10.dp),
+                    shape = HyperOsSquircleShape(10.dp),
                     color = expressive.successContainer,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(modifier = Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         Icon(Icons.Default.CheckCircle, contentDescription = null, tint = expressive.onSuccessContainer, modifier = Modifier.size(16.dp))
-                        Text("Manager Override Approved by @${managerUsername.trim()}", color = expressive.onSuccessContainer, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium)
+                        Text("Manager Override Approved by @${managerUsername.trim()}", color = expressive.onSuccessContainer, fontWeight = FontWeight.Bold, style = HyperOsTheme.typography.labelMedium)
                     }
                 }
             }
@@ -568,7 +568,7 @@ private fun DenomField(
         onValueChange = { str ->
             if (str.all { it.isDigit() }) onValueChange(str)
         },
-        label = { Text(label, style = MaterialTheme.typography.labelSmall) },
+        label = { Text(label, style = HyperOsTheme.typography.labelSmall) },
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
         modifier = fieldModifier,
         singleLine = true

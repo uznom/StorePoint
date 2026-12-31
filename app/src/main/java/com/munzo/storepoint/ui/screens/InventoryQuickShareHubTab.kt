@@ -1,40 +1,42 @@
 package com.munzo.storepoint.ui.screens
 
-import android.content.Intent
-import android.widget.Toast
-import androidx.compose.animation.*
-import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.Security
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.munzo.storepoint.data.Category
-import com.munzo.storepoint.data.Product
-import com.munzo.storepoint.ui.BarcodeScannerDialog
 import com.munzo.storepoint.ui.StorePointViewModel
-import com.munzo.storepoint.ui.components.*
-import com.munzo.storepoint.ui.layout.ScanSearchField
-import com.munzo.storepoint.ui.theme.*
-import java.util.Locale
+import com.munzo.storepoint.ui.components.HeroButton
+import com.munzo.storepoint.ui.components.HeroButtonVariant
+import com.munzo.storepoint.ui.components.HeroCard
+import com.munzo.storepoint.ui.components.HeroColor
+import com.munzo.storepoint.ui.components.HeroDivider
+import com.munzo.storepoint.ui.components.HeroSize
+import com.munzo.storepoint.ui.components.HyperOsCardDefaults
+import com.munzo.storepoint.ui.theme.HyperOsSquircleShape
+import com.munzo.storepoint.ui.theme.HyperOsTheme
+import com.munzo.storepoint.ui.theme.expressiveCard
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.Text
 
 /**
  * Tab 3: Quick Share Hub for StorePoint App-Only Transfer
@@ -48,7 +50,9 @@ fun InventoryQuickShareHubTab(
     val context = LocalContext.current
 
     Column(
-        modifier = Modifier.fillMaxSize().padding(8.dp),
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(8.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
@@ -56,23 +60,28 @@ fun InventoryQuickShareHubTab(
             modifier = Modifier
                 .fillMaxWidth()
                 .expressiveCard(cornerRadius = 24.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+            shape = HyperOsSquircleShape(24.dp),
+            colors = HyperOsCardDefaults.cardColors(
+                containerColor = HyperOsTheme.colorScheme.surfaceContainerLow
+            )
         ) {
             Column(
-                modifier = Modifier.padding(20.dp).fillMaxWidth(),
+                modifier = Modifier
+                    .padding(20.dp)
+                    .fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Surface(
                     shape = CircleShape,
-                    color = MaterialTheme.colorScheme.primaryContainer,
+                    color = HyperOsTheme.colorScheme.primaryContainer,
                     modifier = Modifier.size(64.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = Icons.Default.Share,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
+                            tint = HyperOsTheme.colorScheme.primary,
                             modifier = Modifier.size(32.dp)
                         )
                     }
@@ -80,14 +89,15 @@ fun InventoryQuickShareHubTab(
 
                 Text(
                     text = "App-Only Quick Share",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold
+                    style = HyperOsTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = HyperOsTheme.colorScheme.onSurface
                 )
 
                 Text(
                     text = "Export and beam store inventory data directly between Android devices running StorePoint. The file is packaged as an app-only .spinventory container for secure terminal-to-terminal sync.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = HyperOsTheme.typography.bodyMedium,
+                    color = HyperOsTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center
                 )
 
@@ -98,16 +108,43 @@ fun InventoryQuickShareHubTab(
                     horizontalArrangement = Arrangement.SpaceEvenly
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("Products", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
-                        Text("$totalProducts", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        Text(
+                            "Products",
+                            style = HyperOsTheme.typography.labelSmall,
+                            color = HyperOsTheme.colorScheme.outline
+                        )
+                        Text(
+                            "$totalProducts",
+                            style = HyperOsTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = HyperOsTheme.colorScheme.onSurface
+                        )
                     }
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("Categories", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
-                        Text("$totalCategories", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        Text(
+                            "Categories",
+                            style = HyperOsTheme.typography.labelSmall,
+                            color = HyperOsTheme.colorScheme.outline
+                        )
+                        Text(
+                            "$totalCategories",
+                            style = HyperOsTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = HyperOsTheme.colorScheme.onSurface
+                        )
                     }
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("Format", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
-                        Text(".spinventory", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                        Text(
+                            "Format",
+                            style = HyperOsTheme.typography.labelSmall,
+                            color = HyperOsTheme.colorScheme.outline
+                        )
+                        Text(
+                            ".spinventory",
+                            style = HyperOsTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = HyperOsTheme.colorScheme.primary
+                        )
                     }
                 }
 
@@ -141,24 +178,34 @@ fun InventoryQuickShareHubTab(
             }
         }
 
-        // Informational Security Notice
         HeroCard(
             modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)),
-            shape = RoundedCornerShape(16.dp)
+            colors = HyperOsCardDefaults.cardColors(
+                containerColor = HyperOsTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
+            ),
+            shape = HyperOsSquircleShape(16.dp)
         ) {
             Row(
                 modifier = Modifier.padding(16.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Icon(Icons.Default.Security, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
+                Icon(
+                    Icons.Default.Security,
+                    contentDescription = null,
+                    tint = HyperOsTheme.colorScheme.secondary
+                )
                 Column {
-                    Text("Admin Import Control", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelLarge)
+                    Text(
+                        "Admin Import Control",
+                        fontWeight = FontWeight.Bold,
+                        style = HyperOsTheme.typography.labelLarge,
+                        color = HyperOsTheme.colorScheme.onSurface
+                    )
                     Text(
                         "On the receiving terminal, this data is imported under Admin Center → Security → Import Inventory Data, certified by Admin 4-digit PIN.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.outline
+                        style = HyperOsTheme.typography.bodySmall,
+                        color = HyperOsTheme.colorScheme.outline
                     )
                 }
             }

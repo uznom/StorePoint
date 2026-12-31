@@ -13,12 +13,12 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Paid
 import androidx.compose.material.icons.filled.Percent
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import com.munzo.storepoint.ui.theme.HyperOsTheme
+import top.yukonga.miuix.kmp.basic.HorizontalDivider
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.Text
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -66,16 +66,16 @@ fun SetupStageTaxPanel(
             title = "Region, Currency & Tax",
             subtitle = "Choose your country, operating currency, tax label, and pricing mode",
             icon = Icons.Default.Paid,
-            iconColor = MaterialTheme.colorScheme.primary
+            iconColor = HyperOsTheme.colorScheme.primary
         )
 
         // Country / Region selector
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
                 text = "Country / Region",
-                style = MaterialTheme.typography.labelLarge,
+                style = HyperOsTheme.typography.labelLarge,
                 fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface
+                color = HyperOsTheme.colorScheme.onSurface
             )
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -120,9 +120,9 @@ fun SetupStageTaxPanel(
         ) {
             Text(
                 text = stringResource(R.string.setup_currency_label),
-                style = MaterialTheme.typography.labelLarge,
+                style = HyperOsTheme.typography.labelLarge,
                 fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface
+                color = HyperOsTheme.colorScheme.onSurface
             )
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -154,9 +154,9 @@ fun SetupStageTaxPanel(
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
                 text = "Tax Label",
-                style = MaterialTheme.typography.labelLarge,
+                style = HyperOsTheme.typography.labelLarge,
                 fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface
+                color = HyperOsTheme.colorScheme.onSurface
             )
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -191,9 +191,9 @@ fun SetupStageTaxPanel(
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
                     text = "Pricing Tax Mode",
-                    style = MaterialTheme.typography.labelLarge,
+                    style = HyperOsTheme.typography.labelLarge,
                     fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = HyperOsTheme.colorScheme.onSurface
                 )
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -240,7 +240,7 @@ fun SetupStageTaxPanel(
                     Icon(
                         imageVector = Icons.Default.Percent,
                         contentDescription = null,
-                        tint = if (taxInvalid) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+                        tint = if (taxInvalid) HyperOsTheme.colorScheme.error else HyperOsTheme.colorScheme.primary
                     )
                 },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
@@ -256,8 +256,8 @@ fun SetupStageTaxPanel(
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = ExpressiveLargeIncreasedShape,
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+            color = HyperOsTheme.colorScheme.surfaceContainerHigh,
+            border = BorderStroke(1.dp, HyperOsTheme.colorScheme.outlineVariant)
         ) {
             Column(
                 modifier = Modifier.padding(16.dp),
@@ -274,9 +274,9 @@ fun SetupStageTaxPanel(
                             formData.isTaxInclusive -> "Inclusive Tax Preview (${formData.currencySymbol}100.00 Tag)"
                             else -> "Exclusive Tax Preview (${formData.currencySymbol}100.00 Tag)"
                         },
-                        style = MaterialTheme.typography.labelLarge,
+                        style = HyperOsTheme.typography.labelLarge,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = HyperOsTheme.colorScheme.onSurface
                     )
                     HeroChip(
                         text = if (isTaxNone || effectiveTax <= 0.0) {
@@ -299,7 +299,7 @@ fun SetupStageTaxPanel(
                         value = "${formData.currencySymbol}${String.format(Locale.US, "%.2f", taxSample.vatAmount)}"
                     )
                 }
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                HorizontalDivider(color = HyperOsTheme.colorScheme.outlineVariant)
                 VatBreakdownRow(
                     label = "Customer Pays (Total)",
                     value = "${formData.currencySymbol}${String.format(Locale.US, "%.2f", taxSample.grossAmount)}",
@@ -323,22 +323,22 @@ private fun VatBreakdownRow(
     ) {
         Text(
             text = label,
-            style = MaterialTheme.typography.bodySmall,
+            style = HyperOsTheme.typography.bodySmall,
             fontWeight = if (emphasized) FontWeight.Bold else FontWeight.Normal,
             color = if (emphasized) {
-                MaterialTheme.colorScheme.onSurface
+                HyperOsTheme.colorScheme.onSurface
             } else {
-                MaterialTheme.colorScheme.onSurfaceVariant
+                HyperOsTheme.colorScheme.onSurfaceVariant
             }
         )
         Text(
             text = value,
-            style = MaterialTheme.typography.bodyMedium.tabular,
+            style = HyperOsTheme.typography.bodyMedium.tabular,
             fontWeight = if (emphasized) FontWeight.ExtraBold else FontWeight.SemiBold,
             color = if (emphasized) {
-                MaterialTheme.colorScheme.primary
+                HyperOsTheme.colorScheme.primary
             } else {
-                MaterialTheme.colorScheme.onSurface
+                HyperOsTheme.colorScheme.onSurface
             }
         )
     }

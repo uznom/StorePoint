@@ -4,9 +4,6 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -21,24 +18,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Payments
-import androidx.compose.material.icons.filled.PointOfSale
-import androidx.compose.material.icons.filled.Receipt
-import androidx.compose.material.icons.filled.ShoppingBasket
-import androidx.compose.material.icons.filled.TrendingUp
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ElevatedCard
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -57,11 +42,21 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.munzo.storepoint.data.CashierSession
+import com.munzo.storepoint.ui.components.HeroCard
+import com.munzo.storepoint.ui.components.HeroSize
+import com.munzo.storepoint.ui.components.HeroTextButton
+import com.munzo.storepoint.ui.components.HyperOsCardDefaults
+import com.munzo.storepoint.ui.components.minTouchTarget
 import com.munzo.storepoint.ui.theme.ExpressiveMotion
 import com.munzo.storepoint.ui.theme.ExpressiveSquiggleLinearProgress
 import com.munzo.storepoint.ui.theme.ExpressiveType
+import com.munzo.storepoint.ui.theme.HyperOsBadgeTone
+import com.munzo.storepoint.ui.theme.HyperOsIconBadge
+import com.munzo.storepoint.ui.theme.HyperOsSquircleShape
+import com.munzo.storepoint.ui.theme.HyperOsTheme
 import com.munzo.storepoint.ui.theme.LocalMotionIntensity
 import com.munzo.storepoint.ui.theme.LocalReduceMotion
+import com.munzo.storepoint.ui.theme.StorePointIcons
 import com.munzo.storepoint.ui.theme.TactileHapticRole
 import com.munzo.storepoint.ui.theme.elasticValuePop
 import com.munzo.storepoint.ui.theme.expressiveColors
@@ -70,6 +65,9 @@ import com.munzo.storepoint.ui.theme.tabular
 import com.munzo.storepoint.util.DailySalesSummary
 import com.munzo.storepoint.util.HourlySalesBucket
 import com.munzo.storepoint.util.PaymentChannelTotal
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.Text
 import java.util.Locale
 
 @Composable
@@ -80,7 +78,7 @@ internal fun DailySalesHeroCard(
     sales: DailySalesSummary,
     currencySymbol: String
 ) {
-    val colorScheme = MaterialTheme.colorScheme
+    val colorScheme = HyperOsTheme.colorScheme
     val expressive = expressiveColors()
     val currentLocale = LocalLocale.current.platformLocale
 
@@ -94,13 +92,13 @@ internal fun DailySalesHeroCard(
     val arcTintPrimary = colorScheme.primary.copy(alpha = 0.09f)
     val arcTintTertiary = colorScheme.tertiary.copy(alpha = 0.08f)
 
-    ElevatedCard(
+    HeroCard(
         modifier = Modifier
             .fillMaxWidth()
             .testTag("dashboard_daily_sales_card"),
-        shape = RoundedCornerShape(24.dp),
-        elevation = CardDefaults.elevatedCardElevation(defaultElevation = 3.dp),
-        colors = CardDefaults.elevatedCardColors(containerColor = colorScheme.surface)
+        shape = HyperOsSquircleShape(24.dp),
+        elevation = HyperOsCardDefaults.cardElevation(defaultElevation = 3.dp),
+        colors = HyperOsCardDefaults.cardColors(containerColor = colorScheme.surface)
     ) {
         Box(
             modifier = Modifier
@@ -121,7 +119,6 @@ internal fun DailySalesHeroCard(
                 .padding(20.dp)
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                // Header row: Date & Shift pill
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -130,7 +127,7 @@ internal fun DailySalesHeroCard(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = storeName.uppercase(currentLocale),
-                            style = MaterialTheme.typography.labelSmall,
+                            style = HyperOsTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
                             color = colorScheme.primary,
                             maxLines = 1,
@@ -138,7 +135,7 @@ internal fun DailySalesHeroCard(
                         )
                         Text(
                             text = formattedDate,
-                            style = MaterialTheme.typography.bodySmall,
+                            style = HyperOsTheme.typography.bodySmall,
                             color = colorScheme.onSurfaceVariant,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -149,12 +146,7 @@ internal fun DailySalesHeroCard(
 
                     Surface(
                         shape = CircleShape,
-                        color = if (activeSession != null) expressive.successContainer else colorScheme.surfaceContainerHighest,
-                        border = BorderStroke(
-                            1.dp,
-                            if (activeSession != null) expressive.success.copy(alpha = 0.3f)
-                            else colorScheme.outlineVariant
-                        )
+                        color = if (activeSession != null) expressive.successContainer else colorScheme.surfaceContainerHighest
                     ) {
                         Row(
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
@@ -171,7 +163,7 @@ internal fun DailySalesHeroCard(
                             )
                             Text(
                                 text = if (activeSession != null) "Shift Open" else "Shift Closed",
-                                style = MaterialTheme.typography.labelSmall,
+                                style = HyperOsTheme.typography.labelSmall,
                                 fontWeight = FontWeight.SemiBold,
                                 color = if (activeSession != null) expressive.onSuccessContainer else colorScheme.onSurfaceVariant,
                                 maxLines = 1
@@ -180,11 +172,10 @@ internal fun DailySalesHeroCard(
                     }
                 }
 
-                // Headline Daily Sales Total + Trend Pill
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
                         text = stringResource(R.string.dashboard_todays_sales_title),
-                        style = MaterialTheme.typography.titleSmall,
+                        style = HyperOsTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold,
                         color = colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
                     )
@@ -216,14 +207,13 @@ internal fun DailySalesHeroCard(
                     }
                 }
 
-                // Supporting daily KPIs strip (3 balanced tiles)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     HeroMiniStatTile(
                         modifier = Modifier.weight(1f),
-                        icon = Icons.Default.Receipt,
+                        icon = StorePointIcons.Receipt,
                         label = "Orders",
                         value = "${sales.todayTransactionCount}",
                         subValue = "${sales.todayUnitsSold} units",
@@ -231,7 +221,7 @@ internal fun DailySalesHeroCard(
                     )
                     HeroMiniStatTile(
                         modifier = Modifier.weight(1f),
-                        icon = Icons.Default.ShoppingBasket,
+                        icon = StorePointIcons.Basket,
                         label = "Avg Ticket",
                         value = formatDashboardCurrency(currencySymbol, sales.todayAverageTicket),
                         subValue = "per sale",
@@ -239,7 +229,7 @@ internal fun DailySalesHeroCard(
                     )
                     HeroMiniStatTile(
                         modifier = Modifier.weight(1f),
-                        icon = Icons.Default.TrendingUp,
+                        icon = StorePointIcons.TrendingUp,
                         label = "Est. Profit",
                         value = formatDashboardCurrency(currencySymbol, sales.todayNetProfit),
                         subValue = "today",
@@ -247,7 +237,6 @@ internal fun DailySalesHeroCard(
                     )
                 }
 
-                // Hourly Sales Activity Pulse
                 HourlySalesPulseChart(
                     buckets = sales.hourlySales,
                     hasAnySalesToday = sales.todayTransactionCount > 0
@@ -264,7 +253,7 @@ private fun SalesDeltaChip(
     currencySymbol: String
 ) {
     val expressive = expressiveColors()
-    val colorScheme = MaterialTheme.colorScheme
+    val colorScheme = HyperOsTheme.colorScheme
 
     val (container, content, text) = when {
         deltaPercent != null && deltaPercent >= 0.0 -> Triple(
@@ -290,12 +279,12 @@ private fun SalesDeltaChip(
     }
 
     Surface(
-        shape = RoundedCornerShape(10.dp),
+        shape = HyperOsSquircleShape(10.dp),
         color = container
     ) {
         Text(
             text = text,
-            style = MaterialTheme.typography.labelSmall,
+            style = HyperOsTheme.typography.labelSmall,
             fontWeight = FontWeight.Bold,
             color = content,
             maxLines = 1,
@@ -313,11 +302,11 @@ private fun HeroMiniStatTile(
     subValue: String,
     tint: Color
 ) {
+    val colorScheme = HyperOsTheme.colorScheme
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.88f),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+        shape = HyperOsSquircleShape(16.dp),
+        color = colorScheme.surface.copy(alpha = 0.92f)
     ) {
         Column(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
@@ -335,8 +324,8 @@ private fun HeroMiniStatTile(
                 )
                 Text(
                     text = label,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = HyperOsTheme.typography.labelSmall,
+                    color = colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -344,15 +333,15 @@ private fun HeroMiniStatTile(
             Text(
                 text = value,
                 style = ExpressiveType.titleMedium.tabular,
-                color = MaterialTheme.colorScheme.onSurface,
+                color = colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.elasticValuePop(value)
             )
             Text(
                 text = subValue,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
+                style = HyperOsTheme.typography.labelSmall,
+                color = colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -365,16 +354,16 @@ private fun HourlySalesPulseChart(
     buckets: List<HourlySalesBucket>,
     hasAnySalesToday: Boolean
 ) {
-    val barActiveColor = MaterialTheme.colorScheme.primary
-    val barMutedColor = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.14f)
+    val colorScheme = HyperOsTheme.colorScheme
+    val barActiveColor = colorScheme.primary
+    val barMutedColor = colorScheme.onPrimaryContainer.copy(alpha = 0.14f)
     val peakHour = remember(buckets) {
         buckets.maxByOrNull { it.totalSales }?.takeIf { it.totalSales > 0.0 }
     }
 
     Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.72f),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
+        shape = HyperOsSquircleShape(16.dp),
+        color = colorScheme.surface.copy(alpha = 0.84f)
     ) {
         Column(
             modifier = Modifier
@@ -389,9 +378,9 @@ private fun HourlySalesPulseChart(
             ) {
                 Text(
                     text = "Hourly Sales Pulse",
-                    style = MaterialTheme.typography.labelMedium,
+                    style = HyperOsTheme.typography.labelMedium,
                     fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = colorScheme.onSurface
                 )
                 Text(
                     text = if (peakHour != null) {
@@ -401,8 +390,8 @@ private fun HourlySalesPulseChart(
                     } else {
                         "Today 00:00–23:59"
                     },
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    style = HyperOsTheme.typography.labelSmall,
+                    color = colorScheme.onSurfaceVariant
                 )
             }
 
@@ -451,11 +440,11 @@ private fun HourlySalesPulseChart(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text("12 AM", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text("6 AM", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text("12 PM", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text("6 PM", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text("11 PM", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("12 AM", style = HyperOsTheme.typography.labelSmall, color = colorScheme.onSurfaceVariant)
+                Text("6 AM", style = HyperOsTheme.typography.labelSmall, color = colorScheme.onSurfaceVariant)
+                Text("12 PM", style = HyperOsTheme.typography.labelSmall, color = colorScheme.onSurfaceVariant)
+                Text("6 PM", style = HyperOsTheme.typography.labelSmall, color = colorScheme.onSurfaceVariant)
+                Text("11 PM", style = HyperOsTheme.typography.labelSmall, color = colorScheme.onSurfaceVariant)
             }
         }
     }
@@ -469,14 +458,15 @@ internal fun DailyPaymentBreakdownCard(
 ) {
     val tactile = rememberTactileFeedback()
     val expressive = expressiveColors()
+    val colorScheme = HyperOsTheme.colorScheme
 
-    ElevatedCard(
+    HeroCard(
         modifier = Modifier
             .fillMaxWidth()
             .testTag("dashboard_payment_breakdown_card"),
-        shape = RoundedCornerShape(24.dp),
-        elevation = CardDefaults.elevatedCardElevation(defaultElevation = 1.dp),
-        colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+        shape = HyperOsSquircleShape(22.dp),
+        elevation = HyperOsCardDefaults.cardElevation(defaultElevation = 0.dp),
+        colors = HyperOsCardDefaults.cardColors(containerColor = colorScheme.surface)
     ) {
         Column(
             modifier = Modifier
@@ -494,52 +484,46 @@ internal fun DailyPaymentBreakdownCard(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier.weight(1f)
                 ) {
-                    Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        color = MaterialTheme.colorScheme.secondaryContainer,
-                        modifier = Modifier.size(34.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.Default.Payments,
-                                contentDescription = "Payment breakdown",
-                                tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
-                    }
+                    HyperOsIconBadge(
+                        icon = StorePointIcons.Wallet,
+                        tone = HyperOsBadgeTone.Teal,
+                        size = 38.dp,
+                        iconSize = 19.dp,
+                        cornerRadius = 11.dp,
+                        contentDescription = "Payment breakdown"
+                    )
                     Column {
                         Text(
                             text = "Today's Payment Mix",
-                            style = MaterialTheme.typography.titleMedium,
+                            style = HyperOsTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = colorScheme.onSurface
                         )
                         Text(
                             text = "Completed sales by tender channel",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            style = HyperOsTheme.typography.bodySmall,
+                            color = colorScheme.onSurfaceVariant
                         )
                     }
                 }
 
-                TextButton(
+                HeroTextButton(
                     onClick = {
                         tactile.perform(TactileHapticRole.Tap)
                         onViewFullAnalytics()
                     },
+                    text = "Analytics",
+                    size = HeroSize.Sm,
                     modifier = Modifier
-                        .minimumInteractiveComponentSize()
+                        .minTouchTarget()
                         .testTag("dashboard_open_analytics_btn")
-                ) {
-                    Text("Analytics", maxLines = 1)
-                }
+                )
             }
 
             if (paymentBreakdown.isEmpty()) {
                 Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    shape = HyperOsSquircleShape(14.dp),
+                    color = colorScheme.surfaceContainerLow,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
@@ -548,15 +532,15 @@ internal fun DailyPaymentBreakdownCard(
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.Default.PointOfSale,
+                            imageVector = StorePointIcons.Calculator,
                             contentDescription = "No sales yet today",
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(22.dp)
+                            tint = colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(20.dp)
                         )
                         Text(
                             text = "No completed sales recorded today yet. Tender totals will update live as checkouts occur.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            style = HyperOsTheme.typography.bodySmall,
+                            color = colorScheme.onSurfaceVariant
                         )
                     }
                 }
@@ -567,7 +551,7 @@ internal fun DailyPaymentBreakdownCard(
                         item.channel.equals("GCash", ignoreCase = true) -> expressive.gcash
                         item.channel.equals("Maya", ignoreCase = true) -> expressive.maya
                         item.channel.contains("Credit", ignoreCase = true) -> expressive.credit
-                        else -> MaterialTheme.colorScheme.primary
+                        else -> colorScheme.primary
                     }
                     val animatedShare by animateFloatAsState(
                         targetValue = item.shareFraction,
@@ -583,21 +567,21 @@ internal fun DailyPaymentBreakdownCard(
                         ) {
                             Text(
                                 text = "${item.channel} (${item.transactionCount})",
-                                style = MaterialTheme.typography.bodyMedium,
+                                style = HyperOsTheme.typography.bodyMedium,
                                 fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.onSurface
+                                color = colorScheme.onSurface
                             )
                             Text(
                                 text = formatDashboardCurrency(currencySymbol, item.amount),
                                 style = ExpressiveType.labelLarge.tabular,
-                                color = MaterialTheme.colorScheme.onSurface
+                                color = colorScheme.onSurface
                             )
                         }
                         ExpressiveSquiggleLinearProgress(
                             progress = animatedShare,
                             modifier = Modifier.fillMaxWidth(),
                             color = barColor,
-                            trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
+                            trackColor = colorScheme.surfaceContainerHighest
                         )
                     }
                 }

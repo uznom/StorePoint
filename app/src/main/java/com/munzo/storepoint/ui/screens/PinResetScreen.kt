@@ -28,13 +28,6 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.LockReset
 import androidx.compose.material.icons.filled.Login
 import androidx.compose.material.icons.filled.Shield
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -52,12 +45,23 @@ import com.munzo.storepoint.ui.StorePointViewModel
 import com.munzo.storepoint.ui.components.ExpressiveButton
 import com.munzo.storepoint.ui.components.ExpressiveButtonSize
 import com.munzo.storepoint.ui.components.ExpressiveButtonVariant
+import com.munzo.storepoint.ui.components.HeroCard
+import com.munzo.storepoint.ui.components.HeroChip
+import com.munzo.storepoint.ui.components.HeroChipVariant
+import com.munzo.storepoint.ui.components.HeroColor
+import com.munzo.storepoint.ui.components.HeroInput
+import com.munzo.storepoint.ui.components.HyperOsCardDefaults
 import com.munzo.storepoint.ui.theme.ExpressiveCardShape
 import com.munzo.storepoint.ui.theme.ExpressiveOtpPinInput
+import com.munzo.storepoint.ui.theme.HyperOsSquircleShape
+import com.munzo.storepoint.ui.theme.HyperOsTheme
 import com.munzo.storepoint.ui.theme.PinPadEntry
+import com.munzo.storepoint.ui.theme.hyperOsOverscrollVertical
 import com.munzo.storepoint.ui.theme.shakeOnTrigger
 import com.munzo.storepoint.util.SecurityHelper
-import com.munzo.storepoint.ui.components.*
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.Text
 
 /**
  * Progressive disclosure: the reset task is chunked into small, single-purpose steps.
@@ -94,11 +98,11 @@ private fun ResetHeader(step: PinResetStep, username: String) {
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Surface(
-            shape = MaterialTheme.shapes.large,
+            shape = HyperOsSquircleShape(18.dp),
             color = if (step == PinResetStep.COMPLETE) {
-                MaterialTheme.colorScheme.secondaryContainer
+                HyperOsTheme.colorScheme.secondaryContainer
             } else {
-                MaterialTheme.colorScheme.primaryContainer
+                HyperOsTheme.colorScheme.primaryContainer
             },
             modifier = Modifier.testTag("pin_reset_status_badge")
         ) {
@@ -107,9 +111,9 @@ private fun ResetHeader(step: PinResetStep, username: String) {
                               else Icons.Default.LockReset,
                 contentDescription = null,
                 tint = if (step == PinResetStep.COMPLETE) {
-                    MaterialTheme.colorScheme.onSecondaryContainer
+                    HyperOsTheme.colorScheme.onSecondaryContainer
                 } else {
-                    MaterialTheme.colorScheme.onPrimaryContainer
+                    HyperOsTheme.colorScheme.onPrimaryContainer
                 },
                 modifier = Modifier.padding(12.dp).size(26.dp)
             )
@@ -121,8 +125,9 @@ private fun ResetHeader(step: PinResetStep, username: String) {
                 PinResetStep.CONFIRM -> "Confirm your new PIN"
                 PinResetStep.COMPLETE -> "You're all set"
             },
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Bold
+            style = HyperOsTheme.typography.headlineSmall,
+            fontWeight = FontWeight.Bold,
+            color = HyperOsTheme.colorScheme.onBackground
         )
         if (username.isNotBlank() && step != PinResetStep.COMPLETE) {
             HeroChip(
@@ -134,8 +139,8 @@ private fun ResetHeader(step: PinResetStep, username: String) {
         if (step != PinResetStep.COMPLETE) {
             Text(
                 text = "Step ${step.ordinal + 1} of 3",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.primary,
+                style = HyperOsTheme.typography.labelMedium,
+                color = HyperOsTheme.colorScheme.primary,
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.testTag("pin_reset_step_indicator")
             )
@@ -184,7 +189,7 @@ fun PinResetScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
+            .background(HyperOsTheme.colorScheme.background),
         contentAlignment = Alignment.TopCenter
     ) {
         Column(
@@ -192,6 +197,7 @@ fun PinResetScreen(
                 .widthIn(max = 480.dp)
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 24.dp)
+                .hyperOsOverscrollVertical()
                 .verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -202,8 +208,8 @@ fun PinResetScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .shakeOnTrigger(trigger = shakeTrigger),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+                colors = HyperOsCardDefaults.cardColors(
+                    containerColor = HyperOsTheme.colorScheme.surfaceContainerLow
                 ),
                 shape = ExpressiveCardShape
             ) {
@@ -320,7 +326,7 @@ fun PinResetScreen(
                 // deciding whether to retry.
                 Surface(
                     shape = ExpressiveCardShape,
-                    color = MaterialTheme.colorScheme.errorContainer,
+                    color = HyperOsTheme.colorScheme.errorContainer,
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("pin_reset_error")
@@ -328,8 +334,8 @@ fun PinResetScreen(
                     Text(
                         error,
                         modifier = Modifier.padding(14.dp),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onErrorContainer
+                        style = HyperOsTheme.typography.bodyMedium,
+                        color = HyperOsTheme.colorScheme.onErrorContainer
                     )
                 }
             }
@@ -358,8 +364,8 @@ private fun VerifyStep(
         Text(
             "StorePoint now uses a ${SecurityHelper.PIN_LENGTH}-digit PIN. Enter your " +
                 "current PIN to confirm it's you, then choose a new one.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            style = HyperOsTheme.typography.bodyMedium,
+            color = HyperOsTheme.colorScheme.onSurfaceVariant
         )
 
         if (pendingUsers.size > 1) {
@@ -370,15 +376,16 @@ private fun VerifyStep(
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
                     "Which account needs updating?",
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.SemiBold
+                    style = HyperOsTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = HyperOsTheme.colorScheme.onSurface
                 )
                 ordered.forEach { candidate ->
                     val selected = candidate.username == username
                     Surface(
                         shape = ExpressiveCardShape,
-                        color = if (selected) MaterialTheme.colorScheme.primaryContainer
-                                else MaterialTheme.colorScheme.surfaceContainerHigh,
+                        color = if (selected) HyperOsTheme.colorScheme.primaryContainer
+                                else HyperOsTheme.colorScheme.surfaceContainerHigh,
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("pin_reset_user_${candidate.username}")
@@ -393,8 +400,8 @@ private fun VerifyStep(
                             Icon(
                                 imageVector = Icons.Default.Shield,
                                 contentDescription = null,
-                                tint = if (selected) MaterialTheme.colorScheme.onPrimaryContainer
-                                       else MaterialTheme.colorScheme.onSurfaceVariant,
+                                tint = if (selected) HyperOsTheme.colorScheme.onPrimaryContainer
+                                       else HyperOsTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.size(20.dp)
                             )
                             Spacer(Modifier.width(12.dp))
@@ -402,14 +409,14 @@ private fun VerifyStep(
                                 Text(
                                     candidate.username,
                                     fontWeight = FontWeight.SemiBold,
-                                    color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer
-                                           else MaterialTheme.colorScheme.onSurface
+                                    color = if (selected) HyperOsTheme.colorScheme.onPrimaryContainer
+                                           else HyperOsTheme.colorScheme.onSurface
                                 )
                                 Text(
                                     candidate.role,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer
-                                           else MaterialTheme.colorScheme.onSurfaceVariant
+                                    style = HyperOsTheme.typography.labelSmall,
+                                    color = if (selected) HyperOsTheme.colorScheme.onPrimaryContainer
+                                           else HyperOsTheme.colorScheme.onSurfaceVariant
                                 )
                             }
                         }
@@ -429,9 +436,9 @@ private fun VerifyStep(
         Column(Modifier.fillMaxWidth()) {
             Text(
                 "Current PIN",
-                style = MaterialTheme.typography.labelMedium,
+                style = HyperOsTheme.typography.labelMedium,
                 fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = HyperOsTheme.colorScheme.onSurfaceVariant
             )
             Spacer(Modifier.height(8.dp))
             // Keypad, not the IME: this wizard is the only way an admin proves
@@ -470,16 +477,16 @@ private fun ChooseStep(
         Text(
             "Pick a ${SecurityHelper.PIN_LENGTH}-digit PIN you'll remember. " +
                 "You'll use it to sign in if your fingerprint doesn't work.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            style = HyperOsTheme.typography.bodyMedium,
+            color = HyperOsTheme.colorScheme.onSurfaceVariant
         )
 
         Column(Modifier.fillMaxWidth()) {
             Text(
                 "New ${SecurityHelper.PIN_LENGTH}-Digit PIN",
-                style = MaterialTheme.typography.labelMedium,
+                style = HyperOsTheme.typography.labelMedium,
                 fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = HyperOsTheme.colorScheme.onSurfaceVariant
             )
             Spacer(Modifier.height(8.dp))
             ExpressiveOtpPinInput(
@@ -499,11 +506,11 @@ private fun ChooseStep(
                 newPin.isNotEmpty() -> "✓ Good choice"
                 else -> SecurityHelper.pinPolicyHint()
             },
-            style = MaterialTheme.typography.labelSmall,
+            style = HyperOsTheme.typography.labelSmall,
             color = when {
-                isWeak -> MaterialTheme.colorScheme.error
-                newPin.isNotEmpty() -> MaterialTheme.colorScheme.primary
-                else -> MaterialTheme.colorScheme.onSurfaceVariant
+                isWeak -> HyperOsTheme.colorScheme.error
+                newPin.isNotEmpty() -> HyperOsTheme.colorScheme.primary
+                else -> HyperOsTheme.colorScheme.onSurfaceVariant
             }
         )
 
@@ -541,16 +548,16 @@ private fun ConfirmStep(
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Text(
             "Enter your new PIN once more to confirm.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            style = HyperOsTheme.typography.bodyMedium,
+            color = HyperOsTheme.colorScheme.onSurfaceVariant
         )
 
         Column(Modifier.fillMaxWidth()) {
             Text(
                 "Confirm PIN",
-                style = MaterialTheme.typography.labelMedium,
+                style = HyperOsTheme.typography.labelMedium,
                 fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = HyperOsTheme.colorScheme.onSurfaceVariant
             )
             Spacer(Modifier.height(8.dp))
             ExpressiveOtpPinInput(
@@ -568,11 +575,11 @@ private fun ConfirmStep(
                 confirmPin.length == SecurityHelper.PIN_LENGTH -> "✓ Match confirmed"
                 else -> "${confirmPin.length}/${SecurityHelper.PIN_LENGTH} digits"
             },
-            style = MaterialTheme.typography.labelSmall,
+            style = HyperOsTheme.typography.labelSmall,
             color = when {
-                mismatch -> MaterialTheme.colorScheme.error
-                confirmPin.length == SecurityHelper.PIN_LENGTH -> MaterialTheme.colorScheme.primary
-                else -> MaterialTheme.colorScheme.onSurfaceVariant
+                mismatch -> HyperOsTheme.colorScheme.error
+                confirmPin.length == SecurityHelper.PIN_LENGTH -> HyperOsTheme.colorScheme.primary
+                else -> HyperOsTheme.colorScheme.onSurfaceVariant
             }
         )
 
@@ -613,18 +620,19 @@ private fun CompleteStep(onDone: () -> Unit) {
         Icon(
             imageVector = Icons.Default.CheckCircle,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
+            tint = HyperOsTheme.colorScheme.primary,
             modifier = Modifier.size(56.dp)
         )
         Text(
             "Your new PIN is ready.",
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold
+            style = HyperOsTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = HyperOsTheme.colorScheme.onSurface
         )
         Text(
             "Sign in with it next time, or enrol a fingerprint for one-tap access.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            style = HyperOsTheme.typography.bodyMedium,
+            color = HyperOsTheme.colorScheme.onSurfaceVariant
         )
         ExpressiveButton(
             onClick = onDone,

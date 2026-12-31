@@ -17,27 +17,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.List
-import androidx.compose.material.icons.filled.AddBusiness
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.ChevronRight
-import androidx.compose.material.icons.filled.Clear
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.ErrorOutline
-import androidx.compose.material.icons.filled.Inventory2
-import androidx.compose.material.icons.filled.QrCodeScanner
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -62,14 +41,28 @@ import com.munzo.storepoint.ui.components.HeroCard
 import com.munzo.storepoint.ui.components.HeroColor
 import com.munzo.storepoint.ui.components.HeroFilterChip
 import com.munzo.storepoint.ui.components.HeroInput
+import com.munzo.storepoint.ui.components.HeroInputVariant
 import com.munzo.storepoint.ui.components.HeroSize
+import com.munzo.storepoint.ui.components.HyperOsCardDefaults
 import com.munzo.storepoint.ui.components.LazyPaginationFooter
+import com.munzo.storepoint.ui.components.minTouchTarget
 import com.munzo.storepoint.ui.components.rememberOffThreadFilteredList
 import com.munzo.storepoint.ui.components.rememberPaginatedList
 import com.munzo.storepoint.ui.layout.ScanSearchField
 import com.munzo.storepoint.ui.theme.ExpressiveType
+import com.munzo.storepoint.ui.theme.HyperOsBadgeTone
+import com.munzo.storepoint.ui.theme.HyperOsIconBadge
+import com.munzo.storepoint.ui.theme.HyperOsSquircleShape
+import com.munzo.storepoint.ui.theme.HyperOsTheme
+import com.munzo.storepoint.ui.theme.StorePointIcons
 import com.munzo.storepoint.ui.theme.expressiveColors
+import com.munzo.storepoint.ui.theme.hyperOsOverscrollHorizontal
+import com.munzo.storepoint.ui.theme.hyperOsOverscrollVertical
 import com.munzo.storepoint.ui.theme.tabular
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.Text
 import java.util.Locale
 
 /**
@@ -155,46 +148,74 @@ fun InventoryPriceCheckerTab(
     )
 
     Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        // Search & Scanner Bar
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            BoxWithConstraints(modifier = Modifier.weight(1f)) {
-                val searchCopy = ScanSearchField.copyFor(maxWidth)
-                HeroInput(
-                    value = query,
-                    onValueChange = { query = it },
-                    label = { Text(searchCopy.label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                    placeholder = { Text(searchCopy.placeholder, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-                    trailingIcon = {
+        // Unified HyperOS recessed pill Search & Integrated Scanner trigger
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+            val searchCopy = ScanSearchField.copyFor(maxWidth)
+            HeroInput(
+                value = query,
+                onValueChange = { query = it },
+                placeholder = {
+                    Text(
+                        text = searchCopy.placeholder,
+                        style = HyperOsTheme.typography.bodyMedium,
+                        color = HyperOsTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                },
+                leadingIcon = {
+                    Icon(
+                        imageVector = StorePointIcons.Search,
+                        contentDescription = null,
+                        tint = HyperOsTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(19.dp)
+                    )
+                },
+                trailingIcon = {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(2.dp),
+                        modifier = Modifier.padding(end = 4.dp)
+                    ) {
                         if (query.isNotEmpty()) {
-                            IconButton(onClick = { query = "" }) {
-                                Icon(Icons.Default.Clear, contentDescription = "Clear")
+                            IconButton(
+                                onClick = { query = "" },
+                                modifier = Modifier.minTouchTarget()
+                            ) {
+                                Icon(
+                                    imageVector = StorePointIcons.Close,
+                                    contentDescription = "Clear",
+                                    tint = HyperOsTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(18.dp)
+                                )
                             }
                         }
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("price_check_search_field"),
-                    singleLine = true,
-                    shape = RoundedCornerShape(16.dp)
-                )
-            }
-
-            FilledIconButton(
-                onClick = { showScanner = true },
+                        Surface(
+                            onClick = { showScanner = true },
+                            shape = CircleShape,
+                            color = HyperOsTheme.colorScheme.primaryContainer,
+                            modifier = Modifier
+                                .minTouchTarget()
+                                .testTag("price_check_scanner_btn")
+                        ) {
+                            Box(modifier = Modifier.padding(12.dp), contentAlignment = Alignment.Center) {
+                                Icon(
+                                    StorePointIcons.ScanBarcode,
+                                    contentDescription = "Scan Barcode",
+                                    tint = HyperOsTheme.colorScheme.primary,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                        }
+                    }
+                },
+                variant = HeroInputVariant.Flat,
                 modifier = Modifier
-                    .size(56.dp)
-                    .testTag("price_check_scanner_btn"),
-                colors = IconButtonDefaults.filledIconButtonColors(
-                    containerColor = MaterialTheme.colorScheme.primary
-                )
-            ) {
-                Icon(Icons.Default.QrCodeScanner, contentDescription = "Scan Barcode")
-            }
+                    .fillMaxWidth()
+                    .testTag("price_check_search_field"),
+                singleLine = true,
+                shape = CircleShape
+            )
         }
 
         // Camera Scanner Dialog
@@ -235,8 +256,10 @@ fun InventoryPriceCheckerTab(
 
             HeroCard(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(24.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f))
+                shape = HyperOsSquircleShape(24.dp),
+                colors = HyperOsCardDefaults.cardColors(
+                    containerColor = HyperOsTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
+                )
             ) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(
@@ -247,57 +270,77 @@ fun InventoryPriceCheckerTab(
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = prod.name,
-                                style = MaterialTheme.typography.titleLarge,
-                                fontWeight = FontWeight.ExtraBold
+                                style = HyperOsTheme.typography.titleLarge,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = HyperOsTheme.colorScheme.onSurface
                             )
                             Text(
                                 text = "Category: $catName • Barcode: ${prod.barcode.ifEmpty { "None" }}",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.outline
+                                style = HyperOsTheme.typography.bodySmall,
+                                color = HyperOsTheme.colorScheme.outline
                             )
                         }
 
-                        IconButton(onClick = { selectedProduct = null }) {
-                            Icon(Icons.Default.Close, contentDescription = "Close details")
+                        IconButton(
+                            onClick = { selectedProduct = null },
+                            modifier = Modifier.minTouchTarget()
+                        ) {
+                            Icon(
+                                StorePointIcons.Close,
+                                contentDescription = "Close details",
+                                tint = HyperOsTheme.colorScheme.onSurface,
+                                modifier = Modifier.size(19.dp)
+                            )
                         }
                     }
 
                     // Large Price Display
                     Surface(
-                        shape = RoundedCornerShape(16.dp),
-                        color = MaterialTheme.colorScheme.surface,
+                        shape = HyperOsSquircleShape(16.dp),
+                        color = HyperOsTheme.colorScheme.surface,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(
-                            modifier = Modifier.padding(16.dp).fillMaxWidth(),
+                            modifier = Modifier
+                                .padding(16.dp)
+                                .fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Column {
-                                Text("Retail Price (${prod.baseUom}):", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.outline)
+                                Text(
+                                    "Retail Price (${prod.baseUom}):",
+                                    style = HyperOsTheme.typography.labelMedium,
+                                    color = HyperOsTheme.colorScheme.outline
+                                )
                                 Text(
                                     text = "$curr$formattedPrice",
-                                    style = MaterialTheme.typography.headlineMedium,
+                                    style = HyperOsTheme.typography.headlineMedium,
                                     fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.primary
+                                    color = HyperOsTheme.colorScheme.primary
                                 )
                             }
 
                             Column(horizontalAlignment = Alignment.End) {
-                                Text("Available Stock:", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.outline)
+                                Text(
+                                    "Available Stock:",
+                                    style = HyperOsTheme.typography.labelMedium,
+                                    color = HyperOsTheme.colorScheme.outline
+                                )
                                 Surface(
                                     shape = CircleShape,
                                     color = when {
-                                        prod.stockCount <= 0 -> MaterialTheme.colorScheme.errorContainer
-                                        prod.stockCount in 1..lowStockThreshold -> MaterialTheme.colorScheme.secondaryContainer
-                                        else -> MaterialTheme.colorScheme.primaryContainer
+                                        prod.stockCount <= 0 -> HyperOsTheme.colorScheme.errorContainer
+                                        prod.stockCount in 1..lowStockThreshold -> HyperOsTheme.colorScheme.secondaryContainer
+                                        else -> HyperOsTheme.colorScheme.primaryContainer
                                     }
                                 ) {
                                     Text(
                                         text = "${prod.stockCount} ${prod.baseUom}",
                                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                                         fontWeight = FontWeight.Bold,
-                                        style = MaterialTheme.typography.labelMedium
+                                        style = HyperOsTheme.typography.labelMedium,
+                                        color = HyperOsTheme.colorScheme.onSurface
                                     )
                                 }
                             }
@@ -307,7 +350,12 @@ fun InventoryPriceCheckerTab(
                     // Multi-UOM Price Breakdown
                     val uomOptions = prodModel?.uomOptions ?: viewModel.getActiveUomsForProduct(prod)
                     if (uomOptions.size > 1) {
-                        Text("Multi-Unit Pricing Breakdown:", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                        Text(
+                            "Multi-Unit Pricing Breakdown:",
+                            style = HyperOsTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = HyperOsTheme.colorScheme.onSurface
+                        )
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -315,24 +363,45 @@ fun InventoryPriceCheckerTab(
                             uomOptions.filter { it.multiplier > 1 }.forEach { uom ->
                                 HeroCard(
                                     modifier = Modifier.weight(1f),
-                                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                                    shape = HyperOsSquircleShape(14.dp),
+                                    colors = HyperOsCardDefaults.cardColors(
+                                        containerColor = HyperOsTheme.colorScheme.surface
+                                    )
                                 ) {
-                                    Column(modifier = Modifier.padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                                        Text(uom.name, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
-                                        Text("$curr${String.format(Locale.US, "%.2f", uom.price)}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
-                                        Text("${uom.multiplier} ${prod.baseUom}/unit", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+                                    Column(
+                                        modifier = Modifier.padding(8.dp),
+                                        horizontalAlignment = Alignment.CenterHorizontally
+                                    ) {
+                                        Text(
+                                            uom.name,
+                                            style = HyperOsTheme.typography.labelSmall,
+                                            fontWeight = FontWeight.Bold,
+                                            color = HyperOsTheme.colorScheme.onSurface
+                                        )
+                                        Text(
+                                            "$curr${String.format(Locale.US, "%.2f", uom.price)}",
+                                            style = HyperOsTheme.typography.bodyMedium,
+                                            color = HyperOsTheme.colorScheme.primary,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                        Text(
+                                            "${uom.multiplier} ${prod.baseUom}/unit",
+                                            style = HyperOsTheme.typography.labelSmall,
+                                            color = HyperOsTheme.colorScheme.outline
+                                        )
                                     }
                                 }
                             }
                         }
                     }
 
-                    // Receive / Restock Quick Action Button
                     HeroButton(
                         onClick = { onReceiveProduct(prod) },
-                        modifier = Modifier.fillMaxWidth().testTag("price_check_receive_stock_btn"),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("price_check_receive_stock_btn"),
                         text = "Receive / Restock Item",
-                        icon = Icons.Default.AddBusiness,
+                        icon = StorePointIcons.PackagePlus,
                         color = HeroColor.Primary,
                         variant = HeroButtonVariant.Solid,
                         size = HeroSize.Md
@@ -345,6 +414,7 @@ fun InventoryPriceCheckerTab(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .hyperOsOverscrollHorizontal()
                 .horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
@@ -352,41 +422,45 @@ fun InventoryPriceCheckerTab(
                 selected = selectedStockFilter == "ALL",
                 onClick = { selectedStockFilter = "ALL" },
                 label = "All (${products.size})",
-                icon = Icons.AutoMirrored.Filled.List
+                icon = StorePointIcons.List
             )
             HeroFilterChip(
                 selected = selectedStockFilter == "LOW_STOCK",
                 onClick = { selectedStockFilter = "LOW_STOCK" },
                 label = "Low Stock Alert ($lowStockCount)",
                 color = HeroColor.Warning,
-                icon = Icons.Default.Warning
+                icon = StorePointIcons.Warning
             )
             HeroFilterChip(
                 selected = selectedStockFilter == "OUT_OF_STOCK",
                 onClick = { selectedStockFilter = "OUT_OF_STOCK" },
                 label = "Out of Stock ($outOfStockCount)",
                 color = HeroColor.Danger,
-                icon = Icons.Default.ErrorOutline
+                icon = StorePointIcons.Error
             )
             HeroFilterChip(
                 selected = selectedStockFilter == "IN_STOCK",
                 onClick = { selectedStockFilter = "IN_STOCK" },
                 label = "In Stock ($inStockCount)",
                 color = HeroColor.Success,
-                icon = Icons.Default.CheckCircle
+                icon = StorePointIcons.Success
             )
         }
 
         // Product Catalog List for Quick Price Inspection
         Text(
             text = "Store Catalog (${filteredModels.size} items)",
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.SemiBold
+            style = HyperOsTheme.typography.titleSmall,
+            fontWeight = FontWeight.SemiBold,
+            color = HyperOsTheme.colorScheme.onSurface
         )
 
         LazyColumn(
             state = listState,
-            modifier = Modifier.weight(1f).fillMaxWidth(),
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .hyperOsOverscrollVertical(),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             items(
@@ -399,59 +473,67 @@ fun InventoryPriceCheckerTab(
                 val isOut = item.stockCount <= 0
                 val isLow = item.stockCount in 1..lowStockThreshold
                 val statusTint = when {
-                    isOut -> MaterialTheme.colorScheme.error
+                    isOut -> HyperOsTheme.colorScheme.error
                     isLow -> roles.warning
-                    else -> MaterialTheme.colorScheme.primary
+                    else -> HyperOsTheme.colorScheme.primary
                 }
                 val statusBg = when {
-                    isOut -> MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.75f)
+                    isOut -> HyperOsTheme.colorScheme.errorContainer.copy(alpha = 0.75f)
                     isLow -> roles.warningContainer.copy(alpha = 0.75f)
-                    else -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
+                    else -> HyperOsTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
                 }
                 val statusIcon = when {
-                    isOut -> Icons.Default.ErrorOutline
-                    isLow -> Icons.Default.Warning
-                    else -> Icons.Default.Inventory2
+                    isOut -> StorePointIcons.Error
+                    isLow -> StorePointIcons.Warning
+                    else -> StorePointIcons.Package
+                }
+                val statusTone = when {
+                    isOut -> HyperOsBadgeTone.Coral
+                    isLow -> HyperOsBadgeTone.Amber
+                    else -> HyperOsBadgeTone.Blue
                 }
 
                 HeroCard(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                    shape = HyperOsSquircleShape(16.dp),
+                    border = null,
+                    colors = HyperOsCardDefaults.cardColors(
+                        containerColor = HyperOsTheme.colorScheme.surface
+                    ),
+                    elevation = HyperOsCardDefaults.cardElevation(defaultElevation = 0.dp),
                     onClick = {
                         selectedProduct = item
                         viewModel.playBeep()
                     }
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 11.dp).fillMaxWidth(),
+                        modifier = Modifier
+                            .padding(horizontal = 12.dp, vertical = 11.dp)
+                            .fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Surface(
-                            shape = RoundedCornerShape(11.dp),
-                            color = statusBg,
-                            modifier = Modifier.size(38.dp)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(statusIcon, contentDescription = null, tint = statusTint, modifier = Modifier.size(20.dp))
-                            }
-                        }
+                        HyperOsIconBadge(
+                            icon = statusIcon,
+                            tone = statusTone,
+                            size = 38.dp,
+                            iconSize = 18.dp,
+                            cornerRadius = 11.dp
+                        )
 
                         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(
                                 text = item.name,
                                 fontWeight = FontWeight.SemiBold,
                                 style = ExpressiveType.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurface,
+                                color = HyperOsTheme.colorScheme.onSurface,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
                                 text = "${item.stockCount} ${item.baseUom} · ${item.barcode.ifEmpty { "No barcode" }}",
-                                style = MaterialTheme.typography.labelSmall.tabular,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = HyperOsTheme.typography.labelSmall.tabular,
+                                color = HyperOsTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -462,19 +544,19 @@ fun InventoryPriceCheckerTab(
                                 text = "$curr${model.formattedPrice}",
                                 style = ExpressiveType.titleSmall.tabular,
                                 fontWeight = FontWeight.Black,
-                                color = MaterialTheme.colorScheme.primary,
+                                color = HyperOsTheme.colorScheme.primary,
                                 maxLines = 1
                             )
                             if (isOut || isLow) {
                                 Surface(
                                     shape = CircleShape,
-                                    color = if (isOut) MaterialTheme.colorScheme.errorContainer else roles.warningContainer
+                                    color = if (isOut) HyperOsTheme.colorScheme.errorContainer else roles.warningContainer
                                 ) {
                                     Text(
                                         text = if (isOut) "OUT" else "LOW",
-                                        style = MaterialTheme.typography.labelSmall,
+                                        style = HyperOsTheme.typography.labelSmall,
                                         fontWeight = FontWeight.ExtraBold,
-                                        color = if (isOut) MaterialTheme.colorScheme.onErrorContainer else roles.onWarningContainer,
+                                        color = if (isOut) HyperOsTheme.colorScheme.onErrorContainer else roles.onWarningContainer,
                                         maxLines = 1,
                                         softWrap = false,
                                         modifier = Modifier.padding(horizontal = 7.dp, vertical = 1.dp)
@@ -482,9 +564,9 @@ fun InventoryPriceCheckerTab(
                                 }
                             } else {
                                 Icon(
-                                    imageVector = Icons.Default.ChevronRight,
+                                    imageVector = StorePointIcons.ChevronRight,
                                     contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f),
+                                    tint = HyperOsTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.42f),
                                     modifier = Modifier.size(16.dp)
                                 )
                             }

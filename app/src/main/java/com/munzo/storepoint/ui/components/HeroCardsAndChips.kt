@@ -1,13 +1,12 @@
 package com.munzo.storepoint.ui.components
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,15 +21,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.CardColors
-import androidx.compose.material3.CardElevation
-import androidx.compose.material3.Icon
-import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -48,18 +38,30 @@ import androidx.compose.ui.unit.dp
 import com.munzo.storepoint.ui.layout.LocalAdaptiveMetrics
 import com.munzo.storepoint.ui.layout.WindowLayout
 import com.munzo.storepoint.ui.theme.ExpressiveMotion
-import com.munzo.storepoint.ui.theme.ExpressiveShapeKind
 import com.munzo.storepoint.ui.theme.ExpressiveType
 import com.munzo.storepoint.ui.theme.HeroUITheme
+import com.munzo.storepoint.ui.theme.HyperOsSquircleShape
+import com.munzo.storepoint.ui.theme.HyperOsTheme
 import com.munzo.storepoint.ui.theme.LocalReduceMotion
 import com.munzo.storepoint.ui.theme.TactileHapticRole
 import com.munzo.storepoint.ui.theme.expressiveColors
-import com.munzo.storepoint.ui.theme.rememberExpressiveShape
+import com.munzo.storepoint.ui.theme.rememberHyperOsSinkFeedback
 import com.munzo.storepoint.ui.theme.rememberTactileFeedback
-import com.munzo.storepoint.ui.theme.springStretchPress
+import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.CardDefaults
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.TabRow
+import top.yukonga.miuix.kmp.basic.TabRowDefaults
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.theme.LocalContentColor
+import top.yukonga.miuix.kmp.utils.PressFeedbackType
 
-// HeroCard Compound Component (M3E 1.5.0 surfaceContainer hierarchy)
-
+/**
+ * Primary StorePoint card built directly on native Miuix [Card] with HyperOS continuous
+ * corners, borderless tonal separation by default, and native [PressFeedbackType.Sink] physics
+ * when interactive.
+ */
 @Composable
 fun HeroCard(
     modifier: Modifier = Modifier,
@@ -68,38 +70,51 @@ fun HeroCard(
     borderColor: Color = HeroUITheme.colors.border,
     borderWidth: Dp = 0.dp,
     elevation: Dp = 0.dp,
-    colors: CardColors? = null,
+    colors: HyperOsCardColors? = null,
     border: BorderStroke? = null,
     onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val feedback = rememberTactileFeedback()
-    val cardModifier = if (onClick != null) {
-        modifier
-            .clip(shape)
-            .clickable {
-                feedback.perform(TactileHapticRole.Tap)
-                onClick()
-            }
+    val finalBg = colors?.containerColor ?: backgroundColor
+    val finalContent = if (colors != null && colors.contentColor != Color.Unspecified) {
+        colors.contentColor
+    } else {
+        HyperOsTheme.colorScheme.onSurface
+    }
+    val finalBorder = border ?: if (borderWidth > 0.dp) BorderStroke(borderWidth, borderColor) else null
+    val cornerRadius = when (shape) {
+        is HyperOsSquircleShape -> shape.radius
+        else -> 18.dp
+    }
+    val cardMod = if (finalBorder != null) {
+        modifier.border(finalBorder, HyperOsSquircleShape(cornerRadius))
     } else {
         modifier
     }
 
-    val finalBg = colors?.containerColor ?: backgroundColor
-    val finalBorder = border ?: if (borderWidth > 0.dp) BorderStroke(borderWidth, borderColor) else null
-
-    Surface(
-        modifier = cardModifier,
-        shape = shape,
-        color = finalBg,
-        tonalElevation = elevation,
-        border = finalBorder
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            content()
-        }
+    if (onClick != null) {
+        Card(
+            modifier = cardMod,
+            cornerRadius = cornerRadius,
+            insideMargin = PaddingValues(0.dp),
+            colors = CardDefaults.defaultColors(color = finalBg, contentColor = finalContent),
+            pressFeedbackType = PressFeedbackType.Sink,
+            showIndication = true,
+            onClick = {
+                feedback.perform(TactileHapticRole.Tap)
+                onClick()
+            },
+            content = content
+        )
+    } else {
+        Card(
+            modifier = cardMod,
+            cornerRadius = cornerRadius,
+            insideMargin = PaddingValues(0.dp),
+            colors = CardDefaults.defaultColors(color = finalBg, contentColor = finalContent),
+            content = content
+        )
     }
 }
 
@@ -110,25 +125,23 @@ fun HeroCard(
     backgroundColor: Color = HeroUITheme.colors.surface,
     borderColor: Color = HeroUITheme.colors.border,
     borderWidth: Dp = 0.dp,
-    elevation: CardElevation,
-    colors: CardColors? = null,
+    elevation: HyperOsCardElevation,
+    colors: HyperOsCardColors? = null,
     border: BorderStroke? = null,
     onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
-) {
-    HeroCard(
-        modifier = modifier,
-        shape = shape,
-        backgroundColor = backgroundColor,
-        borderColor = borderColor,
-        borderWidth = borderWidth,
-        elevation = 0.dp,
-        colors = colors,
-        border = border,
-        onClick = onClick,
-        content = content
-    )
-}
+) = HeroCard(
+    modifier = modifier,
+    shape = shape,
+    backgroundColor = backgroundColor,
+    borderColor = borderColor,
+    borderWidth = borderWidth,
+    elevation = elevation.defaultElevation,
+    colors = colors,
+    border = border,
+    onClick = onClick,
+    content = content
+)
 
 @Composable
 fun HeroCardHeader(
@@ -142,7 +155,7 @@ fun HeroCardHeader(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 18.dp, vertical = 14.dp),
+            .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
@@ -151,21 +164,7 @@ fun HeroCardHeader(
             modifier = Modifier.weight(1f, fill = false)
         ) {
             if (icon != null) {
-                val badgeShape = rememberExpressiveShape(ExpressiveShapeKind.SQUIRCLE)
-                Box(
-                    modifier = Modifier
-                        .size(42.dp)
-                        .clip(badgeShape)
-                        .background(iconColor.copy(alpha = 0.14f)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = null,
-                        tint = iconColor,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
+                MiuixTintedIconChip(icon = icon, tint = iconColor, size = 38.dp, iconSize = 19.dp)
                 Spacer(modifier = Modifier.width(12.dp))
             }
             Column {
@@ -177,7 +176,7 @@ fun HeroCardHeader(
                 if (!subtitle.isNullOrBlank()) {
                     Text(
                         text = subtitle,
-                        style = MaterialTheme.typography.bodySmall,
+                        style = HyperOsTheme.typography.bodySmall,
                         color = HeroUITheme.colors.muted
                     )
                 }
@@ -193,36 +192,24 @@ fun HeroCardHeader(
 @Composable
 fun HeroCardBody(
     modifier: Modifier = Modifier,
-    padding: PaddingValues = PaddingValues(horizontal = 18.dp, vertical = 8.dp),
+    padding: PaddingValues = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
     content: @Composable ColumnScope.() -> Unit
 ) {
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(padding)
-    ) {
-        content()
-    }
+    Column(modifier = modifier.fillMaxWidth().padding(padding)) { content() }
 }
 
 @Composable
 fun HeroCardFooter(
     modifier: Modifier = Modifier,
-    padding: PaddingValues = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
+    padding: PaddingValues = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
     content: @Composable RowScope.() -> Unit
 ) {
     Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(padding),
+        modifier = modifier.fillMaxWidth().padding(padding),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.End
-    ) {
-        content()
-    }
+    ) { content() }
 }
-
-// HeroChip (M3E 1.5.0 Pill Tags with Press Morphing)
 
 @Composable
 fun HeroChip(
@@ -235,75 +222,56 @@ fun HeroChip(
 ) {
     val c = HeroUITheme.colors
     val roles = expressiveColors()
-    val reduceMotion = LocalReduceMotion.current
     val feedback = rememberTactileFeedback()
+    val sinkFeedback = rememberHyperOsSinkFeedback()
     val (bg, fg, border) = when (color) {
         HeroColor.Primary -> when (variant) {
             HeroChipVariant.Solid -> Triple(c.accent, c.accentForeground, null)
-            HeroChipVariant.Flat -> Triple(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer, null)
-            HeroChipVariant.Bordered -> Triple(Color.Transparent, c.accent, BorderStroke(1.dp, c.accent))
+            HeroChipVariant.Flat -> Triple(HyperOsTheme.colorScheme.primaryContainer, HyperOsTheme.colorScheme.onPrimaryContainer, null)
+            HeroChipVariant.Bordered -> Triple(Color.Transparent, c.accent, BorderStroke(1.dp, c.accent.copy(alpha = 0.55f)))
             HeroChipVariant.Dot -> Triple(c.surfaceSecondary, c.foreground, null)
         }
         HeroColor.Success -> when (variant) {
             HeroChipVariant.Solid -> Triple(c.success, c.successForeground, null)
             HeroChipVariant.Flat -> Triple(roles.successContainer, roles.onSuccessContainer, null)
-            HeroChipVariant.Bordered -> Triple(Color.Transparent, c.success, BorderStroke(1.dp, c.success))
+            HeroChipVariant.Bordered -> Triple(Color.Transparent, c.success, BorderStroke(1.dp, c.success.copy(alpha = 0.55f)))
             HeroChipVariant.Dot -> Triple(c.surfaceSecondary, c.foreground, null)
         }
         HeroColor.Warning -> when (variant) {
             HeroChipVariant.Solid -> Triple(c.warning, c.warningForeground, null)
             HeroChipVariant.Flat -> Triple(roles.warningContainer, roles.onWarningContainer, null)
-            HeroChipVariant.Bordered -> Triple(Color.Transparent, c.warning, BorderStroke(1.dp, c.warning))
+            HeroChipVariant.Bordered -> Triple(Color.Transparent, c.warning, BorderStroke(1.dp, c.warning.copy(alpha = 0.55f)))
             HeroChipVariant.Dot -> Triple(c.surfaceSecondary, c.foreground, null)
         }
         HeroColor.Danger -> when (variant) {
             HeroChipVariant.Solid -> Triple(c.danger, c.dangerForeground, null)
-            HeroChipVariant.Flat -> Triple(MaterialTheme.colorScheme.errorContainer, MaterialTheme.colorScheme.onErrorContainer, null)
-            HeroChipVariant.Bordered -> Triple(Color.Transparent, c.danger, BorderStroke(1.dp, c.danger))
+            HeroChipVariant.Flat -> Triple(HyperOsTheme.colorScheme.errorContainer, HyperOsTheme.colorScheme.onErrorContainer, null)
+            HeroChipVariant.Bordered -> Triple(Color.Transparent, c.danger, BorderStroke(1.dp, c.danger.copy(alpha = 0.55f)))
             HeroChipVariant.Dot -> Triple(c.surfaceSecondary, c.foreground, null)
         }
         HeroColor.Default -> when (variant) {
             HeroChipVariant.Solid -> Triple(c.defaultBtn, c.defaultForeground, null)
-            HeroChipVariant.Flat -> Triple(MaterialTheme.colorScheme.surfaceContainerHigh, MaterialTheme.colorScheme.onSurfaceVariant, null)
+            HeroChipVariant.Flat -> Triple(HyperOsTheme.colorScheme.surfaceContainerHigh, HyperOsTheme.colorScheme.onSurfaceVariant, null)
             HeroChipVariant.Bordered -> Triple(Color.Transparent, c.muted, BorderStroke(1.dp, c.border))
             HeroChipVariant.Dot -> Triple(c.surfaceSecondary, c.foreground, null)
         }
     }
 
-    val chipShape: Shape
-    val chipModifier: Modifier
-    if (onClick != null) {
+    val chipShape = HeroUITheme.radius.full
+    val chipModifier = if (onClick != null) {
         val interactionSource = remember { MutableInteractionSource() }
-        val isPressed by interactionSource.collectIsPressedAsState()
-        val cornerDp by animateDpAsState(
-            targetValue = if (isPressed) 8.dp else 20.dp,
-            animationSpec = if (reduceMotion) snap() else ExpressiveMotion.fastSpatial(),
-            label = "heroChipCorner"
-        )
-        chipShape = RoundedCornerShape(cornerDp)
-        chipModifier = modifier
-            .minimumInteractiveComponentSize()
+        modifier
+            .minTouchTarget()
             .clip(chipShape)
-            .clickable(
-                interactionSource = interactionSource,
-                indication = androidx.compose.material3.ripple()
-            ) {
+            .clickable(interactionSource = interactionSource, indication = sinkFeedback) {
                 feedback.perform(TactileHapticRole.Tap)
                 onClick()
             }
-    } else {
-        chipShape = HeroUITheme.radius.full
-        chipModifier = modifier
-    }
+    } else modifier
 
-    Surface(
-        modifier = chipModifier,
-        shape = chipShape,
-        color = bg,
-        border = border
-    ) {
+    Surface(modifier = chipModifier, shape = chipShape, color = bg, border = border) {
         Row(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+            modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (variant == HeroChipVariant.Dot) {
@@ -314,26 +282,16 @@ fun HeroChip(
                     HeroColor.Danger -> c.danger
                     HeroColor.Default -> c.muted
                 }
-                Box(
-                    modifier = Modifier
-                        .size(6.dp)
-                        .clip(CircleShape)
-                        .background(dotColor)
-                )
+                Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(dotColor))
                 Spacer(modifier = Modifier.width(6.dp))
             } else if (icon != null) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = fg,
-                    modifier = Modifier.size(13.dp)
-                )
-                Spacer(modifier = Modifier.width(4.dp))
+                Icon(imageVector = icon, contentDescription = null, tint = fg, modifier = Modifier.size(13.dp))
+                Spacer(modifier = Modifier.width(5.dp))
             }
             Text(
                 text = text,
                 color = fg,
-                style = MaterialTheme.typography.labelSmall,
+                style = HyperOsTheme.typography.labelSmall,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -351,16 +309,14 @@ fun HeroFilterChip(
     color: HeroColor = HeroColor.Primary,
     icon: ImageVector? = null,
     enabled: Boolean = true
-) {
-    HeroChip(
-        text = label,
-        modifier = modifier,
-        color = if (selected) color else HeroColor.Default,
-        variant = if (selected) HeroChipVariant.Solid else HeroChipVariant.Flat,
-        icon = icon,
-        onClick = if (enabled) onClick else null
-    )
-}
+) = HeroChip(
+    text = label,
+    modifier = modifier,
+    color = if (selected) color else HeroColor.Default,
+    variant = if (selected) HeroChipVariant.Solid else HeroChipVariant.Flat,
+    icon = icon,
+    onClick = if (enabled) onClick else null
+)
 
 @Composable
 fun HeroFilterChip(
@@ -375,16 +331,17 @@ fun HeroFilterChip(
     val c = HeroUITheme.colors
     val reduceMotion = LocalReduceMotion.current
     val feedback = rememberTactileFeedback()
-    val (targetBg, targetFg, border) = if (selected) {
+    val sinkFeedback = rememberHyperOsSinkFeedback()
+    val (targetBg, targetFg) = if (selected) {
         when (color) {
-            HeroColor.Primary -> Triple(c.accent, c.accentForeground, null)
-            HeroColor.Success -> Triple(c.success, c.successForeground, null)
-            HeroColor.Warning -> Triple(c.warning, c.warningForeground, null)
-            HeroColor.Danger -> Triple(c.danger, c.dangerForeground, null)
-            HeroColor.Default -> Triple(c.defaultBtn, c.defaultForeground, null)
+            HeroColor.Primary -> c.accent to c.accentForeground
+            HeroColor.Success -> c.success to c.successForeground
+            HeroColor.Warning -> c.warning to c.warningForeground
+            HeroColor.Danger -> c.danger to c.dangerForeground
+            HeroColor.Default -> c.defaultBtn to c.defaultForeground
         }
     } else {
-        Triple(MaterialTheme.colorScheme.surfaceContainerHigh, MaterialTheme.colorScheme.onSurfaceVariant, null)
+        HyperOsTheme.colorScheme.surfaceContainerHigh to HyperOsTheme.colorScheme.onSurfaceVariant
     }
 
     val bg by animateColorAsState(
@@ -399,36 +356,18 @@ fun HeroFilterChip(
     )
 
     val interactionSource = remember { MutableInteractionSource() }
-    val isPressed by interactionSource.collectIsPressedAsState()
-    val cornerDp by animateDpAsState(
-        targetValue = if (selected || isPressed) 20.dp else 10.dp,
-        animationSpec = if (reduceMotion) snap() else ExpressiveMotion.fastSpatial(),
-        label = "filterChipCorner"
-    )
-    val chipShape = RoundedCornerShape(cornerDp)
-
+    val chipShape = HyperOsSquircleShape(12.dp)
     val chipModifier = if (enabled) {
         modifier
-            .minimumInteractiveComponentSize()
-            .springStretchPress(interactionSource = interactionSource)
+            .minTouchTarget()
             .clip(chipShape)
-            .clickable(
-                interactionSource = interactionSource,
-                indication = androidx.compose.material3.ripple()
-            ) {
+            .clickable(interactionSource = interactionSource, indication = sinkFeedback) {
                 feedback.perform(TactileHapticRole.Tap)
                 onClick()
             }
-    } else {
-        modifier
-    }
+    } else modifier
 
-    Surface(
-        modifier = chipModifier,
-        shape = chipShape,
-        color = bg,
-        border = border
-    ) {
+    Surface(modifier = chipModifier, shape = chipShape, color = bg) {
         Row(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -438,14 +377,41 @@ fun HeroFilterChip(
                 leadingIcon()
                 Spacer(modifier = Modifier.width(6.dp))
             }
-            CompositionLocalProvider(LocalContentColor provides fg) {
-                label()
-            }
+            CompositionLocalProvider(LocalContentColor provides fg) { label() }
         }
     }
 }
 
-// HeroSegmentedTabs (M3E 1.5.0 Sliding Pills)
+/**
+ * Native Miuix [TabRow] wrapper using gaze-capsule continuous rounded rectangles for HyperOS tabs.
+ */
+@Composable
+fun HyperOsTabRow(
+    tabs: List<String>,
+    selectedTabIndex: Int,
+    onTabSelected: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    height: Dp = 44.dp
+) {
+    val feedback = rememberTactileFeedback()
+    TabRow(
+        tabs = tabs,
+        selectedTabIndex = selectedTabIndex,
+        modifier = modifier,
+        colors = TabRowDefaults.tabRowColors(
+            backgroundColor = HyperOsTheme.colorScheme.surfaceContainerHigh,
+            contentColor = HyperOsTheme.colorScheme.onSurfaceVariant,
+            selectedBackgroundColor = HyperOsTheme.colorScheme.surface,
+            selectedContentColor = HyperOsTheme.colorScheme.primary
+        ),
+        height = height,
+        cornerRadius = 12.dp,
+        onTabSelected = { idx ->
+            feedback.perform(TactileHapticRole.Tap)
+            onTabSelected(idx)
+        }
+    )
+}
 
 @Composable
 fun <T> HeroSegmentedTabs(
@@ -456,83 +422,78 @@ fun <T> HeroSegmentedTabs(
     modifier: Modifier = Modifier,
     iconProvider: ((T) -> ImageVector)? = null
 ) {
+    // Delegate iconless segmented controls straight to native Miuix TabRow for pure HyperOS feel
+    if (iconProvider == null) {
+        val selectedIndex = items.indexOf(selectedItem).coerceAtLeast(0)
+        HyperOsTabRow(
+            tabs = items.map(labelProvider),
+            selectedTabIndex = selectedIndex,
+            onTabSelected = { index ->
+                items.getOrNull(index)?.let(onItemSelected)
+            },
+            modifier = modifier.heightIn(min = 48.dp)
+        )
+        return
+    }
+
     val reduceMotion = LocalReduceMotion.current
     val feedback = rememberTactileFeedback()
+    val sinkFeedback = rememberHyperOsSinkFeedback()
     Surface(
         modifier = modifier,
-        shape = HeroUITheme.radius.full,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh
+        shape = HyperOsSquircleShape(14.dp),
+        color = HyperOsTheme.colorScheme.surfaceContainerHigh
     ) {
         Row(
-            modifier = Modifier
-                .padding(4.dp)
-                .fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
+            modifier = Modifier.padding(3.dp).fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(3.dp)
         ) {
-            items.forEachIndexed { index, item ->
+            items.forEach { item ->
                 val isSelected = item == selectedItem
                 val interactionSource = remember { MutableInteractionSource() }
-                val isPressed by interactionSource.collectIsPressedAsState()
-                val cornerDp by animateDpAsState(
-                    targetValue = when {
-                        isSelected -> 24.dp
-                        isPressed -> 12.dp
-                        else -> 8.dp
-                    },
-                    animationSpec = if (reduceMotion) snap() else ExpressiveMotion.fastSpatial(),
-                    label = "heroSegCorner"
-                )
-                val segShape = if (isSelected) {
-                    RoundedCornerShape(cornerDp)
-                } else {
-                    when (index) {
-                        0 -> RoundedCornerShape(topStart = 24.dp, bottomStart = 24.dp, topEnd = cornerDp, bottomEnd = cornerDp)
-                        items.lastIndex -> RoundedCornerShape(topEnd = 24.dp, bottomEnd = 24.dp, topStart = cornerDp, bottomStart = cornerDp)
-                        else -> RoundedCornerShape(cornerDp)
-                    }
-                }
                 val bg by animateColorAsState(
-                    targetValue = if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent,
+                    targetValue = if (isSelected) HyperOsTheme.colorScheme.surface else Color.Transparent,
                     animationSpec = if (reduceMotion) snap() else ExpressiveMotion.defaultEffects(),
                     label = "tab_bg"
                 )
                 val fg by animateColorAsState(
-                    targetValue = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    targetValue = if (isSelected) HyperOsTheme.colorScheme.primary else HyperOsTheme.colorScheme.onSurfaceVariant,
                     animationSpec = if (reduceMotion) snap() else ExpressiveMotion.defaultEffects(),
                     label = "tab_fg"
                 )
 
                 Surface(
-                    onClick = {
-                        feedback.perform(TactileHapticRole.Tap)
-                        onItemSelected(item)
-                    },
-                    interactionSource = interactionSource,
-                    shape = segShape,
+                    shape = HyperOsSquircleShape(11.dp),
                     color = bg,
+                    shadowElevation = if (isSelected) 1.dp else 0.dp,
                     modifier = Modifier
                         .weight(1f)
                         .heightIn(min = 48.dp)
-                        .springStretchPress(interactionSource = interactionSource)
+                        .clip(HyperOsSquircleShape(11.dp))
+                        .clickable(
+                            interactionSource = interactionSource,
+                            indication = sinkFeedback
+                        ) {
+                            feedback.perform(TactileHapticRole.Tap)
+                            onItemSelected(item)
+                        }
                 ) {
                     Row(
-                        modifier = Modifier.padding(vertical = 10.dp, horizontal = 12.dp),
+                        modifier = Modifier.padding(vertical = 8.dp, horizontal = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.Center
                     ) {
-                        if (iconProvider != null) {
-                            Icon(
-                                imageVector = iconProvider(item),
-                                contentDescription = null,
-                                tint = fg,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                        }
+                        Icon(
+                            imageVector = iconProvider(item),
+                            contentDescription = null,
+                            tint = fg,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
                         Text(
                             text = labelProvider(item),
                             color = fg,
-                            style = if (isSelected) ExpressiveType.labelMedium else MaterialTheme.typography.labelMedium,
+                            style = if (isSelected) ExpressiveType.labelMedium else HyperOsTheme.typography.labelMedium,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -543,19 +504,11 @@ fun <T> HeroSegmentedTabs(
     }
 }
 
-// Responsive Screen Layout Classes (Backed by LocalAdaptiveMetrics)
-
-enum class HeroWindowSize {
-    Compact,
-    Medium,
-    Expanded
-}
+enum class HeroWindowSize { Compact, Medium, Expanded }
 
 @Composable
-fun rememberHeroWindowSize(): HeroWindowSize {
-    return when (LocalAdaptiveMetrics.current.windowLayout) {
-        WindowLayout.Compact -> HeroWindowSize.Compact
-        WindowLayout.Medium -> HeroWindowSize.Medium
-        WindowLayout.Expanded -> HeroWindowSize.Expanded
-    }
+fun rememberHeroWindowSize(): HeroWindowSize = when (LocalAdaptiveMetrics.current.windowLayout) {
+    WindowLayout.Compact -> HeroWindowSize.Compact
+    WindowLayout.Medium -> HeroWindowSize.Medium
+    WindowLayout.Expanded -> HeroWindowSize.Expanded
 }

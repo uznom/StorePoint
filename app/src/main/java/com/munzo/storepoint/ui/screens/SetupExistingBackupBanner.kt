@@ -7,11 +7,11 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.SettingsBackupRestore
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.*
+import com.munzo.storepoint.ui.theme.HyperOsTheme
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.Text
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -65,13 +65,13 @@ fun SetupExistingBackupBanner(
                 Column {
                     Text(
                         text = "Previous Installation Backup Found!",
-                        style = MaterialTheme.typography.titleMedium,
+                        style = HyperOsTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = HeroUITheme.colors.foreground
                     )
                     Text(
                         text = "Store: ${existingBackupMeta?.storeName ?: "StorePoint"}",
-                        style = MaterialTheme.typography.bodySmall,
+                        style = HyperOsTheme.typography.bodySmall,
                         color = HeroUITheme.colors.muted
                     )
                 }
@@ -87,8 +87,8 @@ fun SetupExistingBackupBanner(
                     modifier = Modifier.weight(1f)
                 ) {
                     Column(modifier = Modifier.padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("Products", style = MaterialTheme.typography.labelSmall, color = HeroUITheme.colors.muted)
-                        Text("${existingBackupMeta?.productsCount ?: 0}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        Text("Products", style = HyperOsTheme.typography.labelSmall, color = HeroUITheme.colors.muted)
+                        Text("${existingBackupMeta?.productsCount ?: 0}", style = HyperOsTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = HeroUITheme.colors.foreground)
                     }
                 }
                 Surface(
@@ -97,8 +97,8 @@ fun SetupExistingBackupBanner(
                     modifier = Modifier.weight(1f)
                 ) {
                     Column(modifier = Modifier.padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("Transactions", style = MaterialTheme.typography.labelSmall, color = HeroUITheme.colors.muted)
-                        Text("${existingBackupMeta?.transactionsCount ?: 0}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        Text("Transactions", style = HyperOsTheme.typography.labelSmall, color = HeroUITheme.colors.muted)
+                        Text("${existingBackupMeta?.transactionsCount ?: 0}", style = HyperOsTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = HeroUITheme.colors.foreground)
                     }
                 }
                 Surface(
@@ -107,8 +107,8 @@ fun SetupExistingBackupBanner(
                     modifier = Modifier.weight(1.4f)
                 ) {
                     Column(modifier = Modifier.padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("Backup Date", style = MaterialTheme.typography.labelSmall, color = HeroUITheme.colors.muted)
-                        Text(existingBackupMeta?.dateTime?.take(10) ?: "", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        Text("Backup Date", style = HyperOsTheme.typography.labelSmall, color = HeroUITheme.colors.muted)
+                        Text(existingBackupMeta?.dateTime?.take(10) ?: "", style = HyperOsTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = HeroUITheme.colors.foreground)
                     }
                 }
             }
@@ -121,7 +121,7 @@ fun SetupExistingBackupBanner(
                 ) {
                     HeroSpinner(size = 20.dp, strokeWidth = 2.dp)
                     Spacer(modifier = Modifier.width(10.dp))
-                    Text("Restoring database from internal backup...", style = MaterialTheme.typography.bodyMedium)
+                    Text("Restoring database from internal backup...", style = HyperOsTheme.typography.bodyMedium, color = HeroUITheme.colors.foreground)
                 }
             } else {
                 Row(

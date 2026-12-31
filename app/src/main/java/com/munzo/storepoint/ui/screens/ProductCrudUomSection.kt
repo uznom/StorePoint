@@ -7,16 +7,10 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Straighten
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -27,12 +21,14 @@ import com.munzo.storepoint.ui.components.HeroCard
 import com.munzo.storepoint.ui.components.HeroCheckbox
 import com.munzo.storepoint.ui.components.HeroDivider
 import com.munzo.storepoint.ui.components.HeroInput
+import com.munzo.storepoint.ui.components.HyperOsCardDefaults
+import com.munzo.storepoint.ui.components.minTouchTarget
 import com.munzo.storepoint.ui.theme.ExpressiveSectionHeader
+import com.munzo.storepoint.ui.theme.HyperOsTheme
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.Text
 
-/**
- * Dynamic Unit of Measurement configuration section extracted from [ProductCrudDialog].
- * Renders either the multi-tier tobacco pack options or a single custom bulk unit card.
- */
 @Composable
 internal fun ProductCrudUomSection(
     isCigaretteOrCigar: Boolean,
@@ -72,6 +68,7 @@ internal fun ProductCrudUomSection(
     onBarcodeCustomUomChange: (String) -> Unit,
     onRequestBarcodeScan: (target: String) -> Unit
 ) {
+    val colorScheme = HyperOsTheme.colorScheme
     HeroDivider(modifier = Modifier.padding(vertical = 8.dp))
 
     ExpressiveSectionHeader(
@@ -82,8 +79,8 @@ internal fun ProductCrudUomSection(
     if (isCigaretteOrCigar) {
         Text(
             text = "Specify pricing for optional multi-unit packaging of Cigarettes/Cigars. Base unit is Stick/Piece.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.outline
+            style = HyperOsTheme.typography.bodySmall,
+            color = colorScheme.outline
         )
 
         PackUomOptionCard(
@@ -155,18 +152,18 @@ internal fun ProductCrudUomSection(
     } else {
         Text(
             text = "Optionally set up a custom bulk unit option (e.g. Box, Pack, Case, Case of 12) for this item.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.outline
+            style = HyperOsTheme.typography.bodySmall,
+            color = colorScheme.outline
         )
 
         HeroCard(
             modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+            colors = HyperOsCardDefaults.cardColors(containerColor = colorScheme.surfaceContainerLow)
         ) {
             Column(modifier = Modifier.padding(8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     HeroCheckbox(checked = hasCustomUom, onCheckedChange = onHasCustomUomChange)
-                    Text("Enable Custom Unit Option", style = MaterialTheme.typography.bodyMedium)
+                    Text("Enable Custom Unit Option", style = HyperOsTheme.typography.bodyMedium, color = colorScheme.onSurface)
                 }
                 if (hasCustomUom) {
                     HeroInput(
@@ -209,9 +206,9 @@ internal fun ProductCrudUomSection(
                         )
                         IconButton(
                             onClick = { onRequestBarcodeScan("custom") },
-                            modifier = Modifier.size(48.dp)
+                            modifier = Modifier.minTouchTarget()
                         ) {
-                            Icon(Icons.Default.QrCodeScanner, contentDescription = "Scan Custom UOM Barcode")
+                            Icon(Icons.Default.QrCodeScanner, contentDescription = "Scan Custom UOM Barcode", tint = colorScheme.onSurface)
                         }
                     }
                 }
@@ -236,14 +233,15 @@ private fun PackUomOptionCard(
     scanContentDescription: String,
     onScanClick: () -> Unit
 ) {
+    val colorScheme = HyperOsTheme.colorScheme
     HeroCard(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+        colors = HyperOsCardDefaults.cardColors(containerColor = colorScheme.surfaceContainerLow)
     ) {
         Column(modifier = Modifier.padding(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 HeroCheckbox(checked = checked, onCheckedChange = onCheckedChange)
-                Text(title, style = MaterialTheme.typography.bodyMedium)
+                Text(title, style = HyperOsTheme.typography.bodyMedium, color = colorScheme.onSurface)
             }
             if (checked) {
                 HeroInput(
@@ -269,9 +267,9 @@ private fun PackUomOptionCard(
                     )
                     IconButton(
                         onClick = onScanClick,
-                        modifier = Modifier.size(48.dp)
+                        modifier = Modifier.minTouchTarget()
                     ) {
-                        Icon(Icons.Default.QrCodeScanner, contentDescription = scanContentDescription)
+                        Icon(Icons.Default.QrCodeScanner, contentDescription = scanContentDescription, tint = colorScheme.onSurface)
                     }
                 }
             }

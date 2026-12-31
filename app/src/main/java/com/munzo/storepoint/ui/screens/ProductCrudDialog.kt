@@ -1,29 +1,69 @@
 package com.munzo.storepoint.ui.screens
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Event
 import androidx.compose.material.icons.filled.QrCodeScanner
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.munzo.storepoint.data.Category
 import com.munzo.storepoint.data.Product
 import com.munzo.storepoint.ui.BarcodeScannerDialog
-import com.munzo.storepoint.ui.components.*
+import com.munzo.storepoint.ui.components.ExpressiveAlertDialog
+import com.munzo.storepoint.ui.components.HeroButton
+import com.munzo.storepoint.ui.components.HeroButtonVariant
+import com.munzo.storepoint.ui.components.HeroCard
+import com.munzo.storepoint.ui.components.HeroCheckbox
+import com.munzo.storepoint.ui.components.HeroColor
+import com.munzo.storepoint.ui.components.HeroFilterChip
+import com.munzo.storepoint.ui.components.HeroInput
+import com.munzo.storepoint.ui.components.HeroSize
+import com.munzo.storepoint.ui.components.HeroSwitch
+import com.munzo.storepoint.ui.components.HeroTextButton
+import com.munzo.storepoint.ui.components.HyperOsCardDefaults
+import com.munzo.storepoint.ui.components.MiuixDropdownMenu
+import com.munzo.storepoint.ui.components.MiuixDropdownMenuItem
+import com.munzo.storepoint.ui.components.minTouchTarget
+import com.munzo.storepoint.ui.theme.HyperOsSquircleShape
+import com.munzo.storepoint.ui.theme.HyperOsTheme
+import com.munzo.storepoint.ui.theme.hyperOsOverscrollHorizontal
+import com.munzo.storepoint.util.BarcodeConflictHelper
+import com.munzo.storepoint.util.ScannerAudioHelper
+import top.yukonga.miuix.kmp.basic.HorizontalDivider
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.Text
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Locale
 
-// Product add/edit modal dialogue
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProductCrudDialog(
     editingProduct: Product?,
@@ -63,6 +103,7 @@ fun ProductCrudDialog(
         isVatExempt: Boolean
     ) -> Unit
 ) {
+    val colorScheme = HyperOsTheme.colorScheme
     var activeEditingProduct by remember(editingProduct) { mutableStateOf(editingProduct) }
     val seedBarcode = remember(activeEditingProduct, initialBarcode) {
         activeEditingProduct?.barcode?.ifBlank { initialBarcode } ?: initialBarcode
@@ -78,17 +119,17 @@ fun ProductCrudDialog(
     var pBarcode by remember(activeEditingProduct, seedBarcode) { mutableStateOf(seedBarcode) }
     var pExpirationDate by remember(activeEditingProduct) { mutableStateOf(activeEditingProduct?.expirationDate ?: "") }
     var pCostStr by remember(activeEditingProduct) { mutableStateOf(activeEditingProduct?.cost?.toString() ?: "") }
-    
+
     var barcode10s by remember(activeEditingProduct) { mutableStateOf(activeEditingProduct?.barcode10s ?: "") }
     var barcode20s by remember(activeEditingProduct) { mutableStateOf(activeEditingProduct?.barcode20s ?: "") }
     var barcodeReam by remember(activeEditingProduct) { mutableStateOf(activeEditingProduct?.barcodeReam ?: "") }
     var barcodeMasterCase by remember(activeEditingProduct) { mutableStateOf(activeEditingProduct?.barcodeMasterCase ?: "") }
     var barcodeCustomUom by remember(activeEditingProduct) { mutableStateOf(activeEditingProduct?.barcodeCustomUom ?: "") }
-    
-    var activeScanningTarget by remember { mutableStateOf<String?>(null) } // null, "base", "10s", "20s", "ream", "master", "custom"
+
+    var activeScanningTarget by remember { mutableStateOf<String?>(null) }
 
     var pCategoryId by remember(activeEditingProduct, categories) {
-        mutableStateOf(activeEditingProduct?.categoryId ?: (categories.firstOrNull()?.id ?: 0))
+        mutableIntStateOf(activeEditingProduct?.categoryId ?: (categories.firstOrNull()?.id ?: 0))
     }
     var categoriesExpanded by remember { mutableStateOf(false) }
 
@@ -100,16 +141,16 @@ fun ProductCrudDialog(
 
     var hasStick10s by remember(activeEditingProduct) { mutableStateOf(activeEditingProduct?.hasStick10s ?: false) }
     var priceStick10sStr by remember(activeEditingProduct) { mutableStateOf(activeEditingProduct?.priceStick10s?.toString() ?: "") }
-    
+
     var hasStick20s by remember(activeEditingProduct) { mutableStateOf(activeEditingProduct?.hasStick20s ?: false) }
     var priceStick20sStr by remember(activeEditingProduct) { mutableStateOf(activeEditingProduct?.priceStick20s?.toString() ?: "") }
-    
+
     var hasReam by remember(activeEditingProduct) { mutableStateOf(activeEditingProduct?.hasReam ?: false) }
     var priceReamStr by remember(activeEditingProduct) { mutableStateOf(activeEditingProduct?.priceReam?.toString() ?: "") }
-    
+
     var hasMasterCase by remember(activeEditingProduct) { mutableStateOf(activeEditingProduct?.hasMasterCase ?: false) }
     var priceMasterCaseStr by remember(activeEditingProduct) { mutableStateOf(activeEditingProduct?.priceMasterCase?.toString() ?: "") }
-    
+
     var hasCustomUom by remember(activeEditingProduct) { mutableStateOf(activeEditingProduct?.hasCustomUom ?: false) }
     var customUomName by remember(activeEditingProduct) { mutableStateOf(activeEditingProduct?.customUomName ?: "Pack") }
     var customUomMultiplierStr by remember(activeEditingProduct) { mutableStateOf(activeEditingProduct?.customUomMultiplier?.toString() ?: "1") }
@@ -134,7 +175,7 @@ fun ProductCrudDialog(
     }
 
     val barcodeConflict = remember(activeBarcodesWithLabels, allProducts, activeEditingProduct) {
-        com.munzo.storepoint.util.BarcodeConflictHelper.findFirstConflictForProductBarcodes(
+        BarcodeConflictHelper.findFirstConflictForProductBarcodes(
             barcodesWithLabels = activeBarcodesWithLabels,
             products = allProducts,
             excludingProductId = activeEditingProduct?.id ?: 0
@@ -142,7 +183,7 @@ fun ProductCrudDialog(
     }
 
     val selfBarcodeCollision = remember(activeBarcodesWithLabels) {
-        com.munzo.storepoint.util.BarcodeConflictHelper.findSelfCollision(activeBarcodesWithLabels)
+        BarcodeConflictHelper.findSelfCollision(activeBarcodesWithLabels)
     }
 
     val hasAnyBarcodeError = barcodeConflict != null || selfBarcodeCollision != null
@@ -159,10 +200,10 @@ fun ProductCrudDialog(
                     val cost = pCostStr.toDoubleOrNull() ?: 0.0
                     if (pName.isNotBlank()) {
                         onSubmit(
-                            pName.trim(), 
-                            pCategoryId, 
-                            price, 
-                            stock, 
+                            pName.trim(),
+                            pCategoryId,
+                            price,
+                            stock,
                             pBarcode.trim(),
                             if (hasExpiration && pExpirationDate.isNotBlank()) pExpirationDate.trim() else null,
                             hasStick10s,
@@ -199,9 +240,14 @@ fun ProductCrudDialog(
             )
         },
         dismissButton = {
-            HeroTextButton(onClick = onDismiss) { Text("Cancel") }
+            HeroTextButton(onClick = onDismiss, text = "Cancel")
         },
-        title = { Text(if (activeEditingProduct == null) "Create Store Product Registry" else "Modify Product Details") },
+        title = {
+            Text(
+                if (activeEditingProduct == null) "Create Store Product Registry" else "Modify Product Details",
+                color = colorScheme.onSurface
+            )
+        },
         text = {
             Column(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -215,27 +261,52 @@ fun ProductCrudDialog(
                     singleLine = true
                 )
 
-                // Category dropdown filter inside modal
-                ExposedDropdownMenuBox(
-                    expanded = categoriesExpanded,
-                    onExpandedChange = { categoriesExpanded = !categoriesExpanded }
-                ) {
+                // Category Miuix dropdown
+                Box(modifier = Modifier.fillMaxWidth()) {
                     val categoryLabel = categories.find { it.id == pCategoryId }?.name ?: "Assign Category"
-                    HeroInput(
-                        readOnly = true,
-                        value = categoryLabel,
-                        onValueChange = {},
-                        label = { Text("Product Category") },
-                        modifier = Modifier.fillMaxWidth().menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable).testTag("add_pcategory_input"),
-                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = categoriesExpanded) }
-                    )
-                    ExposedDropdownMenu(
+                    Surface(
+                        onClick = { categoriesExpanded = !categoriesExpanded },
+                        shape = HyperOsSquircleShape(14.dp),
+                        color = colorScheme.surfaceContainerLow,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .minTouchTarget()
+                            .testTag("add_pcategory_input")
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    "Product Category",
+                                    style = HyperOsTheme.typography.labelSmall,
+                                    color = colorScheme.onSurfaceVariant
+                                )
+                                Text(
+                                    categoryLabel,
+                                    style = HyperOsTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.Medium,
+                                    color = colorScheme.onSurface
+                                )
+                            }
+                            Icon(
+                                Icons.Default.ArrowDropDown,
+                                contentDescription = "Select category",
+                                tint = colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                    MiuixDropdownMenu(
                         expanded = categoriesExpanded,
                         onDismissRequest = { categoriesExpanded = false }
                     ) {
                         categories.forEach { selection ->
-                            DropdownMenuItem(
-                                text = { Text(selection.name) },
+                            MiuixDropdownMenuItem(
+                                text = selection.name,
                                 onClick = {
                                     pCategoryId = selection.id
                                     categoriesExpanded = false
@@ -277,11 +348,10 @@ fun ProductCrudDialog(
                     singleLine = true
                 )
 
-                // Track Inventory Toggle
                 HeroCard(
                     modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-                    shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp)
+                    colors = HyperOsCardDefaults.cardColors(containerColor = colorScheme.surfaceContainerLow),
+                    shape = HyperOsSquircleShape(16.dp)
                 ) {
                     Row(
                         modifier = Modifier
@@ -293,13 +363,14 @@ fun ProductCrudDialog(
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 "Track Inventory",
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold
+                                style = HyperOsTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = colorScheme.onSurface
                             )
                             Text(
                                 "Decrement stock upon sale & alert when low",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.outline
+                                style = HyperOsTheme.typography.bodySmall,
+                                color = colorScheme.outline
                             )
                         }
                         HeroSwitch(
@@ -310,11 +381,10 @@ fun ProductCrudDialog(
                     }
                 }
 
-                // Philippine Statutory Tax & BNPC Eligibility Toggles
                 HeroCard(
                     modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-                    shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp)
+                    colors = HyperOsCardDefaults.cardColors(containerColor = colorScheme.surfaceContainerLow),
+                    shape = HyperOsSquircleShape(16.dp)
                 ) {
                     Column(
                         modifier = Modifier
@@ -330,13 +400,14 @@ fun ProductCrudDialog(
                             Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
                                 Text(
                                     stringResource(R.string.product_bnpc_eligible_title),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold
+                                    style = HyperOsTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = colorScheme.onSurface
                                 )
                                 Text(
                                     stringResource(R.string.product_bnpc_eligible_subtitle),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.outline
+                                    style = HyperOsTheme.typography.bodySmall,
+                                    color = colorScheme.outline
                                 )
                             }
                             HeroSwitch(
@@ -345,7 +416,7 @@ fun ProductCrudDialog(
                                 modifier = Modifier.testTag("add_pbnpc_switch")
                             )
                         }
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        HorizontalDivider(color = colorScheme.outlineVariant)
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
@@ -354,13 +425,14 @@ fun ProductCrudDialog(
                             Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
                                 Text(
                                     stringResource(R.string.product_vat_exempt_title),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold
+                                    style = HyperOsTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = colorScheme.onSurface
                                 )
                                 Text(
                                     stringResource(R.string.product_vat_exempt_subtitle),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.outline
+                                    style = HyperOsTheme.typography.bodySmall,
+                                    color = colorScheme.outline
                                 )
                             }
                             HeroSwitch(
@@ -372,12 +444,12 @@ fun ProductCrudDialog(
                     }
                 }
 
-                // Base Unit of Measure (UOM) selection
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("Base Unit of Measure (UOM):", style = MaterialTheme.typography.labelMedium)
+                    Text("Base Unit of Measure (UOM):", style = HyperOsTheme.typography.labelMedium, color = colorScheme.onSurface)
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .hyperOsOverscrollHorizontal()
                             .horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
@@ -398,7 +470,6 @@ fun ProductCrudDialog(
                     )
                 }
 
-                // Barcode input with real CameraX scanner workflow
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
@@ -414,57 +485,59 @@ fun ProductCrudDialog(
                         placeholder = { Text("e.g. 123456") },
                         trailingIcon = {
                             if (pBarcode.isNotEmpty()) {
-                                IconButton(onClick = { pBarcode = "" }) {
+                                IconButton(
+                                    onClick = { pBarcode = "" },
+                                    modifier = Modifier.minTouchTarget()
+                                ) {
                                     Icon(Icons.Default.Clear, "Clear")
                                 }
                             }
                         }
                     )
-                    
-                    FilledIconButton(
-                        onClick = {
-                            activeScanningTarget = "base"
-                        },
-                        modifier = Modifier.size(56.dp).testTag("add_pbarcode_scan_button")
+
+                    Surface(
+                        onClick = { activeScanningTarget = "base" },
+                        shape = CircleShape,
+                        color = colorScheme.primary,
+                        modifier = Modifier
+                            .minTouchTarget()
+                            .testTag("add_pbarcode_scan_button")
                     ) {
-                        Icon(Icons.Default.QrCodeScanner, contentDescription = "Scan with Camera")
+                        Box(modifier = Modifier.size(56.dp), contentAlignment = Alignment.Center) {
+                            Icon(Icons.Default.QrCodeScanner, contentDescription = "Scan with Camera", tint = colorScheme.onPrimary)
+                        }
                     }
                 }
 
-                // Duplicate Barcode Conflict Card (shows conflicting item name + View/Edit action)
-                androidx.compose.animation.AnimatedVisibility(visible = barcodeConflict != null || selfBarcodeCollision != null) {
+                AnimatedVisibility(visible = barcodeConflict != null || selfBarcodeCollision != null) {
                     val conflict = barcodeConflict
                     HeroCard(
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("duplicate_barcode_conflict_card"),
-                        colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.errorContainer
+                        colors = HyperOsCardDefaults.cardColors(
+                            containerColor = colorScheme.errorContainer
                         ),
-                        shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp)
+                        shape = HyperOsSquircleShape(14.dp)
                     ) {
                         Column(
                             modifier = Modifier.padding(12.dp),
                             verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             Text(
-                                text = if (conflict != null) {
-                                    "Duplicate Barcode Detected"
-                                } else {
-                                    "Duplicate Pack Barcode"
-                                },
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onErrorContainer
+                                text = if (conflict != null) "Duplicate Barcode Detected" else "Duplicate Pack Barcode",
+                                style = HyperOsTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = colorScheme.onErrorContainer
                             )
                             Text(
                                 text = if (conflict != null) {
-                                    "Barcode '${conflict.candidateBarcode}' is already assigned to '${conflict.conflictingProduct.name}' (${conflict.matchedFieldLabel}, Price: ${String.format(java.util.Locale.US, "%.2f", conflict.conflictingProduct.price)}, Stock: ${conflict.conflictingProduct.stockCount})."
+                                    "Barcode '${conflict.candidateBarcode}' is already assigned to '${conflict.conflictingProduct.name}' (${conflict.matchedFieldLabel}, Price: ${String.format(Locale.US, "%.2f", conflict.conflictingProduct.price)}, Stock: ${conflict.conflictingProduct.stockCount})."
                                 } else {
                                     selfBarcodeCollision.orEmpty()
                                 },
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onErrorContainer
+                                style = HyperOsTheme.typography.bodySmall,
+                                color = colorScheme.onErrorContainer
                             )
                             if (conflict != null) {
                                 Row(
@@ -503,22 +576,24 @@ fun ProductCrudDialog(
                                 "custom" -> barcodeCustomUom = code
                             }
                             activeScanningTarget = null
-                            com.munzo.storepoint.util.ScannerAudioHelper.playScanBeep("ProductCrudDialog")
+                            ScannerAudioHelper.playScanBeep("ProductCrudDialog")
                         },
                         onDismiss = { activeScanningTarget = null }
                     )
                 }
 
-                // Perishable/Expiration Date Section
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp)
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 4.dp)
+                        .clickable { hasExpiration = !hasExpiration }
                 ) {
                     HeroCheckbox(
                         checked = hasExpiration,
                         onCheckedChange = { hasExpiration = it }
                     )
-                    Text("This product has an expiration date", style = MaterialTheme.typography.bodyMedium)
+                    Text("This product has an expiration date", style = HyperOsTheme.typography.bodyMedium, color = colorScheme.onSurface)
                 }
 
                 if (hasExpiration) {
@@ -530,19 +605,21 @@ fun ProductCrudDialog(
                         singleLine = true,
                         placeholder = { Text("e.g. 2026-12-31") },
                         trailingIcon = {
-                            IconButton(onClick = {
-                                val future = java.util.Calendar.getInstance()
-                                future.add(java.util.Calendar.DAY_OF_YEAR, 90)
-                                val sdf = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US)
-                                pExpirationDate = sdf.format(future.time)
-                            }) {
+                            IconButton(
+                                onClick = {
+                                    val future = Calendar.getInstance()
+                                    future.add(Calendar.DAY_OF_YEAR, 90)
+                                    val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+                                    pExpirationDate = sdf.format(future.time)
+                                },
+                                modifier = Modifier.minTouchTarget()
+                            ) {
                                 Icon(Icons.Default.Event, "Set 90 days from now")
                             }
                         }
                     )
                 }
 
-                // Dynamic UOM Configuration Segment
                 val isCigaretteOrCigar = categoryName.contains("Cigarette", ignoreCase = true) || categoryName.contains("Cigar", ignoreCase = true)
                 ProductCrudUomSection(
                     isCigaretteOrCigar = isCigaretteOrCigar,

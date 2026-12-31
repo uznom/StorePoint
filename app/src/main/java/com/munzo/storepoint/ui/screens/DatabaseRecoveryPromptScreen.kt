@@ -18,18 +18,15 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import com.munzo.storepoint.ui.components.HyperOsCardDefaults
+import com.munzo.storepoint.ui.theme.HyperOsSquircleShape
+import com.munzo.storepoint.ui.theme.HyperOsTheme
+import com.munzo.storepoint.ui.theme.hyperOsOverscrollVertical
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.Scaffold
+import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -133,12 +130,14 @@ fun DatabaseRecoveryPromptScreen(
     Scaffold(
         modifier = Modifier
             .fillMaxSize()
-            .testTag("database_recovery_prompt_screen")
+            .testTag("database_recovery_prompt_screen"),
+        containerColor = HyperOsTheme.colorScheme.background
     ) { innerPadding ->
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
+                .hyperOsOverscrollVertical()
                 .verticalScroll(rememberScrollState())
                 .padding(20.dp),
             contentAlignment = Alignment.Center
@@ -150,8 +149,8 @@ fun DatabaseRecoveryPromptScreen(
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 com.munzo.storepoint.ui.components.HeroCard(
-                    shape = RoundedCornerShape(22.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)
+                    shape = HyperOsSquircleShape(22.dp),
+                    colors = HyperOsCardDefaults.cardColors(containerColor = HyperOsTheme.colorScheme.errorContainer)
                 ) {
                     Column(
                         modifier = Modifier.padding(20.dp),
@@ -162,8 +161,8 @@ fun DatabaseRecoveryPromptScreen(
                             horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             Surface(
-                                shape = RoundedCornerShape(10.dp),
-                                color = MaterialTheme.colorScheme.error.copy(alpha = 0.16f),
+                                shape = HyperOsSquircleShape(10.dp),
+                                color = HyperOsTheme.colorScheme.error.copy(alpha = 0.16f),
                                 modifier = Modifier
                                     .widthIn(min = 36.dp, max = 36.dp)
                                     .height(36.dp)
@@ -173,57 +172,57 @@ fun DatabaseRecoveryPromptScreen(
                                     Icon(
                                         imageVector = Icons.Default.Warning,
                                         contentDescription = "Database Recovery",
-                                        tint = MaterialTheme.colorScheme.onErrorContainer,
+                                        tint = HyperOsTheme.colorScheme.onErrorContainer,
                                         modifier = Modifier.widthIn(max = 20.dp).height(20.dp)
                                     )
                                 }
                             }
                             Text(
                                 text = "DATABASE REPAIRED",
-                                style = MaterialTheme.typography.labelMedium,
+                                style = HyperOsTheme.typography.labelMedium,
                                 fontWeight = FontWeight.ExtraBold,
-                                color = MaterialTheme.colorScheme.onErrorContainer,
+                                color = HyperOsTheme.colorScheme.onErrorContainer,
                                 letterSpacing = 1.1.sp
                             )
                         }
                         Text(
                             text = "Corrupted Database Was Reset Safely",
-                            style = MaterialTheme.typography.headlineSmall,
+                            style = HyperOsTheme.typography.headlineSmall,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onErrorContainer
+                            color = HyperOsTheme.colorScheme.onErrorContainer
                         )
                         Text(
                             text = "StorePoint detected an unreadable database during startup, moved the damaged files into quarantine, and initialized a clean database so the app can run safely.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onErrorContainer
+                            style = HyperOsTheme.typography.bodyMedium,
+                            color = HyperOsTheme.colorScheme.onErrorContainer
                         )
                         Text(
                             text = "Diagnostic: ${prompt.reason}",
-                            style = MaterialTheme.typography.bodySmall,
+                            style = HyperOsTheme.typography.bodySmall,
                             fontFamily = FontFamily.Monospace,
-                            color = MaterialTheme.colorScheme.onErrorContainer.copy(alpha = 0.85f)
+                            color = HyperOsTheme.colorScheme.onErrorContainer.copy(alpha = 0.85f)
                         )
                     }
                 }
 
                 feedbackMessage?.let { msg ->
                     Surface(
-                        shape = RoundedCornerShape(14.dp),
+                        shape = HyperOsSquircleShape(14.dp),
                         color = if (isErrorFeedback) {
-                            MaterialTheme.colorScheme.errorContainer
+                            HyperOsTheme.colorScheme.errorContainer
                         } else {
-                            MaterialTheme.colorScheme.primaryContainer
+                            HyperOsTheme.colorScheme.primaryContainer
                         },
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
                             text = msg,
-                            style = MaterialTheme.typography.bodySmall,
+                            style = HyperOsTheme.typography.bodySmall,
                             fontWeight = FontWeight.Medium,
                             color = if (isErrorFeedback) {
-                                MaterialTheme.colorScheme.onErrorContainer
+                                HyperOsTheme.colorScheme.onErrorContainer
                             } else {
-                                MaterialTheme.colorScheme.onPrimaryContainer
+                                HyperOsTheme.colorScheme.onPrimaryContainer
                             },
                             modifier = Modifier.padding(14.dp)
                         )
@@ -233,8 +232,8 @@ fun DatabaseRecoveryPromptScreen(
                 val latestBackup = prompt.latestBackup
                 if (latestBackup != null) {
                     com.munzo.storepoint.ui.components.HeroCard(
-                        shape = RoundedCornerShape(20.dp),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+                        shape = HyperOsSquircleShape(20.dp),
+                        colors = HyperOsCardDefaults.cardColors(containerColor = HyperOsTheme.colorScheme.surfaceContainerLow)
                     ) {
                         Column(
                             modifier = Modifier.padding(18.dp),
@@ -242,13 +241,14 @@ fun DatabaseRecoveryPromptScreen(
                         ) {
                             Text(
                                 text = "Latest Local Backup Found",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold
+                                style = HyperOsTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = HyperOsTheme.colorScheme.onSurface
                             )
                             Text(
                                 text = "${latestBackup.storeName} · ${latestBackup.dateTime}",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                style = HyperOsTheme.typography.bodyMedium,
+                                color = HyperOsTheme.colorScheme.onSurfaceVariant
                             )
                             if (!latestBackup.isEncrypted) {
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

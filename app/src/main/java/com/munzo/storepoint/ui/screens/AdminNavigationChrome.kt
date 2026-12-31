@@ -3,7 +3,6 @@ package com.munzo.storepoint.ui.screens
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,52 +13,17 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Assessment
-import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.Category
-import androidx.compose.material.icons.filled.Dashboard
-import androidx.compose.material.icons.filled.FactCheck
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Inventory
-import androidx.compose.material.icons.filled.Inventory2
-import androidx.compose.material.icons.filled.LocalShipping
-import androidx.compose.material.icons.filled.Menu
-import androidx.compose.material.icons.filled.MenuBook
-import androidx.compose.material.icons.filled.MoreHoriz
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.People
-import androidx.compose.material.icons.filled.PictureAsPdf
-import androidx.compose.material.icons.filled.PrecisionManufacturing
-import androidx.compose.material.icons.filled.ReceiptLong
-import androidx.compose.material.icons.filled.Security
-import androidx.compose.material3.Badge
-import androidx.compose.material3.BadgedBox
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -67,27 +31,39 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.munzo.storepoint.data.RegionCatalog
 import com.munzo.storepoint.ui.KioskStatusBar
 import com.munzo.storepoint.ui.StorePointViewModel
 import com.munzo.storepoint.ui.components.ExpressiveModalBottomSheet
+import com.munzo.storepoint.ui.components.MiuixDropdownMenu
+import com.munzo.storepoint.ui.components.MiuixDropdownMenuItem
+import com.munzo.storepoint.ui.components.minTouchTarget
 import com.munzo.storepoint.ui.layout.AdminNavMode
 import com.munzo.storepoint.ui.theme.ExpressiveMotion
-import com.munzo.storepoint.ui.theme.ExpressiveShapeKind
 import com.munzo.storepoint.ui.theme.ExpressiveType
+import com.munzo.storepoint.ui.theme.HyperOsBadgeTone
+import com.munzo.storepoint.ui.theme.HyperOsIconBadge
+import com.munzo.storepoint.ui.theme.HyperOsSquircleShape
+import com.munzo.storepoint.ui.theme.HyperOsTheme
 import com.munzo.storepoint.ui.theme.LocalReduceMotion
+import com.munzo.storepoint.ui.theme.StorePointIcons
 import com.munzo.storepoint.ui.theme.TactileHapticRole
 import com.munzo.storepoint.ui.theme.elasticValuePop
-import com.munzo.storepoint.ui.theme.rememberExpressiveShape
+import com.munzo.storepoint.ui.theme.hyperOsOverscrollVertical
 import com.munzo.storepoint.ui.theme.rememberTactileFeedback
 import com.munzo.storepoint.ui.theme.springStretchPress
-
-import androidx.compose.material3.HorizontalDivider
+import top.yukonga.miuix.kmp.basic.HorizontalDivider
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.SmallTitle
+import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.Text
 
 internal enum class AdminNavSection(val title: String) {
     OVERVIEW("SALES & OVERVIEW"),
@@ -101,35 +77,35 @@ internal data class AdminTabDestination(
     val label: String,
     val shortLabel: String,
     val icon: ImageVector,
-    val section: AdminNavSection
+    val section: AdminNavSection,
+    val tone: HyperOsBadgeTone = HyperOsBadgeTone.Blue
 )
 
 internal fun adminTabDestinations(isPhilippines: Boolean): List<AdminTabDestination> = listOf(
-    // First 4 remain primary bottom-bar destinations on compact screens (Hick's Law)
-    AdminTabDestination("dashboard", "Main Dashboard", "Dashboard", Icons.Default.Dashboard, AdminNavSection.OVERVIEW),
-    AdminTabDestination("analytics", "Analytics", "Analytics", Icons.Default.Assessment, AdminNavSection.OVERVIEW),
-    AdminTabDestination("products", "Catalog Inventory", "Catalog", Icons.Default.Inventory, AdminNavSection.INVENTORY),
-    AdminTabDestination("receipts", "Receipt History", "Receipts", Icons.Default.ReceiptLong, AdminNavSection.OVERVIEW),
-    AdminTabDestination("movements", "Stock Audit Log", "Stock Log", Icons.Default.History, AdminNavSection.INVENTORY),
-    AdminTabDestination("audits", "Shifts & Returns", "Shifts", Icons.Default.FactCheck, AdminNavSection.OPERATIONS),
+    AdminTabDestination("dashboard", "Main Dashboard", "Dashboard", StorePointIcons.Dashboard, AdminNavSection.OVERVIEW, HyperOsBadgeTone.Blue),
+    AdminTabDestination("analytics", "Analytics", "Analytics", StorePointIcons.ChartIncreasing, AdminNavSection.OVERVIEW, HyperOsBadgeTone.Indigo),
+    AdminTabDestination("products", "Catalog Inventory", "Catalog", StorePointIcons.Package, AdminNavSection.INVENTORY, HyperOsBadgeTone.Emerald),
+    AdminTabDestination("receipts", "Receipt History", "Receipts", StorePointIcons.ReceiptText, AdminNavSection.OVERVIEW, HyperOsBadgeTone.Teal),
+    AdminTabDestination("movements", "Stock Audit Log", "Stock Log", StorePointIcons.History, AdminNavSection.INVENTORY, HyperOsBadgeTone.Amber),
+    AdminTabDestination("audits", "Shifts & Returns", "Shifts", StorePointIcons.ClipboardCheck, AdminNavSection.OPERATIONS, HyperOsBadgeTone.Violet),
     AdminTabDestination(
         id = "suki",
-        label = com.munzo.storepoint.data.RegionCatalog.creditAdminLabel(isPhilippines),
-        shortLabel = com.munzo.storepoint.data.RegionCatalog.creditShortLabel(isPhilippines),
-        icon = Icons.Default.MenuBook,
-        section = AdminNavSection.OPERATIONS
+        label = RegionCatalog.creditAdminLabel(isPhilippines),
+        shortLabel = RegionCatalog.creditShortLabel(isPhilippines),
+        icon = StorePointIcons.BookOpen,
+        section = AdminNavSection.OPERATIONS,
+        tone = HyperOsBadgeTone.Amber
     ),
-    AdminTabDestination("suppliers", "Suppliers & POs", "Suppliers", Icons.Default.LocalShipping, AdminNavSection.INVENTORY),
-    AdminTabDestination("categories", "Categories", "Categories", Icons.Default.Category, AdminNavSection.INVENTORY),
-    AdminTabDestination("users", "Staff Accounts", "Staff", Icons.Default.People, AdminNavSection.SYSTEM),
-    AdminTabDestination("calendar", "Payment Calendar", "Calendar", Icons.Default.CalendarMonth, AdminNavSection.OPERATIONS),
-    AdminTabDestination("security", "Settings & Security", "Settings", Icons.Default.Security, AdminNavSection.SYSTEM),
-    AdminTabDestination("about", "About Information", "About", Icons.Default.Info, AdminNavSection.SYSTEM)
+    AdminTabDestination("suppliers", "Suppliers & POs", "Suppliers", StorePointIcons.Truck, AdminNavSection.INVENTORY, HyperOsBadgeTone.Blue),
+    AdminTabDestination("categories", "Categories", "Categories", StorePointIcons.Layers, AdminNavSection.INVENTORY, HyperOsBadgeTone.Indigo),
+    AdminTabDestination("users", "Staff Accounts", "Staff", StorePointIcons.Users, AdminNavSection.SYSTEM, HyperOsBadgeTone.Teal),
+    AdminTabDestination("calendar", "Payment Calendar", "Calendar", StorePointIcons.Calendar, AdminNavSection.OPERATIONS, HyperOsBadgeTone.Coral),
+    AdminTabDestination("security", "Settings & Security", "Settings", StorePointIcons.ShieldCheck, AdminNavSection.SYSTEM, HyperOsBadgeTone.Slate),
+    AdminTabDestination("about", "About Information", "About", StorePointIcons.Info, AdminNavSection.SYSTEM, HyperOsBadgeTone.Slate)
 )
 
 internal val ADMIN_TAB_DESTINATIONS: List<AdminTabDestination> = adminTabDestinations(isPhilippines = true)
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun AdminTopAppBar(
     viewModel: StorePointViewModel,
@@ -140,69 +116,98 @@ internal fun AdminTopAppBar(
     onExportReportPdf: () -> Unit
 ) {
     val tactile = rememberTactileFeedback()
+    val colorScheme = HyperOsTheme.colorScheme
     var showOverflowMenu by remember { mutableStateOf(false) }
 
-    Column(modifier = Modifier.background(MaterialTheme.colorScheme.surfaceContainerLow)) {
-        if (isKioskActive) {
-            KioskStatusBar(viewModel = viewModel)
-        }
-        TopAppBar(
-            windowInsets = if (isKioskActive) WindowInsets(0, 0, 0, 0) else TopAppBarDefaults.windowInsets,
-            title = {
-                Text(
-                    text = "Admin Center",
-                    style = ExpressiveType.titleLarge,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            },
-            navigationIcon = {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        color = colorScheme.surfaceContainerLow
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            if (isKioskActive) {
+                KioskStatusBar(viewModel = viewModel)
+            }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .then(
+                        if (isKioskActive) Modifier else Modifier.windowInsetsPadding(WindowInsets.statusBars)
+                    )
+                    .height(60.dp)
+                    .padding(horizontal = 6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 IconButton(
                     onClick = {
                         tactile.perform(TactileHapticRole.Tap)
                         onBackToPOS()
                     },
-                    modifier = Modifier.testTag("admin_back_to_pos_btn")
+                    modifier = Modifier
+                        .minTouchTarget()
+                        .testTag("admin_back_to_pos_btn")
                 ) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "POS Register")
+                    Icon(
+                        imageVector = StorePointIcons.ArrowLeft,
+                        contentDescription = "POS Register",
+                        tint = colorScheme.onSurface,
+                        modifier = Modifier.size(21.dp)
+                    )
                 }
-            },
-            actions = {
+
+                Spacer(Modifier.width(4.dp))
+
+                Text(
+                    text = "Admin Center",
+                    style = ExpressiveType.titleLarge,
+                    color = colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+
                 if (onNavigateToInventoryPortal != null) {
                     IconButton(
                         onClick = {
                             tactile.perform(TactileHapticRole.Tap)
                             onNavigateToInventoryPortal()
                         },
-                        modifier = Modifier.testTag("admin_open_inventory_portal_btn")
+                        modifier = Modifier
+                            .minTouchTarget()
+                            .testTag("admin_open_inventory_portal_btn")
                     ) {
                         Icon(
-                            imageVector = Icons.Default.Inventory2,
+                            imageVector = StorePointIcons.PackageSearch,
                             contentDescription = "Inventory Portal",
-                            tint = MaterialTheme.colorScheme.primary
+                            tint = colorScheme.primary,
+                            modifier = Modifier.size(21.dp)
                         )
                     }
                 }
+
                 Box {
                     IconButton(
                         onClick = {
                             tactile.perform(TactileHapticRole.Tap)
                             showOverflowMenu = true
                         },
-                        modifier = Modifier.testTag("admin_top_bar_more_btn")
+                        modifier = Modifier
+                            .minTouchTarget()
+                            .testTag("admin_top_bar_more_btn")
                     ) {
                         Icon(
-                            imageVector = Icons.Default.MoreVert,
-                            contentDescription = "More Admin Actions"
+                            imageVector = StorePointIcons.MoreVertical,
+                            contentDescription = "More Admin Actions",
+                            tint = colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(21.dp)
                         )
                     }
-                    DropdownMenu(
+                    MiuixDropdownMenu(
                         expanded = showOverflowMenu,
                         onDismissRequest = { showOverflowMenu = false }
                     ) {
-                        DropdownMenuItem(
-                            text = { Text("Bulk Production") },
-                            leadingIcon = { Icon(Icons.Default.PrecisionManufacturing, contentDescription = null) },
+                        MiuixDropdownMenuItem(
+                            text = "Bulk Production",
+                            leadingIcon = StorePointIcons.Factory,
                             onClick = {
                                 showOverflowMenu = false
                                 tactile.perform(TactileHapticRole.Tap)
@@ -210,9 +215,9 @@ internal fun AdminTopAppBar(
                             },
                             modifier = Modifier.testTag("admin_open_production_btn")
                         )
-                        DropdownMenuItem(
-                            text = { Text("Export Audit PDF") },
-                            leadingIcon = { Icon(Icons.Default.PictureAsPdf, contentDescription = null) },
+                        MiuixDropdownMenuItem(
+                            text = "Export Audit PDF",
+                            leadingIcon = StorePointIcons.FileDown,
                             onClick = {
                                 showOverflowMenu = false
                                 tactile.perform(TactileHapticRole.Tap)
@@ -222,15 +227,12 @@ internal fun AdminTopAppBar(
                         )
                     }
                 }
-            },
-            colors = TopAppBarDefaults.topAppBarColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-                titleContentColor = MaterialTheme.colorScheme.onSurface,
-                navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
-                actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant
+            }
+            HorizontalDivider(
+                thickness = 0.5.dp,
+                color = colorScheme.outlineVariant.copy(alpha = 0.55f)
             )
-        )
+        }
     }
 }
 
@@ -243,102 +245,162 @@ internal fun AdminCompactBottomBar(
     onOpenMore: () -> Unit
 ) {
     val tactile = rememberTactileFeedback()
+    val colorScheme = HyperOsTheme.colorScheme
     val primaryTabs = tabs.take(4)
     val moreTabs = tabs.drop(4)
 
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        tonalElevation = 2.dp
+        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+        color = colorScheme.surfaceContainer
     ) {
-        NavigationBar(
-            modifier = Modifier.fillMaxWidth(),
-            containerColor = Color.Transparent,
-            tonalElevation = 0.dp
-        ) {
-            val itemColors = NavigationBarItemDefaults.colors(
-                selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                selectedTextColor = MaterialTheme.colorScheme.primary,
-                indicatorColor = MaterialTheme.colorScheme.primaryContainer,
-                unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+        Column(modifier = Modifier.fillMaxWidth()) {
+            HorizontalDivider(
+                thickness = 0.5.dp,
+                color = colorScheme.outlineVariant.copy(alpha = 0.5f)
             )
-            primaryTabs.forEach { tab ->
-                val isSelected = activeTab == tab.id
-                NavigationBarItem(
-                    selected = isSelected,
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .height(68.dp)
+                    .padding(horizontal = 6.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceEvenly
+            ) {
+                primaryTabs.forEach { tab ->
+                    val isSelected = activeTab == tab.id
+                    AdminBottomBarItem(
+                        icon = tab.icon,
+                        label = tab.shortLabel,
+                        contentDescription = tab.label,
+                        selected = isSelected,
+                        badgeText = if (tab.id == "dashboard" && lowStockAlertCount > 0) {
+                            if (lowStockAlertCount > 99) "99+" else "$lowStockAlertCount"
+                        } else null,
+                        badgePopKey = lowStockAlertCount,
+                        onClick = {
+                            tactile.perform(TactileHapticRole.Tap)
+                            onSelectTab(tab.id)
+                        },
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("tab_${tab.id}")
+                    )
+                }
+
+                val moreSelected = moreTabs.any { it.id == activeTab }
+                AdminBottomBarItem(
+                    icon = StorePointIcons.MoreHorizontal,
+                    label = "More",
+                    contentDescription = "More sections",
+                    selected = moreSelected,
+                    badgeText = if (moreSelected) "•" else null,
+                    badgePopKey = moreSelected,
                     onClick = {
                         tactile.perform(TactileHapticRole.Tap)
-                        onSelectTab(tab.id)
+                        onOpenMore()
                     },
-                    colors = itemColors,
-                    icon = {
-                        if (tab.id == "dashboard" && lowStockAlertCount > 0) {
-                            BadgedBox(
-                                badge = {
-                                    Badge(
-                                        containerColor = MaterialTheme.colorScheme.error,
-                                        contentColor = MaterialTheme.colorScheme.onError,
-                                        modifier = Modifier.elasticValuePop(lowStockAlertCount)
-                                    ) {
-                                        Text(if (lowStockAlertCount > 99) "99+" else "$lowStockAlertCount")
-                                    }
-                                }
-                            ) {
-                                Icon(tab.icon, contentDescription = tab.label)
-                            }
-                        } else {
-                            Icon(tab.icon, contentDescription = tab.label)
-                        }
-                    },
-                    label = {
-                        Text(
-                            tab.shortLabel,
-                            style = if (isSelected) ExpressiveType.labelSmall else MaterialTheme.typography.labelSmall,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    },
-                    modifier = Modifier.testTag("tab_${tab.id}")
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("admin_bottom_more_btn")
                 )
             }
-            val moreSelected = moreTabs.any { it.id == activeTab }
-            NavigationBarItem(
-                selected = moreSelected,
-                onClick = {
-                    tactile.perform(TactileHapticRole.Tap)
-                    onOpenMore()
-                },
-                colors = itemColors,
-                icon = {
-                    BadgedBox(
-                        badge = {
-                            if (moreSelected) {
-                                Badge { Text("•") }
-                            }
-                        }
-                    ) {
-                        Icon(Icons.Default.MoreHoriz, contentDescription = "More sections")
+        }
+    }
+}
+
+@Composable
+private fun AdminBottomBarItem(
+    icon: ImageVector,
+    label: String,
+    contentDescription: String,
+    selected: Boolean,
+    badgeText: String?,
+    badgePopKey: Any,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val colorScheme = HyperOsTheme.colorScheme
+    Surface(
+        onClick = onClick,
+        shape = HyperOsSquircleShape(14.dp),
+        color = Color.Transparent,
+        modifier = modifier.minTouchTarget()
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 4.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(3.dp)
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Surface(
+                    shape = CircleShape,
+                    color = if (selected) colorScheme.primaryContainer else Color.Transparent,
+                    modifier = Modifier
+                        .width(52.dp)
+                        .height(30.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = icon,
+                            contentDescription = contentDescription,
+                            tint = if (selected) colorScheme.onPrimaryContainer else colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(20.dp)
+                        )
                     }
-                },
-                label = {
-                    Text(
-                        "More",
-                        style = if (moreSelected) ExpressiveType.labelSmall else MaterialTheme.typography.labelSmall,
-                        maxLines = 1
+                }
+                if (badgeText != null) {
+                    HyperOsCountBadge(
+                        text = badgeText,
+                        containerColor = if (badgeText == "•") colorScheme.primary else colorScheme.error,
+                        contentColor = if (badgeText == "•") colorScheme.onPrimary else colorScheme.onError,
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .offset(x = (-6).dp, y = (-3).dp)
+                            .elasticValuePop(badgePopKey)
                     )
+                }
+            }
+            Text(
+                text = label,
+                style = if (selected) {
+                    ExpressiveType.labelSmall.copy(fontWeight = FontWeight.Bold)
+                } else {
+                    HyperOsTheme.typography.labelSmall
                 },
-                modifier = Modifier.testTag("admin_bottom_more_btn")
+                color = if (selected) colorScheme.primary else colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }
 }
 
-/**
- * Material 3 1.5.0 Expressive collapsible Wide Navigation Rail with spring width animation,
- * pill-shaped active indicators, and zero-border tonal container depth.
- */
+@Composable
+private fun HyperOsCountBadge(
+    text: String,
+    containerColor: Color,
+    contentColor: Color,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        shape = CircleShape,
+        color = containerColor,
+        modifier = modifier
+    ) {
+        Text(
+            text = text,
+            style = HyperOsTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+            color = contentColor,
+            maxLines = 1,
+            modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
+        )
+    }
+}
+
 @Composable
 internal fun AdminSideNavigationRail(
     navMode: AdminNavMode,
@@ -349,6 +411,7 @@ internal fun AdminSideNavigationRail(
 ) {
     val tactile = rememberTactileFeedback()
     val reduceMotion = LocalReduceMotion.current
+    val colorScheme = HyperOsTheme.colorScheme
     var isExpanded by remember(navMode) { mutableStateOf(navMode == AdminNavMode.LabeledRail) }
     val railWidth by animateDpAsState(
         targetValue = if (isExpanded) 236.dp else 88.dp,
@@ -360,13 +423,12 @@ internal fun AdminSideNavigationRail(
         modifier = Modifier
             .width(railWidth)
             .fillMaxHeight(),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        tonalElevation = 1.dp,
-        shape = RoundedCornerShape(topEnd = 24.dp, bottomEnd = 24.dp)
+        color = colorScheme.background
     ) {
         Column(
             modifier = Modifier
                 .fillMaxHeight()
+                .hyperOsOverscrollVertical()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 10.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -383,25 +445,32 @@ internal fun AdminSideNavigationRail(
                     Text(
                         text = "ADMIN MENU",
                         style = ExpressiveType.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(start = 8.dp)
                     )
                 }
-                FilledTonalIconButton(
+                Surface(
                     onClick = {
                         tactile.perform(TactileHapticRole.Tap)
                         isExpanded = !isExpanded
                     },
-                    colors = IconButtonDefaults.filledTonalIconButtonColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant
-                    ),
-                    modifier = Modifier.testTag("admin_rail_toggle_btn")
+                    shape = CircleShape,
+                    color = colorScheme.surfaceContainerHigh,
+                    modifier = Modifier
+                        .minTouchTarget()
+                        .testTag("admin_rail_toggle_btn")
                 ) {
-                    Icon(
-                        imageVector = if (isExpanded) Icons.AutoMirrored.Filled.ArrowBack else Icons.Default.Menu,
-                        contentDescription = if (isExpanded) "Collapse navigation rail" else "Expand navigation rail"
-                    )
+                    Box(
+                        modifier = Modifier.size(48.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = if (isExpanded) StorePointIcons.PanelClose else StorePointIcons.PanelOpen,
+                            contentDescription = if (isExpanded) "Collapse navigation rail" else "Expand navigation rail",
+                            tint = colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(19.dp)
+                        )
+                    }
                 }
             }
 
@@ -414,16 +483,13 @@ internal fun AdminSideNavigationRail(
 
             groupedSections.forEachIndexed { sectionIndex, (section, sectionTabs) ->
                 if (isExpanded) {
-                    Text(
+                    SmallTitle(
                         text = section.title,
-                        style = ExpressiveType.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(
+                        insideMargin = androidx.compose.foundation.layout.PaddingValues(
                             start = 12.dp,
-                            top = if (sectionIndex == 0) 6.dp else 12.dp,
-                            bottom = 2.dp
+                            end = 8.dp,
+                            top = if (sectionIndex == 0) 6.dp else 14.dp,
+                            bottom = 4.dp
                         )
                     )
                 } else if (sectionIndex > 0) {
@@ -431,7 +497,7 @@ internal fun AdminSideNavigationRail(
                         modifier = Modifier
                             .width(36.dp)
                             .padding(vertical = 4.dp),
-                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
+                        color = colorScheme.outlineVariant.copy(alpha = 0.55f)
                     )
                 }
 
@@ -440,123 +506,113 @@ internal fun AdminSideNavigationRail(
                     val interactionSource = remember { MutableInteractionSource() }
                     if (isExpanded) {
                         Surface(
-                            shape = RoundedCornerShape(14.dp),
-                            color = if (selected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
+                            onClick = {
+                                tactile.perform(TactileHapticRole.Tap)
+                                onSelectTab(tab.id)
+                            },
+                            interactionSource = interactionSource,
+                            shape = HyperOsSquircleShape(14.dp),
+                            color = if (selected) colorScheme.primaryContainer else Color.Transparent,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .minimumInteractiveComponentSize()
+                                .minTouchTarget()
                                 .springStretchPress(interactionSource = interactionSource)
-                                .clip(RoundedCornerShape(14.dp))
-                                .clickable(
-                                    interactionSource = interactionSource,
-                                    indication = androidx.compose.material3.ripple(),
-                                    onClick = {
-                                        tactile.perform(TactileHapticRole.Tap)
-                                        onSelectTab(tab.id)
-                                    }
-                                )
                                 .testTag("tab_${tab.id}")
                         ) {
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                                    .padding(horizontal = 10.dp, vertical = 8.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
-                                Icon(
-                                    imageVector = tab.icon,
-                                    contentDescription = tab.label,
-                                    tint = if (selected) MaterialTheme.colorScheme.onPrimaryContainer
-                                    else MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(20.dp)
+                                HyperOsIconBadge(
+                                    icon = tab.icon,
+                                    tone = tab.tone,
+                                    containerColor = if (selected) colorScheme.primary else null,
+                                    tint = if (selected) colorScheme.onPrimary else null,
+                                    size = 32.dp,
+                                    iconSize = 17.dp,
+                                    cornerRadius = 10.dp,
+                                    contentDescription = tab.label
                                 )
                                 Text(
                                     text = tab.label,
-                                    style = if (selected) ExpressiveType.labelLarge else MaterialTheme.typography.labelLarge,
-                                    color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer
-                                    else MaterialTheme.colorScheme.onSurface,
+                                    style = if (selected) ExpressiveType.labelLarge else HyperOsTheme.typography.labelLarge,
+                                    color = if (selected) colorScheme.onPrimaryContainer else colorScheme.onSurface,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier.weight(1f)
                                 )
                                 if (tab.id == "dashboard" && lowStockAlertCount > 0) {
-                                    Badge(
-                                        containerColor = MaterialTheme.colorScheme.error,
-                                        contentColor = MaterialTheme.colorScheme.onError,
+                                    HyperOsCountBadge(
+                                        text = if (lowStockAlertCount > 99) "99+" else "$lowStockAlertCount",
+                                        containerColor = colorScheme.error,
+                                        contentColor = colorScheme.onError,
                                         modifier = Modifier.elasticValuePop(lowStockAlertCount)
-                                    ) {
-                                        Text(if (lowStockAlertCount > 99) "99+" else "$lowStockAlertCount")
-                                    }
+                                    )
                                 }
                             }
                         }
                     } else {
-                        Column(
+                        Surface(
+                            onClick = {
+                                tactile.perform(TactileHapticRole.Tap)
+                                onSelectTab(tab.id)
+                            },
+                            interactionSource = interactionSource,
+                            shape = HyperOsSquircleShape(16.dp),
+                            color = Color.Transparent,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .minimumInteractiveComponentSize()
+                                .minTouchTarget()
                                 .springStretchPress(interactionSource = interactionSource)
-                                .clip(RoundedCornerShape(16.dp))
-                                .clickable(
-                                    interactionSource = interactionSource,
-                                    indication = androidx.compose.material3.ripple(),
-                                    onClick = {
-                                        tactile.perform(TactileHapticRole.Tap)
-                                        onSelectTab(tab.id)
-                                    }
-                                )
-                                .padding(vertical = 4.dp)
-                                .testTag("tab_${tab.id}"),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                                .testTag("tab_${tab.id}")
                         ) {
-                            Surface(
-                                shape = CircleShape,
-                                color = if (selected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
+                            Column(
                                 modifier = Modifier
-                                    .width(56.dp)
-                                    .height(32.dp)
+                                    .fillMaxWidth()
+                                    .padding(vertical = 4.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
-                                    if (tab.id == "dashboard" && lowStockAlertCount > 0) {
-                                        BadgedBox(
-                                            badge = {
-                                                Badge(
-                                                    containerColor = MaterialTheme.colorScheme.error,
-                                                    contentColor = MaterialTheme.colorScheme.onError,
-                                                    modifier = Modifier.elasticValuePop(lowStockAlertCount)
-                                                ) {
-                                                    Text(if (lowStockAlertCount > 99) "99+" else "$lowStockAlertCount")
-                                                }
-                                            }
-                                        ) {
+                                    Surface(
+                                        shape = CircleShape,
+                                        color = if (selected) colorScheme.primaryContainer else Color.Transparent,
+                                        modifier = Modifier
+                                            .width(56.dp)
+                                            .height(32.dp)
+                                    ) {
+                                        Box(contentAlignment = Alignment.Center) {
                                             Icon(
                                                 imageVector = tab.icon,
                                                 contentDescription = tab.label,
-                                                tint = if (selected) MaterialTheme.colorScheme.onPrimaryContainer
-                                                else MaterialTheme.colorScheme.onSurfaceVariant,
+                                                tint = if (selected) colorScheme.onPrimaryContainer else colorScheme.onSurfaceVariant,
                                                 modifier = Modifier.size(20.dp)
                                             )
                                         }
-                                    } else {
-                                        Icon(
-                                            imageVector = tab.icon,
-                                            contentDescription = tab.label,
-                                            tint = if (selected) MaterialTheme.colorScheme.onPrimaryContainer
-                                            else MaterialTheme.colorScheme.onSurfaceVariant,
-                                            modifier = Modifier.size(20.dp)
+                                    }
+                                    if (tab.id == "dashboard" && lowStockAlertCount > 0) {
+                                        HyperOsCountBadge(
+                                            text = if (lowStockAlertCount > 99) "99+" else "$lowStockAlertCount",
+                                            containerColor = colorScheme.error,
+                                            contentColor = colorScheme.onError,
+                                            modifier = Modifier
+                                                .align(Alignment.TopEnd)
+                                                .offset(x = 4.dp, y = (-4).dp)
+                                                .elasticValuePop(lowStockAlertCount)
                                         )
                                     }
                                 }
+                                Text(
+                                    text = tab.shortLabel,
+                                    style = if (selected) ExpressiveType.labelSmall else HyperOsTheme.typography.labelSmall,
+                                    color = if (selected) colorScheme.primary else colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
                             }
-                            Text(
-                                text = tab.shortLabel,
-                                style = if (selected) ExpressiveType.labelSmall else MaterialTheme.typography.labelSmall,
-                                color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
                         }
                     }
                 }
@@ -574,12 +630,13 @@ internal fun AdminMoreNavigationSheet(
     onDismiss: () -> Unit
 ) {
     val tactile = rememberTactileFeedback()
+    val colorScheme = HyperOsTheme.colorScheme
 
     ExpressiveModalBottomSheet(
         onDismissRequest = onDismiss,
         title = "More Admin Tools",
         subtitle = "Jump directly to any back-office module",
-        icon = Icons.Default.Dashboard,
+        icon = StorePointIcons.Dashboard,
         scrollable = true
     ) {
         val groupedMoreTabs = remember(moreTabs) {
@@ -592,7 +649,7 @@ internal fun AdminMoreNavigationSheet(
             Text(
                 text = section.title,
                 style = ExpressiveType.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(
                     start = 4.dp,
                     top = if (sectionIndex == 0) 2.dp else 8.dp,
@@ -607,32 +664,41 @@ internal fun AdminMoreNavigationSheet(
                         onSelectTab(tab.id)
                         onDismiss()
                     },
-                    shape = RoundedCornerShape(18.dp),
-                    color = if (selected) MaterialTheme.colorScheme.primaryContainer
-                    else MaterialTheme.colorScheme.surfaceContainerLow,
+                    shape = HyperOsSquircleShape(18.dp),
+                    color = if (selected) colorScheme.primaryContainer else colorScheme.surfaceContainerLow,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .minimumInteractiveComponentSize()
+                        .minTouchTarget()
                         .testTag("admin_more_tab_${tab.id}")
                 ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                            .padding(horizontal = 14.dp, vertical = 11.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
-                        Icon(
-                            imageVector = tab.icon,
-                            contentDescription = tab.label,
-                            tint = if (selected) MaterialTheme.colorScheme.onPrimaryContainer
-                            else MaterialTheme.colorScheme.primary
+                        HyperOsIconBadge(
+                            icon = tab.icon,
+                            tone = tab.tone,
+                            containerColor = if (selected) colorScheme.primary else null,
+                            tint = if (selected) colorScheme.onPrimary else null,
+                            size = 38.dp,
+                            iconSize = 19.dp,
+                            cornerRadius = 11.dp,
+                            contentDescription = tab.label
                         )
                         Text(
                             text = tab.label,
-                            style = if (selected) ExpressiveType.titleSmall else MaterialTheme.typography.bodyLarge,
-                            color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer
-                            else MaterialTheme.colorScheme.onSurface
+                            style = if (selected) ExpressiveType.titleSmall else HyperOsTheme.typography.bodyLarge,
+                            color = if (selected) colorScheme.onPrimaryContainer else colorScheme.onSurface,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Icon(
+                            imageVector = StorePointIcons.ChevronRight,
+                            contentDescription = null,
+                            tint = if (selected) colorScheme.onPrimaryContainer.copy(alpha = 0.7f) else colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
+                            modifier = Modifier.size(16.dp)
                         )
                     }
                 }

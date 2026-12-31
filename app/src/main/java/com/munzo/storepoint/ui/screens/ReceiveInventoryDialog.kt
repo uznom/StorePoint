@@ -1,14 +1,22 @@
 package com.munzo.storepoint.ui.screens
 
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AddCircle
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLocale
@@ -18,10 +26,23 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.munzo.storepoint.data.Product
-import com.munzo.storepoint.ui.components.*
-import java.util.Locale
+import com.munzo.storepoint.ui.components.ExpressiveAlertDialog
+import com.munzo.storepoint.ui.components.HeroButton
+import com.munzo.storepoint.ui.components.HeroCard
+import com.munzo.storepoint.ui.components.HeroCheckbox
+import com.munzo.storepoint.ui.components.HeroDivider
+import com.munzo.storepoint.ui.components.HeroInput
+import com.munzo.storepoint.ui.components.HeroOutlinedButton
+import com.munzo.storepoint.ui.components.HeroTextButton
+import com.munzo.storepoint.ui.components.HyperOsCardDefaults
+import com.munzo.storepoint.ui.components.MiuixDropdownMenu
+import com.munzo.storepoint.ui.components.MiuixDropdownMenuItem
+import com.munzo.storepoint.ui.components.minTouchTarget
+import com.munzo.storepoint.ui.theme.HyperOsSquircleShape
+import com.munzo.storepoint.ui.theme.HyperOsTheme
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.Text
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ReceiveInventoryDialog(
     product: Product,
@@ -34,7 +55,7 @@ fun ReceiveInventoryDialog(
     var quantityStr by remember { mutableStateOf("1") }
     var totalCostStr by remember { mutableStateOf("") }
     var payFromDrawer by remember { mutableStateOf(false) }
-    
+
     val uomOptions = remember(product) {
         val list = mutableListOf<Pair<String, Int>>()
         val baseLabel = if (product.baseUom.isNotBlank()) product.baseUom else "pc"
@@ -62,22 +83,22 @@ fun ReceiveInventoryDialog(
         list.add(Pair("Custom Multiplier...", -1))
         list
     }
-    
+
     var selectedOptionIdx by remember { mutableStateOf(0) }
     var uomExpanded by remember { mutableStateOf(false) }
     var customMultiplierStr by remember { mutableStateOf("") }
-    
+
     val currentOption = uomOptions[selectedOptionIdx]
     val activeMultiplier = if (currentOption.second == -1) {
         customMultiplierStr.toIntOrNull() ?: 1
     } else {
         currentOption.second
     }
-    
+
     val quantity = quantityStr.toIntOrNull() ?: 0
     val totalBaseUnits = quantity * activeMultiplier
     val totalCost = totalCostStr.toDoubleOrNull()
-    
+
     val calculatedUnitCost = if (totalBaseUnits > 0 && totalCost != null && totalCost > 0.0) {
         totalCost / totalBaseUnits
     } else {
@@ -90,7 +111,8 @@ fun ReceiveInventoryDialog(
         icon = {
             Icon(
                 imageVector = Icons.Default.AddCircle,
-                contentDescription = null
+                contentDescription = null,
+                tint = HyperOsTheme.colorScheme.primary
             )
         },
         title = { Text(text = "Receive / Restock Inventory") },
@@ -103,30 +125,33 @@ fun ReceiveInventoryDialog(
                     Text(
                         text = "Product: ${product.name}",
                         fontWeight = FontWeight.Bold,
-                        style = MaterialTheme.typography.titleMedium
+                        style = HyperOsTheme.typography.titleMedium,
+                        color = HyperOsTheme.colorScheme.onSurface
                     )
                     Text(
                         text = "Current Stock: ${product.stockCount} base units",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        style = HyperOsTheme.typography.bodyMedium,
+                        color = HyperOsTheme.colorScheme.onSurfaceVariant
                     )
                 }
 
-                HeroDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                HeroDivider(color = HyperOsTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
 
                 // Select UOM Dropdown Box
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
                         text = "Select UOM (Unit Of Measure)",
-                        style = MaterialTheme.typography.labelMedium,
+                        style = HyperOsTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary
+                        color = HyperOsTheme.colorScheme.primary
                     )
-                    
+
                     Box(modifier = Modifier.fillMaxWidth()) {
                         HeroOutlinedButton(
                             onClick = { uomExpanded = true },
-                            modifier = Modifier.fillMaxWidth().testTag("restock_uom_dropdown_trigger")
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("restock_uom_dropdown_trigger")
                         ) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -135,7 +160,7 @@ fun ReceiveInventoryDialog(
                             ) {
                                 Text(
                                     text = currentOption.first,
-                                    style = MaterialTheme.typography.bodyLarge,
+                                    style = HyperOsTheme.typography.bodyLarge,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
@@ -145,15 +170,15 @@ fun ReceiveInventoryDialog(
                                 )
                             }
                         }
-                        
-                        DropdownMenu(
+
+                        MiuixDropdownMenu(
                             expanded = uomExpanded,
                             onDismissRequest = { uomExpanded = false },
                             modifier = Modifier.fillMaxWidth(0.9f)
                         ) {
                             uomOptions.forEachIndexed { idx, pair ->
-                                DropdownMenuItem(
-                                    text = { Text(pair.first) },
+                                MiuixDropdownMenuItem(
+                                    text = pair.first,
                                     onClick = {
                                         selectedOptionIdx = idx
                                         uomExpanded = false
@@ -173,7 +198,9 @@ fun ReceiveInventoryDialog(
                         label = { Text("Custom Multiplier (Items per UOM)") },
                         placeholder = { Text("e.g. 50") },
                         singleLine = true,
-                        modifier = Modifier.fillMaxWidth().testTag("restock_custom_multiplier_input"),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("restock_custom_multiplier_input"),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
                     )
                 }
@@ -185,7 +212,9 @@ fun ReceiveInventoryDialog(
                     label = { Text("Quantity Received") },
                     placeholder = { Text("e.g. 5") },
                     singleLine = true,
-                    modifier = Modifier.fillMaxWidth().testTag("restock_qty_input"),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("restock_qty_input"),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
                 )
 
@@ -197,21 +226,30 @@ fun ReceiveInventoryDialog(
                     placeholder = { Text("e.g. 6000.00") },
                     prefix = { Text(currencySymbol) },
                     singleLine = true,
-                    modifier = Modifier.fillMaxWidth().testTag("restock_cost_input"),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("restock_cost_input"),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
                 )
 
                 if (totalCost != null && totalCost > 0.0) {
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.minTouchTarget()
+                        ) {
                             HeroCheckbox(
                                 checked = payFromDrawer,
                                 onCheckedChange = { payFromDrawer = it },
                                 modifier = Modifier.testTag("pay_from_drawer_checkbox")
                             )
-                            Text("Deduct Supplier Payment from Cash Register Drawer", style = MaterialTheme.typography.bodyMedium)
+                            Text(
+                                "Deduct Supplier Payment from Cash Register Drawer",
+                                style = HyperOsTheme.typography.bodyMedium,
+                                color = HyperOsTheme.colorScheme.onSurface
+                            )
                         }
-                        
+
                         val isShortageActive = payFromDrawer && totalCost > drawerCash
                         if (isShortageActive) {
                             Row(
@@ -222,14 +260,14 @@ fun ReceiveInventoryDialog(
                                 Icon(
                                     imageVector = Icons.Default.Warning,
                                     contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.error,
+                                    tint = HyperOsTheme.colorScheme.error,
                                     modifier = Modifier.size(16.dp)
                                 )
                                 Text(
                                     text = "Payout Error: Cash register drawer holds $currencySymbol${String.format(currentLocale, "%.2f", drawerCash)}, which is insufficient to pay total cost of $currencySymbol${String.format(currentLocale, "%.2f", totalCost)}.",
-                                    color = MaterialTheme.colorScheme.error,
+                                    color = HyperOsTheme.colorScheme.error,
                                     fontWeight = FontWeight.Bold,
-                                    style = MaterialTheme.typography.bodySmall
+                                    style = HyperOsTheme.typography.bodySmall
                                 )
                             }
                         }
@@ -239,10 +277,10 @@ fun ReceiveInventoryDialog(
                 // Math dynamic breakdown card
                 HeroCard(
                     modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+                    colors = HyperOsCardDefaults.cardColors(
+                        containerColor = HyperOsTheme.colorScheme.surfaceContainerLow
                     ),
-                    shape = RoundedCornerShape(18.dp)
+                    shape = HyperOsSquircleShape(18.dp)
                 ) {
                     Column(
                         modifier = Modifier.padding(12.dp),
@@ -250,51 +288,53 @@ fun ReceiveInventoryDialog(
                     ) {
                         Text(
                             text = "RECEIVING BREAKDOWN PREVIEW",
-                            style = MaterialTheme.typography.labelSmall,
+                            style = HyperOsTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary
+                            color = HyperOsTheme.colorScheme.primary
                         )
-                        
+
                         Text(
                             text = "• Multiplier per Unit: $activeMultiplier base unit(s)",
-                            style = MaterialTheme.typography.bodySmall
+                            style = HyperOsTheme.typography.bodySmall,
+                            color = HyperOsTheme.colorScheme.onSurface
                         )
-                        
+
                         Text(
                             text = "• Total Base Units Added: $totalBaseUnits unit(s)",
-                            style = MaterialTheme.typography.bodySmall,
-                            fontWeight = FontWeight.Bold
+                            style = HyperOsTheme.typography.bodySmall,
+                            fontWeight = FontWeight.Bold,
+                            color = HyperOsTheme.colorScheme.onSurface
                         )
-                        
+
                         if (calculatedUnitCost != null) {
                             Text(
                                 text = "• Invoice Cost / Base Unit: $currencySymbol${String.format(currentLocale, "%.2f", calculatedUnitCost)}",
-                                style = MaterialTheme.typography.bodySmall,
+                                style = HyperOsTheme.typography.bodySmall,
                                 fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary
+                                color = HyperOsTheme.colorScheme.primary
                             )
                             if (product.stockCount > 0 && product.cost > 0.0) {
                                 val wac = ((product.stockCount * product.cost) + (totalCost ?: 0.0)) / (product.stockCount + totalBaseUnits)
                                 Text(
                                     text = "• Weighted Avg Cost (COGS): $currencySymbol${String.format(currentLocale, "%.2f", wac)}",
-                                    style = MaterialTheme.typography.bodySmall,
+                                    style = HyperOsTheme.typography.bodySmall,
                                     fontWeight = FontWeight.SemiBold,
-                                    color = MaterialTheme.colorScheme.secondary
+                                    color = HyperOsTheme.colorScheme.secondary
                                 )
                             }
                         } else {
                             Text(
                                 text = "• Current Cost / Base Unit (COGS): $currencySymbol${String.format(currentLocale, "%.2f", product.cost)} (Unchanged)",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.outline
+                                style = HyperOsTheme.typography.bodySmall,
+                                color = HyperOsTheme.colorScheme.outline
                             )
                         }
-                        
+
                         val projectedStock = product.stockCount + totalBaseUnits
                         Text(
                             text = "• Projected Stock Count: $projectedStock base unit(s)",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = if (projectedStock > product.stockCount) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                            style = HyperOsTheme.typography.bodySmall,
+                            color = if (projectedStock > product.stockCount) HyperOsTheme.colorScheme.primary else HyperOsTheme.colorScheme.onSurface
                         )
                     }
                 }

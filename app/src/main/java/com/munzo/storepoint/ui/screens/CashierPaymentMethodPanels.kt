@@ -12,18 +12,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Payments
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -33,11 +27,18 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.munzo.storepoint.ui.components.HeroInput
+import com.munzo.storepoint.ui.components.minTouchTarget
 import com.munzo.storepoint.ui.theme.ExpressiveType
+import com.munzo.storepoint.ui.theme.HyperOsSquircleShape
+import com.munzo.storepoint.ui.theme.HyperOsTheme
 import com.munzo.storepoint.ui.theme.elasticValuePop
 import com.munzo.storepoint.ui.theme.expressiveColors
 import com.munzo.storepoint.ui.theme.shakeOnTrigger
 import com.munzo.storepoint.ui.theme.tabular
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.Text
 
 /**
  * Cash-only tender entry panel with change calculation and insufficient-cash feedback.
@@ -66,7 +67,7 @@ internal fun CashPaymentPanel(
                 Icon(
                     imageVector = Icons.Default.Payments,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
+                    tint = HyperOsTheme.colorScheme.primary,
                     modifier = Modifier.size(20.dp)
                 )
             },
@@ -77,7 +78,10 @@ internal fun CashPaymentPanel(
                 .testTag("tendered_cash_input"),
             trailingIcon = {
                 if (amountPaidInput.isNotEmpty()) {
-                    IconButton(onClick = { onAmountPaidChange("") }) {
+                    IconButton(
+                        onClick = { onAmountPaidChange("") },
+                        modifier = Modifier.minTouchTarget()
+                    ) {
                         Icon(Icons.Default.Clear, "Clear")
                     }
                 }
@@ -93,7 +97,7 @@ internal fun CashPaymentPanel(
                 modifier = Modifier.fillMaxWidth(),
                 color = roles.successContainer,
                 border = BorderStroke(1.dp, roles.success.copy(alpha = 0.45f)),
-                shape = RoundedCornerShape(16.dp)
+                shape = HyperOsSquircleShape(16.dp)
             ) {
                 Row(
                     modifier = Modifier
@@ -116,7 +120,7 @@ internal fun CashPaymentPanel(
                         Text(
                             changeLabel,
                             fontWeight = FontWeight.ExtraBold,
-                            style = MaterialTheme.typography.labelLarge,
+                            style = HyperOsTheme.typography.labelLarge,
                             color = roles.onSuccessContainer
                         )
                     }
@@ -137,8 +141,8 @@ internal fun CashPaymentPanel(
         ) {
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                color = MaterialTheme.colorScheme.errorContainer,
-                shape = RoundedCornerShape(12.dp)
+                color = HyperOsTheme.colorScheme.errorContainer,
+                shape = HyperOsSquircleShape(12.dp)
             ) {
                 Row(
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
@@ -148,14 +152,14 @@ internal fun CashPaymentPanel(
                     Icon(
                         imageVector = Icons.Default.Warning,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onErrorContainer,
+                        tint = HyperOsTheme.colorScheme.onErrorContainer,
                         modifier = Modifier.size(18.dp)
                     )
                     Text(
                         "Short by $curr${String.format(currentLocale, "%.2f", effectiveTotal - parsedPayAmount)}",
-                        color = MaterialTheme.colorScheme.onErrorContainer,
+                        color = HyperOsTheme.colorScheme.onErrorContainer,
                         fontWeight = FontWeight.SemiBold,
-                        style = MaterialTheme.typography.bodySmall.tabular
+                        style = HyperOsTheme.typography.bodySmall.tabular
                     )
                 }
             }

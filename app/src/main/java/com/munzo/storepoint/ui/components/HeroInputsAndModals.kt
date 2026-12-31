@@ -2,9 +2,10 @@ package com.munzo.storepoint.ui.components
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -18,23 +19,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Error
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CheckboxDefaults
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
-import androidx.compose.material3.Text
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -57,18 +41,25 @@ import androidx.compose.ui.window.DialogProperties
 import com.munzo.storepoint.ui.layout.LocalAdaptiveMetrics
 import com.munzo.storepoint.ui.theme.ExpressiveInlineLoadingIndicator
 import com.munzo.storepoint.ui.theme.ExpressiveMotion
+import com.munzo.storepoint.ui.theme.ExpressiveType
 import com.munzo.storepoint.ui.theme.HeroUITheme
+import com.munzo.storepoint.ui.theme.HyperOsSquircleShape
+import com.munzo.storepoint.ui.theme.HyperOsTheme
 import com.munzo.storepoint.ui.theme.LocalReduceMotion
+import com.munzo.storepoint.ui.theme.StorePointIcons
 import com.munzo.storepoint.ui.theme.TactileHapticRole
+import com.munzo.storepoint.ui.theme.expressiveColors
 import com.munzo.storepoint.ui.theme.rememberTactileFeedback
+import top.yukonga.miuix.kmp.basic.Checkbox
+import top.yukonga.miuix.kmp.basic.CheckboxDefaults
+import top.yukonga.miuix.kmp.basic.HorizontalDivider
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.Switch
+import top.yukonga.miuix.kmp.basic.SwitchDefaults
+import top.yukonga.miuix.kmp.basic.Text
 
-// HeroInput / HeroTextField (M3E 1.5.0 Inputs)
-
-enum class HeroInputVariant {
-    Bordered,
-    Flat,
-    Faded
-}
+enum class HeroInputVariant { Bordered, Flat, Faded }
 
 @Composable
 fun HeroInput(
@@ -93,54 +84,28 @@ fun HeroInput(
     visualTransformation: VisualTransformation = VisualTransformation.None,
     variant: HeroInputVariant = HeroInputVariant.Bordered,
     shape: Shape = HeroUITheme.radius.lg
-) {
-    HeroInput(
-        value = value,
-        onValueChange = onValueChange,
-        modifier = modifier,
-        label = label?.let {
-            {
-                Text(
-                    it,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = if (isError) HeroUITheme.colors.danger else HeroUITheme.colors.muted
-                )
-            }
-        },
-        placeholder = placeholder?.let {
-            {
-                Text(
-                    it,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = HeroUITheme.colors.muted.copy(alpha = 0.65f)
-                )
-            }
-        },
-        leadingIcon = leadingIcon,
-        trailingIcon = trailingIcon,
-        prefix = prefix,
-        suffix = suffix,
-        isError = isError,
-        supportingText = (errorMessage ?: helperText)?.let {
-            {
-                Text(
-                    it,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = if (isError) HeroUITheme.colors.danger else HeroUITheme.colors.muted
-                )
-            }
-        },
-        singleLine = singleLine,
-        maxLines = maxLines,
-        enabled = enabled,
-        readOnly = readOnly,
-        keyboardOptions = keyboardOptions,
-        keyboardActions = keyboardActions,
-        visualTransformation = visualTransformation,
-        variant = variant,
-        shape = shape
-    )
-}
+) = HeroInput(
+    value = value,
+    onValueChange = onValueChange,
+    modifier = modifier,
+    label = label?.let { { Text(it, style = HyperOsTheme.typography.bodySmall, color = if (isError) HeroUITheme.colors.danger else HeroUITheme.colors.muted) } },
+    placeholder = placeholder?.let { { Text(it, style = HyperOsTheme.typography.bodyMedium, color = HeroUITheme.colors.muted.copy(alpha = 0.65f)) } },
+    leadingIcon = leadingIcon,
+    trailingIcon = trailingIcon,
+    prefix = prefix,
+    suffix = suffix,
+    isError = isError,
+    supportingText = (errorMessage ?: helperText)?.let { { Text(it, style = HyperOsTheme.typography.labelSmall, color = if (isError) HeroUITheme.colors.danger else HeroUITheme.colors.muted) } },
+    singleLine = singleLine,
+    maxLines = maxLines,
+    enabled = enabled,
+    readOnly = readOnly,
+    keyboardOptions = keyboardOptions,
+    keyboardActions = keyboardActions,
+    visualTransformation = visualTransformation,
+    variant = variant,
+    shape = shape
+)
 
 @Composable
 fun HeroInput(
@@ -166,15 +131,12 @@ fun HeroInput(
     shape: Shape = HeroUITheme.radius.lg
 ) {
     val c = HeroUITheme.colors
-    val containerBg = when {
-        label != null -> Color.Transparent
-        variant == HeroInputVariant.Bordered -> Color.Transparent
-        variant == HeroInputVariant.Flat -> c.surfaceSecondary
-        variant == HeroInputVariant.Faded -> c.surfaceSecondary.copy(alpha = 0.6f)
-        else -> Color.Transparent
+    val bg = when (variant) {
+        HeroInputVariant.Bordered -> HyperOsTheme.colorScheme.surfaceContainerLow
+        HeroInputVariant.Flat -> c.surfaceSecondary
+        HeroInputVariant.Faded -> c.surfaceSecondary.copy(alpha = 0.6f)
     }
-
-    OutlinedTextField(
+    MiuixLabeledTextField(
         value = value,
         onValueChange = onValueChange,
         modifier = modifier,
@@ -193,25 +155,10 @@ fun HeroInput(
         keyboardOptions = keyboardOptions,
         keyboardActions = keyboardActions,
         visualTransformation = visualTransformation,
-        shape = shape,
-        colors = OutlinedTextFieldDefaults.colors(
-            focusedContainerColor = containerBg,
-            unfocusedContainerColor = containerBg,
-            disabledContainerColor = if (containerBg == Color.Transparent) Color.Transparent else containerBg.copy(alpha = 0.45f),
-            errorContainerColor = containerBg,
-            focusedBorderColor = if (isError) c.danger else c.accent,
-            unfocusedBorderColor = if (isError) c.danger else c.fieldBorder,
-            errorBorderColor = c.danger,
-            focusedLabelColor = if (isError) c.danger else c.accent,
-            unfocusedLabelColor = if (isError) c.danger else c.muted,
-            focusedTextColor = c.foreground,
-            unfocusedTextColor = c.foreground,
-            cursorColor = c.accent
-        )
+        containerColor = bg,
+        shape = shape
     )
 }
-
-// HeroSwitch (M3E Animated Switches with haptic cue)
 
 @Composable
 fun HeroSwitch(
@@ -225,24 +172,23 @@ fun HeroSwitch(
 ) {
     val c = HeroUITheme.colors
     val feedback = rememberTactileFeedback()
-    val (activeTrackColor, activeThumbColor) = when (color) {
+    val (activeTrack, activeThumb) = when (color) {
         HeroColor.Primary -> c.accent to c.accentForeground
         HeroColor.Success -> c.success to c.successForeground
         HeroColor.Warning -> c.warning to c.warningForeground
         HeroColor.Danger -> c.danger to c.dangerForeground
         HeroColor.Default -> c.foreground to c.background
     }
-
-    val wrappedToggle: ((Boolean) -> Unit)? = onCheckedChange?.let { callback ->
+    val wrappedToggle: ((Boolean) -> Unit)? = onCheckedChange?.let { cb ->
         { next ->
             feedback.perform(TactileHapticRole.CartAdjust)
-            callback(next)
+            cb(next)
         }
     }
 
     Row(
         modifier = modifier
-            .minimumInteractiveComponentSize()
+            .minTouchTarget()
             .clip(HeroUITheme.radius.md)
             .clickable(enabled = enabled && wrappedToggle != null) {
                 wrappedToggle?.invoke(!checked)
@@ -252,44 +198,35 @@ fun HeroSwitch(
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
         if (!label.isNullOrBlank()) {
-            Column(
-                modifier = Modifier
-                    .weight(1f, fill = false)
-                    .padding(end = 12.dp)
-            ) {
+            Column(modifier = Modifier.weight(1f, fill = false).padding(end = 12.dp)) {
                 Text(
                     text = label,
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = HyperOsTheme.typography.bodyMedium,
                     fontWeight = FontWeight.SemiBold,
                     color = if (enabled) c.foreground else c.muted
                 )
                 if (!description.isNullOrBlank()) {
                     Text(
                         text = description,
-                        style = MaterialTheme.typography.bodySmall,
+                        style = HyperOsTheme.typography.bodySmall,
                         color = c.muted
                     )
                 }
             }
         }
-
         Switch(
             checked = checked,
-            onCheckedChange = wrappedToggle,
-            enabled = enabled,
-            colors = SwitchDefaults.colors(
-                checkedThumbColor = activeThumbColor,
-                checkedTrackColor = activeTrackColor,
-                checkedBorderColor = Color.Transparent,
-                uncheckedThumbColor = c.muted,
-                uncheckedTrackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                uncheckedBorderColor = c.fieldBorder
+            onCheckedChange = { next -> wrappedToggle?.invoke(next) },
+            enabled = enabled && wrappedToggle != null,
+            colors = SwitchDefaults.switchColors(
+                checkedThumbColor = activeThumb,
+                checkedTrackColor = activeTrack,
+                uncheckedThumbColor = Color.White,
+                uncheckedTrackColor = HyperOsTheme.colorScheme.surfaceContainerHighest
             )
         )
     }
 }
-
-// HeroCheckbox (M3E Checkboxes with haptic cue)
 
 @Composable
 fun HeroCheckbox(
@@ -309,47 +246,45 @@ fun HeroCheckbox(
         HeroColor.Danger -> c.danger to c.dangerForeground
         HeroColor.Default -> c.foreground to c.background
     }
-
-    val wrappedToggle: ((Boolean) -> Unit)? = onCheckedChange?.let { callback ->
+    val wrappedToggle: ((Boolean) -> Unit)? = onCheckedChange?.let { cb ->
         { next ->
             feedback.perform(TactileHapticRole.CartAdjust)
-            callback(next)
+            cb(next)
         }
     }
 
     Row(
         modifier = modifier
-            .minimumInteractiveComponentSize()
+            .minTouchTarget()
             .clip(HeroUITheme.radius.md)
             .clickable(enabled = enabled && wrappedToggle != null) {
                 wrappedToggle?.invoke(!checked)
             }
             .padding(vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Checkbox(
             checked = checked,
-            onCheckedChange = null,
-            enabled = enabled,
-            colors = CheckboxDefaults.colors(
-                checkedColor = activeColor,
-                uncheckedColor = c.fieldBorder,
-                checkmarkColor = activeCheckColor
+            onCheckedChange = { next -> wrappedToggle?.invoke(next) },
+            enabled = enabled && wrappedToggle != null,
+            colors = CheckboxDefaults.checkboxColors(
+                checkedForegroundColor = activeCheckColor,
+                checkedBackgroundColor = activeColor,
+                uncheckedBackgroundColor = Color.Transparent,
+                uncheckedForegroundColor = c.fieldBorder
             )
         )
         if (!label.isNullOrBlank()) {
             Text(
                 text = label,
-                style = MaterialTheme.typography.bodyMedium,
+                style = HyperOsTheme.typography.bodyMedium,
                 fontWeight = FontWeight.Medium,
                 color = if (enabled) c.foreground else c.muted
             )
         }
     }
 }
-
-// HeroAlert (M3E Alert Callouts)
 
 @Composable
 fun HeroAlert(
@@ -360,24 +295,24 @@ fun HeroAlert(
     icon: ImageVector? = null,
     action: (@Composable () -> Unit)? = null
 ) {
-    val roles = com.munzo.storepoint.ui.theme.expressiveColors()
+    val roles = expressiveColors()
     val (containerColor, contentColor) = when (color) {
-        HeroColor.Primary -> MaterialTheme.colorScheme.primaryContainer to MaterialTheme.colorScheme.onPrimaryContainer
+        HeroColor.Primary -> HyperOsTheme.colorScheme.primaryContainer to HyperOsTheme.colorScheme.onPrimaryContainer
         HeroColor.Success -> roles.successContainer to roles.onSuccessContainer
         HeroColor.Warning -> roles.warningContainer to roles.onWarningContainer
-        HeroColor.Danger -> MaterialTheme.colorScheme.errorContainer to MaterialTheme.colorScheme.onErrorContainer
-        HeroColor.Default -> MaterialTheme.colorScheme.surfaceContainerHigh to MaterialTheme.colorScheme.onSurface
+        HeroColor.Danger -> HyperOsTheme.colorScheme.errorContainer to HyperOsTheme.colorScheme.onErrorContainer
+        HeroColor.Default -> HyperOsTheme.colorScheme.surfaceContainerHigh to HyperOsTheme.colorScheme.onSurface
     }
     val defaultIcon: ImageVector = when (color) {
-        HeroColor.Primary -> Icons.Default.Info
-        HeroColor.Success -> Icons.Default.CheckCircle
-        HeroColor.Warning -> Icons.Default.Warning
-        HeroColor.Danger -> Icons.Default.Error
-        HeroColor.Default -> Icons.Default.Info
+        HeroColor.Primary -> StorePointIcons.Info
+        HeroColor.Success -> StorePointIcons.Success
+        HeroColor.Warning -> StorePointIcons.Warning
+        HeroColor.Danger -> StorePointIcons.Error
+        HeroColor.Default -> StorePointIcons.Info
     }
 
     Surface(
-        shape = HeroUITheme.radius.xl,
+        shape = HyperOsSquircleShape(16.dp),
         color = containerColor,
         contentColor = contentColor,
         modifier = modifier.fillMaxWidth()
@@ -391,45 +326,29 @@ fun HeroAlert(
                 imageVector = icon ?: defaultIcon,
                 contentDescription = null,
                 tint = contentColor,
-                modifier = Modifier.size(22.dp)
+                modifier = Modifier.size(20.dp)
             )
             Column(modifier = Modifier.weight(1f)) {
                 if (!title.isNullOrBlank()) {
-                    Text(
-                        text = title,
-                        style = com.munzo.storepoint.ui.theme.ExpressiveType.titleSmall,
-                        color = contentColor
-                    )
+                    Text(text = title, style = ExpressiveType.titleSmall, color = contentColor)
                 }
                 Text(
                     text = description,
-                    style = MaterialTheme.typography.bodySmall,
+                    style = HyperOsTheme.typography.bodySmall,
                     color = contentColor.copy(alpha = 0.92f)
                 )
             }
-            if (action != null) {
-                action()
-            }
+            if (action != null) action()
         }
     }
 }
 
-// HeroDivider (M3E Micro-Border Separators)
-
 @Composable
 fun HeroDivider(
     modifier: Modifier = Modifier,
-    thickness: Dp = 1.dp,
+    thickness: Dp = 0.75.dp,
     color: Color = HeroUITheme.colors.border
-) {
-    HorizontalDivider(
-        modifier = modifier,
-        thickness = thickness,
-        color = color
-    )
-}
-
-// HeroSpinner (M3E 1.5.0 Morphing LoadingIndicator)
+) = HorizontalDivider(modifier = modifier, thickness = thickness, color = color)
 
 @Composable
 fun HeroSpinner(
@@ -446,14 +365,8 @@ fun HeroSpinner(
         HeroColor.Danger -> c.danger
         HeroColor.Default -> c.foreground
     }
-    ExpressiveInlineLoadingIndicator(
-        modifier = modifier,
-        size = size,
-        color = spinnerColor
-    )
+    ExpressiveInlineLoadingIndicator(modifier = modifier, size = size, color = spinnerColor)
 }
-
-// HeroModal (M3E 1.5.0 Adaptive & Spring-Animated Modals)
 
 @Composable
 fun HeroModal(
@@ -468,13 +381,11 @@ fun HeroModal(
     val reduceMotion = LocalReduceMotion.current
     var open by remember { mutableStateOf(reduceMotion) }
     LaunchedEffect(Unit) { open = true }
-
     val modalScale by animateFloatAsState(
-        targetValue = if (open) 1f else 0.9f,
+        targetValue = if (open) 1f else 0.92f,
         animationSpec = if (reduceMotion) snap() else ExpressiveMotion.defaultSpatial(),
         label = "heroModalScale"
     )
-
     val resolvedProperties = DialogProperties(
         dismissOnBackPress = properties.dismissOnBackPress,
         dismissOnClickOutside = properties.dismissOnClickOutside,
@@ -483,33 +394,26 @@ fun HeroModal(
         decorFitsSystemWindows = properties.decorFitsSystemWindows
     )
 
-    Dialog(
-        onDismissRequest = onDismissRequest,
-        properties = resolvedProperties
-    ) {
+    Dialog(onDismissRequest = onDismissRequest, properties = resolvedProperties) {
         Surface(
             modifier = modifier
-                .padding(horizontal = 16.dp, vertical = 12.dp)
+                .padding(horizontal = 16.dp, vertical = 14.dp)
                 .widthIn(max = metrics.dialogMaxWidth)
                 .heightIn(max = metrics.heightDp * metrics.dialogMaxHeightFraction)
                 .imePadding()
                 .scale(modalScale),
-            shape = shape,
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            tonalElevation = 6.dp
+            shape = if (shape == HeroUITheme.radius.xxl) HyperOsSquircleShape(28.dp) else shape,
+            color = HyperOsTheme.colorScheme.surface,
+            contentColor = HyperOsTheme.colorScheme.onSurface,
+            shadowElevation = 6.dp
         ) {
-            val baseColumnModifier = Modifier
+            val baseCol = Modifier
                 .fillMaxWidth()
-                .padding(if (metrics.isCompactWidth) 18.dp else 24.dp)
+                .padding(if (metrics.isCompactWidth) 20.dp else 24.dp)
             Column(
-                modifier = if (scrollable) {
-                    baseColumnModifier.verticalScroll(rememberScrollState())
-                } else {
-                    baseColumnModifier
-                }
-            ) {
-                content()
-            }
+                modifier = if (scrollable) baseCol.verticalScroll(rememberScrollState()) else baseCol,
+                content = content
+            )
         }
     }
 }

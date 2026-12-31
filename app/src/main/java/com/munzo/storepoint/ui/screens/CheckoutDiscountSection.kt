@@ -23,11 +23,6 @@ import androidx.compose.material.icons.filled.Percent
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material.icons.filled.VerifiedUser
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -50,9 +45,15 @@ import com.munzo.storepoint.ui.components.HeroInput
 import com.munzo.storepoint.ui.theme.ExpressiveLargeIncreasedShape
 import com.munzo.storepoint.ui.theme.ExpressiveMotion
 import com.munzo.storepoint.ui.theme.HeroUITheme
+import com.munzo.storepoint.ui.theme.HyperOsTheme
 import com.munzo.storepoint.ui.theme.TactileHapticRole
+import com.munzo.storepoint.ui.theme.hyperOsOverscrollHorizontal
 import com.munzo.storepoint.ui.theme.rememberTactileFeedback
 import com.munzo.storepoint.ui.theme.tabular
+import top.yukonga.miuix.kmp.basic.HorizontalDivider
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.Text
 import java.util.Locale
 
 /**
@@ -188,7 +189,7 @@ object OrderDiscountEvaluator {
 }
 
 /**
- * M3E 1.5.0 Order Discount & Philippine BIR/DTI Statutory Exemption selector embedded
+ * HyperOS / Miuix Order Discount & Philippine BIR/DTI Statutory Exemption selector embedded
  * directly inside [CashierPaymentDialog].
  */
 @Composable
@@ -210,16 +211,16 @@ fun CheckoutDiscountPanel(
         modifier = modifier.fillMaxWidth(),
         shape = ExpressiveLargeIncreasedShape,
         color = if (hasDiscount) {
-            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.24f)
+            HyperOsTheme.colorScheme.primaryContainer.copy(alpha = 0.24f)
         } else {
-            MaterialTheme.colorScheme.surfaceContainerLow
+            HyperOsTheme.colorScheme.surfaceContainerLow
         },
         border = BorderStroke(
             width = if (hasDiscount) 1.5.dp else 1.dp,
             color = if (hasDiscount) {
-                MaterialTheme.colorScheme.primary.copy(alpha = 0.65f)
+                HyperOsTheme.colorScheme.primary.copy(alpha = 0.65f)
             } else {
-                MaterialTheme.colorScheme.outlineVariant
+                HyperOsTheme.colorScheme.outlineVariant
             }
         )
     ) {
@@ -236,9 +237,9 @@ fun CheckoutDiscountPanel(
             ) {
                 Text(
                     text = stringResource(R.string.checkout_order_discount_title),
-                    style = MaterialTheme.typography.labelLarge,
+                    style = HyperOsTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = HyperOsTheme.colorScheme.onSurface
                 )
                 when {
                     draft.type == PosCheckoutCoordinator.DiscountType.SENIOR_PWD -> {
@@ -268,6 +269,7 @@ fun CheckoutDiscountPanel(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .hyperOsOverscrollHorizontal()
                     .horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
@@ -374,7 +376,7 @@ fun CheckoutDiscountPanel(
                                     Icon(
                                         imageVector = Icons.Default.Person,
                                         contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.primary
+                                        tint = HyperOsTheme.colorScheme.primary
                                     )
                                 },
                                 singleLine = true,
@@ -392,7 +394,7 @@ fun CheckoutDiscountPanel(
                                     Icon(
                                         imageVector = Icons.Default.Badge,
                                         contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.primary
+                                        tint = HyperOsTheme.colorScheme.primary
                                     )
                                 },
                                 singleLine = true,
@@ -441,7 +443,7 @@ fun CheckoutDiscountPanel(
                         PosCheckoutCoordinator.DiscountType.NONE -> Unit
                     }
 
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    HorizontalDivider(color = HyperOsTheme.colorScheme.outlineVariant)
 
                     DiscountSummaryRow(
                         label = "Original Gross",
@@ -489,8 +491,8 @@ fun CheckoutDiscountPanel(
                             if (evaluation.totals.bnpcCapApplied) {
                                 Text(
                                     text = stringResource(R.string.checkout_bnpc_cap_notice),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.tertiary
+                                    style = HyperOsTheme.typography.labelSmall,
+                                    color = HyperOsTheme.colorScheme.tertiary
                                 )
                             }
                         }
@@ -512,8 +514,8 @@ fun CheckoutDiscountPanel(
                     if (evaluation.totals.promoAntiStackingApplied) {
                         Text(
                             text = stringResource(R.string.checkout_anti_stacking_notice),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary
+                            style = HyperOsTheme.typography.labelSmall,
+                            color = HyperOsTheme.colorScheme.primary
                         )
                     }
                 }
@@ -535,14 +537,14 @@ private fun DiscountSummaryRow(
     ) {
         Text(
             text = label,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            style = HyperOsTheme.typography.bodySmall,
+            color = HyperOsTheme.colorScheme.onSurfaceVariant
         )
         Text(
             text = value,
-            style = MaterialTheme.typography.bodySmall.tabular,
+            style = HyperOsTheme.typography.bodySmall.tabular,
             fontWeight = if (highlight) FontWeight.ExtraBold else FontWeight.SemiBold,
-            color = if (highlight) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+            color = if (highlight) HyperOsTheme.colorScheme.primary else HyperOsTheme.colorScheme.onSurface
         )
     }
 }

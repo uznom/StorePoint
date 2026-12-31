@@ -1,7 +1,14 @@
 package com.munzo.storepoint.ui.screens
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
@@ -9,12 +16,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.DrawerValue
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalNavigationDrawer
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -23,9 +24,9 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -48,17 +49,18 @@ import com.munzo.storepoint.ui.StorePointViewModel
 import com.munzo.storepoint.ui.UiMessageSeverity
 import com.munzo.storepoint.ui.components.rememberDebouncedQuery
 import com.munzo.storepoint.ui.layout.LocalAdaptiveMetrics
+import com.munzo.storepoint.ui.theme.ExpressiveMotion
+import com.munzo.storepoint.ui.theme.HyperOsTheme
 import com.munzo.storepoint.ui.theme.TactileHapticRole
 import com.munzo.storepoint.ui.theme.rememberTactileFeedback
 import com.munzo.storepoint.util.APP_VERSION
 import com.munzo.storepoint.util.PendingDigitalService
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
+import top.yukonga.miuix.kmp.basic.Scaffold
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CashierPOSScreen(
     viewModel: StorePointViewModel,
@@ -67,8 +69,7 @@ fun CashierPOSScreen(
 ) {
     val tactile = rememberTactileFeedback()
     val metrics = LocalAdaptiveMetrics.current
-    val coroutineScope = rememberCoroutineScope()
-    val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
+    var isDrawerOpen by remember { mutableStateOf(false) }
 
     val storeConfig by viewModel.storeConfig.collectAsStateWithLifecycle()
     val activeUser by viewModel.activeUser.collectAsStateWithLifecycle()
@@ -266,81 +267,49 @@ fun CashierPOSScreen(
         }
     }
 
-    BackHandler(enabled = drawerState.isOpen || searchQuery.isNotEmpty()) {
-        if (drawerState.isOpen) {
-            coroutineScope.launch { drawerState.close() }
+    BackHandler(enabled = isDrawerOpen || searchQuery.isNotEmpty()) {
+        if (isDrawerOpen) {
+            isDrawerOpen = false
         } else if (searchQuery.isNotEmpty()) {
             searchQuery = ""
         }
     }
 
-    ModalNavigationDrawer(
-        drawerState = drawerState,
-        drawerContent = {
-            CashierDrawerContent(
-                storeConfig = storeConfig,
-                activeUser = activeUser,
-                activeSession = activeSession,
-                curr = curr,
-                isSensitiveDataVisible = isSensitiveDataVisible,
-                viewModel = viewModel,
-                onCloseDrawer = { coroutineScope.launch { drawerState.close() } },
-                onFastCashierSwitch = { showFastCashierSwitchDialog = true },
-                onCashInOut = { showDrawerCashInOutDialog = true },
-                onSukiTab = { showSukiTabDialog = true },
-                onXReading = { showXReadingDialog = true },
-                onReceiptHistory = { showReceiptHistoryDialog = true },
-                onReturns = { showReturnRefundDialog = true },
-                onBulkProduction = { showBulkProductionDialog = true },
-                onCallAdmin = { showCallAdminDialog = true },
-                onAdminDashboardNavigate = onAdminDashboardNavigate,
-                onRequestShiftClose = { showShiftCloseDialog = true },
-                onRequestLogout = {
-                    if (activeSession != null) {
-                        showActiveShiftLogoutWarning = true
-                    } else {
-                        viewModel.logout()
-                        onLogout()
-                    }
-                },
-                onShowAbout = { showAboutDialog = true }
-            )
-        }
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .then(hotkeyModifier)
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .then(hotkeyModifier)
-        ) {
-            Scaffold(
-                topBar = {
-                    val lowStockAlertCount = catalogStockSummary.lowStockCount + catalogStockSummary.outOfStockCount
-                    CashierTopAppBar(
-                        viewModel = viewModel,
-                        isKioskActive = isKioskActive,
-                        storeName = storeConfig?.storeName ?: "StorePoint POS",
-                        activeUser = activeUser,
-                        parkedCount = parkedList.size,
-                        pendingPrintCount = pendingPrintJobs.size,
-                        lowStockAlertCount = lowStockAlertCount,
-                        onOpenDrawer = { coroutineScope.launch { drawerState.open() } },
-                        onAdminDashboardNavigate = onAdminDashboardNavigate,
-                        onCallAdmin = { showCallAdminDialog = true },
-                        onReturns = { showReturnRefundDialog = true },
-                        onParked = { showParkedTxDialog = true },
-                        onPrintQueue = { showPrintQueueDialog = true },
-                        onTerminalApps = { showTerminalAppsDialog = true },
-                        onAbout = { showAboutDialog = true }
-                    )
-                }
-            ) { innerPadding ->
-                BoxWithConstraints(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(innerPadding)
-                        .imePadding()
-                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f))
-                ) {
+        Scaffold(
+            containerColor = HyperOsTheme.colorScheme.background,
+            topBar = {
+                val lowStockAlertCount = catalogStockSummary.lowStockCount + catalogStockSummary.outOfStockCount
+                CashierTopAppBar(
+                    viewModel = viewModel,
+                    isKioskActive = isKioskActive,
+                    storeName = storeConfig?.storeName ?: "StorePoint POS",
+                    activeUser = activeUser,
+                    parkedCount = parkedList.size,
+                    pendingPrintCount = pendingPrintJobs.size,
+                    lowStockAlertCount = lowStockAlertCount,
+                    onOpenDrawer = { isDrawerOpen = true },
+                    onAdminDashboardNavigate = onAdminDashboardNavigate,
+                    onCallAdmin = { showCallAdminDialog = true },
+                    onReturns = { showReturnRefundDialog = true },
+                    onParked = { showParkedTxDialog = true },
+                    onPrintQueue = { showPrintQueueDialog = true },
+                    onTerminalApps = { showTerminalAppsDialog = true },
+                    onAbout = { showAboutDialog = true }
+                )
+            }
+        ) { innerPadding ->
+            BoxWithConstraints(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
+                    .imePadding()
+                    .background(HyperOsTheme.colorScheme.surfaceVariant.copy(alpha = 0.25f))
+            ) {
                     val isPortrait = maxWidth < 650.dp
                     val showDigital = storeConfig?.hasAnyDigitalService == true
 
@@ -756,9 +725,59 @@ fun CashierPOSScreen(
                 CashierAboutDialog(appVersion = APP_VERSION, onDismiss = { showAboutDialog = false })
             }
 
-            CashierRestoredCartOverlay(
-                visible = showRestoredNotice,
-                restoredLineCount = displayedRestoredCount
+        CashierRestoredCartOverlay(
+            visible = showRestoredNotice,
+            restoredLineCount = displayedRestoredCount
+        )
+
+        // HyperOS smooth overlay navigation drawer (replaces Material 3 ModalNavigationDrawer)
+        AnimatedVisibility(
+            visible = isDrawerOpen,
+            enter = fadeIn(ExpressiveMotion.fastEffects()),
+            exit = fadeOut(ExpressiveMotion.fastEffects())
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black.copy(alpha = 0.42f))
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null
+                    ) { isDrawerOpen = false }
+            )
+        }
+        AnimatedVisibility(
+            visible = isDrawerOpen,
+            enter = slideInHorizontally(ExpressiveMotion.defaultSpatial()) { -it },
+            exit = slideOutHorizontally(ExpressiveMotion.fastEffects()) { -it }
+        ) {
+            CashierDrawerContent(
+                storeConfig = storeConfig,
+                activeUser = activeUser,
+                activeSession = activeSession,
+                curr = curr,
+                isSensitiveDataVisible = isSensitiveDataVisible,
+                viewModel = viewModel,
+                onCloseDrawer = { isDrawerOpen = false },
+                onFastCashierSwitch = { showFastCashierSwitchDialog = true },
+                onCashInOut = { showDrawerCashInOutDialog = true },
+                onSukiTab = { showSukiTabDialog = true },
+                onXReading = { showXReadingDialog = true },
+                onReceiptHistory = { showReceiptHistoryDialog = true },
+                onReturns = { showReturnRefundDialog = true },
+                onBulkProduction = { showBulkProductionDialog = true },
+                onCallAdmin = { showCallAdminDialog = true },
+                onAdminDashboardNavigate = onAdminDashboardNavigate,
+                onRequestShiftClose = { showShiftCloseDialog = true },
+                onRequestLogout = {
+                    if (activeSession != null) {
+                        showActiveShiftLogoutWarning = true
+                    } else {
+                        viewModel.logout()
+                        onLogout()
+                    }
+                },
+                onShowAbout = { showAboutDialog = true }
             )
         }
     }

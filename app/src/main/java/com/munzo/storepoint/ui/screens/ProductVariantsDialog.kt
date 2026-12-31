@@ -1,26 +1,44 @@
 package com.munzo.storepoint.ui.screens
 
 import android.widget.Toast
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Layers
+import androidx.compose.material.icons.filled.QrCodeScanner
+import androidx.compose.material.icons.filled.Remove
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.platform.testTag
@@ -35,12 +53,30 @@ import com.munzo.storepoint.data.Product
 import com.munzo.storepoint.data.ProductVariant
 import com.munzo.storepoint.ui.BarcodeScannerDialog
 import com.munzo.storepoint.ui.StorePointViewModel
-import com.munzo.storepoint.ui.theme.HeroUITheme
-import com.munzo.storepoint.ui.components.*
-import com.munzo.storepoint.ui.theme.*
+import com.munzo.storepoint.ui.components.HeroButton
+import com.munzo.storepoint.ui.components.HeroCard
+import com.munzo.storepoint.ui.components.HeroChip
+import com.munzo.storepoint.ui.components.HeroChipVariant
+import com.munzo.storepoint.ui.components.HeroColor
+import com.munzo.storepoint.ui.components.HeroInput
+import com.munzo.storepoint.ui.components.HeroTextButton
+import com.munzo.storepoint.ui.components.HyperOsCardDefaults
+import com.munzo.storepoint.ui.components.minTouchTarget
+import com.munzo.storepoint.ui.theme.HyperOsSquircleShape
+import com.munzo.storepoint.ui.theme.HyperOsTheme
+import com.munzo.storepoint.ui.theme.expressiveCard
+import com.munzo.storepoint.ui.theme.expressiveGlassCard
+import com.munzo.storepoint.ui.theme.hyperOsOverscrollHorizontal
+import com.munzo.storepoint.ui.theme.hyperOsOverscrollVertical
+import com.munzo.storepoint.ui.theme.tactileBounce
+import com.munzo.storepoint.util.ScannerAudioHelper
+import top.yukonga.miuix.kmp.basic.HorizontalDivider
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.Text
 import java.util.Locale
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProductVariantsDialog(
     product: Product,
@@ -49,6 +85,7 @@ fun ProductVariantsDialog(
 ) {
     val context = LocalContext.current
     val currentLocale = LocalLocale.current.platformLocale
+    val colorScheme = HyperOsTheme.colorScheme
     val storeConfig by viewModel.storeConfig.collectAsStateWithLifecycle()
     val allVariants by viewModel.allProductVariants.collectAsStateWithLifecycle()
     val curr = storeConfig?.currencySymbol ?: "₱"
@@ -58,7 +95,7 @@ fun ProductVariantsDialog(
     }
 
     var isAddingOrEditing by remember { mutableStateOf(false) }
-    var editingVariantId by remember { mutableStateOf(0) }
+    var editingVariantId by remember { mutableIntStateOf(0) }
     var variantNameInput by remember { mutableStateOf("") }
     var uomNameInput by remember { mutableStateOf("pc") }
     var multiplierInput by remember { mutableStateOf("1") }
@@ -104,128 +141,108 @@ fun ProductVariantsDialog(
                 .fillMaxHeight(0.90f)
                 .imePadding()
                 .expressiveGlassCard(cornerRadius = 28.dp),
-            shape = RoundedCornerShape(28.dp),
-            color = MaterialTheme.colorScheme.surface,
-            tonalElevation = 6.dp
+            shape = HyperOsSquircleShape(28.dp),
+            color = colorScheme.surface
         ) {
-            Scaffold(
-                topBar = {
-                    TopAppBar(
-                        title = {
-                            Column {
-                                Text(
-                                    "Variants & UOM",
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                Text(
-                                    "${product.name} (Base: $curr${String.format(currentLocale, "%.2f", product.price)})",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.outline,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                        },
-                        navigationIcon = {
-                            IconButton(onClick = onDismiss) {
-                                Icon(Icons.Default.Close, contentDescription = "Close")
-                            }
-                        },
-                        actions = {
-                            if (!isAddingOrEditing) {
-                                HeroButton(
-                                    onClick = {
-                                        resetForm()
-                                        isAddingOrEditing = true
-                                    },
-                                    text = "Add Variant",
-                                    icon = Icons.Default.Add,
-                                    modifier = Modifier.padding(end = 8.dp).testTag("add_variant_btn")
-                                )
-                            }
-                        },
-                        colors = TopAppBarDefaults.topAppBarColors(
-                            containerColor = MaterialTheme.colorScheme.surface,
-                            titleContentColor = MaterialTheme.colorScheme.onSurface
+            Column(modifier = Modifier.fillMaxSize()) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 8.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    IconButton(onClick = onDismiss, modifier = Modifier.minTouchTarget()) {
+                        Icon(Icons.Default.Close, contentDescription = "Close", tint = colorScheme.onSurface)
+                    }
+                    Column(modifier = Modifier.weight(1f).padding(horizontal = 4.dp)) {
+                        Text(
+                            "Variants & UOM",
+                            style = HyperOsTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
-                    )
+                        Text(
+                            "${product.name} (Base: $curr${String.format(currentLocale, "%.2f", product.price)})",
+                            style = HyperOsTheme.typography.bodySmall,
+                            color = colorScheme.outline,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    if (!isAddingOrEditing) {
+                        HeroButton(
+                            onClick = {
+                                resetForm()
+                                isAddingOrEditing = true
+                            },
+                            text = "Add Variant",
+                            icon = Icons.Default.Add,
+                            modifier = Modifier.padding(end = 8.dp).testTag("add_variant_btn")
+                        )
+                    }
                 }
-            ) { paddingValues ->
+                HorizontalDivider(color = colorScheme.outlineVariant.copy(alpha = 0.5f))
+
                 Box(
                     modifier = Modifier
-                        .fillMaxSize()
-                        .padding(paddingValues)
+                        .weight(1f)
+                        .fillMaxWidth()
                         .padding(16.dp)
                 ) {
                     if (isAddingOrEditing) {
-                        // Edit/Add Form
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .hyperOsOverscrollVertical()
                                 .verticalScroll(rememberScrollState())
-                                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f), RoundedCornerShape(16.dp))
+                                .background(colorScheme.surfaceVariant.copy(alpha = 0.3f), HyperOsSquircleShape(16.dp))
                                 .padding(16.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             Text(
                                 if (editingVariantId == 0) "Create New Product Variant" else "Edit Product Variant",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold
+                                style = HyperOsTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = colorScheme.onSurface
                             )
 
-                            // 1. Packaging Size Presets
                             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Text("Packaging Size Presets:", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+                                Text("Packaging Size Presets:", style = HyperOsTheme.typography.labelSmall, color = colorScheme.outline)
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
+                                        .hyperOsOverscrollHorizontal()
                                         .horizontalScroll(rememberScrollState()),
                                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
-                                    AssistChip(
-                                        onClick = {
-                                            variantNameInput = "Tingi (1s)"
-                                            uomNameInput = "tingi"
-                                            multiplierInput = "1"
-                                        },
-                                        label = { Text("Tingi (1s)", style = MaterialTheme.typography.labelSmall) }
-                                    )
-                                    AssistChip(
-                                        onClick = {
-                                            variantNameInput = "6-Pack"
-                                            uomNameInput = "pack"
-                                            multiplierInput = "6"
-                                        },
-                                        label = { Text("6-Pack", style = MaterialTheme.typography.labelSmall) }
-                                    )
-                                    AssistChip(
-                                        onClick = {
-                                            variantNameInput = "12-Pack (Dozen)"
-                                            uomNameInput = "pack"
-                                            multiplierInput = "12"
-                                        },
-                                        label = { Text("12-Pack (Dozen)", style = MaterialTheme.typography.labelSmall) }
-                                    )
-                                    AssistChip(
-                                        onClick = {
-                                            variantNameInput = "Case / Box (24s)"
-                                            uomNameInput = "box"
-                                            multiplierInput = "24"
-                                        },
-                                        label = { Text("Box (24s)", style = MaterialTheme.typography.labelSmall) }
-                                    )
+                                    listOf(
+                                        Triple("Tingi (1s)", "tingi", "1"),
+                                        Triple("6-Pack", "pack", "6"),
+                                        Triple("12-Pack (Dozen)", "pack", "12"),
+                                        Triple("Box (24s)", "box", "24")
+                                    ).forEach { (label, uom, mult) ->
+                                        HeroChip(
+                                            text = label,
+                                            color = HeroColor.Default,
+                                            variant = HeroChipVariant.Flat,
+                                            onClick = {
+                                                variantNameInput = if (label == "Box (24s)") "Case / Box (24s)" else label
+                                                uomNameInput = uom
+                                                multiplierInput = mult
+                                            }
+                                        )
+                                    }
                                 }
                             }
 
-                            // 2. Sizing Presets
                             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Text("Volume & Portion Sizing Presets:", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+                                Text("Volume & Portion Sizing Presets:", style = HyperOsTheme.typography.labelSmall, color = colorScheme.outline)
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
+                                        .hyperOsOverscrollHorizontal()
                                         .horizontalScroll(rememberScrollState()),
                                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
@@ -238,35 +255,39 @@ fun ProductVariantsDialog(
                                         Triple("1 Liter", "bottle", 1),
                                         Triple("1.5L", "bottle", 1)
                                     ).forEach { (sizeLabel, uom, mult) ->
-                                        AssistChip(
+                                        HeroChip(
+                                            text = sizeLabel,
+                                            color = HeroColor.Default,
+                                            variant = HeroChipVariant.Flat,
                                             onClick = {
                                                 variantNameInput = sizeLabel
                                                 uomNameInput = uom
                                                 multiplierInput = mult.toString()
-                                            },
-                                            label = { Text(sizeLabel, style = MaterialTheme.typography.labelSmall) }
+                                            }
                                         )
                                     }
                                 }
                             }
 
-                            // 3. Flavor Presets
                             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Text("Flavor Presets:", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+                                Text("Flavor Presets:", style = HyperOsTheme.typography.labelSmall, color = colorScheme.outline)
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
+                                        .hyperOsOverscrollHorizontal()
                                         .horizontalScroll(rememberScrollState()),
                                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
                                     listOf("Original", "Spicy", "Cheese", "BBQ", "Sour Cream", "Sweet Chili").forEach { flavor ->
-                                        AssistChip(
+                                        HeroChip(
+                                            text = flavor,
+                                            color = HeroColor.Default,
+                                            variant = HeroChipVariant.Flat,
                                             onClick = {
                                                 variantNameInput = flavor
                                                 uomNameInput = "pc"
                                                 multiplierInput = "1"
-                                            },
-                                            label = { Text(flavor, style = MaterialTheme.typography.labelSmall) }
+                                            }
                                         )
                                     }
                                 }
@@ -298,7 +319,6 @@ fun ProductVariantsDialog(
                                     modifier = Modifier.weight(1f).testTag("variant_multiplier_input"),
                                     singleLine = true
                                 )
-
                                 HeroInput(
                                     value = stockCountInput,
                                     onValueChange = { stockCountInput = it },
@@ -328,7 +348,6 @@ fun ProductVariantsDialog(
                                 )
                             }
 
-                            // Individual Barcode Field with CameraX Scanner Button
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 verticalAlignment = Alignment.CenterVertically,
@@ -341,11 +360,17 @@ fun ProductVariantsDialog(
                                     modifier = Modifier.weight(1f).testTag("variant_barcode_input"),
                                     singleLine = true
                                 )
-                                FilledIconButton(
+                                Surface(
                                     onClick = { showBarcodeScanner = true },
-                                    modifier = Modifier.size(56.dp).testTag("variant_barcode_scan_btn")
+                                    shape = CircleShape,
+                                    color = colorScheme.primary,
+                                    modifier = Modifier
+                                        .minTouchTarget()
+                                        .testTag("variant_barcode_scan_btn")
                                 ) {
-                                    Icon(Icons.Default.QrCodeScanner, contentDescription = "Scan Variant Barcode")
+                                    Box(modifier = Modifier.size(56.dp), contentAlignment = Alignment.Center) {
+                                        Icon(Icons.Default.QrCodeScanner, contentDescription = "Scan Variant Barcode", tint = colorScheme.onPrimary)
+                                    }
                                 }
                             }
 
@@ -391,21 +416,22 @@ fun ProductVariantsDialog(
                             }
                         }
                     } else {
-                        // Variants List
                         if (productVariants.isEmpty()) {
                             Box(
                                 modifier = Modifier.fillMaxSize(),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Icon(Icons.Default.Layers, contentDescription = null, tint = MaterialTheme.colorScheme.outline, modifier = Modifier.size(56.dp))
-                                    Text("No custom variants configured for this product.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.outline)
-                                    Text("Tap '+ Add Variant' to configure tingi, flavors, multi-packs, or sizing.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
+                                    Icon(Icons.Default.Layers, contentDescription = null, tint = colorScheme.outline, modifier = Modifier.size(56.dp))
+                                    Text("No custom variants configured for this product.", style = HyperOsTheme.typography.bodyMedium, color = colorScheme.outline)
+                                    Text("Tap '+ Add Variant' to configure tingi, flavors, multi-packs, or sizing.", style = HyperOsTheme.typography.bodySmall, color = colorScheme.outline)
                                 }
                             }
                         } else {
                             LazyColumn(
-                                modifier = Modifier.fillMaxSize(),
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .hyperOsOverscrollVertical(),
                                 verticalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
                                 items(productVariants) { variant ->
@@ -414,9 +440,9 @@ fun ProductVariantsDialog(
                                             .fillMaxWidth()
                                             .expressiveCard(cornerRadius = 20.dp)
                                             .tactileBounce(),
-                                        shape = RoundedCornerShape(20.dp),
-                                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-                                        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                                        shape = HyperOsSquircleShape(20.dp),
+                                        colors = HyperOsCardDefaults.cardColors(containerColor = colorScheme.surfaceContainerLow),
+                                        border = BorderStroke(1.dp, colorScheme.outlineVariant.copy(alpha = 0.5f))
                                     ) {
                                         Row(
                                             modifier = Modifier
@@ -430,71 +456,76 @@ fun ProductVariantsDialog(
                                                     Text(
                                                         variant.variantName,
                                                         fontWeight = FontWeight.Bold,
-                                                        style = MaterialTheme.typography.bodyLarge,
+                                                        style = HyperOsTheme.typography.bodyLarge,
+                                                        color = colorScheme.onSurface,
                                                         maxLines = 1,
                                                         overflow = TextOverflow.Ellipsis
                                                     )
                                                     Surface(
                                                         shape = CircleShape,
-                                                        color = MaterialTheme.colorScheme.secondaryContainer,
+                                                        color = colorScheme.secondaryContainer,
                                                         modifier = Modifier.padding(horizontal = 4.dp)
                                                     ) {
                                                         Text(
                                                             text = "Stock: ${variant.stockCount}",
-                                                            style = MaterialTheme.typography.labelSmall,
+                                                            style = HyperOsTheme.typography.labelSmall,
                                                             fontWeight = FontWeight.Bold,
-                                                            color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                                            color = colorScheme.onSecondaryContainer,
                                                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                                                         )
                                                     }
                                                 }
                                                 Text(
                                                     "Deducts ${variant.multiplier} base units • UOM: ${variant.uomName}",
-                                                    style = MaterialTheme.typography.bodySmall,
-                                                    color = MaterialTheme.colorScheme.outline,
+                                                    style = HyperOsTheme.typography.bodySmall,
+                                                    color = colorScheme.outline,
                                                     maxLines = 1,
                                                     overflow = TextOverflow.Ellipsis
                                                 )
                                                 if (variant.barcode.isNotBlank()) {
                                                     Text(
                                                         "Barcode: ${variant.barcode}",
-                                                        style = MaterialTheme.typography.labelSmall,
-                                                        color = MaterialTheme.colorScheme.primary,
+                                                        style = HyperOsTheme.typography.labelSmall,
+                                                        color = colorScheme.primary,
                                                         maxLines = 1,
                                                         overflow = TextOverflow.Ellipsis
                                                     )
                                                 }
                                             }
 
-                                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                                // Quick stock stepper buttons
+                                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                                 Row(
                                                     verticalAlignment = Alignment.CenterVertically,
                                                     modifier = Modifier
-                                                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f), CircleShape)
-                                                        .padding(horizontal = 4.dp, vertical = 2.dp)
+                                                        .background(colorScheme.surfaceVariant.copy(alpha = 0.5f), CircleShape)
+                                                        .padding(horizontal = 2.dp)
                                                 ) {
                                                     IconButton(
                                                         onClick = {
                                                             viewModel.updateVariantStock(variant.id, (variant.stockCount - 1).coerceAtLeast(0))
                                                         },
-                                                        modifier = Modifier.size(28.dp).testTag("variant_stock_dec_${variant.id}")
+                                                        modifier = Modifier
+                                                            .minTouchTarget()
+                                                            .testTag("variant_stock_dec_${variant.id}")
                                                     ) {
-                                                        Icon(Icons.Default.Remove, contentDescription = "Decrease stock", modifier = Modifier.size(16.dp))
+                                                        Icon(Icons.Default.Remove, contentDescription = "Decrease stock", tint = colorScheme.onSurface, modifier = Modifier.size(16.dp))
                                                     }
                                                     Text(
                                                         "${variant.stockCount}",
                                                         fontWeight = FontWeight.Bold,
-                                                        style = MaterialTheme.typography.bodyMedium,
-                                                        modifier = Modifier.padding(horizontal = 4.dp)
+                                                        style = HyperOsTheme.typography.bodyMedium,
+                                                        color = colorScheme.onSurface,
+                                                        modifier = Modifier.padding(horizontal = 2.dp)
                                                     )
                                                     IconButton(
                                                         onClick = {
                                                             viewModel.updateVariantStock(variant.id, variant.stockCount + 1)
                                                         },
-                                                        modifier = Modifier.size(28.dp).testTag("variant_stock_inc_${variant.id}")
+                                                        modifier = Modifier
+                                                            .minTouchTarget()
+                                                            .testTag("variant_stock_inc_${variant.id}")
                                                     ) {
-                                                        Icon(Icons.Default.Add, contentDescription = "Increase stock", modifier = Modifier.size(16.dp))
+                                                        Icon(Icons.Default.Add, contentDescription = "Increase stock", tint = colorScheme.onSurface, modifier = Modifier.size(16.dp))
                                                     }
                                                 }
 
@@ -502,30 +533,33 @@ fun ProductVariantsDialog(
                                                     Text(
                                                         "$curr${String.format(currentLocale, "%.2f", variant.price)}",
                                                         fontWeight = FontWeight.Black,
-                                                        style = MaterialTheme.typography.titleMedium,
-                                                        color = MaterialTheme.colorScheme.primary,
+                                                        style = HyperOsTheme.typography.titleMedium,
+                                                        color = colorScheme.primary,
                                                         maxLines = 1,
                                                         softWrap = false
                                                     )
                                                     if (variant.cost > 0.0) {
                                                         Text(
                                                             "Cost: $curr${String.format(currentLocale, "%.2f", variant.cost)}",
-                                                            style = MaterialTheme.typography.labelSmall,
-                                                            color = MaterialTheme.colorScheme.outline
+                                                            style = HyperOsTheme.typography.labelSmall,
+                                                            color = colorScheme.outline
                                                         )
                                                     }
                                                 }
 
-                                                IconButton(onClick = { startEdit(variant) }) {
-                                                    Icon(Icons.Default.Edit, contentDescription = "Edit Variant", tint = MaterialTheme.colorScheme.outline)
+                                                IconButton(onClick = { startEdit(variant) }, modifier = Modifier.minTouchTarget()) {
+                                                    Icon(Icons.Default.Edit, contentDescription = "Edit Variant", tint = colorScheme.outline)
                                                 }
 
-                                                IconButton(onClick = {
-                                                    viewModel.deleteProductVariant(variant.id) {
-                                                        Toast.makeText(context, "Variant deleted.", Toast.LENGTH_SHORT).show()
-                                                    }
-                                                }) {
-                                                    Icon(Icons.Default.Delete, contentDescription = "Delete Variant", tint = MaterialTheme.colorScheme.error)
+                                                IconButton(
+                                                    onClick = {
+                                                        viewModel.deleteProductVariant(variant.id) {
+                                                            Toast.makeText(context, "Variant deleted.", Toast.LENGTH_SHORT).show()
+                                                        }
+                                                    },
+                                                    modifier = Modifier.minTouchTarget()
+                                                ) {
+                                                    Icon(Icons.Default.Delete, contentDescription = "Delete Variant", tint = colorScheme.error)
                                                 }
                                             }
                                         }
@@ -546,7 +580,7 @@ fun ProductVariantsDialog(
             onBarcodeScanned = { code ->
                 barcodeInput = code
                 showBarcodeScanner = false
-                com.munzo.storepoint.util.ScannerAudioHelper.playScanBeep("VariantsDialog")
+                ScannerAudioHelper.playScanBeep("VariantsDialog")
             },
             onDismiss = { showBarcodeScanner = false }
         )

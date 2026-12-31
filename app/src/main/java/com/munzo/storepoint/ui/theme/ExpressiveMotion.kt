@@ -17,8 +17,6 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.MotionScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.compositionLocalOf
@@ -43,18 +41,7 @@ data class StretchScale(
  */
 object ExpressiveMotion {
 
-    @OptIn(ExperimentalMaterial3ExpressiveApi::class)
-    fun motionScheme(
-        reduceMotion: Boolean,
-        intensity: MotionIntensity = MotionIntensity.EXPRESSIVE
-    ): MotionScheme =
-        if (reduceMotion || intensity == MotionIntensity.SUBTLE) {
-            MotionScheme.standard()
-        } else {
-            MotionScheme.expressive()
-        }
-
-    // --- M3E 1.5.0 Spatial Springs (overshoot for spatial movement & shape morphs) ---
+    // --- HyperOS Spatial Springs (crisp overshoot for spatial movement & shape morphs) ---
 
     fun <T> fastSpatial(intensity: MotionIntensity = MotionIntensity.EXPRESSIVE): FiniteAnimationSpec<T> =
         when (intensity) {

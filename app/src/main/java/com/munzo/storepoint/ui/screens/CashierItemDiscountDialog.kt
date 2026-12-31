@@ -2,14 +2,21 @@ package com.munzo.storepoint.ui.screens
 
 import android.widget.Toast
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Percent
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLocale
@@ -21,9 +28,23 @@ import com.munzo.storepoint.data.Product
 import com.munzo.storepoint.data.StorePointRepository
 import com.munzo.storepoint.data.UomOption
 import com.munzo.storepoint.ui.StorePointViewModel
-import com.munzo.storepoint.ui.components.*
+import com.munzo.storepoint.ui.components.ExpressiveAlertDialog
+import com.munzo.storepoint.ui.components.HeroButton
+import com.munzo.storepoint.ui.components.HeroCard
+import com.munzo.storepoint.ui.components.HeroChip
+import com.munzo.storepoint.ui.components.HeroChipVariant
+import com.munzo.storepoint.ui.components.HeroColor
+import com.munzo.storepoint.ui.components.HeroFilterChip
+import com.munzo.storepoint.ui.components.HeroInput
+import com.munzo.storepoint.ui.components.HeroTextButton
+import com.munzo.storepoint.ui.components.HyperOsCardDefaults
 import com.munzo.storepoint.ui.theme.ExpressiveType
+import com.munzo.storepoint.ui.theme.HyperOsSquircleShape
+import com.munzo.storepoint.ui.theme.HyperOsTheme
+import com.munzo.storepoint.ui.theme.hyperOsOverscrollHorizontal
 import com.munzo.storepoint.ui.theme.tabular
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.Text
 import java.util.Locale
 
 @Composable
@@ -69,8 +90,8 @@ fun CashierItemDiscountDialog(
                 )
                 Text(
                     text = "Original Unit Price: $curr${String.format(currentLocale, "%.2f", basePrice)} (${activeUom.name})",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    style = HyperOsTheme.typography.bodySmall,
+                    color = HyperOsTheme.colorScheme.onSurfaceVariant
                 )
 
                 // Mode Selector: Percent vs Fixed
@@ -92,7 +113,10 @@ fun CashierItemDiscountDialog(
                 if (discountMode == 0) {
                     // Quick Percentage Presets
                     Row(
-                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .hyperOsOverscrollHorizontal()
+                            .horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         for (pct in listOf("5", "10", "15", "20", "50")) {
@@ -115,7 +139,10 @@ fun CashierItemDiscountDialog(
                 } else {
                     // Quick Fixed Amount Presets
                     Row(
-                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .hyperOsOverscrollHorizontal()
+                            .horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         for (amt in listOf(5.0, 10.0, 20.0, 50.0)) {
@@ -141,26 +168,26 @@ fun CashierItemDiscountDialog(
 
                 // Summary preview
                 HeroCard(
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-                    shape = RoundedCornerShape(16.dp),
+                    colors = HyperOsCardDefaults.cardColors(containerColor = HyperOsTheme.colorScheme.surfaceContainerLow),
+                    shape = HyperOsSquircleShape(16.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text("Discount per unit:", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text("Discount per unit:", style = HyperOsTheme.typography.bodySmall, color = HyperOsTheme.colorScheme.onSurfaceVariant)
                             Text(
                                 "-$curr${String.format(currentLocale, "%.2f", calculatedDiscount)}",
-                                style = MaterialTheme.typography.bodyMedium.tabular,
+                                style = HyperOsTheme.typography.bodyMedium.tabular,
                                 fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.error
+                                color = HyperOsTheme.colorScheme.error
                             )
                         }
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text("Discounted Price:", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                            Text("Discounted Price:", style = HyperOsTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
                             Text(
                                 "$curr${String.format(currentLocale, "%.2f", discountedPrice)}",
                                 style = ExpressiveType.titleMedium.tabular,
-                                color = MaterialTheme.colorScheme.primary
+                                color = HyperOsTheme.colorScheme.primary
                             )
                         }
                     }

@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowUpward
@@ -28,11 +27,6 @@ import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -52,8 +46,16 @@ import com.munzo.storepoint.ui.components.HeroCard
 import com.munzo.storepoint.ui.components.HeroColor
 import com.munzo.storepoint.ui.components.HeroFilledTonalButton
 import com.munzo.storepoint.ui.components.HeroSize
+import com.munzo.storepoint.ui.components.HyperOsCardDefaults
+import com.munzo.storepoint.ui.components.minTouchTarget
+import com.munzo.storepoint.ui.theme.HyperOsSquircleShape
+import com.munzo.storepoint.ui.theme.HyperOsTheme
 import com.munzo.storepoint.ui.theme.elasticValuePop
 import com.munzo.storepoint.ui.theme.glassPanel
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.Text
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -75,8 +77,8 @@ internal fun AuditConsoleHeaderRow(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Icon(Icons.Default.Inventory, null, tint = MaterialTheme.colorScheme.primary)
-                    Text("Local Audit Console", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                    Icon(Icons.Default.Inventory, null, tint = HyperOsTheme.colorScheme.primary)
+                    Text("Local Audit Console", style = HyperOsTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                 }
                 if (hasAuditedItems) {
                     Row(
@@ -92,7 +94,7 @@ internal fun AuditConsoleHeaderRow(
                         ) {
                             Icon(Icons.Default.Share, null, modifier = Modifier.size(14.dp))
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("Share Report", style = MaterialTheme.typography.labelSmall)
+                            Text("Share Report", style = HyperOsTheme.typography.labelSmall)
                         }
 
                         HeroButton(
@@ -119,8 +121,8 @@ internal fun AuditConsoleHeaderRow(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Icon(Icons.Default.Inventory, null, tint = MaterialTheme.colorScheme.primary)
-                    Text("Local Audit Console", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                    Icon(Icons.Default.Inventory, null, tint = HyperOsTheme.colorScheme.primary)
+                    Text("Local Audit Console", style = HyperOsTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                 }
                 if (hasAuditedItems) {
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -131,7 +133,7 @@ internal fun AuditConsoleHeaderRow(
                         ) {
                             Icon(Icons.Default.Share, null, modifier = Modifier.size(14.dp))
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("Share Report", style = MaterialTheme.typography.labelSmall)
+                            Text("Share Report", style = HyperOsTheme.typography.labelSmall)
                         }
 
                         ExpressiveButton(
@@ -159,14 +161,14 @@ internal fun AuditSummaryCounterCard(
 ) {
     HeroCard(
         modifier = modifier,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+        colors = HyperOsCardDefaults.cardColors(containerColor = HyperOsTheme.colorScheme.surface),
+        elevation = HyperOsCardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
         Column(modifier = Modifier.padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+            Text(label, style = HyperOsTheme.typography.labelSmall, color = HyperOsTheme.colorScheme.outline)
             Text(
                 text = value,
-                style = MaterialTheme.typography.titleMedium,
+                style = HyperOsTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 color = valueColor,
                 modifier = Modifier.elasticValuePop(popKey)
@@ -194,43 +196,43 @@ internal fun AuditWorksheetRow(
         modifier = Modifier
             .fillMaxWidth()
             .glassPanel(cornerRadius = 16.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = if (isMatch) Color.Transparent else MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.3f)
+        colors = HyperOsCardDefaults.cardColors(
+            containerColor = if (isMatch) Color.Transparent else HyperOsTheme.colorScheme.errorContainer.copy(alpha = 0.3f)
         ),
-        shape = RoundedCornerShape(16.dp)
+        shape = HyperOsSquircleShape(16.dp)
     ) {
         Row(
             modifier = Modifier
                 .padding(14.dp)
                 .fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(item.name, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
+                Text(item.name, fontWeight = FontWeight.Bold, style = HyperOsTheme.typography.bodyMedium)
                 Text(
                     "System Stock: $systemQty • Barcode: ${item.barcode.ifBlank { "None" }}",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.outline
+                    style = HyperOsTheme.typography.labelSmall,
+                    color = HyperOsTheme.colorScheme.outline
                 )
 
                 val badgeBg = when {
-                    isMatch -> MaterialTheme.colorScheme.primaryContainer
-                    variance > 0 -> MaterialTheme.colorScheme.secondaryContainer
-                    else -> MaterialTheme.colorScheme.errorContainer
+                    isMatch -> HyperOsTheme.colorScheme.primaryContainer
+                    variance > 0 -> HyperOsTheme.colorScheme.secondaryContainer
+                    else -> HyperOsTheme.colorScheme.errorContainer
                 }
                 val badgeFg = when {
-                    isMatch -> MaterialTheme.colorScheme.onPrimaryContainer
-                    variance > 0 -> MaterialTheme.colorScheme.onSecondaryContainer
-                    else -> MaterialTheme.colorScheme.onErrorContainer
+                    isMatch -> HyperOsTheme.colorScheme.onPrimaryContainer
+                    variance > 0 -> HyperOsTheme.colorScheme.onSecondaryContainer
+                    else -> HyperOsTheme.colorScheme.onErrorContainer
                 }
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    horizontalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
                     Box(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(6.dp))
+                            .clip(HyperOsSquircleShape(8.dp))
                             .background(badgeBg)
                             .padding(horizontal = 8.dp, vertical = 2.dp)
                     ) {
@@ -255,7 +257,7 @@ internal fun AuditWorksheetRow(
                                     else -> "Shortage ($variance)"
                                 },
                                 color = badgeFg,
-                                style = MaterialTheme.typography.labelSmall,
+                                style = HyperOsTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold
                             )
                         }
@@ -264,13 +266,13 @@ internal fun AuditWorksheetRow(
                     IconButton(
                         onClick = onQuickScanBarcode,
                         modifier = Modifier
-                            .size(32.dp)
+                            .minTouchTarget()
                             .testTag("audit_row_scan_barcode_btn_${item.id}")
                     ) {
                         Icon(
                             Icons.Default.QrCodeScanner,
                             contentDescription = "Scan Barcode for ${item.name}",
-                            tint = MaterialTheme.colorScheme.primary,
+                            tint = HyperOsTheme.colorScheme.primary,
                             modifier = Modifier.size(16.dp)
                         )
                     }
@@ -278,13 +280,13 @@ internal fun AuditWorksheetRow(
                     IconButton(
                         onClick = onEditDetails,
                         modifier = Modifier
-                            .size(32.dp)
+                            .minTouchTarget()
                             .testTag("audit_row_edit_btn_${item.id}")
                     ) {
                         Icon(
                             Icons.Default.Edit,
                             contentDescription = "Edit Details for ${item.name}",
-                            tint = MaterialTheme.colorScheme.secondary,
+                            tint = HyperOsTheme.colorScheme.secondary,
                             modifier = Modifier.size(16.dp)
                         )
                     }
@@ -293,34 +295,60 @@ internal fun AuditWorksheetRow(
 
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(2.dp)
             ) {
-                IconButton(
+                Surface(
                     onClick = onDecrement,
-                    modifier = Modifier
-                        .size(36.dp)
-                        .background(MaterialTheme.colorScheme.secondaryContainer, RoundedCornerShape(8.dp))
+                    shape = HyperOsSquircleShape(10.dp),
+                    color = Color.Transparent,
+                    modifier = Modifier.minTouchTarget()
                 ) {
-                    Icon(Icons.Default.Remove, "Decrease audited quantity", modifier = Modifier.size(16.dp))
+                    Box(
+                        modifier = Modifier.size(48.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(36.dp)
+                                .clip(HyperOsSquircleShape(10.dp))
+                                .background(HyperOsTheme.colorScheme.secondaryContainer),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(Icons.Default.Remove, "Decrease audited quantity", modifier = Modifier.size(16.dp))
+                        }
+                    }
                 }
 
                 Text(
                     text = "$physicalQty",
                     fontWeight = FontWeight.Bold,
-                    style = MaterialTheme.typography.titleMedium,
+                    style = HyperOsTheme.typography.titleMedium,
                     modifier = Modifier
                         .widthIn(min = 28.dp)
                         .elasticValuePop(physicalQty),
                     textAlign = TextAlign.Center
                 )
 
-                IconButton(
+                Surface(
                     onClick = onIncrement,
-                    modifier = Modifier
-                        .size(36.dp)
-                        .background(MaterialTheme.colorScheme.secondaryContainer, RoundedCornerShape(8.dp))
+                    shape = HyperOsSquircleShape(10.dp),
+                    color = Color.Transparent,
+                    modifier = Modifier.minTouchTarget()
                 ) {
-                    Icon(Icons.Default.Add, "Increase audited quantity", modifier = Modifier.size(16.dp))
+                    Box(
+                        modifier = Modifier.size(48.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(36.dp)
+                                .clip(HyperOsSquircleShape(10.dp))
+                                .background(HyperOsTheme.colorScheme.secondaryContainer),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(Icons.Default.Add, "Increase audited quantity", modifier = Modifier.size(16.dp))
+                        }
+                    }
                 }
             }
 
@@ -332,12 +360,15 @@ internal fun AuditWorksheetRow(
                     icon = Icons.Default.Sync,
                     variant = ExpressiveButtonVariant.TONAL,
                     size = ExpressiveButtonSize.XS,
-                    containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onTertiaryContainer
+                    containerColor = HyperOsTheme.colorScheme.tertiaryContainer,
+                    contentColor = HyperOsTheme.colorScheme.onTertiaryContainer
                 )
             } else {
-                IconButton(onClick = onRemove) {
-                    Icon(Icons.Default.Delete, "Remove from monitor list", tint = MaterialTheme.colorScheme.outline)
+                IconButton(
+                    onClick = onRemove,
+                    modifier = Modifier.minTouchTarget()
+                ) {
+                    Icon(Icons.Default.Delete, "Remove from monitor list", tint = HyperOsTheme.colorScheme.outline)
                 }
             }
         }

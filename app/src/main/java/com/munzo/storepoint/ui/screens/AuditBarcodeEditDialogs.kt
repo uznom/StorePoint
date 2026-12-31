@@ -9,10 +9,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ChevronRight
@@ -20,11 +18,6 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -50,10 +43,17 @@ import com.munzo.storepoint.ui.components.HeroFilterChip
 import com.munzo.storepoint.ui.components.HeroInput
 import com.munzo.storepoint.ui.components.HeroSize
 import com.munzo.storepoint.ui.components.HeroTextButton
+import com.munzo.storepoint.ui.components.HyperOsCardDefaults
+import com.munzo.storepoint.ui.theme.HyperOsSquircleShape
+import com.munzo.storepoint.ui.theme.HyperOsTheme
 import com.munzo.storepoint.ui.theme.TactileHapticRole
+import com.munzo.storepoint.ui.theme.hyperOsOverscrollVertical
 import com.munzo.storepoint.ui.theme.rememberTactileFeedback
 import com.munzo.storepoint.util.BarcodeConflict
 import com.munzo.storepoint.util.BarcodeConflictHelper
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.Text
 import java.util.Locale
 
 enum class AuditScanActionMode {
@@ -141,11 +141,7 @@ fun AuditScanModeSelectorRow(
 }
 
 /**
- * Renders all modal overlays for Audit Mode:
- *  1. ProductCrudDialog (for Scan-to-Edit, Worksheet Edit, or Create New with pre-filled barcode)
- *  2. Quick Camera Barcode Assignment Scanner for a searched product (with duplicate conflict guard)
- *  3. Duplicate Barcode Conflict Dialog (shows conflicting product name + View/Edit action)
- *  4. Unrecognized Scanned Barcode Resolution Sheet (Create New Product vs. Attach to Searched Product)
+ * Renders all modal overlays for Audit Mode.
  */
 @Composable
 fun AuditBarcodeEditOverlays(
@@ -275,7 +271,7 @@ fun AuditBarcodeEditOverlays(
                 Icon(
                     Icons.Default.Warning,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.error
+                    tint = HyperOsTheme.colorScheme.error
                 )
             },
             title = { Text("Duplicate Barcode Error") },
@@ -295,15 +291,16 @@ fun AuditBarcodeEditOverlays(
                             }
                             append("It is already assigned to:")
                         },
-                        style = MaterialTheme.typography.bodyMedium
+                        style = HyperOsTheme.typography.bodyMedium,
+                        color = HyperOsTheme.colorScheme.onSurface
                     )
 
                     HeroCard(
                         modifier = Modifier.fillMaxWidth(),
-                        colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.errorContainer
+                        colors = HyperOsCardDefaults.cardColors(
+                            containerColor = HyperOsTheme.colorScheme.errorContainer
                         ),
-                        shape = RoundedCornerShape(14.dp)
+                        shape = HyperOsSquircleShape(14.dp)
                     ) {
                         Column(
                             modifier = Modifier.padding(12.dp),
@@ -311,20 +308,20 @@ fun AuditBarcodeEditOverlays(
                         ) {
                             Text(
                                 text = activeConflict.conflictingProduct.name,
-                                style = MaterialTheme.typography.titleMedium,
+                                style = HyperOsTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onErrorContainer
+                                color = HyperOsTheme.colorScheme.onErrorContainer
                             )
                             Text(
                                 text = "${activeConflict.matchedFieldLabel}: ${activeConflict.candidateBarcode}",
-                                style = MaterialTheme.typography.labelMedium,
+                                style = HyperOsTheme.typography.labelMedium,
                                 fontFamily = FontFamily.Monospace,
-                                color = MaterialTheme.colorScheme.onErrorContainer
+                                color = HyperOsTheme.colorScheme.onErrorContainer
                             )
                             Text(
                                 text = "Price: ${String.format(Locale.US, "%.2f", activeConflict.conflictingProduct.price)} • Stock: ${activeConflict.conflictingProduct.stockCount} ${activeConflict.conflictingProduct.baseUom}",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onErrorContainer
+                                style = HyperOsTheme.typography.bodySmall,
+                                color = HyperOsTheme.colorScheme.onErrorContainer
                             )
                         }
                     }
@@ -359,7 +356,7 @@ fun AuditBarcodeEditOverlays(
         )
     }
 
-    // 4. Unrecognized Scanned Barcode Resolution Sheet (Create New vs. Search & Attach to Existing)
+    // 4. Unrecognized Scanned Barcode Resolution Sheet
     val unknownBarcode = state.unrecognizedScannedBarcode
     if (unknownBarcode != null) {
         var attachSearchQuery by remember(unknownBarcode) { mutableStateOf("") }
@@ -388,7 +385,7 @@ fun AuditBarcodeEditOverlays(
                 Icon(
                     Icons.Default.QrCodeScanner,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary
+                    tint = HyperOsTheme.colorScheme.primary
                 )
             },
             title = { Text("Unrecognized Barcode Scanned") },
@@ -401,8 +398,8 @@ fun AuditBarcodeEditOverlays(
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
+                        shape = HyperOsSquircleShape(12.dp),
+                        color = HyperOsTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(
@@ -413,14 +410,15 @@ fun AuditBarcodeEditOverlays(
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     "Scanned Barcode",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    style = HyperOsTheme.typography.labelSmall,
+                                    color = HyperOsTheme.colorScheme.onSurfaceVariant
                                 )
                                 Text(
                                     text = unknownBarcode,
-                                    style = MaterialTheme.typography.titleMedium,
+                                    style = HyperOsTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold,
-                                    fontFamily = FontFamily.Monospace
+                                    fontFamily = FontFamily.Monospace,
+                                    color = HyperOsTheme.colorScheme.onSurface
                                 )
                             }
                             HeroButton(
@@ -437,8 +435,8 @@ fun AuditBarcodeEditOverlays(
 
                     Text(
                         "Or search an existing catalog item below to attach this barcode and edit its details:",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        style = HyperOsTheme.typography.bodySmall,
+                        color = HyperOsTheme.colorScheme.onSurfaceVariant
                     )
 
                     HeroInput(
@@ -455,7 +453,8 @@ fun AuditBarcodeEditOverlays(
                     LazyColumn(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .weight(1f),
+                            .weight(1f)
+                            .hyperOsOverscrollVertical(),
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         items(attachCandidates, key = { it.id }) { candidate ->
@@ -486,8 +485,9 @@ fun AuditBarcodeEditOverlays(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .testTag("unrecognized_attach_item_${candidate.id}"),
-                                colors = CardDefaults.cardColors(
-                                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+                                shape = HyperOsSquircleShape(14.dp),
+                                colors = HyperOsCardDefaults.cardColors(
+                                    containerColor = HyperOsTheme.colorScheme.surfaceContainerLow
                                 )
                             ) {
                                 Row(
@@ -501,12 +501,13 @@ fun AuditBarcodeEditOverlays(
                                         Text(
                                             candidate.name,
                                             fontWeight = FontWeight.Bold,
-                                            style = MaterialTheme.typography.bodyMedium
+                                            style = HyperOsTheme.typography.bodyMedium,
+                                            color = HyperOsTheme.colorScheme.onSurface
                                         )
                                         Text(
                                             "Current Barcode: ${candidate.barcode.ifBlank { "None" }} • Price: ${String.format(Locale.US, "%.2f", candidate.price)} • Stock: ${candidate.stockCount}",
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            style = HyperOsTheme.typography.labelSmall,
+                                            color = HyperOsTheme.colorScheme.onSurfaceVariant
                                         )
                                     }
                                     Row(
@@ -516,13 +517,13 @@ fun AuditBarcodeEditOverlays(
                                         Icon(
                                             Icons.Default.QrCodeScanner,
                                             contentDescription = "Attach Barcode",
-                                            tint = MaterialTheme.colorScheme.primary,
+                                            tint = HyperOsTheme.colorScheme.primary,
                                             modifier = Modifier.size(18.dp)
                                         )
                                         Icon(
                                             Icons.Default.ChevronRight,
                                             contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                            tint = HyperOsTheme.colorScheme.onSurfaceVariant
                                         )
                                     }
                                 }

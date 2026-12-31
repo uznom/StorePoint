@@ -13,29 +13,26 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.R
 import com.munzo.storepoint.data.InventoryMovementEntity
 import com.munzo.storepoint.ui.StorePointViewModel
@@ -44,11 +41,22 @@ import com.munzo.storepoint.ui.components.HeroChipVariant
 import com.munzo.storepoint.ui.components.HeroColor
 import com.munzo.storepoint.ui.components.HeroFilterChip
 import com.munzo.storepoint.ui.components.HeroInput
+import com.munzo.storepoint.ui.components.LazyPaginationFooter
+import com.munzo.storepoint.ui.components.minTouchTarget
+import com.munzo.storepoint.ui.components.rememberOffThreadFilteredList
+import com.munzo.storepoint.ui.components.rememberPaginatedList
 import com.munzo.storepoint.ui.theme.ExpressiveLargeIncreasedShape
 import com.munzo.storepoint.ui.theme.HeroUITheme
+import com.munzo.storepoint.ui.theme.HyperOsTheme
 import com.munzo.storepoint.ui.theme.TactileHapticRole
+import com.munzo.storepoint.ui.theme.hyperOsOverscrollHorizontal
+import com.munzo.storepoint.ui.theme.hyperOsOverscrollVertical
 import com.munzo.storepoint.ui.theme.rememberTactileFeedback
 import com.munzo.storepoint.ui.theme.tabular
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.Text
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -105,15 +113,15 @@ fun InventoryMovementAuditTab(
     var searchQuery by remember { mutableStateOf("") }
     var selectedFilter by remember { mutableStateOf(StockMovementFilter.ALL) }
 
-    val filtered = com.munzo.storepoint.ui.components.rememberOffThreadFilteredList(
+    val filtered = rememberOffThreadFilteredList(
         source = movements,
         query = searchQuery,
         selectedFilter
     ) { list, q ->
         StockMovementAuditFilter.filter(list, q, selectedFilter)
     }
-    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
-    val paginatedWindow = com.munzo.storepoint.ui.components.rememberPaginatedList(
+    val listState = rememberLazyListState()
+    val paginatedWindow = rememberPaginatedList(
         items = filtered,
         listState = listState,
         resetKey = Pair(searchQuery, selectedFilter)
@@ -128,14 +136,14 @@ fun InventoryMovementAuditTab(
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 text = stringResource(R.string.stock_audit_log_title),
-                style = MaterialTheme.typography.titleLarge,
+                style = HyperOsTheme.typography.titleLarge,
                 fontWeight = FontWeight.ExtraBold,
-                color = MaterialTheme.colorScheme.onSurface
+                color = HyperOsTheme.colorScheme.onSurface
             )
             Text(
                 text = stringResource(R.string.stock_audit_log_subtitle),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                style = HyperOsTheme.typography.bodySmall,
+                color = HyperOsTheme.colorScheme.onSurfaceVariant
             )
         }
 
@@ -147,7 +155,10 @@ fun InventoryMovementAuditTab(
             leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
             trailingIcon = {
                 if (searchQuery.isNotEmpty()) {
-                    IconButton(onClick = { searchQuery = "" }) {
+                    IconButton(
+                        onClick = { searchQuery = "" },
+                        modifier = Modifier.minTouchTarget()
+                    ) {
                         Icon(Icons.Default.Clear, contentDescription = "Clear search")
                     }
                 }
@@ -162,6 +173,7 @@ fun InventoryMovementAuditTab(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .hyperOsOverscrollHorizontal()
                 .horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
@@ -193,19 +205,19 @@ fun InventoryMovementAuditTab(
                     Icon(
                         imageVector = Icons.Default.History,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        tint = HyperOsTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(44.dp)
                     )
                     Text(
                         text = "No stock movements recorded yet",
-                        style = MaterialTheme.typography.titleMedium,
+                        style = HyperOsTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = HyperOsTheme.colorScheme.onSurface
                     )
                     Text(
                         text = "Sales, restocks, purchase receipts, and repackaging runs will appear here automatically.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        style = HyperOsTheme.typography.bodySmall,
+                        color = HyperOsTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -214,7 +226,8 @@ fun InventoryMovementAuditTab(
                 state = listState,
                 modifier = Modifier
                     .weight(1f)
-                    .fillMaxWidth(),
+                    .fillMaxWidth()
+                    .hyperOsOverscrollVertical(),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
                 contentPadding = PaddingValues(bottom = 16.dp)
             ) {
@@ -227,7 +240,7 @@ fun InventoryMovementAuditTab(
                 }
                 if (paginatedWindow.hasMore) {
                     item(key = "stock_movement_pagination_footer", contentType = "pagination_footer") {
-                        com.munzo.storepoint.ui.components.LazyPaginationFooter(
+                        LazyPaginationFooter(
                             shownCount = paginatedWindow.visibleItems.size,
                             totalCount = paginatedWindow.totalCount,
                             onLoadMore = paginatedWindow.onLoadMore
@@ -247,7 +260,7 @@ private fun StockMovementRowCard(movement: InventoryMovementEntity) {
         val asLong = movement.quantityDelta.toLong()
         if (movement.quantityDelta == asLong.toDouble()) append(asLong) else append(String.format(Locale.US, "%.2f", movement.quantityDelta))
     }
-    val currentLocale = androidx.compose.ui.platform.LocalLocale.current.platformLocale
+    val currentLocale = LocalLocale.current.platformLocale
     val formattedDate = remember(movement.timestamp, currentLocale) {
         SimpleDateFormat("MMM dd, yyyy · hh:mm a", currentLocale).format(Date(movement.timestamp))
     }
@@ -257,8 +270,8 @@ private fun StockMovementRowCard(movement: InventoryMovementEntity) {
             .fillMaxWidth()
             .testTag("stock_movement_row_${movement.id}"),
         shape = ExpressiveLargeIncreasedShape,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        color = HyperOsTheme.colorScheme.surfaceContainerLow,
+        border = BorderStroke(1.dp, HyperOsTheme.colorScheme.outlineVariant)
     ) {
         Column(
             modifier = Modifier
@@ -273,9 +286,9 @@ private fun StockMovementRowCard(movement: InventoryMovementEntity) {
             ) {
                 Text(
                     text = movement.productName,
-                    style = MaterialTheme.typography.titleSmall,
+                    style = HyperOsTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    color = HyperOsTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
@@ -299,17 +312,17 @@ private fun StockMovementRowCard(movement: InventoryMovementEntity) {
                 )
                 Text(
                     text = "Stock: ${movement.stockBefore} → ${movement.stockAfter}",
-                    style = MaterialTheme.typography.labelMedium.tabular,
+                    style = HyperOsTheme.typography.labelMedium.tabular,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = HyperOsTheme.colorScheme.onSurface
                 )
             }
 
             Text(
                 text = "$formattedDate · @${movement.actorUsername}" +
                     if (movement.reference.isNotBlank()) " · Ref: ${movement.reference}" else "",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = HyperOsTheme.typography.labelSmall,
+                color = HyperOsTheme.colorScheme.onSurfaceVariant,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
@@ -317,8 +330,8 @@ private fun StockMovementRowCard(movement: InventoryMovementEntity) {
             if (movement.notes.isNotBlank()) {
                 Text(
                     text = movement.notes,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    style = HyperOsTheme.typography.bodySmall,
+                    color = HyperOsTheme.colorScheme.onSurfaceVariant
                 )
             }
         }

@@ -17,22 +17,16 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.filled.AccountCircle
-import androidx.compose.material.icons.filled.ChevronRight
-import androidx.compose.material.icons.filled.Fingerprint
-import androidx.compose.material.icons.filled.Key
-import androidx.compose.material.icons.filled.LockReset
-import androidx.compose.material.icons.filled.Login
-import androidx.compose.material.icons.filled.PersonOutline
-import androidx.compose.material.icons.filled.QrCodeScanner
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import com.munzo.storepoint.ui.components.minTouchTarget
+import com.munzo.storepoint.ui.theme.HyperOsBadgeTone
+import com.munzo.storepoint.ui.theme.HyperOsIconBadge
+import com.munzo.storepoint.ui.theme.HyperOsSquircleShape
+import com.munzo.storepoint.ui.theme.HyperOsTheme
+import com.munzo.storepoint.ui.theme.StorePointIcons
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.Text
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -87,14 +81,14 @@ internal fun LoginStageOneUsernamePanel(
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
                 text = stringResource(R.string.login_stage1_title),
-                style = MaterialTheme.typography.headlineSmall,
+                style = HyperOsTheme.typography.headlineSmall,
                 fontWeight = FontWeight.ExtraBold,
-                color = MaterialTheme.colorScheme.onSurface
+                color = HyperOsTheme.colorScheme.onSurface
             )
             Text(
                 text = stringResource(R.string.login_stage1_subtitle),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                style = HyperOsTheme.typography.bodyMedium,
+                color = HyperOsTheme.colorScheme.onSurfaceVariant
             )
         }
 
@@ -103,7 +97,7 @@ internal fun LoginStageOneUsernamePanel(
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("pin_reset_banner"),
-                shape = RoundedCornerShape(20.dp),
+                shape = HyperOsSquircleShape(20.dp),
                 backgroundColor = HeroUITheme.colors.warning.copy(alpha = 0.14f),
                 borderColor = HeroUITheme.colors.warning.copy(alpha = 0.35f)
             ) {
@@ -113,8 +107,8 @@ internal fun LoginStageOneUsernamePanel(
                 ) {
                     Text(
                         text = "This account still uses an older PIN format and needs a quick 4-digit PIN upgrade before signing in.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
+                        style = HyperOsTheme.typography.bodyMedium,
+                        color = HyperOsTheme.colorScheme.onSurface,
                         fontWeight = FontWeight.Medium
                     )
                     HeroButton(
@@ -125,7 +119,7 @@ internal fun LoginStageOneUsernamePanel(
                         color = HeroColor.Warning,
                         variant = HeroButtonVariant.Solid,
                         size = HeroSize.Md,
-                        icon = Icons.Default.LockReset,
+                        icon = StorePointIcons.KeyRound,
                         text = "Set up new 4-digit PIN"
                     )
                 }
@@ -139,9 +133,10 @@ internal fun LoginStageOneUsernamePanel(
             placeholder = { Text(stringResource(R.string.login_username_placeholder)) },
             leadingIcon = {
                 Icon(
-                    imageVector = Icons.Default.AccountCircle,
+                    imageVector = StorePointIcons.UserRound,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary
+                    tint = HyperOsTheme.colorScheme.primary,
+                    modifier = Modifier.size(20.dp)
                 )
             },
             isError = usernameError.isNotEmpty(),
@@ -149,8 +144,8 @@ internal fun LoginStageOneUsernamePanel(
                 {
                     Text(
                         text = usernameError,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error,
+                        style = HyperOsTheme.typography.bodySmall,
+                        color = HyperOsTheme.colorScheme.error,
                         fontWeight = FontWeight.SemiBold
                     )
                 }
@@ -168,7 +163,8 @@ internal fun LoginStageOneUsernamePanel(
             ),
             singleLine = true,
             enabled = !isLookingUp,
-            shape = RoundedCornerShape(16.dp),
+            variant = com.munzo.storepoint.ui.components.HeroInputVariant.Flat,
+            shape = HyperOsSquircleShape(14.dp),
             modifier = Modifier
                 .fillMaxWidth()
                 .testTag("username_input")
@@ -182,33 +178,34 @@ internal fun LoginStageOneUsernamePanel(
             color = HeroColor.Primary,
             variant = HeroButtonVariant.Solid,
             size = HeroSize.Lg,
-            trailingIcon = if (isLookingUp) null else Icons.AutoMirrored.Filled.ArrowForward,
+            trailingIcon = if (isLookingUp) null else StorePointIcons.ArrowRight,
             enabled = !isLookingUp && username.isNotBlank()
         ) {
             if (isLookingUp) {
                 ExpressiveInlineLoadingIndicator(
                     size = 22.dp,
-                    color = MaterialTheme.colorScheme.onPrimary
+                    color = HyperOsTheme.colorScheme.onPrimary
                 )
                 Spacer(modifier = Modifier.width(10.dp))
                 Text(
                     text = "Checking account…",
-                    style = MaterialTheme.typography.titleSmall,
+                    style = HyperOsTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onPrimary
+                    color = HyperOsTheme.colorScheme.onPrimary
                 )
             } else {
                 Text(
                     text = stringResource(R.string.login_continue_action),
-                    style = MaterialTheme.typography.titleSmall,
+                    style = HyperOsTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onPrimary
+                    color = HyperOsTheme.colorScheme.onPrimary
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                    imageVector = StorePointIcons.ArrowRight,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onPrimary
+                    tint = HyperOsTheme.colorScheme.onPrimary,
+                    modifier = Modifier.size(19.dp)
                 )
             }
         }
@@ -237,9 +234,8 @@ internal fun LoginStageTwoPinPanel(
     ) {
         // Active user identity banner with quick "Change" action
         Surface(
-            shape = RoundedCornerShape(20.dp),
-            color = MaterialTheme.colorScheme.surfaceContainer,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            shape = HyperOsSquircleShape(18.dp),
+            color = HyperOsTheme.colorScheme.surfaceContainerLow,
             modifier = Modifier.fillMaxWidth()
         ) {
             Row(
@@ -249,26 +245,19 @@ internal fun LoginStageTwoPinPanel(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Surface(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.primaryContainer,
-                    modifier = Modifier.size(42.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = Icons.Default.PersonOutline,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                            modifier = Modifier.size(22.dp)
-                        )
-                    }
-                }
+                HyperOsIconBadge(
+                    icon = StorePointIcons.UserRound,
+                    tone = if (role.equals("ADMIN", ignoreCase = true)) HyperOsBadgeTone.Blue else HyperOsBadgeTone.Emerald,
+                    size = 42.dp,
+                    iconSize = 20.dp,
+                    cornerRadius = 21.dp
+                )
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = username,
-                        style = MaterialTheme.typography.titleMedium,
+                        style = HyperOsTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface,
+                        color = HyperOsTheme.colorScheme.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -296,9 +285,9 @@ internal fun LoginStageTwoPinPanel(
             ) {
                 Text(
                     text = stringResource(R.string.login_stage2_pin_title, SecurityHelper.PIN_LENGTH),
-                    style = MaterialTheme.typography.titleSmall,
+                    style = HyperOsTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = HyperOsTheme.colorScheme.onSurface
                 )
                 if (isAuthenticating) {
                     Row(
@@ -307,24 +296,24 @@ internal fun LoginStageTwoPinPanel(
                     ) {
                         ExpressiveInlineLoadingIndicator(
                             size = 18.dp,
-                            color = MaterialTheme.colorScheme.primary
+                            color = HyperOsTheme.colorScheme.primary
                         )
                         Text(
                             text = "Verifying…",
-                            style = MaterialTheme.typography.labelMedium,
+                            style = HyperOsTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary
+                            color = HyperOsTheme.colorScheme.primary
                         )
                     }
                 } else {
                     Text(
                         text = "${pin.length}/${SecurityHelper.PIN_LENGTH}",
-                        style = MaterialTheme.typography.labelMedium.tabular,
+                        style = HyperOsTheme.typography.labelMedium.tabular,
                         fontWeight = FontWeight.Bold,
                         color = if (pin.length == SecurityHelper.PIN_LENGTH) {
                             HeroUITheme.colors.success
                         } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
+                            HyperOsTheme.colorScheme.onSurfaceVariant
                         },
                         modifier = Modifier.elasticValuePop(pin.length)
                     )
@@ -355,7 +344,7 @@ internal fun LoginStageTwoPinPanel(
             color = HeroColor.Primary,
             variant = HeroButtonVariant.Solid,
             size = HeroSize.Lg,
-            icon = Icons.Default.Login,
+            icon = StorePointIcons.LogIn,
             text = if (isAuthenticating) "Authorizing…" else stringResource(R.string.login_sign_in_action),
             enabled = !isAuthenticating && pin.length == SecurityHelper.PIN_LENGTH
         )
@@ -368,7 +357,7 @@ internal fun LoginStageTwoPinPanel(
             color = HeroColor.Primary,
             variant = HeroButtonVariant.Flat,
             size = HeroSize.Md,
-            icon = Icons.Default.Key,
+            icon = StorePointIcons.KeyRound,
             text = stringResource(R.string.login_try_another_way),
             enabled = !isAuthenticating
         )
@@ -399,14 +388,14 @@ internal fun LoginTryAnotherWaySheet(
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
                     text = stringResource(R.string.login_try_another_way),
-                    style = MaterialTheme.typography.headlineSmall,
+                    style = HyperOsTheme.typography.headlineSmall,
                     fontWeight = FontWeight.ExtraBold,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = HyperOsTheme.colorScheme.onSurface
                 )
                 Text(
                     text = "Choose another verification method to open the register as $username.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    style = HyperOsTheme.typography.bodyMedium,
+                    color = HyperOsTheme.colorScheme.onSurfaceVariant
                 )
             }
 
@@ -415,7 +404,7 @@ internal fun LoginTryAnotherWaySheet(
             AlternativeAuthMethodCard(
                 title = stringResource(R.string.login_method_scan_badge_title),
                 subtitle = stringResource(R.string.login_method_scan_badge_subtitle),
-                icon = Icons.Default.QrCodeScanner,
+                icon = StorePointIcons.ScanBarcode,
                 badgeText = "CAMERA",
                 enabled = true,
                 testTag = "scan_badge_login_button",
@@ -425,7 +414,7 @@ internal fun LoginTryAnotherWaySheet(
             AlternativeAuthMethodCard(
                 title = stringResource(R.string.login_method_fingerprint_title),
                 subtitle = fingerprintStatusSubtitle,
-                icon = Icons.Default.Fingerprint,
+                icon = StorePointIcons.Fingerprint,
                 badgeText = if (canUseFingerprint) "READY" else "SETUP",
                 enabled = true,
                 isPrimaryAccent = canUseFingerprint,
@@ -457,24 +446,19 @@ private fun AlternativeAuthMethodCard(
 ) {
     val tactile = rememberTactileFeedback()
     val interactionSource = remember { MutableInteractionSource() }
-    val shape = RoundedCornerShape(20.dp)
+    val shape = HyperOsSquircleShape(20.dp)
 
     Surface(
         shape = shape,
-        color = MaterialTheme.colorScheme.surfaceContainerLowest,
-        border = BorderStroke(
-            1.dp,
-            if (isPrimaryAccent) MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)
-            else MaterialTheme.colorScheme.outlineVariant
-        ),
+        color = HyperOsTheme.colorScheme.surfaceContainerLow,
         modifier = Modifier
             .fillMaxWidth()
-            .minimumInteractiveComponentSize()
+            .minTouchTarget()
             .springStretchPress(interactionSource = interactionSource, enabled = enabled)
             .clip(shape)
             .clickable(
                 interactionSource = interactionSource,
-                indication = androidx.compose.material3.ripple(),
+                indication = null,
                 enabled = enabled
             ) {
                 tactile.perform(TactileHapticRole.Tap)
@@ -490,11 +474,11 @@ private fun AlternativeAuthMethodCard(
             horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             Surface(
-                shape = RoundedCornerShape(16.dp),
+                shape = HyperOsSquircleShape(16.dp),
                 color = if (isPrimaryAccent) {
-                    MaterialTheme.colorScheme.primaryContainer
+                    HyperOsTheme.colorScheme.primaryContainer
                 } else {
-                    MaterialTheme.colorScheme.surfaceContainerHigh
+                    HyperOsTheme.colorScheme.surfaceContainerHigh
                 },
                 modifier = Modifier.size(48.dp)
             ) {
@@ -503,9 +487,9 @@ private fun AlternativeAuthMethodCard(
                         imageVector = icon,
                         contentDescription = title,
                         tint = if (isPrimaryAccent) {
-                            MaterialTheme.colorScheme.onPrimaryContainer
+                            HyperOsTheme.colorScheme.onPrimaryContainer
                         } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
+                            HyperOsTheme.colorScheme.onSurfaceVariant
                         },
                         modifier = Modifier.size(24.dp)
                     )
@@ -522,9 +506,9 @@ private fun AlternativeAuthMethodCard(
                 ) {
                     Text(
                         text = title,
-                        style = MaterialTheme.typography.titleMedium,
+                        style = HyperOsTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = HyperOsTheme.colorScheme.onSurface
                     )
                     HeroChip(
                         text = badgeText,
@@ -534,16 +518,16 @@ private fun AlternativeAuthMethodCard(
                 }
                 Text(
                     text = subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    style = HyperOsTheme.typography.bodySmall,
+                    color = HyperOsTheme.colorScheme.onSurfaceVariant
                 )
             }
 
             Icon(
-                imageVector = Icons.Default.ChevronRight,
+                imageVector = StorePointIcons.ChevronRight,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(22.dp)
+                tint = HyperOsTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                modifier = Modifier.size(18.dp)
             )
         }
     }

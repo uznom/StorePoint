@@ -2,18 +2,16 @@ package com.munzo.storepoint.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import top.yukonga.miuix.kmp.theme.Colors
 
 /**
- * Semantic design tokens bridged directly to StorePoint's WCAG-AA Material 3 Expressive 1.5.0
- * ColorScheme and ExpressiveColorRoles. Eliminates color drift between HeroUI wrappers and
- * native M3E components across all screens.
+ * Semantic design tokens bridged directly to Miuix HyperOS [Colors] and [ExpressiveColorRoles].
  */
 data class HeroUIColors(
     val background: Color,
@@ -43,9 +41,9 @@ data class HeroUIColors(
 
 val HeroUILightColors = HeroUIColors(
     background = BackgroundLight,
-    foreground = Color(0xFF1A1C1E),
+    foreground = OnBackgroundLight,
     surface = SurfaceContainerLowestLight,
-    surfaceForeground = Color(0xFF1A1C1E),
+    surfaceForeground = OnBackgroundLight,
     surfaceSecondary = SurfaceContainerLight,
     surfaceTertiary = SurfaceContainerHighestLight,
     overlay = SurfaceContainerLowLight,
@@ -53,7 +51,7 @@ val HeroUILightColors = HeroUIColors(
     separator = OutlineVariantLight,
     fieldBackground = SurfaceContainerLowLight,
     fieldBorder = OutlineLight,
-    muted = Color(0xFF43474E),
+    muted = OnSurfaceVariantLight,
     accent = BluePrimary,
     accentForeground = Color.White,
     success = SuccessLight,
@@ -63,15 +61,15 @@ val HeroUILightColors = HeroUIColors(
     danger = ErrorLight,
     dangerForeground = OnErrorLight,
     defaultBtn = SurfaceContainerHighLight,
-    defaultForeground = OnPrimaryContainerLight,
+    defaultForeground = OnBackgroundLight,
     isDark = false
 )
 
 val HeroUIDarkColors = HeroUIColors(
     background = BackgroundDark,
-    foreground = Color(0xFFE3E2E6),
-    surface = SurfaceContainerLowDark,
-    surfaceForeground = Color(0xFFE3E2E6),
+    foreground = OnBackgroundDark,
+    surface = SurfaceDark,
+    surfaceForeground = OnBackgroundDark,
     surfaceSecondary = SurfaceContainerDark,
     surfaceTertiary = SurfaceContainerHighestDark,
     overlay = SurfaceContainerHighDark,
@@ -79,9 +77,9 @@ val HeroUIDarkColors = HeroUIColors(
     separator = OutlineVariantDark,
     fieldBackground = SurfaceContainerDark,
     fieldBorder = OutlineDark,
-    muted = Color(0xFFC4C6CF),
+    muted = OnSurfaceVariantDark,
     accent = BluePrimaryDark,
-    accentForeground = Color(0xFF0A1633),
+    accentForeground = Color(0xFF06204A),
     success = SuccessDark,
     successForeground = OnSuccessDark,
     warning = WarningDark,
@@ -89,48 +87,48 @@ val HeroUIDarkColors = HeroUIColors(
     danger = ErrorDark,
     dangerForeground = OnErrorDark,
     defaultBtn = SurfaceContainerHighDark,
-    defaultForeground = OnPrimaryContainerDark,
+    defaultForeground = OnBackgroundDark,
     isDark = true
 )
 
-/** Derives [HeroUIColors] directly from the active M3E [ColorScheme] and [ExpressiveColorRoles]. */
+/** Derives [HeroUIColors] directly from Miuix [Colors] and [ExpressiveColorRoles]. */
 fun heroUIColorsFrom(
-    colorScheme: ColorScheme,
+    miuixColors: Colors,
     roles: ExpressiveColorRoles,
     isDark: Boolean
 ): HeroUIColors = HeroUIColors(
-    background = colorScheme.background,
-    foreground = colorScheme.onSurface,
-    surface = if (isDark) colorScheme.surfaceContainerLow else colorScheme.surfaceContainerLowest,
-    surfaceForeground = colorScheme.onSurface,
-    surfaceSecondary = colorScheme.surfaceContainer,
-    surfaceTertiary = colorScheme.surfaceContainerHighest,
-    overlay = colorScheme.surfaceContainerHigh,
-    border = colorScheme.outlineVariant,
-    separator = colorScheme.outlineVariant,
-    fieldBackground = if (isDark) colorScheme.surfaceContainer else colorScheme.surfaceContainerLow,
-    fieldBorder = colorScheme.outline,
-    muted = colorScheme.onSurfaceVariant,
-    accent = colorScheme.primary,
-    accentForeground = colorScheme.onPrimary,
+    background = miuixColors.background,
+    foreground = miuixColors.onSurface,
+    surface = miuixColors.surface,
+    surfaceForeground = miuixColors.onSurface,
+    surfaceSecondary = miuixColors.surfaceContainer,
+    surfaceTertiary = miuixColors.surfaceContainerHighest,
+    overlay = miuixColors.surfaceContainerHigh,
+    border = miuixColors.dividerLine,
+    separator = miuixColors.dividerLine,
+    fieldBackground = miuixColors.surfaceContainer,
+    fieldBorder = miuixColors.outline,
+    muted = miuixColors.onSurfaceSecondary,
+    accent = miuixColors.primary,
+    accentForeground = miuixColors.onPrimary,
     success = roles.success,
     successForeground = roles.onSuccess,
     warning = roles.warning,
     warningForeground = roles.onWarning,
-    danger = colorScheme.error,
-    dangerForeground = colorScheme.onError,
-    defaultBtn = colorScheme.surfaceContainerHigh,
-    defaultForeground = colorScheme.onSurface,
+    danger = miuixColors.error,
+    dangerForeground = miuixColors.onError,
+    defaultBtn = miuixColors.surfaceContainerHigh,
+    defaultForeground = miuixColors.onSurface,
     isDark = isDark
 )
 
-/** Corner radius tokens aligned with Material 3 Expressive 1.5.0 shape scale. */
+/** Corner radius tokens aligned with Xiaomi HyperOS continuous squircles. */
 object HeroUIRadius {
-    val sm = RoundedCornerShape(8.dp)
-    val md = RoundedCornerShape(12.dp)
-    val lg = RoundedCornerShape(16.dp)
-    val xl = RoundedCornerShape(20.dp)
-    val xxl = RoundedCornerShape(28.dp)
+    val sm = HyperOsSquircleShape(8.dp)
+    val md = HyperOsSquircleShape(12.dp)
+    val lg = HyperOsSquircleShape(16.dp)
+    val xl = HyperOsSquircleShape(18.dp)
+    val xxl = HyperOsSquircleShape(24.dp)
     val full = RoundedCornerShape(9999.dp)
 }
 
@@ -148,12 +146,12 @@ object HeroUITheme {
 @Composable
 fun HeroUIThemeProvider(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    colorScheme: ColorScheme? = null,
+    miuixColors: Colors? = null,
     roles: ExpressiveColorRoles? = null,
     content: @Composable () -> Unit
 ) {
-    val resolvedColors = if (colorScheme != null && roles != null) {
-        heroUIColorsFrom(colorScheme, roles, darkTheme)
+    val resolvedColors = if (miuixColors != null && roles != null) {
+        heroUIColorsFrom(miuixColors, roles, darkTheme)
     } else {
         if (darkTheme) HeroUIDarkColors else HeroUILightColors
     }

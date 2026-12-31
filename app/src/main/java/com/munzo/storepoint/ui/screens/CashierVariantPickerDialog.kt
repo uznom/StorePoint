@@ -7,17 +7,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Remove
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -40,10 +33,16 @@ import com.munzo.storepoint.ui.components.HeroChip
 import com.munzo.storepoint.ui.components.HeroChipVariant
 import com.munzo.storepoint.ui.components.HeroColor
 import com.munzo.storepoint.ui.components.HeroTextButton
+import com.munzo.storepoint.ui.components.HyperOsCardDefaults
+import com.munzo.storepoint.ui.components.minTouchTarget
+import com.munzo.storepoint.ui.theme.HyperOsSquircleShape
+import com.munzo.storepoint.ui.theme.HyperOsTheme
 import com.munzo.storepoint.ui.theme.TactileHapticRole
 import com.munzo.storepoint.ui.theme.rememberTactileFeedback
 import com.munzo.storepoint.ui.theme.tabular
-import java.util.Locale
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.Text
 
 @Composable
 fun CashierVariantPickerDialog(
@@ -78,8 +77,8 @@ fun CashierVariantPickerDialog(
                 )
                 Text(
                     text = product.name,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    style = HyperOsTheme.typography.bodySmall,
+                    color = HyperOsTheme.colorScheme.onSurfaceVariant
                 )
             }
         },
@@ -90,8 +89,8 @@ fun CashierVariantPickerDialog(
             ) {
                 // Stock & Quantity Stepper bar
                 Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainer,
+                    shape = HyperOsSquircleShape(16.dp),
+                    color = HyperOsTheme.colorScheme.surfaceContainer,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
@@ -104,7 +103,7 @@ fun CashierVariantPickerDialog(
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = "Quantity to Add",
-                                style = MaterialTheme.typography.labelLarge,
+                                style = HyperOsTheme.typography.labelLarge,
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
@@ -113,15 +112,15 @@ fun CashierVariantPickerDialog(
                                 } else {
                                     "Non-tracked service item"
                                 },
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.primary
+                                style = HyperOsTheme.typography.labelSmall,
+                                color = HyperOsTheme.colorScheme.primary
                             )
                         }
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            FilledTonalIconButton(
+                            Surface(
                                 onClick = {
                                     if (selectedQty > 1) {
                                         tactile.perform(TactileHapticRole.CartAdjust)
@@ -129,30 +128,52 @@ fun CashierVariantPickerDialog(
                                     }
                                 },
                                 enabled = selectedQty > 1,
+                                shape = CircleShape,
+                                color = if (selectedQty > 1) {
+                                    HyperOsTheme.colorScheme.secondaryContainer
+                                } else {
+                                    HyperOsTheme.colorScheme.surfaceContainerHigh
+                                },
                                 modifier = Modifier
-                                    .minimumInteractiveComponentSize()
+                                    .minTouchTarget()
                                     .testTag("variant_qty_dec")
                             ) {
-                                Icon(Icons.Default.Remove, contentDescription = "Decrease quantity")
+                                Icon(
+                                    imageVector = Icons.Default.Remove,
+                                    contentDescription = "Decrease quantity",
+                                    tint = if (selectedQty > 1) {
+                                        HyperOsTheme.colorScheme.onSecondaryContainer
+                                    } else {
+                                        HyperOsTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
+                                    },
+                                    modifier = Modifier.padding(12.dp)
+                                )
                             }
                             Text(
                                 text = "$selectedQty",
-                                style = MaterialTheme.typography.titleMedium.tabular,
+                                style = HyperOsTheme.typography.titleMedium.tabular,
                                 fontWeight = FontWeight.ExtraBold,
                                 modifier = Modifier
                                     .padding(horizontal = 6.dp)
                                     .testTag("variant_qty_value")
                             )
-                            FilledTonalIconButton(
+                            Surface(
                                 onClick = {
                                     tactile.perform(TactileHapticRole.CartAdjust)
                                     selectedQty++
                                 },
+                                shape = CircleShape,
+                                color = HyperOsTheme.colorScheme.secondaryContainer,
                                 modifier = Modifier
-                                    .minimumInteractiveComponentSize()
+                                    .minTouchTarget()
                                     .testTag("variant_qty_inc")
                             ) {
-                                Icon(Icons.Default.Add, contentDescription = "Increase quantity")
+                                Icon(
+                                    imageVector = Icons.Default.Add,
+                                    contentDescription = "Increase quantity",
+                                    tint = HyperOsTheme.colorScheme.onSecondaryContainer,
+                                    modifier = Modifier.padding(12.dp)
+                                )
                             }
                         }
                     }
@@ -186,20 +207,20 @@ fun CashierVariantPickerDialog(
                                 onDismiss()
                             }
                             .testTag("variant_pick_${opt.name.replace(" ", "_")}"),
-                        colors = CardDefaults.cardColors(
+                        colors = HyperOsCardDefaults.cardColors(
                             containerColor = if (!hasEnoughStock) {
-                                MaterialTheme.colorScheme.surfaceContainer
+                                HyperOsTheme.colorScheme.surfaceContainer
                             } else if (matchedVariant?.isDefault == true) {
-                                MaterialTheme.colorScheme.primaryContainer
+                                HyperOsTheme.colorScheme.primaryContainer
                             } else {
-                                MaterialTheme.colorScheme.surfaceContainerLow
+                                HyperOsTheme.colorScheme.surfaceContainerLow
                             }
                         ),
                         border = if (!hasEnoughStock || matchedVariant?.isDefault == true) {
                             BorderStroke(
                                 width = if (matchedVariant?.isDefault == true && hasEnoughStock) 1.5.dp else 1.dp,
-                                color = if (!hasEnoughStock) MaterialTheme.colorScheme.error.copy(alpha = 0.4f)
-                                else MaterialTheme.colorScheme.primary
+                                color = if (!hasEnoughStock) HyperOsTheme.colorScheme.error.copy(alpha = 0.4f)
+                                else HyperOsTheme.colorScheme.primary
                             )
                         } else null
                     ) {
@@ -223,9 +244,9 @@ fun CashierVariantPickerDialog(
                                     Text(
                                         text = opt.name,
                                         fontWeight = FontWeight.Bold,
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = if (hasEnoughStock) MaterialTheme.colorScheme.onSurface
-                                        else MaterialTheme.colorScheme.onSurfaceVariant
+                                        style = HyperOsTheme.typography.bodyMedium,
+                                        color = if (hasEnoughStock) HyperOsTheme.colorScheme.onSurface
+                                        else HyperOsTheme.colorScheme.onSurfaceVariant
                                     )
                                     if (matchedVariant?.isDefault == true) {
                                         HeroChip(
@@ -245,21 +266,21 @@ fun CashierVariantPickerDialog(
                                 if (tracksOwnStock) {
                                     Text(
                                         text = "Deducts $selectedQty from variant stock ($variantStockAvailable available)",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        style = HyperOsTheme.typography.labelSmall,
+                                        color = HyperOsTheme.colorScheme.onSurfaceVariant
                                     )
                                 } else if (opt.multiplier > 1 || selectedQty > 1) {
                                     Text(
                                         text = "Deducts $neededBaseUnits $baseUnitLabel (${opt.multiplier}x × $selectedQty)",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        style = HyperOsTheme.typography.labelSmall,
+                                        color = HyperOsTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
                                 if (matchedVariant?.barcode?.isNotBlank() == true) {
                                     Text(
                                         text = "SKU/Barcode: ${matchedVariant.barcode}",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.outline
+                                        style = HyperOsTheme.typography.labelSmall,
+                                        color = HyperOsTheme.colorScheme.outline
                                     )
                                 }
                                 if (!hasEnoughStock) {
@@ -269,9 +290,9 @@ fun CashierVariantPickerDialog(
                                         } else {
                                             "Insufficient stock (needs $neededBaseUnits $baseUnitLabel)"
                                         },
-                                        style = MaterialTheme.typography.labelSmall,
+                                        style = HyperOsTheme.typography.labelSmall,
                                         fontWeight = FontWeight.SemiBold,
-                                        color = MaterialTheme.colorScheme.error
+                                        color = HyperOsTheme.colorScheme.error
                                     )
                                 }
                             }
@@ -279,16 +300,16 @@ fun CashierVariantPickerDialog(
                                 Text(
                                     text = "$curr${String.format(currentLocale, "%.2f", opt.price)}",
                                     fontWeight = FontWeight.ExtraBold,
-                                    style = MaterialTheme.typography.titleMedium.tabular,
-                                    color = if (hasEnoughStock) MaterialTheme.colorScheme.primary
-                                    else MaterialTheme.colorScheme.outline
+                                    style = HyperOsTheme.typography.titleMedium.tabular,
+                                    color = if (hasEnoughStock) HyperOsTheme.colorScheme.primary
+                                    else HyperOsTheme.colorScheme.outline
                                 )
                                 if (selectedQty > 1) {
                                     Text(
                                         text = "Total $curr${String.format(currentLocale, "%.2f", totalLinePrice)}",
-                                        style = MaterialTheme.typography.labelSmall.tabular,
+                                        style = HyperOsTheme.typography.labelSmall.tabular,
                                         fontWeight = FontWeight.SemiBold,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        color = HyperOsTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
                             }

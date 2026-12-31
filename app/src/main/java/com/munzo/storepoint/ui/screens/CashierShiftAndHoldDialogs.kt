@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
@@ -20,11 +19,6 @@ import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -67,11 +61,19 @@ import com.munzo.storepoint.ui.components.HeroDivider
 import com.munzo.storepoint.ui.components.HeroInput
 import com.munzo.storepoint.ui.components.HeroSize
 import com.munzo.storepoint.ui.components.HeroTextButton
+import com.munzo.storepoint.ui.components.HyperOsCardDefaults
+import com.munzo.storepoint.ui.components.minTouchTarget
 import com.munzo.storepoint.ui.components.rememberActionTapGuard
 import com.munzo.storepoint.ui.theme.ExpressiveMorphingLoader
+import com.munzo.storepoint.ui.theme.HyperOsSquircleShape
+import com.munzo.storepoint.ui.theme.HyperOsTheme
 import com.munzo.storepoint.ui.theme.TactileHapticRole
+import com.munzo.storepoint.ui.theme.hyperOsOverscrollVertical
 import com.munzo.storepoint.ui.theme.rememberTactileFeedback
 import com.munzo.storepoint.ui.theme.tactileBounce
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.Text
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -191,13 +193,13 @@ internal fun CashierShiftStartDialog(
                         Icon(
                             imageVector = Icons.Default.Info,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
+                            tint = HyperOsTheme.colorScheme.primary,
                             modifier = Modifier.size(16.dp)
                         )
                         Text(
                             text = "Wallet balances pre-fill automatically from the ending balances of your previous shift.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.primary
+                            style = HyperOsTheme.typography.bodySmall,
+                            color = HyperOsTheme.colorScheme.primary
                         )
                     }
                 }
@@ -214,8 +216,7 @@ internal fun CashierShiftCloseCoordinator(
     onDismiss: () -> Unit,
     onShiftClosed: () -> Unit
 ) {
-    // Targeted session-scoped SQLite queries via ShiftWalletCoordinator — never loads full
-    // lifetime transactions, drawer logs, or wallet ledger tables into UI memory.
+    // Targeted session-scoped SQLite queries via ShiftWalletCoordinator
     var summary by remember(session.id) { mutableStateOf<ShiftCloseSummary?>(null) }
 
     LaunchedEffect(session.id, storeConfig) {
@@ -283,18 +284,18 @@ internal fun ActiveShiftLogoutWarningDialog(
 ) {
     ExpressiveAlertDialog(
         onDismissRequest = onDismiss,
-        icon = { Icon(Icons.Default.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
+        icon = { Icon(Icons.Default.Lock, contentDescription = null, tint = HyperOsTheme.colorScheme.error) },
         title = { Text("Active Shift Handover Required") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
                     "You have an active open cashier shift (#SES-${activeSession?.id}). Store policy requires physical drawer balancing and reconciliation before logging out.",
-                    style = MaterialTheme.typography.bodyMedium
+                    style = HyperOsTheme.typography.bodyMedium
                 )
                 Text(
                     "Please reconcile your shift now or cancel to return to POS operations.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.outline
+                    style = HyperOsTheme.typography.bodySmall,
+                    color = HyperOsTheme.colorScheme.outline
                 )
             }
         },
@@ -399,7 +400,8 @@ internal fun ResumeParkedTransactionsDialog(
                 LazyColumn(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(280.dp),
+                        .height(280.dp)
+                        .hyperOsOverscrollVertical(),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     items(parkedList, key = { it.id }) { item ->
@@ -407,17 +409,17 @@ internal fun ResumeParkedTransactionsDialog(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .animateItem()
-                                .background(MaterialTheme.colorScheme.surfaceContainerLow, RoundedCornerShape(14.dp))
+                                .background(HyperOsTheme.colorScheme.surfaceContainerLow, HyperOsSquircleShape(14.dp))
                                 .padding(12.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
-                                Text(item.note, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                                Text(item.note, style = HyperOsTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                                 Text(
                                     "Held: ${SimpleDateFormat("HH:mm:ss", currentLocale).format(Date(item.timestamp))}",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    style = HyperOsTheme.typography.labelSmall,
+                                    color = HyperOsTheme.colorScheme.onSurfaceVariant
                                 )
                             }
 
@@ -429,8 +431,11 @@ internal fun ResumeParkedTransactionsDialog(
                                     text = "Resume"
                                 )
 
-                                IconButton(onClick = { onDelete(item.id) }) {
-                                    Icon(Icons.Default.Delete, "Delete parked transaction", tint = MaterialTheme.colorScheme.error)
+                                IconButton(
+                                    onClick = { onDelete(item.id) },
+                                    modifier = Modifier.minTouchTarget()
+                                ) {
+                                    Icon(Icons.Default.Delete, "Delete parked transaction", tint = HyperOsTheme.colorScheme.error)
                                 }
                             }
                         }
@@ -465,8 +470,8 @@ internal fun CartItemRemoveConfirmDialog(
                 label = "Confirm Remove",
                 variant = ExpressiveButtonVariant.FILLED,
                 size = ExpressiveButtonSize.M,
-                containerColor = MaterialTheme.colorScheme.error,
-                contentColor = MaterialTheme.colorScheme.onError
+                containerColor = HyperOsTheme.colorScheme.error,
+                contentColor = HyperOsTheme.colorScheme.onError
             )
         },
         dismissButton = {
@@ -499,8 +504,8 @@ internal fun CartBulkDeleteConfirmDialog(
                 label = "Confirm Bulk Delete",
                 variant = ExpressiveButtonVariant.FILLED,
                 size = ExpressiveButtonSize.M,
-                containerColor = MaterialTheme.colorScheme.error,
-                contentColor = MaterialTheme.colorScheme.onError
+                containerColor = HyperOsTheme.colorScheme.error,
+                contentColor = HyperOsTheme.colorScheme.onError
             )
         },
         dismissButton = {
@@ -526,7 +531,7 @@ internal fun CartClearAllConfirmDialog(
             Icon(
                 imageVector = Icons.Default.DeleteSweep,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.error
+                tint = HyperOsTheme.colorScheme.error
             )
         },
         title = { Text(stringResource(R.string.cart_clear_confirm_title)) },
@@ -544,8 +549,8 @@ internal fun CartClearAllConfirmDialog(
                 label = stringResource(R.string.cart_clear_confirm_action),
                 variant = ExpressiveButtonVariant.FILLED,
                 size = ExpressiveButtonSize.M,
-                containerColor = MaterialTheme.colorScheme.error,
-                contentColor = MaterialTheme.colorScheme.onError
+                containerColor = HyperOsTheme.colorScheme.error,
+                contentColor = HyperOsTheme.colorScheme.onError
             )
         },
         dismissButton = {
@@ -588,29 +593,30 @@ internal fun CartLongPressUomDialog(
             Column(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Text("Product Name: ${product.name}", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
-                Text("Current Unit of Measurement: ${activeUom.name}", style = MaterialTheme.typography.bodyMedium)
-                Text("Base Retail Price: $curr${String.format(Locale.US, "%.2f", product.price)}", style = MaterialTheme.typography.bodySmall)
+                Text("Product Name: ${product.name}", style = HyperOsTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
+                Text("Current Unit of Measurement: ${activeUom.name}", style = HyperOsTheme.typography.bodyMedium)
+                Text("Base Retail Price: $curr${String.format(Locale.US, "%.2f", product.price)}", style = HyperOsTheme.typography.bodySmall)
                 if (product.cost > 0.0) {
                     Text(
                         "Dealer's Cost Price: $curr${String.format(Locale.US, "%.2f", product.cost * activeUom.multiplier)}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        style = HyperOsTheme.typography.bodySmall,
+                        color = HyperOsTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                Text("Selected Qty: $qty unit(s)", style = MaterialTheme.typography.bodySmall)
+                Text("Selected Qty: $qty unit(s)", style = HyperOsTheme.typography.bodySmall)
                 Text(
                     "Line Subtotal: $curr${String.format(Locale.US, "%.2f", subtotalValue)}",
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = HyperOsTheme.typography.bodyMedium,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
+                    color = HyperOsTheme.colorScheme.primary
                 )
 
                 HeroDivider(modifier = Modifier.padding(vertical = 4.dp))
-                Text("Switch Unit of Measurement:", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
+                Text("Switch Unit of Measurement:", style = HyperOsTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
 
                 uomsList.forEach { option ->
                     val isOptionSelected = activeUom.name == option.name
+                    val optionShape = HyperOsSquircleShape(16.dp)
                     HeroCard(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -620,13 +626,13 @@ internal fun CartLongPressUomDialog(
                             }
                             .border(
                                 width = if (isOptionSelected) 2.dp else 0.dp,
-                                color = if (isOptionSelected) MaterialTheme.colorScheme.primary else Color.Transparent,
-                                shape = RoundedCornerShape(16.dp)
+                                color = if (isOptionSelected) HyperOsTheme.colorScheme.primary else Color.Transparent,
+                                shape = optionShape
                             ),
-                        shape = RoundedCornerShape(16.dp),
-                        colors = CardDefaults.cardColors(
-                            containerColor = if (isOptionSelected) MaterialTheme.colorScheme.primaryContainer
-                            else MaterialTheme.colorScheme.surfaceContainerLow
+                        shape = optionShape,
+                        colors = HyperOsCardDefaults.cardColors(
+                            containerColor = if (isOptionSelected) HyperOsTheme.colorScheme.primaryContainer
+                            else HyperOsTheme.colorScheme.surfaceContainerLow
                         )
                     ) {
                         Row(
@@ -637,14 +643,14 @@ internal fun CartLongPressUomDialog(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Column {
-                                Text(option.name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
-                                Text("Multiplier: ×${option.multiplier}", style = MaterialTheme.typography.labelSmall)
+                                Text(option.name, style = HyperOsTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
+                                Text("Multiplier: ×${option.multiplier}", style = HyperOsTheme.typography.labelSmall)
                             }
                             Text(
                                 text = "$curr${String.format(Locale.US, "%.2f", option.price)}",
-                                style = MaterialTheme.typography.bodyMedium,
+                                style = HyperOsTheme.typography.bodyMedium,
                                 fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary
+                                color = HyperOsTheme.colorScheme.primary
                             )
                         }
                     }

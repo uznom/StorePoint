@@ -11,12 +11,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Receipt
 import androidx.compose.material.icons.filled.Store
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import com.munzo.storepoint.ui.theme.HyperOsTheme
+import top.yukonga.miuix.kmp.basic.HorizontalDivider
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.Text
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -54,7 +54,7 @@ fun SetupStageStorePanel(
             title = stringResource(R.string.setup_stage1_title),
             subtitle = stringResource(R.string.setup_stage1_subtitle),
             icon = Icons.Default.Store,
-            iconColor = MaterialTheme.colorScheme.primary
+            iconColor = HyperOsTheme.colorScheme.primary
         )
 
         if (existingBackupMeta != null && !showRestoreDismissed) {
@@ -77,7 +77,7 @@ fun SetupStageStorePanel(
                 Icon(
                     imageVector = Icons.Default.Store,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary
+                    tint = HyperOsTheme.colorScheme.primary
                 )
             },
             modifier = Modifier
@@ -91,8 +91,8 @@ fun SetupStageStorePanel(
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = ExpressiveLargeIncreasedShape,
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+            color = HyperOsTheme.colorScheme.surfaceContainerHigh,
+            border = BorderStroke(1.dp, HyperOsTheme.colorScheme.outlineVariant)
         ) {
             Column(
                 modifier = Modifier.padding(16.dp),
@@ -106,27 +106,27 @@ fun SetupStageStorePanel(
                     Icon(
                         imageVector = Icons.Default.Receipt,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
+                        tint = HyperOsTheme.colorScheme.primary,
                         modifier = Modifier.size(16.dp)
                     )
                     Text(
                         text = stringResource(R.string.setup_receipt_preview_label),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary,
+                        style = HyperOsTheme.typography.labelMedium,
+                        color = HyperOsTheme.colorScheme.primary,
                         fontWeight = FontWeight.Bold
                     )
                 }
 
                 HorizontalDivider(
                     modifier = Modifier.padding(vertical = 4.dp),
-                    color = MaterialTheme.colorScheme.outlineVariant
+                    color = HyperOsTheme.colorScheme.outlineVariant
                 )
 
                 Text(
                     text = formData.storeName.trim().ifEmpty { stringResource(R.string.setup_store_name_placeholder) },
-                    style = MaterialTheme.typography.titleMedium,
+                    style = HyperOsTheme.typography.titleMedium,
                     fontWeight = FontWeight.ExtraBold,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    color = HyperOsTheme.colorScheme.onSurface,
                     textAlign = TextAlign.Center,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
@@ -134,8 +134,8 @@ fun SetupStageStorePanel(
 
                 Text(
                     text = "OFFICIAL RETAIL RECEIPT · TERMINAL #01",
-                    style = MaterialTheme.typography.labelSmall.tabular,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = HyperOsTheme.typography.labelSmall.tabular,
+                    color = HyperOsTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center
                 )
 
@@ -147,14 +147,14 @@ fun SetupStageStorePanel(
                 ) {
                     Text(
                         text = "Sample Item × 1",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        style = HyperOsTheme.typography.bodySmall,
+                        color = HyperOsTheme.colorScheme.onSurfaceVariant
                     )
                     Text(
                         text = "${formData.currencySymbol}100.00",
-                        style = MaterialTheme.typography.bodySmall.tabular,
+                        style = HyperOsTheme.typography.bodySmall.tabular,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = HyperOsTheme.colorScheme.onSurface
                     )
                 }
             }

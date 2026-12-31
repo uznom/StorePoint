@@ -1,25 +1,46 @@
 package com.munzo.storepoint.ui.screens
 
 import android.content.Context
-import android.content.Intent
-import android.net.Uri
 import android.widget.Toast
-import com.munzo.storepoint.util.DigitalServicesHelper
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material.icons.filled.AccountBalanceWallet
+import androidx.compose.material.icons.filled.ArrowDownward
+import androidx.compose.material.icons.filled.ArrowUpward
+import androidx.compose.material.icons.filled.Call
+import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.CreditCard
+import androidx.compose.material.icons.filled.Launch
+import androidx.compose.material.icons.filled.Payments
+import androidx.compose.material.icons.filled.Phone
+import androidx.compose.material.icons.filled.PriceCheck
+import androidx.compose.material.icons.filled.ShoppingCart
+import androidx.compose.material.icons.filled.Storefront
+import androidx.compose.material.icons.filled.Verified
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
@@ -31,18 +52,32 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.munzo.storepoint.data.Product
+import com.munzo.storepoint.data.StorePointRepository
 import com.munzo.storepoint.ui.components.ExpressiveButtonGroup
 import com.munzo.storepoint.ui.components.ExpressiveChip
+import com.munzo.storepoint.ui.components.HeroCard
+import com.munzo.storepoint.ui.components.HeroChip
+import com.munzo.storepoint.ui.components.HeroChipVariant
+import com.munzo.storepoint.ui.components.HeroColor
+import com.munzo.storepoint.ui.components.HeroDivider
+import com.munzo.storepoint.ui.components.HeroInput
+import com.munzo.storepoint.ui.components.HyperOsCardDefaults
 import com.munzo.storepoint.ui.theme.ExpressiveSplitButton
 import com.munzo.storepoint.ui.theme.GCashColor
+import com.munzo.storepoint.ui.theme.HyperOsSquircleShape
+import com.munzo.storepoint.ui.theme.HyperOsTheme
 import com.munzo.storepoint.ui.theme.LoadColor
 import com.munzo.storepoint.ui.theme.MayaColor
-import com.munzo.storepoint.ui.components.*
-import java.util.Locale
+import com.munzo.storepoint.ui.theme.hyperOsOverscrollHorizontal
+import com.munzo.storepoint.ui.theme.hyperOsOverscrollVertical
+import com.munzo.storepoint.util.DigitalServicesHelper
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.Text
+import kotlin.math.floor
 
 fun calculateTieredStoreFee(amount: Double, baseFeePerThousand: Double = 10.0): Double {
     if (amount <= 0.0) return 0.0
-    val k = java.lang.Math.floor(amount / 1000.0).toInt()
+    val k = floor(amount / 1000.0).toInt()
     val baseMultiplier = if (baseFeePerThousand > 0.0) baseFeePerThousand else 10.0
     val baseFee = k * baseMultiplier
     val r = amount % 1000.0
@@ -55,7 +90,6 @@ fun calculateTieredStoreFee(amount: Double, baseFeePerThousand: Double = 10.0): 
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DigitalServicesForm(
     curr: String,
@@ -94,8 +128,8 @@ fun DigitalServicesForm(
         }
         mutableStateOf(initialFound ?: defaultService)
     }
-    var selectedAction by remember { mutableStateOf("Cash In") } // "Cash In", "Cash Out"
-    var selectedNetwork by remember(initialNetwork) { mutableStateOf(initialNetwork) } // "Smart", "TNT", "Globe", "TM"
+    var selectedAction by remember { mutableStateOf("Cash In") }
+    var selectedNetwork by remember(initialNetwork) { mutableStateOf(initialNetwork) }
     var mobileNumber by remember { mutableStateOf("") }
     var amountStr by remember { mutableStateOf("") }
     var customFeeInput by remember(selectedService, selectedAction) { mutableStateOf("") }
@@ -128,7 +162,6 @@ fun DigitalServicesForm(
     } else if (selectedAction == "Cash In") {
         amount + storeFee + bankFee
     } else {
-        // Cash-Out: customer sends Amount. We hand them Amount - storeFee.
         amount - storeFee
     }
 
@@ -136,20 +169,20 @@ fun DigitalServicesForm(
         modifier = modifier
             .fillMaxWidth()
             .testTag("digital_services_card"),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceColorAtElevation(1.dp)
+        shape = HyperOsSquircleShape(18.dp),
+        colors = HyperOsCardDefaults.cardColors(
+            containerColor = HyperOsTheme.colorScheme.surfaceContainerLow
         ),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        border = BorderStroke(1.dp, HyperOsTheme.colorScheme.outlineVariant)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .hyperOsOverscrollVertical()
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Header
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -157,27 +190,28 @@ fun DigitalServicesForm(
                 Icon(
                     imageVector = Icons.Default.Storefront,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
+                    tint = HyperOsTheme.colorScheme.primary,
                     modifier = Modifier.size(24.dp)
                 )
                 Column {
                     Text(
                         text = "Sari-Sari Digital Services",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
+                        style = HyperOsTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = HyperOsTheme.colorScheme.onSurface
                     )
                     Text(
                         text = "Surcharge fees & accounting calculated automatically",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        style = HyperOsTheme.typography.labelSmall,
+                        color = HyperOsTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
 
-            // Service Selector (GCash / Maya / Load) — responsive: equal-width cards on
-            // wide windows, stacked full-width cards on narrow phones so labels never clip.
-            androidx.compose.foundation.layout.BoxWithConstraints(
-                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
+            BoxWithConstraints(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 4.dp)
             ) {
                 val stackServices = maxWidth < 360.dp
                 val services = listOf("GCash", "Maya", "Load").filter { service ->
@@ -202,7 +236,6 @@ fun DigitalServicesForm(
                         animationSpec = spring(dampingRatio = 0.55f, stiffness = 250f),
                         label = "CornerShift"
                     )
-                    // Unselected items recede instead of growing, so cards never overlap.
                     val scaleFactor by animateFloatAsState(
                         targetValue = if (isSelected) 1f else 0.97f,
                         animationSpec = spring(dampingRatio = 0.6f, stiffness = 300f),
@@ -222,14 +255,14 @@ fun DigitalServicesForm(
                                 scaleX = scaleFactor
                                 scaleY = scaleFactor
                             },
-                        colors = CardDefaults.cardColors(
+                        colors = HyperOsCardDefaults.cardColors(
                             containerColor = if (isSelected) color.copy(alpha = 0.15f)
-                            else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                            else HyperOsTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
                         ),
-                        shape = RoundedCornerShape(shapeCorner),
+                        shape = HyperOsSquircleShape(shapeCorner),
                         border = BorderStroke(
                             width = if (isSelected) 2.5.dp else 1.dp,
-                            color = if (isSelected) color else MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)
+                            color = if (isSelected) color else HyperOsTheme.colorScheme.outline.copy(alpha = 0.4f)
                         )
                     ) {
                         Row(
@@ -247,15 +280,15 @@ fun DigitalServicesForm(
                             Icon(
                                 imageVector = icon,
                                 contentDescription = null,
-                                tint = if (isSelected) color else MaterialTheme.colorScheme.onSurfaceVariant,
+                                tint = if (isSelected) color else HyperOsTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
                                 text = service,
-                                style = MaterialTheme.typography.labelLarge,
+                                style = HyperOsTheme.typography.labelLarge,
                                 fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.Medium,
-                                color = if (isSelected) color else MaterialTheme.colorScheme.onSurface,
+                                color = if (isSelected) color else HyperOsTheme.colorScheme.onSurface,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -285,13 +318,12 @@ fun DigitalServicesForm(
                 }
             }
 
-            // Pay-First Flow Note: Cashier collects payment first before launching GCash or Load app post-checkout
             HeroCard(
                 modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.35f)
+                colors = HyperOsCardDefaults.cardColors(
+                    containerColor = HyperOsTheme.colorScheme.secondaryContainer.copy(alpha = 0.35f)
                 ),
-                shape = RoundedCornerShape(8.dp)
+                shape = HyperOsSquircleShape(10.dp)
             ) {
                 Row(
                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
@@ -301,25 +333,24 @@ fun DigitalServicesForm(
                     Icon(
                         imageVector = Icons.Default.Verified,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.secondary,
+                        tint = HyperOsTheme.colorScheme.secondary,
                         modifier = Modifier.size(16.dp)
                     )
                     Text(
                         text = "Pay-First Flow: Customer pays first. App launcher will open post-checkout.",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSecondaryContainer
+                        style = HyperOsTheme.typography.labelSmall,
+                        color = HyperOsTheme.colorScheme.onSecondaryContainer
                     )
                 }
             }
 
-            // Action / Type selector (Cash In / Cash Out) — M3E connected button group
-            // keeps both options on one segmented surface with full labels at any width.
             if (selectedService != "Load") {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
                         "Transaction Type:",
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold
+                        style = HyperOsTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = HyperOsTheme.colorScheme.onSurface
                     )
                     ExpressiveButtonGroup(
                         options = listOf(
@@ -329,16 +360,23 @@ fun DigitalServicesForm(
                         selectedIndex = if (selectedAction == "Cash In") 0 else 1,
                         onSelected = { index -> selectedAction = if (index == 0) "Cash In" else "Cash Out" },
                         connected = true,
-                        modifier = Modifier.fillMaxWidth().testTag("digital_action_group")
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("digital_action_group")
                     )
                 }
             } else {
-                // Network Selector - ONLY shown for Load
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("Load Mobile Network:", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                    Text(
+                        "Load Mobile Network:",
+                        style = HyperOsTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = HyperOsTheme.colorScheme.onSurface
+                    )
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .hyperOsOverscrollHorizontal()
                             .horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
@@ -354,7 +392,6 @@ fun DigitalServicesForm(
                 }
             }
 
-            // Input Fields Row
             HeroInput(
                 value = amountStr,
                 onValueChange = { amountStr = it },
@@ -362,11 +399,12 @@ fun DigitalServicesForm(
                 placeholder = { Text("0.00") },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                modifier = Modifier.fillMaxWidth().testTag("digital_amount_input"),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("digital_amount_input"),
                 leadingIcon = { Icon(Icons.Default.Payments, null, modifier = Modifier.size(16.dp)) }
             )
 
-            // Customer Mobile Number Input (for GCash, Maya, Load)
             HeroInput(
                 value = mobileNumber,
                 onValueChange = { input ->
@@ -385,7 +423,9 @@ fun DigitalServicesForm(
                 placeholder = { Text("e.g. 09171234567") },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-                modifier = Modifier.fillMaxWidth().testTag("digital_mobile_input"),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("digital_mobile_input"),
                 leadingIcon = { Icon(Icons.Default.Phone, null, modifier = Modifier.size(16.dp)) },
                 supportingText = {
                     Text(
@@ -397,7 +437,6 @@ fun DigitalServicesForm(
                 }
             )
 
-            // Variable Store Charge & Bank Fee Inputs
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -409,7 +448,9 @@ fun DigitalServicesForm(
                     placeholder = { Text(String.format(currentLocale, "%.2f", computedDefaultFee)) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    modifier = Modifier.weight(1f).testTag("digital_fee_input"),
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("digital_fee_input"),
                     leadingIcon = { Icon(Icons.Default.PriceCheck, null, modifier = Modifier.size(16.dp)) },
                     supportingText = {
                         val defStr = String.format(currentLocale, "%.2f", computedDefaultFee)
@@ -426,7 +467,9 @@ fun DigitalServicesForm(
                         placeholder = { Text(String.format(currentLocale, "%.2f", defaultMayaBankFee)) },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        modifier = Modifier.weight(1f).testTag("digital_bank_fee_input"),
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("digital_bank_fee_input"),
                         supportingText = {
                             val bankStr = String.format(currentLocale, "%.2f", defaultMayaBankFee)
                             Text(if (customBankFeeInput.isEmpty()) "Owner default: $curr$bankStr" else "Custom bank fee")
@@ -435,32 +478,38 @@ fun DigitalServicesForm(
                 }
             }
 
-            // Quick Pre-filled Amount Chips
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("Quick Cash Presets:", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    "Quick Cash Presets:",
+                    style = HyperOsTheme.typography.labelSmall,
+                    color = HyperOsTheme.colorScheme.onSurfaceVariant
+                )
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .hyperOsOverscrollHorizontal()
                         .horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     val presets = if (selectedService == "Load") listOf("20", "50", "100", "200") else listOf("100", "300", "500", "1000", "1500")
                     presets.forEach { preset ->
-                        SuggestionChip(
-                            onClick = { amountStr = preset },
-                            label = { Text("$curr$preset") }
+                        HeroChip(
+                            text = "$curr$preset",
+                            variant = HeroChipVariant.Flat,
+                            color = if (amountStr == preset) HeroColor.Primary else HeroColor.Default,
+                            onClick = { amountStr = preset }
                         )
                     }
                 }
             }
 
-            // Receipt Breakdown / Calculations Dashboard
             HeroCard(
                 modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surface
+                shape = HyperOsSquircleShape(14.dp),
+                colors = HyperOsCardDefaults.cardColors(
+                    containerColor = HyperOsTheme.colorScheme.surface
                 ),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                border = BorderStroke(1.dp, HyperOsTheme.colorScheme.outlineVariant)
             ) {
                 Column(
                     modifier = Modifier.padding(12.dp),
@@ -468,19 +517,19 @@ fun DigitalServicesForm(
                 ) {
                     Text(
                         text = "TRANSACTION BREAKDOWN",
-                        style = MaterialTheme.typography.labelSmall,
+                        style = HyperOsTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.outline
+                        color = HyperOsTheme.colorScheme.outline
                     )
 
-                    HeroDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                    HeroDivider(color = HyperOsTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Text("Base Retailing Amount:", style = MaterialTheme.typography.bodySmall)
-                        Text("$curr${String.format(currentLocale, "%.2f", amount)}", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
+                        Text("Base Retailing Amount:", style = HyperOsTheme.typography.bodySmall, color = HyperOsTheme.colorScheme.onSurface)
+                        Text("$curr${String.format(currentLocale, "%.2f", amount)}", style = HyperOsTheme.typography.bodySmall, fontWeight = FontWeight.Bold, color = HyperOsTheme.colorScheme.onSurface)
                     }
 
                     if (selectedService != "Load") {
@@ -488,69 +537,66 @@ fun DigitalServicesForm(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Text("Store Service Fee:", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary)
-                            Text("$curr${String.format(currentLocale, "%.2f", storeFee)}", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.secondary)
+                            Text("Store Service Fee:", style = HyperOsTheme.typography.bodySmall, color = HyperOsTheme.colorScheme.secondary)
+                            Text("$curr${String.format(currentLocale, "%.2f", storeFee)}", style = HyperOsTheme.typography.bodySmall, fontWeight = FontWeight.Bold, color = HyperOsTheme.colorScheme.secondary)
                         }
                         if (bankFee > 0.0) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
-                                Text("Maya Transfer Bank Fee (via GCash):", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.tertiary)
-                                Text("$curr${String.format(currentLocale, "%.2f", bankFee)}", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.tertiary)
+                                Text("Maya Transfer Bank Fee (via GCash):", style = HyperOsTheme.typography.bodySmall, color = HyperOsTheme.colorScheme.tertiary)
+                                Text("$curr${String.format(currentLocale, "%.2f", bankFee)}", style = HyperOsTheme.typography.bodySmall, fontWeight = FontWeight.Bold, color = HyperOsTheme.colorScheme.tertiary)
                             }
                         }
-                    } else { // Load
-                        val loadWalletCost = com.munzo.storepoint.data.StorePointRepository.roundMoney(amount * 0.98)
-                        val loadProfit = com.munzo.storepoint.data.StorePointRepository.roundMoney(storeFee + (amount * 0.02))
+                    } else {
+                        val loadWalletCost = StorePointRepository.roundMoney(amount * 0.98)
+                        val loadProfit = StorePointRepository.roundMoney(storeFee + (amount * 0.02))
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Text("Customer Surcharge (Store Fee):", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary)
-                            Text("$curr${String.format(currentLocale, "%.2f", storeFee)}", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.secondary)
+                            Text("Customer Surcharge (Store Fee):", style = HyperOsTheme.typography.bodySmall, color = HyperOsTheme.colorScheme.secondary)
+                            Text("$curr${String.format(currentLocale, "%.2f", storeFee)}", style = HyperOsTheme.typography.bodySmall, fontWeight = FontWeight.Bold, color = HyperOsTheme.colorScheme.secondary)
                         }
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Text("Retailer Wallet Cost (2% Rebate):", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.tertiary)
-                            Text("$curr${String.format(currentLocale, "%.2f", loadWalletCost)}", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.tertiary)
+                            Text("Retailer Wallet Cost (2% Rebate):", style = HyperOsTheme.typography.bodySmall, color = HyperOsTheme.colorScheme.tertiary)
+                            Text("$curr${String.format(currentLocale, "%.2f", loadWalletCost)}", style = HyperOsTheme.typography.bodySmall, fontWeight = FontWeight.Bold, color = HyperOsTheme.colorScheme.tertiary)
                         }
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Text("Net Retailer Profit (Fee + 2%):", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
-                            Text("+$curr${String.format(currentLocale, "%.2f", loadProfit)}", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.primary)
+                            Text("Net Retailer Profit (Fee + 2%):", style = HyperOsTheme.typography.bodySmall, color = HyperOsTheme.colorScheme.primary)
+                            Text("+$curr${String.format(currentLocale, "%.2f", loadProfit)}", style = HyperOsTheme.typography.bodySmall, fontWeight = FontWeight.ExtraBold, color = HyperOsTheme.colorScheme.primary)
                         }
                     }
 
-                    HeroDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                    HeroDivider(color = HyperOsTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        val totalLabel = if (selectedService == "Load") {
-                            "Total Collected from Customer:"
-                        } else if (selectedAction == "Cash In") {
+                        val totalLabel = if (selectedService == "Load" || selectedAction == "Cash In") {
                             "Total Collected from Customer:"
                         } else {
                             "Disbursed Cash to Customer:"
                         }
-                        val finalCostStyle = if (selectedAction == "Cash In" || selectedService == "Load") MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
+                        val finalCostStyle = if (selectedAction == "Cash In" || selectedService == "Load") HyperOsTheme.colorScheme.primary else HyperOsTheme.colorScheme.error
 
-                        Text(totalLabel, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
+                        Text(totalLabel, style = HyperOsTheme.typography.bodyMedium, fontWeight = FontWeight.ExtraBold, color = HyperOsTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
                         Text(
                             text = "$curr${String.format(currentLocale, "%.2f", totalToPay)}",
-                            style = MaterialTheme.typography.titleMedium,
+                            style = HyperOsTheme.typography.titleMedium,
                             fontWeight = FontWeight.Black,
                             color = finalCostStyle
                         )
                     }
 
-                    // Accounting balance preview
                     if (selectedService == "GCash" || selectedService == "Maya") {
                         Spacer(modifier = Modifier.height(4.dp))
                         val isMaya = selectedService == "Maya"
@@ -564,8 +610,8 @@ fun DigitalServicesForm(
                         val displayedBal = if (isSensitiveDataVisible) "$curr${String.format(currentLocale, "%.2f", calculatedBal.coerceAtLeast(0.0))}" else "$curr••••"
                         Text(
                             text = "Estimated final $balLabel $displayedBal",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.outline
+                            style = HyperOsTheme.typography.labelSmall,
+                            color = HyperOsTheme.colorScheme.outline
                         )
                     } else if (selectedService == "Load") {
                         Spacer(modifier = Modifier.height(4.dp))
@@ -574,119 +620,129 @@ fun DigitalServicesForm(
                             selectedNetwork.equals("DITO", ignoreCase = true)
                         val walletName = if (isSmartOrDito) "$selectedNetwork Load" else "Globe Load"
                         val currentWalletBal = if (isSmartOrDito) smartLoadBalance else globeLoadBalance
-                        val loadWalletCost = com.munzo.storepoint.data.StorePointRepository.roundMoney(amount * 0.98)
+                        val loadWalletCost = StorePointRepository.roundMoney(amount * 0.98)
                         val calculatedBal = (currentWalletBal - loadWalletCost).coerceAtLeast(0.0)
                         val displayedBal = if (isSensitiveDataVisible) "$curr${String.format(currentLocale, "%.2f", calculatedBal)}" else "$curr••••"
                         Text(
                             text = "Estimated final $walletName Wallet: $displayedBal (Cost: $curr${String.format(currentLocale, "%.2f", loadWalletCost)})",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.outline
+                            style = HyperOsTheme.typography.labelSmall,
+                            color = HyperOsTheme.colorScheme.outline
                         )
                     }
                 }
             }
 
-            // Direct SMS / USSD / E-Wallet Trigger Shortcuts
             if (amount > 0.0) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .hyperOsOverscrollHorizontal()
                         .horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     if (selectedService == "Load") {
                         val ussdCode = DigitalServicesHelper.getUssdCodeForNetwork(selectedNetwork)
-                        AssistChip(
-                            onClick = { DigitalServicesHelper.launchDialer(context, ussdCode) },
-                            label = { Text("USSD ($ussdCode)") },
-                            leadingIcon = { Icon(Icons.Default.Call, null, modifier = Modifier.size(14.dp)) }
+                        HeroChip(
+                            text = "USSD ($ussdCode)",
+                            icon = Icons.Default.Call,
+                            variant = HeroChipVariant.Flat,
+                            color = HeroColor.Primary,
+                            onClick = { DigitalServicesHelper.launchDialer(context, ussdCode) }
                         )
                         if (mobileNumber.isNotBlank()) {
                             val smsCmd = DigitalServicesHelper.getSmsCommand(selectedService, selectedNetwork, mobileNumber, amount)
-                            AssistChip(
-                                onClick = { DigitalServicesHelper.launchSms(context, mobileNumber, smsCmd) },
-                                label = { Text("Direct SMS") },
-                                leadingIcon = { Icon(Icons.AutoMirrored.Filled.Send, null, modifier = Modifier.size(14.dp)) }
+                            HeroChip(
+                                text = "Direct SMS",
+                                icon = Icons.AutoMirrored.Filled.Send,
+                                variant = HeroChipVariant.Flat,
+                                color = HeroColor.Default,
+                                onClick = { DigitalServicesHelper.launchSms(context, mobileNumber, smsCmd) }
                             )
                         }
                     } else if (selectedService == "GCash") {
-                        AssistChip(
-                            onClick = { DigitalServicesHelper.launchGCash(context) },
-                            label = { Text("Open GCash") },
-                            leadingIcon = { Icon(Icons.Default.Launch, null, modifier = Modifier.size(14.dp)) }
+                        HeroChip(
+                            text = "Open GCash",
+                            icon = Icons.Default.Launch,
+                            variant = HeroChipVariant.Flat,
+                            color = HeroColor.Primary,
+                            onClick = { DigitalServicesHelper.launchGCash(context) }
                         )
                         if (mobileNumber.isNotBlank()) {
                             val smsMsg = "GCash $selectedAction: ₱${String.format(currentLocale, "%.2f", amount)}"
-                            AssistChip(
-                                onClick = { DigitalServicesHelper.launchSms(context, mobileNumber, smsMsg) },
-                                label = { Text("SMS Notice") },
-                                leadingIcon = { Icon(Icons.AutoMirrored.Filled.Send, null, modifier = Modifier.size(14.dp)) }
+                            HeroChip(
+                                text = "SMS Notice",
+                                icon = Icons.AutoMirrored.Filled.Send,
+                                variant = HeroChipVariant.Flat,
+                                color = HeroColor.Default,
+                                onClick = { DigitalServicesHelper.launchSms(context, mobileNumber, smsMsg) }
                             )
                         }
                     } else if (selectedService == "Maya") {
-                        AssistChip(
-                            onClick = { DigitalServicesHelper.launchMaya(context) },
-                            label = { Text("Open Maya") },
-                            leadingIcon = { Icon(Icons.Default.Launch, null, modifier = Modifier.size(14.dp)) }
+                        HeroChip(
+                            text = "Open Maya",
+                            icon = Icons.Default.Launch,
+                            variant = HeroChipVariant.Flat,
+                            color = HeroColor.Primary,
+                            onClick = { DigitalServicesHelper.launchMaya(context) }
                         )
                         if (mobileNumber.isNotBlank()) {
                             val smsMsg = "Maya $selectedAction: ₱${String.format(currentLocale, "%.2f", amount)}"
-                            AssistChip(
-                                onClick = { DigitalServicesHelper.launchSms(context, mobileNumber, smsMsg) },
-                                label = { Text("SMS Notice") },
-                                leadingIcon = { Icon(Icons.AutoMirrored.Filled.Send, null, modifier = Modifier.size(14.dp)) }
+                            HeroChip(
+                                text = "SMS Notice",
+                                icon = Icons.AutoMirrored.Filled.Send,
+                                variant = HeroChipVariant.Flat,
+                                color = HeroColor.Default,
+                                onClick = { DigitalServicesHelper.launchSms(context, mobileNumber, smsMsg) }
                             )
                         }
                     }
                     if (mobileNumber.isNotBlank()) {
-                        AssistChip(
-                            onClick = { DigitalServicesHelper.copyToClipboard(context, "Mobile Number", mobileNumber) },
-                            label = { Text("Copy Number") },
-                            leadingIcon = { Icon(Icons.Default.ContentCopy, null, modifier = Modifier.size(14.dp)) }
+                        HeroChip(
+                            text = "Copy Number",
+                            icon = Icons.Default.ContentCopy,
+                            variant = HeroChipVariant.Flat,
+                            color = HeroColor.Default,
+                            onClick = { DigitalServicesHelper.copyToClipboard(context, "Mobile Number", mobileNumber) }
                         )
                     }
                 }
             }
 
-            // Add to Cart action button using the Material 3 Expressive Split Button
             ExpressiveSplitButton(
                 mainLabel = "Add Digital Retailing to Cart",
                 mainIcon = { Icon(Icons.Default.ShoppingCart, null, modifier = Modifier.size(18.dp)) },
                 onMainClick = {
                     if (amount <= 0.0) return@ExpressiveSplitButton
-                    
+
                     val serviceName = selectedService
                     val actionName = if (selectedService == "Load") "Top-Up" else selectedAction
                     val networkSuffix = if (selectedService == "Load") " ($selectedNetwork)" else ""
                     val numSuffix = if (mobileNumber.isNotBlank()) " for $mobileNumber" else ""
-                    
-                    // Embed BankFee to parse securely at checkout VM
                     val prodName = "$serviceName $actionName$networkSuffix$numSuffix (Amt: $amount, Fee: $storeFee, BankFee: $bankFee)"
-                    
+
                     val dynamicProduct = Product(
                         id = -100 - (System.currentTimeMillis() % 100000).toInt() - (1..999).random(),
                         name = prodName,
-                        categoryId = digitalCategoryId, 
+                        categoryId = digitalCategoryId,
                         price = if (selectedAction == "Cash Out") -totalToPay else totalToPay,
                         stockCount = 9999,
                         barcode = ""
                     )
                     onAddProductToCart(dynamicProduct)
-                    
+
                     amountStr = ""
                     mobileNumber = ""
                 },
                 onSecondaryClick = {
                     Toast.makeText(context, "Retailing Form Quick-Checked!", Toast.LENGTH_SHORT).show()
                 },
-                containerColor = if (amount > 0.0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                contentColor = if (amount > 0.0) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+                containerColor = if (amount > 0.0) HyperOsTheme.colorScheme.primary else HyperOsTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                contentColor = if (amount > 0.0) HyperOsTheme.colorScheme.onPrimary else HyperOsTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("add_digital_to_cart_btn")
             )
 
-            // Quick Launch Authorized Terminal Apps Section (Configured by Admin)
             val adminPrefs = remember { context.getSharedPreferences(DigitalServicesHelper.PREFS_NAME, Context.MODE_PRIVATE) }
             val allowedApps = remember(adminPrefs) { DigitalServicesHelper.getAllowedApps(adminPrefs) }
             val pm = context.packageManager
@@ -711,25 +767,24 @@ fun DigitalServicesForm(
                 ) {
                     Text(
                         text = "Authorized Terminal Apps (Quick Launch)",
-                        style = MaterialTheme.typography.labelSmall,
+                        style = HyperOsTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.outline
+                        color = HyperOsTheme.colorScheme.outline
                     )
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .hyperOsOverscrollHorizontal()
                             .horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         launchableAllowedApps.forEach { (pkg, label) ->
-                            AssistChip(
-                                onClick = {
-                                    DigitalServicesHelper.launchAppByPackage(context, pkg)
-                                },
-                                label = { Text(label, style = MaterialTheme.typography.labelSmall) },
-                                leadingIcon = {
-                                    Icon(Icons.Default.Launch, contentDescription = null, modifier = Modifier.size(14.dp))
-                                }
+                            HeroChip(
+                                text = label,
+                                icon = Icons.Default.Launch,
+                                variant = HeroChipVariant.Flat,
+                                color = HeroColor.Default,
+                                onClick = { DigitalServicesHelper.launchAppByPackage(context, pkg) }
                             )
                         }
                     }

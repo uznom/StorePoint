@@ -1,14 +1,20 @@
 package com.munzo.storepoint.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -18,9 +24,22 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.munzo.storepoint.data.Category
-import com.munzo.storepoint.ui.components.*
+import com.munzo.storepoint.ui.components.ExpressiveEmptyState
+import com.munzo.storepoint.ui.components.HeroButton
+import com.munzo.storepoint.ui.components.HeroButtonVariant
+import com.munzo.storepoint.ui.components.HeroColor
+import com.munzo.storepoint.ui.components.HeroSize
+import com.munzo.storepoint.ui.components.minTouchTarget
 import com.munzo.storepoint.ui.theme.BluePrimary
 import com.munzo.storepoint.ui.theme.ExpressiveType
+import com.munzo.storepoint.ui.theme.HyperOsSquircleShape
+import com.munzo.storepoint.ui.theme.HyperOsTheme
+import com.munzo.storepoint.ui.theme.StorePointIcons
+import com.munzo.storepoint.ui.theme.hyperOsOverscrollVertical
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.Text
 
 val CATEGORY_COLOR_PRESETS = listOf(
     "#10B981" to "Emerald",
@@ -46,15 +65,15 @@ val CATEGORY_ICON_PRESETS = listOf(
 
 fun getCategoryIconVector(iconBadge: String): ImageVector {
     return when (iconBadge.lowercase()) {
-        "restaurant", "food" -> Icons.Default.Restaurant
-        "local_drink", "drink", "beverage" -> Icons.Default.LocalDrink
-        "devices", "electronic", "gadget" -> Icons.Default.Devices
-        "checkroom", "apparel", "clothing" -> Icons.Default.Checkroom
-        "shopping_bag", "bag", "goods" -> Icons.Default.ShoppingBag
-        "medication", "medicine", "pharma" -> Icons.Default.Medication
-        "cleaning_services", "cleaning" -> Icons.Default.CleaningServices
-        "inventory", "stock" -> Icons.Default.Inventory
-        else -> Icons.Default.FolderOpen
+        "restaurant", "food" -> StorePointIcons.Food
+        "local_drink", "drink", "beverage" -> StorePointIcons.Drink
+        "devices", "electronic", "gadget" -> StorePointIcons.Smartphone
+        "checkroom", "apparel", "clothing" -> StorePointIcons.Apparel
+        "shopping_bag", "bag", "goods" -> StorePointIcons.Bag
+        "medication", "medicine", "pharma" -> StorePointIcons.Pharma
+        "cleaning_services", "cleaning" -> StorePointIcons.Sparkles
+        "inventory", "stock" -> StorePointIcons.Package
+        else -> StorePointIcons.Layers
     }
 }
 
@@ -74,6 +93,7 @@ fun CategoriesTab(
     onAddClick: () -> Unit,
     onEditClick: (Category) -> Unit = {}
 ) {
+    val colorScheme = HyperOsTheme.colorScheme
     Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -83,6 +103,7 @@ fun CategoriesTab(
             Text(
                 text = "Product Categories",
                 style = ExpressiveType.titleLarge,
+                color = colorScheme.onSurface,
                 modifier = Modifier.weight(1f),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -91,7 +112,7 @@ fun CategoriesTab(
                 onClick = onAddClick,
                 modifier = Modifier.testTag("add_category_button"),
                 text = "New Category",
-                icon = Icons.Default.Add,
+                icon = StorePointIcons.Plus,
                 color = HeroColor.Primary,
                 variant = HeroButtonVariant.Solid,
                 size = HeroSize.Md
@@ -99,20 +120,23 @@ fun CategoriesTab(
         }
 
         LazyColumn(
-            modifier = Modifier.weight(1f).fillMaxWidth(),
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .hyperOsOverscrollVertical(),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             if (categories.isEmpty()) {
                 item {
                     ExpressiveEmptyState(
-                        icon = Icons.Default.FolderOpen,
+                        icon = StorePointIcons.Layers,
                         title = "No Categories Yet",
                         subtitle = "Create categories to organize your catalog and speed up checkout browsing.",
                         action = {
                             HeroButton(
                                 onClick = onAddClick,
                                 text = "New Category",
-                                icon = Icons.Default.Add,
+                                icon = StorePointIcons.Plus,
                                 color = HeroColor.Primary,
                                 variant = HeroButtonVariant.Solid,
                                 size = HeroSize.Md
@@ -122,108 +146,112 @@ fun CategoriesTab(
                 }
             } else {
                 items(categories) { item ->
-                    val accentColor = parseCategoryColor(item.colorAccent, MaterialTheme.colorScheme.primary)
+                    val accentColor = parseCategoryColor(item.colorAccent, colorScheme.primary)
                     val iconVector = getCategoryIconVector(item.iconBadge)
 
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(20.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerLow
+                        shape = HyperOsSquircleShape(20.dp),
+                        color = colorScheme.surface
                     ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(14.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                            Surface(
-                                shape = RoundedCornerShape(12.dp),
-                                color = accentColor.copy(alpha = 0.18f),
-                                border = androidx.compose.foundation.BorderStroke(1.5.dp, accentColor),
-                                modifier = Modifier.size(44.dp)
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(14.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                                Surface(
+                                    shape = HyperOsSquircleShape(12.dp),
+                                    color = accentColor.copy(alpha = 0.14f),
+                                    modifier = Modifier.size(44.dp)
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Icon(
+                                            imageVector = iconVector,
+                                            contentDescription = item.name,
+                                            tint = accentColor,
+                                            modifier = Modifier.size(21.dp)
+                                        )
+                                    }
+                                }
+                                Spacer(modifier = Modifier.width(12.dp))
+                                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Text(
+                                        item.name,
+                                        style = ExpressiveType.titleMedium,
+                                        color = colorScheme.onSurface,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Row(
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        if (item.colorAccent.isNotBlank()) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(10.dp)
+                                                    .background(accentColor, CircleShape)
+                                            )
+                                            Text(
+                                                item.colorAccent,
+                                                style = HyperOsTheme.typography.labelSmall,
+                                                color = colorScheme.outline
+                                            )
+                                        }
+                                        if (item.iconBadge.isNotBlank()) {
+                                            Text(
+                                                "• ${item.iconBadge}",
+                                                style = HyperOsTheme.typography.labelSmall,
+                                                color = colorScheme.outline
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
-                                Box(contentAlignment = Alignment.Center) {
+                                IconButton(
+                                    onClick = { onEditClick(item) },
+                                    modifier = Modifier
+                                        .minTouchTarget()
+                                        .testTag("edit_category_${item.id}")
+                                ) {
                                     Icon(
-                                        imageVector = iconVector,
-                                        contentDescription = item.name,
-                                        tint = accentColor,
-                                        modifier = Modifier.size(24.dp)
+                                        StorePointIcons.Edit,
+                                        contentDescription = "Edit category",
+                                        tint = colorScheme.primary,
+                                        modifier = Modifier.size(18.dp)
                                     )
                                 }
-                            }
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Text(
-                                    item.name,
-                                    style = ExpressiveType.titleMedium,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                Row(
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                    verticalAlignment = Alignment.CenterVertically
+
+                                Surface(
+                                    onClick = { onDelete(item.id) },
+                                    shape = CircleShape,
+                                    color = colorScheme.errorContainer.copy(alpha = 0.6f),
+                                    modifier = Modifier
+                                        .minTouchTarget()
+                                        .testTag("delete_category_${item.id}")
                                 ) {
-                                    if (item.colorAccent.isNotBlank()) {
-                                        Box(
-                                            modifier = Modifier
-                                                .size(10.dp)
-                                                .background(accentColor, CircleShape)
-                                        )
-                                        Text(
-                                            item.colorAccent,
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.outline
-                                        )
-                                    }
-                                    if (item.iconBadge.isNotBlank()) {
-                                        Text(
-                                            "• ${item.iconBadge}",
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.outline
+                                    Box(
+                                        modifier = Modifier.size(48.dp),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            StorePointIcons.Delete,
+                                            contentDescription = "Delete category",
+                                            tint = colorScheme.error,
+                                            modifier = Modifier.size(18.dp)
                                         )
                                     }
                                 }
                             }
                         }
-
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(2.dp)
-                        ) {
-                            IconButton(
-                                onClick = { onEditClick(item) },
-                                modifier = Modifier
-                                    .minimumInteractiveComponentSize()
-                                    .testTag("edit_category_${item.id}")
-                            ) {
-                                Icon(
-                                    Icons.Default.Edit,
-                                    contentDescription = "Edit category",
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            }
-
-                            FilledTonalIconButton(
-                                onClick = { onDelete(item.id) },
-                                colors = IconButtonDefaults.filledTonalIconButtonColors(
-                                    containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.6f),
-                                    contentColor = MaterialTheme.colorScheme.error
-                                ),
-                                modifier = Modifier
-                                    .minimumInteractiveComponentSize()
-                                    .testTag("delete_category_${item.id}")
-                            ) {
-                                Icon(
-                                    Icons.Default.Delete,
-                                    contentDescription = "Delete category",
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            }
-                        }
-                    }
                     }
                 }
             }

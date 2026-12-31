@@ -10,17 +10,11 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Print
 import androidx.compose.material.icons.filled.Verified
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -41,22 +35,26 @@ import com.munzo.storepoint.data.effectiveHasGCash
 import com.munzo.storepoint.data.effectiveHasLoad
 import com.munzo.storepoint.data.effectiveHasMaya
 import com.munzo.storepoint.ui.StorePointViewModel
-import com.munzo.storepoint.ui.printShiftReconciliationReceipt
-import com.munzo.storepoint.ui.reconcileShiftAndClose
 import com.munzo.storepoint.ui.components.ExpressiveAlertDialog
 import com.munzo.storepoint.ui.components.HeroButton
 import com.munzo.storepoint.ui.components.HeroButtonVariant
 import com.munzo.storepoint.ui.components.HeroColor
 import com.munzo.storepoint.ui.components.HeroTextButton
 import com.munzo.storepoint.ui.components.rememberActionTapGuard
+import com.munzo.storepoint.ui.printShiftReconciliationReceipt
+import com.munzo.storepoint.ui.reconcileShiftAndClose
 import com.munzo.storepoint.ui.theme.ExpressiveType
+import com.munzo.storepoint.ui.theme.HyperOsSquircleShape
+import com.munzo.storepoint.ui.theme.HyperOsTheme
 import com.munzo.storepoint.ui.theme.TactileHapticRole
 import com.munzo.storepoint.ui.theme.expressiveColors
 import com.munzo.storepoint.ui.theme.rememberTactileFeedback
 import com.munzo.storepoint.util.EscPosHelper
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.Text
 import java.util.Locale
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ShiftReconciliationDialog(
     session: CashierSession,
@@ -203,7 +201,7 @@ fun ShiftReconciliationDialog(
     ExpressiveAlertDialog(
         onDismissRequest = { if (!isSubmitting) onDismiss() },
         icon = {
-            Icon(Icons.Default.AccountBalanceWallet, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+            Icon(Icons.Default.AccountBalanceWallet, contentDescription = null, tint = HyperOsTheme.colorScheme.primary)
         },
         title = {
             Text("Shift Handover & Drawer Balancing", style = ExpressiveType.headlineSmall)
@@ -217,9 +215,9 @@ fun ShiftReconciliationDialog(
             ) {
                 if (!hasEnteredCashCount) {
                     Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        color = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.4f),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.tertiary),
+                        shape = HyperOsSquircleShape(12.dp),
+                        color = HyperOsTheme.colorScheme.tertiaryContainer.copy(alpha = 0.4f),
+                        border = BorderStroke(1.dp, HyperOsTheme.colorScheme.tertiary),
                         modifier = Modifier.fillMaxWidth().testTag("mandatory_closure_guard_banner")
                     ) {
                         Row(
@@ -227,20 +225,20 @@ fun ShiftReconciliationDialog(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Icon(Icons.Default.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.tertiary, modifier = Modifier.size(20.dp))
+                            Icon(Icons.Default.Lock, contentDescription = null, tint = HyperOsTheme.colorScheme.tertiary, modifier = Modifier.size(20.dp))
                             Column {
-                                Text("Mandatory Shift Closure Guard Active", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onTertiaryContainer)
+                                Text("Mandatory Shift Closure Guard Active", fontWeight = FontWeight.Bold, style = HyperOsTheme.typography.labelMedium, color = HyperOsTheme.colorScheme.onTertiaryContainer)
                                 Text(
                                     "Physical cash drawer counts are required before ending the shift.",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onTertiaryContainer
+                                    style = HyperOsTheme.typography.bodySmall,
+                                    color = HyperOsTheme.colorScheme.onTertiaryContainer
                                 )
                             }
                         }
                     }
                 } else if (!hasAnyDiscrepancy) {
                     Surface(
-                        shape = RoundedCornerShape(12.dp),
+                        shape = HyperOsSquircleShape(12.dp),
                         color = expressive.successContainer,
                         modifier = Modifier
                             .fillMaxWidth()
@@ -261,12 +259,12 @@ fun ShiftReconciliationDialog(
                                 Text(
                                     text = "Shift Drawer Balanced · Ready to Close",
                                     fontWeight = FontWeight.Bold,
-                                    style = MaterialTheme.typography.labelLarge,
+                                    style = HyperOsTheme.typography.labelLarge,
                                     color = expressive.onSuccessContainer
                                 )
                                 Text(
                                     text = "All counted tenders match your shift ledger with zero variance.",
-                                    style = MaterialTheme.typography.bodySmall,
+                                    style = HyperOsTheme.typography.bodySmall,
                                     color = expressive.onSuccessContainer.copy(alpha = 0.85f)
                                 )
                             }

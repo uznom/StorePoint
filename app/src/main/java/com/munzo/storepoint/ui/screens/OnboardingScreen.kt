@@ -39,13 +39,15 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Gavel
 import androidx.compose.material.icons.filled.PointOfSale
 import androidx.compose.material.icons.filled.Verified
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import com.munzo.storepoint.ui.components.HeroTextButton
+import com.munzo.storepoint.ui.theme.HyperOsSquircleShape
+import com.munzo.storepoint.ui.theme.HyperOsTheme
+import com.munzo.storepoint.ui.theme.hyperOsOverscrollVertical
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.Scaffold
+import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.Text
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -193,8 +195,7 @@ fun OnboardingScreen(viewModel: StorePointViewModel) {
     }
 
     Scaffold(
-        contentWindowInsets = WindowInsets.safeDrawing,
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = HyperOsTheme.colorScheme.background,
         bottomBar = {
             OnboardingBottomBar(
                 activePage = activePage,
@@ -222,7 +223,7 @@ fun OnboardingScreen(viewModel: StorePointViewModel) {
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .background(MaterialTheme.colorScheme.background),
+                .background(HyperOsTheme.colorScheme.background),
             contentAlignment = Alignment.TopCenter
         ) {
             Column(
@@ -242,25 +243,20 @@ fun OnboardingScreen(viewModel: StorePointViewModel) {
                 ) {
                     Text(
                         text = stringResource(R.string.onboarding_brand_title),
-                        style = MaterialTheme.typography.titleLarge,
+                        style = HyperOsTheme.typography.titleLarge,
                         fontWeight = FontWeight.ExtraBold,
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = HyperOsTheme.colorScheme.onSurface
                     )
 
                     if (activePage < OnboardingTermsGate.TERMS_PAGE_INDEX) {
-                        TextButton(
+                        HeroTextButton(
                             onClick = {
                                 tactile.perform(TactileHapticRole.Tap)
                                 goToPage(OnboardingTermsGate.TERMS_PAGE_INDEX)
                             },
+                            text = stringResource(R.string.onboarding_skip_to_terms),
                             modifier = Modifier.testTag("onboarding_skip_btn")
-                        ) {
-                            Text(
-                                text = stringResource(R.string.onboarding_skip_to_terms),
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
+                        )
                     } else {
                         HeroChip(
                             text = "v$APP_VERSION",
@@ -329,8 +325,7 @@ private fun OnboardingBottomBar(
     val reduceMotion = LocalReduceMotion.current
 
     Surface(
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        tonalElevation = 3.dp,
+        color = HyperOsTheme.colorScheme.surfaceContainer,
         shadowElevation = 4.dp,
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -342,7 +337,7 @@ private fun OnboardingBottomBar(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            // Morphing M3E Page Indicator Dots
+            // Morphing HyperOS Page Indicator Dots
             Row(
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically
@@ -357,9 +352,9 @@ private fun OnboardingBottomBar(
                     )
                     val indicatorColor by animateColorAsState(
                         targetValue = when {
-                            isActive -> MaterialTheme.colorScheme.primary
-                            isDone -> MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
-                            else -> MaterialTheme.colorScheme.outlineVariant
+                            isActive -> HyperOsTheme.colorScheme.primary
+                            isDone -> HyperOsTheme.colorScheme.primary.copy(alpha = 0.5f)
+                            else -> HyperOsTheme.colorScheme.outlineVariant
                         },
                         animationSpec = if (reduceMotion) snap() else ExpressiveMotion.fastEffects(),
                         label = "onboardingDotColor_$idx"
@@ -436,14 +431,15 @@ private fun VisualWalkthroughSlide(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .hyperOsOverscrollVertical()
             .verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
         HeroCard(
             modifier = Modifier.fillMaxWidth(),
-            backgroundColor = MaterialTheme.colorScheme.surfaceContainerLow,
-            borderColor = MaterialTheme.colorScheme.outlineVariant,
+            backgroundColor = HyperOsTheme.colorScheme.surfaceContainerLow,
+            borderColor = HyperOsTheme.colorScheme.outlineVariant,
             shape = HeroUITheme.radius.xxl
         ) {
             Column(
@@ -458,8 +454,8 @@ private fun VisualWalkthroughSlide(
                         .fillMaxWidth(if (isCompact) 0.88f else 0.72f)
                         .aspectRatio(4f / 3f),
                     shape = frameShape,
-                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                    color = HyperOsTheme.colorScheme.primaryContainer.copy(alpha = 0.25f),
+                    border = BorderStroke(1.dp, HyperOsTheme.colorScheme.outlineVariant)
                 ) {
                     Image(
                         painter = painterResource(id = model.illustrationRes),
@@ -479,16 +475,16 @@ private fun VisualWalkthroughSlide(
 
                 Text(
                     text = model.title,
-                    style = MaterialTheme.typography.headlineMedium,
+                    style = HyperOsTheme.typography.headlineMedium,
                     fontWeight = FontWeight.ExtraBold,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    color = HyperOsTheme.colorScheme.onSurface,
                     textAlign = TextAlign.Center
                 )
 
                 Text(
                     text = model.description,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = HyperOsTheme.typography.bodyMedium,
+                    color = HyperOsTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
                     lineHeight = 22.sp
                 )
@@ -526,8 +522,8 @@ private fun TermsAndConditionsSlide(
 
     HeroCard(
         modifier = Modifier.fillMaxSize(),
-        backgroundColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        borderColor = MaterialTheme.colorScheme.outlineVariant,
+        backgroundColor = HyperOsTheme.colorScheme.surfaceContainerLow,
+        borderColor = HyperOsTheme.colorScheme.outlineVariant,
         shape = HeroUITheme.radius.xxl
     ) {
         Column(
@@ -545,28 +541,28 @@ private fun TermsAndConditionsSlide(
                 Surface(
                     modifier = Modifier.size(48.dp),
                     shape = emblemShape,
-                    color = MaterialTheme.colorScheme.primaryContainer
+                    color = HyperOsTheme.colorScheme.primaryContainer
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = Icons.Default.Gavel,
                             contentDescription = null,
                             modifier = Modifier.size(24.dp),
-                            tint = MaterialTheme.colorScheme.onPrimaryContainer
+                            tint = HyperOsTheme.colorScheme.onPrimaryContainer
                         )
                     }
                 }
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = stringResource(R.string.onboarding_terms_title),
-                        style = MaterialTheme.typography.titleLarge,
+                        style = HyperOsTheme.typography.titleLarge,
                         fontWeight = FontWeight.ExtraBold,
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = HyperOsTheme.colorScheme.onSurface
                     )
                     Text(
                         text = "Version v$APP_VERSION · Effective November 2026",
-                        style = MaterialTheme.typography.labelSmall.tabular,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        style = HyperOsTheme.typography.labelSmall.tabular,
+                        color = HyperOsTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -581,9 +577,9 @@ private fun TermsAndConditionsSlide(
                     color = if (hasReachedBottom) {
                         HeroUITheme.colors.success
                     } else {
-                        MaterialTheme.colorScheme.primary
+                        HyperOsTheme.colorScheme.primary
                     },
-                    trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
+                    trackColor = HyperOsTheme.colorScheme.surfaceContainerHighest
                 )
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -597,7 +593,7 @@ private fun TermsAndConditionsSlide(
                         Icon(
                             imageVector = if (hasReachedBottom) Icons.Default.Verified else Icons.Default.ArrowDownward,
                             contentDescription = null,
-                            tint = if (hasReachedBottom) HeroUITheme.colors.success else MaterialTheme.colorScheme.primary,
+                            tint = if (hasReachedBottom) HeroUITheme.colors.success else HyperOsTheme.colorScheme.primary,
                             modifier = Modifier.size(16.dp)
                         )
                         Text(
@@ -606,17 +602,17 @@ private fun TermsAndConditionsSlide(
                             } else {
                                 stringResource(R.string.onboarding_terms_scroll_prompt)
                             },
-                            style = MaterialTheme.typography.labelMedium,
+                            style = HyperOsTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
-                            color = if (hasReachedBottom) HeroUITheme.colors.success else MaterialTheme.colorScheme.primary,
+                            color = if (hasReachedBottom) HeroUITheme.colors.success else HyperOsTheme.colorScheme.primary,
                             modifier = Modifier.testTag("terms_scroll_status")
                         )
                     }
                     Text(
                         text = "${(readProgress * 100).toInt()}%",
-                        style = MaterialTheme.typography.labelSmall.tabular,
+                        style = HyperOsTheme.typography.labelSmall.tabular,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = HyperOsTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -628,12 +624,13 @@ private fun TermsAndConditionsSlide(
                     .weight(1f)
                     .heightIn(min = 180.dp),
                 shape = ExpressiveLargeIncreasedShape,
-                color = MaterialTheme.colorScheme.surfaceContainer,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                color = HyperOsTheme.colorScheme.surfaceContainer,
+                border = BorderStroke(1.dp, HyperOsTheme.colorScheme.outlineVariant)
             ) {
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
+                        .hyperOsOverscrollVertical()
                         .verticalScroll(termsScrollState)
                         .padding(16.dp)
                         .testTag("terms_scroll_container"),
@@ -688,17 +685,17 @@ private fun TermsAndConditionsSlide(
                     .fillMaxWidth()
                     .alpha(if (hasReachedBottom) 1f else 0.58f)
                     .clickable(enabled = hasReachedBottom) { onAcceptChanged(!accepted) },
-                shape = RoundedCornerShape(16.dp),
+                shape = HyperOsSquircleShape(16.dp),
                 color = when {
-                    accepted && hasReachedBottom -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
-                    else -> MaterialTheme.colorScheme.surfaceContainerHigh
+                    accepted && hasReachedBottom -> HyperOsTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
+                    else -> HyperOsTheme.colorScheme.surfaceContainerHigh
                 },
                 border = BorderStroke(
                     width = if (accepted && hasReachedBottom) 1.5.dp else 1.dp,
                     color = if (accepted && hasReachedBottom) {
-                        MaterialTheme.colorScheme.primary
+                        HyperOsTheme.colorScheme.primary
                     } else {
-                        MaterialTheme.colorScheme.outlineVariant
+                        HyperOsTheme.colorScheme.outlineVariant
                     }
                 )
             ) {
@@ -718,12 +715,12 @@ private fun TermsAndConditionsSlide(
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = stringResource(R.string.onboarding_terms_checkbox_label),
-                        style = MaterialTheme.typography.bodySmall,
+                        style = HyperOsTheme.typography.bodySmall,
                         fontWeight = FontWeight.SemiBold,
                         color = if (accepted && hasReachedBottom) {
-                            MaterialTheme.colorScheme.primary
+                            HyperOsTheme.colorScheme.primary
                         } else {
-                            MaterialTheme.colorScheme.onSurface
+                            HyperOsTheme.colorScheme.onSurface
                         }
                     )
                 }
@@ -737,14 +734,14 @@ private fun TermsClause(title: String, body: String) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(
             text = title,
-            style = MaterialTheme.typography.labelLarge,
+            style = HyperOsTheme.typography.labelLarge,
             fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.primary
+            color = HyperOsTheme.colorScheme.primary
         )
         Text(
             text = body,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = HyperOsTheme.typography.bodySmall,
+            color = HyperOsTheme.colorScheme.onSurfaceVariant,
             lineHeight = 18.sp
         )
     }

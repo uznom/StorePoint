@@ -23,14 +23,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Backspace
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -49,13 +45,13 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.munzo.storepoint.ui.layout.LocalAdaptiveMetrics
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.Text
 
-/** Fixed number of segmented boxes rendered by every PIN field. Always 4. */
 const val PIN_BOX_COUNT = 4
 
 /**
- * Material 3 Expressive 1.5.0 OTP-Style PIN Input Component.
- * Morphs individual PIN cells from soft rounded squares into bold circular pills as digits are filled.
+ * HyperOS OTP-style PIN input built with squircle cells and Xiaomi Blue focus ring.
  */
 @Composable
 fun ExpressiveOtpPinInput(
@@ -94,7 +90,7 @@ fun ExpressiveOtpPinInput(
             ),
             readOnly = !enableSoftKeyboard,
             cursorBrush = if (enableSoftKeyboard) {
-                SolidColor(MaterialTheme.colorScheme.primary)
+                SolidColor(HyperOsTheme.colorScheme.primary)
             } else {
                 SolidColor(Color.Transparent)
             },
@@ -103,11 +99,8 @@ fun ExpressiveOtpPinInput(
                 .fillMaxWidth()
                 .testTag("otp_pin_text_field")
                 .then(
-                    if (enableSoftKeyboard) {
-                        Modifier.focusRequester(focusRequester)
-                    } else {
-                        Modifier
-                    }
+                    if (enableSoftKeyboard) Modifier.focusRequester(focusRequester)
+                    else Modifier
                 ),
             decorationBox = {
                 Column(
@@ -116,7 +109,7 @@ fun ExpressiveOtpPinInput(
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         for (index in 0 until pinLength) {
@@ -126,10 +119,9 @@ fun ExpressiveOtpPinInput(
 
                             val animatedBorderColor by animateColorAsState(
                                 targetValue = when {
-                                    isError -> MaterialTheme.colorScheme.error
-                                    isFocused -> MaterialTheme.colorScheme.primary
-                                    isFilled -> MaterialTheme.colorScheme.primary
-                                    else -> MaterialTheme.colorScheme.outlineVariant
+                                    isError -> HyperOsTheme.colorScheme.error
+                                    isFocused || isFilled -> HyperOsTheme.colorScheme.primary
+                                    else -> HyperOsTheme.colorScheme.outlineVariant
                                 },
                                 animationSpec = if (reduceMotion) snap() else ExpressiveMotion.fastEffects(),
                                 label = "OtpBorderColor"
@@ -137,25 +129,16 @@ fun ExpressiveOtpPinInput(
 
                             val animatedBgColor by animateColorAsState(
                                 targetValue = when {
-                                    isError -> MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.4f)
-                                    isFocused -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
-                                    isFilled -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)
-                                    else -> MaterialTheme.colorScheme.surfaceContainerHigh
+                                    isError -> HyperOsTheme.colorScheme.errorContainer.copy(alpha = 0.5f)
+                                    isFocused -> HyperOsTheme.colorScheme.primaryContainer.copy(alpha = 0.6f)
+                                    isFilled -> HyperOsTheme.colorScheme.surface
+                                    else -> HyperOsTheme.colorScheme.surfaceContainerHigh
                                 },
                                 animationSpec = if (reduceMotion) snap() else ExpressiveMotion.fastEffects(),
                                 label = "OtpBgColor"
                             )
 
-                            val cellCorner by animateDpAsState(
-                                targetValue = when {
-                                    isFilled -> 20.dp
-                                    isFocused -> 16.dp
-                                    else -> 14.dp
-                                },
-                                animationSpec = if (reduceMotion) snap() else ExpressiveMotion.fastSpatial(),
-                                label = "OtpCellCorner"
-                            )
-                            val cellShape = RoundedCornerShape(cellCorner)
+                            val cellShape = HyperOsSquircleShape(14.dp)
 
                             Box(
                                 modifier = Modifier
@@ -164,7 +147,7 @@ fun ExpressiveOtpPinInput(
                                     .clip(cellShape)
                                     .background(animatedBgColor)
                                     .border(
-                                        width = if (isFocused || isError) 2.dp else 1.dp,
+                                        width = if (isFocused || isError) 1.75.dp else 1.dp,
                                         color = animatedBorderColor,
                                         shape = cellShape
                                     ),
@@ -174,19 +157,19 @@ fun ExpressiveOtpPinInput(
                                     if (isMasked) {
                                         Box(
                                             modifier = Modifier
-                                                .size(13.dp)
+                                                .size(12.dp)
                                                 .background(
-                                                    if (isError) MaterialTheme.colorScheme.error
-                                                    else MaterialTheme.colorScheme.primary,
+                                                    if (isError) HyperOsTheme.colorScheme.error
+                                                    else HyperOsTheme.colorScheme.primary,
                                                     CircleShape
                                                 )
                                         )
                                     } else {
                                         Text(
                                             text = char.toString(),
-                                            style = MaterialTheme.typography.titleLarge.tabular.copy(
+                                            style = HyperOsTheme.typography.titleLarge.tabular.copy(
                                                 fontWeight = FontWeight.ExtraBold,
-                                                color = MaterialTheme.colorScheme.onSurface
+                                                color = HyperOsTheme.colorScheme.onSurface
                                             )
                                         )
                                     }
@@ -211,7 +194,7 @@ fun ExpressiveOtpPinInput(
                                             .width(2.5.dp)
                                             .height(22.dp)
                                             .background(
-                                                MaterialTheme.colorScheme.primary.copy(alpha = cursorAlpha),
+                                                HyperOsTheme.colorScheme.primary.copy(alpha = cursorAlpha),
                                                 CircleShape
                                             )
                                     )
@@ -224,8 +207,8 @@ fun ExpressiveOtpPinInput(
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
                             text = errorMessage,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.error,
+                            style = HyperOsTheme.typography.bodySmall,
+                            color = HyperOsTheme.colorScheme.error,
                             fontWeight = FontWeight.SemiBold
                         )
                     }
@@ -236,8 +219,7 @@ fun ExpressiveOtpPinInput(
 }
 
 /**
- * Material 3 Expressive 1.5.0 on-screen numeric keypad for PIN entry with
- * corner-morphing keys, spring-stretch press, and tactile haptic feedback.
+ * HyperOS numeric keypad with soft squircle tiles, spring press feedback, and tactile haptics.
  */
 @Composable
 fun ExpressivePinPad(
@@ -277,9 +259,9 @@ fun ExpressivePinPad(
                     ) {
                         Text(
                             text = digit,
-                            style = MaterialTheme.typography.headlineSmall.tabular,
+                            style = HyperOsTheme.typography.headlineSmall.tabular,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = HyperOsTheme.colorScheme.onSurface
                         )
                     }
                 }
@@ -298,13 +280,13 @@ fun ExpressivePinPad(
                 onClick = onClear,
                 enabled = isEnabled,
                 hapticRole = TactileHapticRole.CartAdjust,
-                containerColor = MaterialTheme.colorScheme.errorContainer
+                containerColor = HyperOsTheme.colorScheme.errorContainer
             ) {
                 Text(
                     text = "Clear",
-                    style = MaterialTheme.typography.labelLarge,
+                    style = HyperOsTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onErrorContainer
+                    color = HyperOsTheme.colorScheme.onErrorContainer
                 )
             }
 
@@ -319,9 +301,9 @@ fun ExpressivePinPad(
             ) {
                 Text(
                     text = "0",
-                    style = MaterialTheme.typography.headlineSmall.tabular,
+                    style = HyperOsTheme.typography.headlineSmall.tabular,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = HyperOsTheme.colorScheme.onSurface
                 )
             }
 
@@ -333,12 +315,12 @@ fun ExpressivePinPad(
                 onClick = onBackspace,
                 enabled = isEnabled,
                 hapticRole = TactileHapticRole.CartAdjust,
-                containerColor = MaterialTheme.colorScheme.secondaryContainer
+                containerColor = HyperOsTheme.colorScheme.surfaceContainerHighest
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.Backspace,
                     contentDescription = "Delete last digit",
-                    tint = MaterialTheme.colorScheme.onSecondaryContainer
+                    tint = HyperOsTheme.colorScheme.onSurface
                 )
             }
         }
@@ -352,7 +334,7 @@ private fun PinPadKey(
     height: Dp = 56.dp,
     enabled: Boolean = true,
     hapticRole: TactileHapticRole = TactileHapticRole.Tap,
-    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    containerColor: Color = HyperOsTheme.colorScheme.surfaceContainerHigh,
     content: @Composable () -> Unit
 ) {
     val reduceMotion = LocalReduceMotion.current
@@ -362,27 +344,21 @@ private fun PinPadKey(
     val feedback = rememberTactileFeedback()
 
     val cornerDp by animateDpAsState(
-        targetValue = if (isPressed && enabled) 12.dp else 22.dp,
+        targetValue = if (isPressed && enabled) 12.dp else 18.dp,
         animationSpec = if (reduceMotion) snap() else ExpressiveMotion.fastSpatial(),
         label = "pinKeyCorner"
     )
-    val keyShape = RoundedCornerShape(cornerDp)
+    val keyShape = HyperOsSquircleShape(cornerDp)
 
     Box(
         modifier = modifier
             .height(height.coerceAtLeast(48.dp))
-            .springStretchPress(
-                interactionSource = interactionSource,
-                enabled = enabled,
-                pressScaleX = 1.028f,
-                pressScaleY = 0.935f
-            )
+            .hyperOsPressScale(interactionSource = interactionSource, enabled = enabled, pressedScale = 0.94f)
             .clip(keyShape)
             .background(containerColor.copy(alpha = containerColor.alpha * alpha))
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f), keyShape)
             .clickable(
                 interactionSource = interactionSource,
-                indication = androidx.compose.material3.ripple(),
+                indication = null,
                 enabled = enabled,
                 onClick = {
                     feedback.perform(hapticRole)
@@ -395,10 +371,6 @@ private fun PinPadKey(
     }
 }
 
-/**
- * A complete PIN entry surface: the masked digit display plus an on-screen keypad,
- * with no system keyboard.
- */
 @Composable
 fun PinPadEntry(
     pin: String,

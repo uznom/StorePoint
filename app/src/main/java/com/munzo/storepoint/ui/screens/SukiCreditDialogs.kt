@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
@@ -24,15 +23,8 @@ import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.Payments
 import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -47,6 +39,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.munzo.storepoint.data.CustomerAccount
 import com.munzo.storepoint.ui.StorePointViewModel
 import com.munzo.storepoint.ui.components.ExpressiveAlertDialog
@@ -63,12 +56,21 @@ import com.munzo.storepoint.ui.components.HeroInput
 import com.munzo.storepoint.ui.components.HeroSize
 import com.munzo.storepoint.ui.components.HeroSwitch
 import com.munzo.storepoint.ui.components.HeroTextButton
+import com.munzo.storepoint.ui.components.HyperOsCardDefaults
 import com.munzo.storepoint.ui.components.LazyPaginationFooter
+import com.munzo.storepoint.ui.components.minTouchTarget
 import com.munzo.storepoint.ui.components.rememberOffThreadFilteredList
 import com.munzo.storepoint.ui.components.rememberPaginatedList
 import com.munzo.storepoint.ui.layout.LocalAdaptiveMetrics
+import com.munzo.storepoint.ui.theme.HyperOsSquircleShape
+import com.munzo.storepoint.ui.theme.HyperOsTheme
 import com.munzo.storepoint.ui.theme.TactileHapticRole
+import com.munzo.storepoint.ui.theme.hyperOsOverscrollVertical
 import com.munzo.storepoint.ui.theme.rememberTactileFeedback
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.Text
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -122,8 +124,8 @@ fun CashierSukiTabDialog(
                 .widthIn(max = metrics.dialogMaxWidth)
                 .heightIn(max = metrics.heightDp * metrics.dialogMaxHeightFraction)
                 .fillMaxWidth(),
-            shape = RoundedCornerShape(28.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)
+            shape = HyperOsSquircleShape(28.dp),
+            colors = HyperOsCardDefaults.cardColors(containerColor = HyperOsTheme.colorScheme.surfaceContainerHigh)
         ) {
             Column(
                 modifier = Modifier
@@ -141,22 +143,25 @@ fun CashierSukiTabDialog(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Icon(Icons.Default.MenuBook, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                        Icon(Icons.Default.MenuBook, contentDescription = null, tint = HyperOsTheme.colorScheme.primary)
                         Column {
                             Text(
                                 if (isPhilippinesRegion) "Suki Tab (Customer Credit)" else "Store Credit Accounts",
-                                style = MaterialTheme.typography.titleMedium,
+                                style = HyperOsTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
                                 "Total Unpaid Balance: $curr${String.format(currentLocale, "%.2f", totalOutstanding)}",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.primary,
+                                style = HyperOsTheme.typography.labelSmall,
+                                color = HyperOsTheme.colorScheme.primary,
                                 fontWeight = FontWeight.SemiBold
                             )
                         }
                     }
-                    IconButton(onClick = onDismiss) {
+                    IconButton(
+                        onClick = onDismiss,
+                        modifier = Modifier.minTouchTarget()
+                    ) {
                         Icon(Icons.Default.Close, contentDescription = "Close")
                     }
                 }
@@ -197,7 +202,8 @@ fun CashierSukiTabDialog(
                         state = listState,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .weight(1f, fill = false),
+                            .weight(1f, fill = false)
+                            .hyperOsOverscrollVertical(),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         items(
@@ -265,9 +271,9 @@ private fun SukiCustomerCompactRow(
 ) {
     val currentLocale = LocalLocale.current.platformLocale
     Surface(
-        shape = RoundedCornerShape(14.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+        shape = HyperOsSquircleShape(14.dp),
+        color = HyperOsTheme.colorScheme.surfaceContainerLow,
+        border = BorderStroke(1.dp, HyperOsTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
@@ -280,27 +286,30 @@ private fun SukiCustomerCompactRow(
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     text = customer.name,
-                    style = MaterialTheme.typography.titleSmall,
+                    style = HyperOsTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     text = "${customer.phone.ifBlank { "No phone" }} • Limit $curr${String.format(currentLocale, "%.2f", customer.creditLimit)}",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = HyperOsTheme.typography.labelSmall,
+                    color = HyperOsTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     text = "Balance: $curr${String.format(currentLocale, "%.2f", customer.currentBalance)}",
-                    style = MaterialTheme.typography.bodySmall,
+                    style = HyperOsTheme.typography.bodySmall,
                     fontWeight = FontWeight.ExtraBold,
-                    color = if (customer.currentBalance > 0.01) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+                    color = if (customer.currentBalance > 0.01) HyperOsTheme.colorScheme.error else HyperOsTheme.colorScheme.primary
                 )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onHistory) {
+                IconButton(
+                    onClick = onHistory,
+                    modifier = Modifier.minTouchTarget()
+                ) {
                     Icon(Icons.Default.History, contentDescription = "Ledger History")
                 }
                 HeroButton(
@@ -391,7 +400,7 @@ fun SukiCustomerFormDialog(
                     modifier = Modifier.fillMaxWidth()
                 )
                 errorMsg?.let { msg ->
-                    Text(msg, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                    Text(msg, color = HyperOsTheme.colorScheme.error, style = HyperOsTheme.typography.bodySmall)
                 }
             }
         },
@@ -468,16 +477,16 @@ fun SukiRepaymentDialog(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    shape = HyperOsSquircleShape(12.dp),
+                    color = HyperOsTheme.colorScheme.surfaceContainerHigh,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(customer.name, fontWeight = FontWeight.Bold)
                         Text(
                             "Current Unpaid Balance: $curr${String.format(currentLocale, "%.2f", customer.currentBalance)}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.error,
+                            style = HyperOsTheme.typography.bodySmall,
+                            color = HyperOsTheme.colorScheme.error,
                             fontWeight = FontWeight.SemiBold
                         )
                     }
@@ -522,8 +531,8 @@ fun SukiRepaymentDialog(
                 if (method == "CASH") {
                     Text(
                         "Cash repayments automatically log a Cash-In entry to the active shift drawer.",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.primary
+                        style = HyperOsTheme.typography.labelSmall,
+                        color = HyperOsTheme.colorScheme.primary
                     )
                 }
 
@@ -540,12 +549,12 @@ fun SukiRepaymentDialog(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("Print Thermal Repayment Slip", style = MaterialTheme.typography.bodySmall)
+                    Text("Print Thermal Repayment Slip", style = HyperOsTheme.typography.bodySmall)
                     HeroSwitch(checked = printSlip, onCheckedChange = { printSlip = it })
                 }
 
                 errorMsg?.let { msg ->
-                    Text(msg, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                    Text(msg, color = HyperOsTheme.colorScheme.error, style = HyperOsTheme.typography.bodySmall)
                 }
             }
         },
@@ -619,8 +628,8 @@ fun SukiLedgerHistoryDialog(
                 Text("${customer.name} — Credit Ledger")
                 Text(
                     "Balance: $curr${String.format(currentLocale, "%.2f", customer.currentBalance)} / Limit $curr${String.format(currentLocale, "%.2f", customer.creditLimit)}",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.primary
+                    style = HyperOsTheme.typography.labelSmall,
+                    color = HyperOsTheme.colorScheme.primary
                 )
             }
         },
@@ -636,7 +645,8 @@ fun SukiLedgerHistoryDialog(
                     state = ledgerListState,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(max = 360.dp),
+                        .heightIn(max = 360.dp)
+                        .hyperOsOverscrollVertical(),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     items(
@@ -653,15 +663,15 @@ fun SukiLedgerHistoryDialog(
                             ) {
                                 Text(
                                     text = if (isCharge) "UTANG CHARGE" else "PAYMENT (${entry.paymentMethod})",
-                                    style = MaterialTheme.typography.labelMedium,
+                                    style = HyperOsTheme.typography.labelMedium,
                                     fontWeight = FontWeight.Bold,
-                                    color = if (isCharge) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+                                    color = if (isCharge) HyperOsTheme.colorScheme.error else HyperOsTheme.colorScheme.primary
                                 )
                                 Text(
                                     text = "${if (isCharge) "+" else "-"}$curr${String.format(currentLocale, "%.2f", entry.amount)}",
-                                    style = MaterialTheme.typography.bodyMedium,
+                                    style = HyperOsTheme.typography.bodyMedium,
                                     fontWeight = FontWeight.ExtraBold,
-                                    color = if (isCharge) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+                                    color = if (isCharge) HyperOsTheme.colorScheme.error else HyperOsTheme.colorScheme.primary
                                 )
                             }
                             Row(
@@ -670,24 +680,24 @@ fun SukiLedgerHistoryDialog(
                             ) {
                                 Text(
                                     text = "${dateFmt.format(Date(entry.timestamp))} • ${entry.actorUsername}",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    style = HyperOsTheme.typography.labelSmall,
+                                    color = HyperOsTheme.colorScheme.onSurfaceVariant
                                 )
                                 Text(
                                     text = "Bal: $curr${String.format(currentLocale, "%.2f", entry.balanceAfter)}",
-                                    style = MaterialTheme.typography.labelSmall,
+                                    style = HyperOsTheme.typography.labelSmall,
                                     fontWeight = FontWeight.SemiBold
                                 )
                             }
                             if (entry.notes.isNotBlank()) {
                                 Text(
                                     text = entry.notes,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.outline
+                                    style = HyperOsTheme.typography.labelSmall,
+                                    color = HyperOsTheme.colorScheme.outline
                                 )
                             }
                             Spacer(Modifier.height(4.dp))
-                            HeroDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+                            HeroDivider(color = HyperOsTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
                         }
                     }
                     if (paginatedEntries.hasMore) {

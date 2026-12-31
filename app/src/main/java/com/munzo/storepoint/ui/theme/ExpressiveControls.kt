@@ -4,7 +4,6 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -29,11 +28,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -50,10 +44,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.munzo.storepoint.ui.components.HeroCard
 import com.munzo.storepoint.ui.layout.LocalAdaptiveMetrics
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.Text
 
 /**
- * Material 3 Expressive 1.5.0 Split Button.
- * Connected primary + chevron action pills with press-state corner morphing and spring physics.
+ * HyperOS connected split button built natively on Miuix [Surface] with spring press feedback.
  */
 @Composable
 fun ExpressiveSplitButton(
@@ -62,8 +58,8 @@ fun ExpressiveSplitButton(
     onMainClick: () -> Unit,
     onSecondaryClick: () -> Unit,
     mainIcon: (@Composable () -> Unit)? = null,
-    containerColor: Color = MaterialTheme.colorScheme.primary,
-    contentColor: Color = MaterialTheme.colorScheme.onPrimary
+    containerColor: Color = HyperOsTheme.colorScheme.primary,
+    contentColor: Color = HyperOsTheme.colorScheme.onPrimary
 ) {
     val reduceMotion = LocalReduceMotion.current
     val feedback = rememberTactileFeedback()
@@ -78,26 +74,23 @@ fun ExpressiveSplitButton(
         label = "secArrowRotation"
     )
     val mainInnerCorner by animateDpAsState(
-        targetValue = if (isMainPressed) 12.dp else 4.dp,
+        targetValue = if (isMainPressed) 10.dp else 4.dp,
         animationSpec = if (reduceMotion) snap() else ExpressiveMotion.fastSpatial(),
         label = "splitMainCorner"
     )
     val secInnerCorner by animateDpAsState(
-        targetValue = if (isSecPressed) 12.dp else 4.dp,
+        targetValue = if (isSecPressed) 10.dp else 4.dp,
         animationSpec = if (reduceMotion) snap() else ExpressiveMotion.fastSpatial(),
         label = "splitSecCorner"
     )
 
     Row(
-        modifier = modifier.height(52.dp),
+        modifier = modifier.height(50.dp),
         horizontalArrangement = Arrangement.spacedBy(2.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         val mainShape = RoundedCornerShape(
-            topStart = 26.dp,
-            bottomStart = 26.dp,
-            topEnd = mainInnerCorner,
-            bottomEnd = mainInnerCorner
+            topStart = 18.dp, bottomStart = 18.dp, topEnd = mainInnerCorner, bottomEnd = mainInnerCorner
         )
         Surface(
             onClick = {
@@ -108,11 +101,10 @@ fun ExpressiveSplitButton(
             shape = mainShape,
             color = containerColor,
             contentColor = contentColor,
-            shadowElevation = 2.dp,
             modifier = Modifier
                 .weight(1f)
                 .fillMaxHeight()
-                .springStretchPress(mainIntSource)
+                .hyperOsPressScale(mainIntSource)
         ) {
             Row(
                 modifier = Modifier
@@ -127,8 +119,9 @@ fun ExpressiveSplitButton(
                 }
                 Text(
                     text = mainLabel,
-                    style = MaterialTheme.typography.labelLarge,
+                    style = HyperOsTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold,
+                    color = contentColor,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -136,10 +129,7 @@ fun ExpressiveSplitButton(
         }
 
         val secShape = RoundedCornerShape(
-            topStart = secInnerCorner,
-            bottomStart = secInnerCorner,
-            topEnd = 26.dp,
-            bottomEnd = 26.dp
+            topStart = secInnerCorner, bottomStart = secInnerCorner, topEnd = 18.dp, bottomEnd = 18.dp
         )
         Surface(
             onClick = {
@@ -150,11 +140,10 @@ fun ExpressiveSplitButton(
             shape = secShape,
             color = containerColor,
             contentColor = contentColor,
-            shadowElevation = 2.dp,
             modifier = Modifier
-                .width(52.dp)
+                .width(50.dp)
                 .fillMaxHeight()
-                .springStretchPress(secIntSource)
+                .hyperOsPressScale(secIntSource)
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Icon(
@@ -162,7 +151,7 @@ fun ExpressiveSplitButton(
                     contentDescription = "Expand Split Options",
                     tint = contentColor,
                     modifier = Modifier
-                        .size(26.dp)
+                        .size(24.dp)
                         .graphicsLayer { rotationZ = arrowRotation }
                 )
             }
@@ -171,7 +160,7 @@ fun ExpressiveSplitButton(
 }
 
 /**
- * Material 3 Expressive 1.5.0 Connected Shape-Shifting Button Group.
+ * HyperOS segmented button bar styled on neutral recessed container + elevated active pill.
  */
 @Composable
 fun ExpressiveButtonGroup(
@@ -182,45 +171,25 @@ fun ExpressiveButtonGroup(
 ) {
     val reduceMotion = LocalReduceMotion.current
     val feedback = rememberTactileFeedback()
+    val containerShape = HyperOsSquircleShape(14.dp)
 
     Row(
         modifier = modifier
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh, RoundedCornerShape(26.dp))
-            .padding(4.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
+            .background(HyperOsTheme.colorScheme.surfaceContainerHigh, containerShape)
+            .padding(3.dp),
+        horizontalArrangement = Arrangement.spacedBy(3.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         items.forEachIndexed { index, title ->
             val isSelected = index == selectedIndex
             val interactionSource = remember { MutableInteractionSource() }
-            val isPressed by interactionSource.collectIsPressedAsState()
-
-            val cornerDp by animateDpAsState(
-                targetValue = when {
-                    isSelected -> 22.dp
-                    isPressed -> 12.dp
-                    else -> 8.dp
-                },
-                animationSpec = if (reduceMotion) snap() else ExpressiveMotion.fastSpatial(),
-                label = "btnGroupCorner"
-            )
-            val shape = if (isSelected) {
-                RoundedCornerShape(cornerDp)
-            } else {
-                when (index) {
-                    0 -> RoundedCornerShape(topStart = 22.dp, bottomStart = 22.dp, topEnd = cornerDp, bottomEnd = cornerDp)
-                    items.lastIndex -> RoundedCornerShape(topEnd = 22.dp, bottomEnd = 22.dp, topStart = cornerDp, bottomStart = cornerDp)
-                    else -> RoundedCornerShape(cornerDp)
-                }
-            }
-
             val containerColor by animateColorAsState(
-                targetValue = if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent,
+                targetValue = if (isSelected) HyperOsTheme.colorScheme.surface else Color.Transparent,
                 animationSpec = if (reduceMotion) snap() else ExpressiveMotion.defaultEffects(),
                 label = "btnGroupBg"
             )
             val contentColor by animateColorAsState(
-                targetValue = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                targetValue = if (isSelected) HyperOsTheme.colorScheme.onSurface else HyperOsTheme.colorScheme.onSurfaceVariant,
                 animationSpec = if (reduceMotion) snap() else ExpressiveMotion.defaultEffects(),
                 label = "btnGroupFg"
             )
@@ -234,10 +203,11 @@ fun ExpressiveButtonGroup(
                 modifier = Modifier
                     .weight(1f)
                     .heightIn(min = 48.dp)
-                    .springStretchPress(interactionSource),
+                    .hyperOsPressScale(interactionSource),
                 color = containerColor,
                 contentColor = contentColor,
-                shape = shape
+                shadowElevation = if (isSelected) 1.dp else 0.dp,
+                shape = HyperOsSquircleShape(11.dp)
             ) {
                 Box(
                     modifier = Modifier
@@ -247,7 +217,8 @@ fun ExpressiveButtonGroup(
                 ) {
                     Text(
                         text = title,
-                        style = if (isSelected) ExpressiveType.labelLarge else MaterialTheme.typography.labelLarge,
+                        style = if (isSelected) ExpressiveType.labelLarge else HyperOsTheme.typography.labelLarge,
+                        color = contentColor,
                         maxLines = 1,
                         softWrap = false,
                         overflow = TextOverflow.Ellipsis
@@ -259,7 +230,7 @@ fun ExpressiveButtonGroup(
 }
 
 /**
- * Material 3 Expressive 1.5.0 Segmented Floating Pill Tabs.
+ * HyperOS segmented tabs with crisp floating active card.
  */
 @Composable
 fun ExpressiveSegmentedTabs(
@@ -272,27 +243,27 @@ fun ExpressiveSegmentedTabs(
     val feedback = rememberTactileFeedback()
 
     Surface(
-        modifier = modifier.height(54.dp),
-        shape = CircleShape,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh
+        modifier = modifier.height(52.dp),
+        shape = HyperOsSquircleShape(14.dp),
+        color = HyperOsTheme.colorScheme.surfaceContainerHigh
     ) {
         Row(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(4.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                .padding(3.dp),
+            horizontalArrangement = Arrangement.spacedBy(3.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             items.forEachIndexed { index, item ->
                 val isSelected = index == selectedIndex
                 val interactionSource = remember { MutableInteractionSource() }
                 val bgColor by animateColorAsState(
-                    targetValue = if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent,
+                    targetValue = if (isSelected) HyperOsTheme.colorScheme.surface else Color.Transparent,
                     animationSpec = if (reduceMotion) snap() else ExpressiveMotion.defaultEffects(),
                     label = "TabBg"
                 )
                 val contentColor by animateColorAsState(
-                    targetValue = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    targetValue = if (isSelected) HyperOsTheme.colorScheme.primary else HyperOsTheme.colorScheme.onSurfaceVariant,
                     animationSpec = if (reduceMotion) snap() else ExpressiveMotion.defaultEffects(),
                     label = "TabContentColor"
                 )
@@ -306,10 +277,10 @@ fun ExpressiveSegmentedTabs(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight()
-                        .springStretchPress(interactionSource),
-                    shape = CircleShape,
+                        .hyperOsPressScale(interactionSource),
+                    shape = HyperOsSquircleShape(11.dp),
                     color = bgColor,
-                    shadowElevation = if (isSelected) 2.dp else 0.dp
+                    shadowElevation = if (isSelected) 1.dp else 0.dp
                 ) {
                     Row(
                         modifier = Modifier
@@ -329,7 +300,7 @@ fun ExpressiveSegmentedTabs(
                         }
                         Text(
                             text = item.first,
-                            style = if (isSelected) ExpressiveType.labelMedium else MaterialTheme.typography.labelMedium,
+                            style = if (isSelected) ExpressiveType.labelMedium else HyperOsTheme.typography.labelMedium,
                             color = contentColor,
                             maxLines = 1,
                             softWrap = false,
@@ -343,7 +314,7 @@ fun ExpressiveSegmentedTabs(
 }
 
 /**
- * Material 3 Expressive 1.5.0 Scrollable Pill Tab Bar.
+ * HyperOS scrollable tab strip with Miuix horizontal overscroll bounce.
  */
 @Composable
 fun ExpressiveScrollablePillTabs(
@@ -358,41 +329,28 @@ fun ExpressiveScrollablePillTabs(
 
     Surface(
         modifier = modifier.fillMaxWidth(),
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        shape = RoundedCornerShape(28.dp)
+        color = HyperOsTheme.colorScheme.surfaceContainer,
+        shape = HyperOsSquircleShape(16.dp)
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .hyperOsOverscrollHorizontal()
                 .horizontalScroll(scrollState)
-                .padding(6.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                .padding(5.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             tabs.forEach { (id, label, icon) ->
                 val isSelected = activeTabId == id
                 val interactionSource = remember { MutableInteractionSource() }
-                val isPressed by interactionSource.collectIsPressedAsState()
-                val cornerDp by animateDpAsState(
-                    targetValue = if (isPressed) 14.dp else 24.dp,
-                    animationSpec = if (reduceMotion) snap() else ExpressiveMotion.fastSpatial(),
-                    label = "ScrollTabCorner"
-                )
                 val bgColor by animateColorAsState(
-                    targetValue = if (isSelected) {
-                        MaterialTheme.colorScheme.primary
-                    } else {
-                        MaterialTheme.colorScheme.surfaceContainerHigh
-                    },
+                    targetValue = if (isSelected) HyperOsTheme.colorScheme.primary else HyperOsTheme.colorScheme.surface,
                     animationSpec = if (reduceMotion) snap() else ExpressiveMotion.defaultEffects(),
                     label = "ScrollTabBg"
                 )
                 val contentColor by animateColorAsState(
-                    targetValue = if (isSelected) {
-                        MaterialTheme.colorScheme.onPrimary
-                    } else {
-                        MaterialTheme.colorScheme.onSurface
-                    },
+                    targetValue = if (isSelected) HyperOsTheme.colorScheme.onPrimary else HyperOsTheme.colorScheme.onSurface,
                     animationSpec = if (reduceMotion) snap() else ExpressiveMotion.defaultEffects(),
                     label = "ScrollTabContent"
                 )
@@ -405,12 +363,10 @@ fun ExpressiveScrollablePillTabs(
                     interactionSource = interactionSource,
                     modifier = Modifier
                         .heightIn(min = 48.dp)
-                        .minimumInteractiveComponentSize()
                         .testTag("tab_$id")
-                        .springStretchPress(interactionSource),
-                    shape = RoundedCornerShape(cornerDp),
-                    color = bgColor,
-                    shadowElevation = if (isSelected) 2.dp else 0.dp
+                        .hyperOsPressScale(interactionSource),
+                    shape = HyperOsSquircleShape(12.dp),
+                    color = bgColor
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
@@ -426,7 +382,7 @@ fun ExpressiveScrollablePillTabs(
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
                             text = label,
-                            style = if (isSelected) ExpressiveType.labelMedium else MaterialTheme.typography.labelMedium,
+                            style = if (isSelected) ExpressiveType.labelMedium else HyperOsTheme.typography.labelMedium,
                             color = contentColor,
                             maxLines = 1,
                             softWrap = false
@@ -439,14 +395,14 @@ fun ExpressiveScrollablePillTabs(
 }
 
 /**
- * Material 3 Expressive Pill Badge for stock indicators, UOM tags, and quick flags.
+ * HyperOS crisp pill badge for stock indicators, UOM tags, and quick flags.
  */
 @Composable
 fun ExpressivePillBadge(
     text: String,
     modifier: Modifier = Modifier,
-    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHighest,
-    contentColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    containerColor: Color = HyperOsTheme.colorScheme.surfaceContainerHighest,
+    contentColor: Color = HyperOsTheme.colorScheme.onSurfaceVariant,
     icon: ImageVector? = null,
     bold: Boolean = true
 ) {
@@ -456,7 +412,7 @@ fun ExpressivePillBadge(
         color = containerColor
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+            modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center
         ) {
@@ -465,13 +421,13 @@ fun ExpressivePillBadge(
                     imageVector = icon,
                     contentDescription = null,
                     tint = contentColor,
-                    modifier = Modifier.size(13.dp)
+                    modifier = Modifier.size(12.dp)
                 )
                 Spacer(modifier = Modifier.width(4.dp))
             }
             Text(
                 text = text,
-                style = if (bold) ExpressiveType.labelSmall else MaterialTheme.typography.labelSmall,
+                style = if (bold) ExpressiveType.labelSmall else HyperOsTheme.typography.labelSmall,
                 color = contentColor,
                 maxLines = 1,
                 softWrap = false
@@ -481,7 +437,7 @@ fun ExpressivePillBadge(
 }
 
 /**
- * Material 3 Expressive 1.5.0 Section Header.
+ * HyperOS section header with clean uppercase label and optional tinted squircle icon chip.
  */
 @Composable
 fun ExpressiveSectionHeader(
@@ -489,33 +445,33 @@ fun ExpressiveSectionHeader(
     modifier: Modifier = Modifier,
     subtitle: String? = null,
     icon: ImageVector? = null,
-    accentColor: Color = MaterialTheme.colorScheme.primary,
+    accentColor: Color = HyperOsTheme.colorScheme.primary,
     trailing: (@Composable () -> Unit)? = null
 ) {
     Row(
         modifier = modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         ExpressiveSectionIndicator(icon = icon, accentColor = accentColor)
 
         Column(
             modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(2.dp)
+            verticalArrangement = Arrangement.spacedBy(1.dp)
         ) {
             Text(
                 text = title.uppercase(),
-                style = ExpressiveType.labelLarge,
+                style = ExpressiveType.labelMedium,
                 color = accentColor,
-                letterSpacing = 0.9.sp,
+                letterSpacing = 0.7.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
             if (subtitle != null) {
                 Text(
                     text = subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = HyperOsTheme.typography.bodySmall,
+                    color = HyperOsTheme.colorScheme.onSurfaceVariant,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -531,25 +487,24 @@ fun ExpressiveSectionHeader(
 @Composable
 private fun ExpressiveSectionIndicator(icon: ImageVector?, accentColor: Color) {
     if (icon != null) {
-        val badgeShape = rememberExpressiveShape(ExpressiveShapeKind.SQUIRCLE)
         Surface(
-            shape = badgeShape,
+            shape = HyperOsSquircleShape(9.dp),
             color = accentColor.copy(alpha = 0.14f),
-            modifier = Modifier.size(34.dp)
+            modifier = Modifier.size(32.dp)
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
                     tint = accentColor,
-                    modifier = Modifier.size(18.dp)
+                    modifier = Modifier.size(17.dp)
                 )
             }
         }
     } else {
         Box(
             modifier = Modifier
-                .size(width = 4.dp, height = 22.dp)
+                .size(width = 3.5.dp, height = 18.dp)
                 .clip(CircleShape)
                 .background(accentColor)
         )
@@ -557,8 +512,7 @@ private fun ExpressiveSectionIndicator(icon: ImageVector?, accentColor: Color) {
 }
 
 /**
- * Material 3 Expressive 1.5.0 Metric Stat Card with tabular emphasized figures, geometric icon backdrop,
- * elastic value pop, and borderless tonal surface-container hierarchy.
+ * HyperOS metric KPI card with continuous squircle corners, tabular figures, and tinted icon chip.
  */
 @Composable
 fun ExpressiveMetricCard(
@@ -567,14 +521,15 @@ fun ExpressiveMetricCard(
     modifier: Modifier = Modifier,
     subtitle: String? = null,
     icon: ImageVector? = null,
-    accentColor: Color = MaterialTheme.colorScheme.primary
+    accentColor: Color = HyperOsTheme.colorScheme.primary
 ) {
     val metrics = LocalAdaptiveMetrics.current
-    val badgeShape = rememberExpressiveShape(ExpressiveShapeKind.CLOVER)
     HeroCard(
         modifier = modifier.tactileBounce(),
         shape = ExpressiveCardShape,
-        backgroundColor = MaterialTheme.colorScheme.surfaceContainerLow
+        backgroundColor = HyperOsTheme.colorScheme.surface,
+        borderColor = HyperOsTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
+        borderWidth = 0.75.dp
     ) {
         Column(
             modifier = Modifier
@@ -590,7 +545,7 @@ fun ExpressiveMetricCard(
                 Text(
                     text = title,
                     style = ExpressiveType.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = HyperOsTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     softWrap = false,
                     overflow = TextOverflow.Ellipsis,
@@ -598,9 +553,9 @@ fun ExpressiveMetricCard(
                 )
                 if (icon != null) {
                     Surface(
-                        shape = badgeShape,
+                        shape = HyperOsSquircleShape(10.dp),
                         color = accentColor.copy(alpha = 0.14f),
-                        modifier = Modifier.size(36.dp)
+                        modifier = Modifier.size(34.dp)
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
@@ -617,7 +572,7 @@ fun ExpressiveMetricCard(
             Text(
                 text = value,
                 style = ExpressiveType.headlineSmall.tabular,
-                color = MaterialTheme.colorScheme.onSurface,
+                color = HyperOsTheme.colorScheme.onSurface,
                 maxLines = 1,
                 softWrap = false,
                 overflow = TextOverflow.Ellipsis,
@@ -627,8 +582,8 @@ fun ExpressiveMetricCard(
             if (subtitle != null) {
                 Text(
                     text = subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = HyperOsTheme.typography.bodySmall,
+                    color = HyperOsTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     softWrap = false,
                     overflow = TextOverflow.Ellipsis

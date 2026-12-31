@@ -1,23 +1,33 @@
 package com.munzo.storepoint.ui.screens
 
-import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -28,12 +38,35 @@ import androidx.compose.ui.window.DialogProperties
 import com.munzo.storepoint.data.Product
 import com.munzo.storepoint.data.Supplier
 import com.munzo.storepoint.ui.StorePointViewModel
-import com.munzo.storepoint.ui.components.*
+import com.munzo.storepoint.ui.components.HeroButton
+import com.munzo.storepoint.ui.components.HeroButtonVariant
+import com.munzo.storepoint.ui.components.HeroCard
+import com.munzo.storepoint.ui.components.HeroCheckbox
+import com.munzo.storepoint.ui.components.HeroColor
+import com.munzo.storepoint.ui.components.HeroFilterChip
+import com.munzo.storepoint.ui.components.HeroInput
+import com.munzo.storepoint.ui.components.HeroOutlinedButton
+import com.munzo.storepoint.ui.components.HeroSize
+import com.munzo.storepoint.ui.components.HyperOsCardDefaults
+import com.munzo.storepoint.ui.components.MiuixDropdownMenu
+import com.munzo.storepoint.ui.components.MiuixDropdownMenuItem
+import com.munzo.storepoint.ui.components.minTouchTarget
+import com.munzo.storepoint.ui.components.rememberOffThreadFilteredList
+import com.munzo.storepoint.ui.components.rememberPaginatedList
+import com.munzo.storepoint.ui.theme.HyperOsSquircleShape
+import com.munzo.storepoint.ui.theme.HyperOsTheme
+import com.munzo.storepoint.ui.theme.hyperOsOverscrollHorizontal
+import com.munzo.storepoint.ui.theme.hyperOsOverscrollVertical
+import top.yukonga.miuix.kmp.basic.HorizontalDivider
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.Scaffold
+import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.Text
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CreatePurchaseOrderDialog(
     suppliers: List<Supplier>,
@@ -42,12 +75,10 @@ fun CreatePurchaseOrderDialog(
     viewModel: StorePointViewModel,
     onDismiss: () -> Unit
 ) {
-    val context = LocalContext.current
     val currentLocale = LocalLocale.current.platformLocale
     var selectedSupplier by remember { mutableStateOf(suppliers.firstOrNull()) }
     var poNotes by remember { mutableStateOf("") }
     var expectedDeliveryDaysOffset by remember { mutableStateOf(3) }
-    // Order items: productId -> Pair(quantity, unitCost)
     val orderItems = remember { mutableStateMapOf<Int, Pair<Int, Double>>() }
     val qtyInputs = remember { mutableStateMapOf<Int, String>() }
     val costInputs = remember { mutableStateMapOf<Int, String>() }
@@ -59,21 +90,40 @@ fun CreatePurchaseOrderDialog(
         Surface(
             modifier = Modifier
                 .fillMaxWidth(0.92f)
-                .fillMaxHeight(0.9f)
-                .clip(RoundedCornerShape(20.dp)),
-            color = MaterialTheme.colorScheme.surface,
-            tonalElevation = 6.dp
+                .fillMaxHeight(0.9f),
+            shape = HyperOsSquircleShape(22.dp),
+            color = HyperOsTheme.colorScheme.surface
         ) {
             Scaffold(
+                containerColor = HyperOsTheme.colorScheme.surface,
                 topBar = {
-                    TopAppBar(
-                        title = { Text("Create Purchase Order", fontWeight = FontWeight.Bold) },
-                        navigationIcon = {
-                            IconButton(onClick = onDismiss) {
-                                Icon(Icons.Default.Close, contentDescription = "Close")
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 56.dp)
+                                .padding(horizontal = 8.dp, vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            IconButton(
+                                onClick = onDismiss,
+                                modifier = Modifier.minTouchTarget()
+                            ) {
+                                Icon(
+                                    Icons.Default.Close,
+                                    contentDescription = "Close",
+                                    tint = HyperOsTheme.colorScheme.onSurface
+                                )
                             }
+                            Text(
+                                "Create Purchase Order",
+                                style = HyperOsTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = HyperOsTheme.colorScheme.onSurface
+                            )
                         }
-                    )
+                        HorizontalDivider(color = HyperOsTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                    }
                 }
             ) { pValues ->
                 Column(
@@ -83,7 +133,6 @@ fun CreatePurchaseOrderDialog(
                         .padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    // Supplier Selector
                     var supplierDropdownExpanded by remember { mutableStateOf(false) }
                     Box(modifier = Modifier.fillMaxWidth()) {
                         HeroOutlinedButton(
@@ -91,10 +140,13 @@ fun CreatePurchaseOrderDialog(
                             modifier = Modifier.fillMaxWidth(),
                             text = "Supplier: ${selectedSupplier?.name ?: "Select Supplier"}"
                         )
-                        DropdownMenu(expanded = supplierDropdownExpanded, onDismissRequest = { supplierDropdownExpanded = false }) {
+                        MiuixDropdownMenu(
+                            expanded = supplierDropdownExpanded,
+                            onDismissRequest = { supplierDropdownExpanded = false }
+                        ) {
                             suppliers.forEach { sup ->
-                                DropdownMenuItem(
-                                    text = { Text(sup.name) },
+                                MiuixDropdownMenuItem(
+                                    text = sup.name,
                                     onClick = {
                                         selectedSupplier = sup
                                         supplierDropdownExpanded = false
@@ -104,7 +156,6 @@ fun CreatePurchaseOrderDialog(
                         }
                     }
 
-                    // Expected Delivery Date Presets
                     val targetExpectedDeliveryDate = System.currentTimeMillis() + 86400000L * expectedDeliveryDaysOffset
                     val expectedDateFormatted = SimpleDateFormat("EEE, MMM dd, yyyy", currentLocale).format(Date(targetExpectedDeliveryDate))
 
@@ -114,11 +165,24 @@ fun CreatePurchaseOrderDialog(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text("Expected Delivery Date:", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
-                            Text(expectedDateFormatted, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                            Text(
+                                "Expected Delivery Date:",
+                                style = HyperOsTheme.typography.labelMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = HyperOsTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                expectedDateFormatted,
+                                style = HyperOsTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = HyperOsTheme.colorScheme.primary
+                            )
                         }
                         Row(
-                            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .hyperOsOverscrollHorizontal()
+                                .horizontalScroll(rememberScrollState()),
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             listOf(
@@ -145,7 +209,9 @@ fun CreatePurchaseOrderDialog(
                         label = { Text("Search Products to Order") },
                         placeholder = { Text("Type product name or barcode...") },
                         singleLine = true,
-                        modifier = Modifier.fillMaxWidth().testTag("po_product_search_input")
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("po_product_search_input")
                     )
 
                     val filteredProducts = rememberOffThreadFilteredList(
@@ -161,7 +227,7 @@ fun CreatePurchaseOrderDialog(
                             }
                         }
                     }
-                    val poLazyListState = androidx.compose.foundation.lazy.rememberLazyListState()
+                    val poLazyListState = rememberLazyListState()
                     val paginatedProducts = rememberPaginatedList(
                         items = filteredProducts,
                         listState = poLazyListState,
@@ -174,11 +240,16 @@ fun CreatePurchaseOrderDialog(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("Select Products to Order:", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
+                        Text(
+                            "Select Products to Order:",
+                            fontWeight = FontWeight.Bold,
+                            style = HyperOsTheme.typography.titleSmall,
+                            color = HyperOsTheme.colorScheme.onSurface
+                        )
                         Text(
                             "${orderItems.size} selected • ${filteredProducts.size} found",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            style = HyperOsTheme.typography.labelSmall,
+                            color = HyperOsTheme.colorScheme.onSurfaceVariant
                         )
                     }
 
@@ -187,8 +258,9 @@ fun CreatePurchaseOrderDialog(
                         modifier = Modifier
                             .fillMaxWidth()
                             .weight(1f)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f))
+                            .clip(HyperOsSquircleShape(14.dp))
+                            .background(HyperOsTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f))
+                            .hyperOsOverscrollVertical()
                             .padding(8.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
@@ -200,12 +272,15 @@ fun CreatePurchaseOrderDialog(
 
                             HeroCard(
                                 modifier = Modifier.fillMaxWidth(),
-                                colors = CardDefaults.cardColors(
-                                    containerColor = if (isSelected) MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f) else MaterialTheme.colorScheme.surface
+                                shape = HyperOsSquircleShape(14.dp),
+                                colors = HyperOsCardDefaults.cardColors(
+                                    containerColor = if (isSelected) HyperOsTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f) else HyperOsTheme.colorScheme.surface
                                 )
                             ) {
                                 Column(
-                                    modifier = Modifier.fillMaxWidth().padding(10.dp),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(10.dp),
                                     verticalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
                                     Row(
@@ -235,8 +310,16 @@ fun CreatePurchaseOrderDialog(
                                                 }
                                             )
                                             Column {
-                                                Text(prod.name, fontWeight = FontWeight.Bold)
-                                                Text("Current Stock: ${prod.stockCount} ${prod.baseUom}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+                                                Text(
+                                                    prod.name,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = HyperOsTheme.colorScheme.onSurface
+                                                )
+                                                Text(
+                                                    "Current Stock: ${prod.stockCount} ${prod.baseUom}",
+                                                    style = HyperOsTheme.typography.labelSmall,
+                                                    color = HyperOsTheme.colorScheme.outline
+                                                )
                                             }
                                         }
 
@@ -244,7 +327,7 @@ fun CreatePurchaseOrderDialog(
                                             Text(
                                                 "$curr${String.format(currentLocale, "%.2f", currentQty * currentCost)}",
                                                 fontWeight = FontWeight.Bold,
-                                                color = MaterialTheme.colorScheme.primary
+                                                color = HyperOsTheme.colorScheme.primary
                                             )
                                         }
                                     }
@@ -297,12 +380,17 @@ fun CreatePurchaseOrderDialog(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("Total PO Cost:", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        Text(
+                            "Total PO Cost:",
+                            style = HyperOsTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = HyperOsTheme.colorScheme.onSurface
+                        )
                         Text(
                             "$curr${String.format(currentLocale, "%.2f", totalPoCost)}",
-                            style = MaterialTheme.typography.titleLarge,
+                            style = HyperOsTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary
+                            color = HyperOsTheme.colorScheme.primary
                         )
                     }
 
@@ -330,7 +418,9 @@ fun CreatePurchaseOrderDialog(
                                 }
                             )
                         },
-                        modifier = Modifier.fillMaxWidth().testTag("submit_po_btn"),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("submit_po_btn"),
                         enabled = orderItems.isNotEmpty(),
                         text = "Place Purchase Order (Pending)",
                         icon = Icons.AutoMirrored.Filled.Send,

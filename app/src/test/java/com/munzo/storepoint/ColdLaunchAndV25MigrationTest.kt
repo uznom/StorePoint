@@ -74,8 +74,8 @@ class ColdLaunchAndV25MigrationTest {
     fun bundledFonts_areValidStaticTtfWithoutOrphanedStatTable() {
         val ctx = ApplicationProvider.getApplicationContext<Context>()
         val fontResIds = listOf(
-            "inter" to com.example.R.font.inter,
-            "plus_jakarta_sans" to com.example.R.font.plus_jakarta_sans
+            "dm_sans" to com.example.R.font.dm_sans,
+            "onest" to com.example.R.font.onest
         )
         for ((name, resId) in fontResIds) {
             val bytes = ctx.resources.openRawResource(resId).use { it.readBytes() }

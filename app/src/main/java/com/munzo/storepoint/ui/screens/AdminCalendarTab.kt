@@ -5,7 +5,20 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -15,9 +28,19 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.ChevronLeft
+import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.EventNote
+import androidx.compose.material.icons.filled.RadioButtonUnchecked
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -26,64 +49,81 @@ import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.munzo.storepoint.ui.StorePointViewModel
-import com.munzo.storepoint.ui.components.*
+import com.munzo.storepoint.ui.components.ExpressiveAlertDialog
+import com.munzo.storepoint.ui.components.ExpressiveEmptyState
+import com.munzo.storepoint.ui.components.HeroButton
+import com.munzo.storepoint.ui.components.HeroCard
+import com.munzo.storepoint.ui.components.HeroChip
+import com.munzo.storepoint.ui.components.HeroChipVariant
+import com.munzo.storepoint.ui.components.HeroColor
+import com.munzo.storepoint.ui.components.HeroFilterChip
+import com.munzo.storepoint.ui.components.HeroInput
+import com.munzo.storepoint.ui.components.HeroSize
+import com.munzo.storepoint.ui.components.HeroTextButton
+import com.munzo.storepoint.ui.components.HyperOsCardDefaults
+import com.munzo.storepoint.ui.components.minTouchTarget
 import com.munzo.storepoint.ui.layout.LocalAdaptiveMetrics
 import com.munzo.storepoint.ui.theme.ExpressiveType
+import com.munzo.storepoint.ui.theme.HyperOsSquircleShape
+import com.munzo.storepoint.ui.theme.HyperOsTheme
 import com.munzo.storepoint.ui.theme.expressiveColors
+import com.munzo.storepoint.ui.theme.hyperOsOverscrollHorizontal
+import com.munzo.storepoint.ui.theme.hyperOsOverscrollVertical
 import com.munzo.storepoint.ui.theme.tabular
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.Text
+import java.util.Calendar
 import java.util.Locale
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CalendarTab(viewModel: StorePointViewModel) {
     val items by viewModel.allPaymentSchedules.collectAsStateWithLifecycle()
     val config by viewModel.storeConfig.collectAsStateWithLifecycle()
     val curr = config?.currencySymbol ?: "₱"
+    val colorScheme = HyperOsTheme.colorScheme
 
     val currentLocale = LocalLocale.current.platformLocale
-    val todayCalendar = java.util.Calendar.getInstance()
-    val currentYear = todayCalendar.get(java.util.Calendar.YEAR)
-    val currentMonth = todayCalendar.get(java.util.Calendar.MONTH) + 1
-    val currentDay = todayCalendar.get(java.util.Calendar.DAY_OF_MONTH)
+    val todayCalendar = Calendar.getInstance()
+    val currentYear = todayCalendar.get(Calendar.YEAR)
+    val currentMonth = todayCalendar.get(Calendar.MONTH) + 1
+    val currentDay = todayCalendar.get(Calendar.DAY_OF_MONTH)
     val todayDateStr = String.format(Locale.US, "%04d-%02d-%02d", currentYear, currentMonth, currentDay)
 
-    // Calendar state
-    var selectedYear by remember { mutableStateOf(currentYear) }
-    var selectedMonth by remember { mutableStateOf(currentMonth) }
+    var selectedYear by remember { mutableIntStateOf(currentYear) }
+    var selectedMonth by remember { mutableIntStateOf(currentMonth) }
     var selectedDay by remember { mutableStateOf<Int?>(currentDay) }
-    var statusFilter by remember { mutableStateOf("All") } // "All", "Unpaid", "Paid"
+    var statusFilter by remember { mutableStateOf("All") }
     var searchQuery by remember { mutableStateOf("") }
 
-    // Dialog state
     var showAddDialog by remember { mutableStateOf(false) }
 
-    // Forms
     var newTitle by remember { mutableStateOf("") }
     var newAmount by remember { mutableStateOf("") }
     var newCategory by remember { mutableStateOf("Distributor Credit") }
-    var newPriority by remember { mutableStateOf("Medium") } // "Low", "Medium", "Critical"
+    var newPriority by remember { mutableStateOf("Medium") }
     var newPayMethod by remember { mutableStateOf("CASH") }
 
-    // Date computation
-    val cal = java.util.Calendar.getInstance().apply {
-        set(java.util.Calendar.YEAR, selectedYear)
-        set(java.util.Calendar.MONTH, selectedMonth - 1)
-        set(java.util.Calendar.DAY_OF_MONTH, 1)
+    val cal = Calendar.getInstance().apply {
+        set(Calendar.YEAR, selectedYear)
+        set(Calendar.MONTH, selectedMonth - 1)
+        set(Calendar.DAY_OF_MONTH, 1)
     }
-    val firstDayOfWeek = cal.get(java.util.Calendar.DAY_OF_WEEK) // 1 = Sunday, 2 = Monday...
-    val maxDays = cal.getActualMaximum(java.util.Calendar.DAY_OF_MONTH)
+    val firstDayOfWeek = cal.get(Calendar.DAY_OF_WEEK)
+    val maxDays = cal.getActualMaximum(Calendar.DAY_OF_MONTH)
 
-    val monthName = when(selectedMonth) {
+    val monthName = when (selectedMonth) {
         1 -> "January"; 2 -> "February"; 3 -> "March"; 4 -> "April"; 5 -> "May"; 6 -> "June"
         7 -> "July"; 8 -> "August"; 9 -> "September"; 10 -> "October"; 11 -> "November"; else -> "December"
     }
 
     Column(modifier = Modifier.fillMaxSize().padding(2.dp)) {
-        // Top action row
         Row(
             modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -92,16 +132,16 @@ fun CalendarTab(viewModel: StorePointViewModel) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     "Store Payables & Bill Calendar",
-                    style = MaterialTheme.typography.titleLarge,
+                    style = HyperOsTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary,
+                    color = colorScheme.primary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     "Schedule Rent, Meralco/Water Overheads & Distributor Credit",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = HyperOsTheme.typography.bodySmall,
+                    color = colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -131,6 +171,7 @@ fun CalendarTab(viewModel: StorePointViewModel) {
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(bottom = 8.dp)
+                .hyperOsOverscrollHorizontal()
                 .horizontalScroll(rememberScrollState())
                 .testTag("calendar_payables_kpi_strip"),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -155,75 +196,72 @@ fun CalendarTab(viewModel: StorePointViewModel) {
         fun CalendarGridCard(modifier: Modifier) {
             HeroCard(
                 modifier = modifier,
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-                shape = RoundedCornerShape(22.dp)
+                colors = HyperOsCardDefaults.cardColors(containerColor = colorScheme.surfaceContainerLow),
+                shape = HyperOsSquircleShape(22.dp)
             ) {
                 Column(modifier = Modifier.padding(12.dp)) {
-                    // Month controller
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        IconButton(onClick = {
-                            if (selectedMonth == 1) {
-                                selectedMonth = 12
-                                selectedYear--
-                            } else {
-                                selectedMonth--
-                            }
-                        }) {
-                            Icon(Icons.Default.ChevronLeft, contentDescription = "Prev")
+                        IconButton(
+                            onClick = {
+                                if (selectedMonth == 1) {
+                                    selectedMonth = 12
+                                    selectedYear--
+                                } else {
+                                    selectedMonth--
+                                }
+                            },
+                            modifier = Modifier.minTouchTarget()
+                        ) {
+                            Icon(Icons.Default.ChevronLeft, contentDescription = "Prev", tint = colorScheme.onSurface)
                         }
-                        
+
                         Text(
                             text = "$monthName $selectedYear",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
+                            style = HyperOsTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = colorScheme.onSurface
                         )
 
-                        IconButton(onClick = {
-                            if (selectedMonth == 12) {
-                                selectedMonth = 1
-                                selectedYear++
-                            } else {
-                                selectedMonth++
-                            }
-                        }) {
-                            Icon(Icons.Default.ChevronRight, contentDescription = "Next")
+                        IconButton(
+                            onClick = {
+                                if (selectedMonth == 12) {
+                                    selectedMonth = 1
+                                    selectedYear++
+                                } else {
+                                    selectedMonth++
+                                }
+                            },
+                            modifier = Modifier.minTouchTarget()
+                        ) {
+                            Icon(Icons.Default.ChevronRight, contentDescription = "Next", tint = colorScheme.onSurface)
                         }
                     }
 
                     Spacer(modifier = Modifier.height(8.dp))
 
-                    // Days label (Sun, Mon, Tue...)
                     Row(modifier = Modifier.fillMaxWidth()) {
-                        val dayLabels = listOf("S", "M", "T", "W", "T", "F", "S")
-                        dayLabels.forEach { label ->
+                        listOf("S", "M", "T", "W", "T", "F", "S").forEach { label ->
                             Text(
                                 text = label,
                                 modifier = Modifier.weight(1f),
-                                style = MaterialTheme.typography.labelMedium,
+                                style = HyperOsTheme.typography.labelMedium,
                                 fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.outline,
-                                textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                                color = colorScheme.outline,
+                                textAlign = TextAlign.Center
                             )
                         }
                     }
 
                     Spacer(modifier = Modifier.height(4.dp))
 
-                    // Calendar Grid Layout
                     val days = mutableListOf<Int?>()
-                    for (i in 1 until firstDayOfWeek) {
-                        days.add(null)
-                    }
-                    for (i in 1..maxDays) {
-                        days.add(i)
-                    }
-                    while (days.size % 7 != 0) {
-                        days.add(null)
-                    }
+                    for (i in 1 until firstDayOfWeek) days.add(null)
+                    for (i in 1..maxDays) days.add(i)
+                    while (days.size % 7 != 0) days.add(null)
 
                     LazyVerticalGrid(
                         columns = GridCells.Fixed(7),
@@ -236,27 +274,33 @@ fun CalendarTab(viewModel: StorePointViewModel) {
                             if (day != null) {
                                 val dateStr = String.format(Locale.US, "%04d-%02d-%02d", selectedYear, selectedMonth, day)
                                 val hasPaymentDue = items.any { it.dueDate == dateStr && !it.isPaid }
-                                val hasCriticalDue = items.any { it.dueDate == dateStr && !it.isPaid && (it.priority.equals("Critical", ignoreCase = true) || it.priority.equals("High", ignoreCase = true)) }
+                                val hasCriticalDue = items.any {
+                                    it.dueDate == dateStr && !it.isPaid &&
+                                        (it.priority.equals("Critical", ignoreCase = true) || it.priority.equals("High", ignoreCase = true))
+                                }
                                 val hasPaidPayment = items.any { it.dueDate == dateStr && it.isPaid }
                                 val isSelected = selectedDay == day
 
                                 Box(
                                     modifier = Modifier
                                         .aspectRatio(1f)
-                                        .clip(RoundedCornerShape(8.dp))
+                                        .clip(HyperOsSquircleShape(10.dp))
                                         .background(
                                             when {
-                                                isSelected -> MaterialTheme.colorScheme.primaryContainer
-                                                hasCriticalDue -> MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.8f)
-                                                hasPaymentDue -> MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.45f)
-                                                hasPaidPayment -> MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.3f)
+                                                isSelected -> colorScheme.primaryContainer
+                                                hasCriticalDue -> colorScheme.errorContainer.copy(alpha = 0.8f)
+                                                hasPaymentDue -> colorScheme.errorContainer.copy(alpha = 0.45f)
+                                                hasPaidPayment -> colorScheme.tertiaryContainer.copy(alpha = 0.3f)
                                                 else -> Color.Transparent
                                             }
                                         )
                                         .border(
                                             width = if (isSelected) 2.dp else if (hasPaymentDue) 1.5.dp else 0.dp,
-                                            color = if (isSelected) MaterialTheme.colorScheme.primary else if (hasCriticalDue) MaterialTheme.colorScheme.error else if (hasPaymentDue) MaterialTheme.colorScheme.error.copy(alpha = 0.7f) else Color.Transparent,
-                                            shape = RoundedCornerShape(8.dp)
+                                            color = if (isSelected) colorScheme.primary
+                                            else if (hasCriticalDue) colorScheme.error
+                                            else if (hasPaymentDue) colorScheme.error.copy(alpha = 0.7f)
+                                            else Color.Transparent,
+                                            shape = HyperOsSquircleShape(10.dp)
                                         )
                                         .clickable { selectedDay = day },
                                     contentAlignment = Alignment.Center
@@ -264,13 +308,13 @@ fun CalendarTab(viewModel: StorePointViewModel) {
                                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                         Text(
                                             text = day.toString(),
-                                            style = MaterialTheme.typography.bodyMedium,
+                                            style = HyperOsTheme.typography.bodyMedium,
                                             fontWeight = if (isSelected || hasPaymentDue) FontWeight.Bold else FontWeight.Normal,
                                             color = when {
-                                                isSelected -> MaterialTheme.colorScheme.onPrimaryContainer
-                                                hasCriticalDue -> MaterialTheme.colorScheme.error
-                                                hasPaymentDue -> MaterialTheme.colorScheme.error
-                                                else -> MaterialTheme.colorScheme.onSurface
+                                                isSelected -> colorScheme.onPrimaryContainer
+                                                hasCriticalDue -> colorScheme.error
+                                                hasPaymentDue -> colorScheme.error
+                                                else -> colorScheme.onSurface
                                             }
                                         )
                                         if (hasPaymentDue) {
@@ -278,7 +322,7 @@ fun CalendarTab(viewModel: StorePointViewModel) {
                                                 modifier = Modifier
                                                     .size(5.dp)
                                                     .clip(CircleShape)
-                                                    .background(if (hasCriticalDue) MaterialTheme.colorScheme.error else expressive.warning)
+                                                    .background(if (hasCriticalDue) colorScheme.error else expressive.warning)
                                             )
                                         }
                                     }
@@ -290,26 +334,26 @@ fun CalendarTab(viewModel: StorePointViewModel) {
                     }
 
                     Spacer(modifier = Modifier.height(16.dp))
-                    
-                    Text("Indicator Legends", style = ExpressiveType.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+
+                    Text("Indicator Legends", style = ExpressiveType.labelSmall, color = colorScheme.onSurfaceVariant)
                     Row(
                         modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Box(modifier = Modifier.size(10.dp).clip(CircleShape).background(MaterialTheme.colorScheme.error))
+                            Box(modifier = Modifier.size(10.dp).clip(CircleShape).background(colorScheme.error))
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("Unpaid Due", style = MaterialTheme.typography.labelSmall)
+                            Text("Unpaid Due", style = HyperOsTheme.typography.labelSmall, color = colorScheme.onSurfaceVariant)
                         }
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Box(modifier = Modifier.size(10.dp).clip(CircleShape).background(expressive.success))
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("Settled/Paid", style = MaterialTheme.typography.labelSmall)
+                            Text("Settled/Paid", style = HyperOsTheme.typography.labelSmall, color = colorScheme.onSurfaceVariant)
                         }
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Box(modifier = Modifier.size(10.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary))
+                            Box(modifier = Modifier.size(10.dp).clip(CircleShape).background(colorScheme.primary))
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("Active Focus", style = MaterialTheme.typography.labelSmall)
+                            Text("Active Focus", style = HyperOsTheme.typography.labelSmall, color = colorScheme.onSurfaceVariant)
                         }
                     }
                 }
@@ -343,10 +387,11 @@ fun CalendarTab(viewModel: StorePointViewModel) {
                 ) {
                     Text(
                         text = if (selectedDay != null) "Schedules for $monthName $selectedDay, $selectedYear" else "All Scheduled Store Overheads",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
+                        style = HyperOsTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = colorScheme.onSurface
                     )
-                    
+
                     if (selectedDay != null) {
                         HeroTextButton(
                             onClick = { selectedDay = null },
@@ -356,7 +401,6 @@ fun CalendarTab(viewModel: StorePointViewModel) {
                     }
                 }
 
-                // Filter chips: All, Unpaid, Paid
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -374,14 +418,14 @@ fun CalendarTab(viewModel: StorePointViewModel) {
                     if (unpaidCount > 0) {
                         Surface(
                             shape = CircleShape,
-                            color = MaterialTheme.colorScheme.errorContainer,
+                            color = colorScheme.errorContainer,
                             modifier = Modifier.padding(start = 4.dp)
                         ) {
                             Text(
                                 text = "$unpaidCount Unpaid",
-                                style = MaterialTheme.typography.labelSmall,
+                                style = HyperOsTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.error,
+                                color = colorScheme.error,
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                             )
                         }
@@ -397,21 +441,24 @@ fun CalendarTab(viewModel: StorePointViewModel) {
                     )
                 } else {
                     LazyColumn(
-                        modifier = Modifier.weight(1f).fillMaxWidth(),
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                            .hyperOsOverscrollVertical(),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         items(filteredItems) { item ->
                             val isPastDue = !item.isPaid && item.dueDate < todayDateStr
                             val isCritical = item.priority.equals("Critical", ignoreCase = true) || item.priority.equals("High", ignoreCase = true)
-                            
+
                             HeroCard(
                                 modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(18.dp),
-                                colors = CardDefaults.cardColors(
-                                    containerColor = if (item.isPaid) MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.65f) else MaterialTheme.colorScheme.surfaceContainerLow
+                                shape = HyperOsSquircleShape(18.dp),
+                                colors = HyperOsCardDefaults.cardColors(
+                                    containerColor = if (item.isPaid) colorScheme.surfaceContainerLow.copy(alpha = 0.65f) else colorScheme.surfaceContainerLow
                                 ),
                                 border = if (isPastDue || (isCritical && !item.isPaid)) {
-                                    BorderStroke(1.5.dp, MaterialTheme.colorScheme.error)
+                                    BorderStroke(1.5.dp, colorScheme.error)
                                 } else null
                             ) {
                                 Row(
@@ -427,16 +474,16 @@ fun CalendarTab(viewModel: StorePointViewModel) {
                                             Text(
                                                 text = item.title,
                                                 style = ExpressiveType.titleMedium,
-                                                color = if (item.isPaid) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface
+                                                color = if (item.isPaid) colorScheme.onSurfaceVariant else colorScheme.onSurface
                                             )
-                                            
+
                                             val (badgeBg, badgeText) = when {
                                                 item.priority.equals("Critical", ignoreCase = true) || item.priority.equals("High", ignoreCase = true) ->
-                                                    MaterialTheme.colorScheme.errorContainer to MaterialTheme.colorScheme.onErrorContainer
+                                                    colorScheme.errorContainer to colorScheme.onErrorContainer
                                                 item.priority.equals("Medium", ignoreCase = true) ->
                                                     expressive.warningContainer to expressive.onWarningContainer
                                                 else ->
-                                                    MaterialTheme.colorScheme.surfaceContainerHigh to MaterialTheme.colorScheme.onSurfaceVariant
+                                                    colorScheme.surfaceContainerHigh to colorScheme.onSurfaceVariant
                                             }
                                             Box(
                                                 modifier = Modifier
@@ -455,13 +502,13 @@ fun CalendarTab(viewModel: StorePointViewModel) {
                                                 Box(
                                                     modifier = Modifier
                                                         .clip(RoundedCornerShape(4.dp))
-                                                        .background(MaterialTheme.colorScheme.errorContainer)
+                                                        .background(colorScheme.errorContainer)
                                                         .padding(horizontal = 6.dp, vertical = 2.dp)
                                                 ) {
                                                     Text(
                                                         "OVERDUE",
-                                                        style = MaterialTheme.typography.labelSmall,
-                                                        color = MaterialTheme.colorScheme.error,
+                                                        style = HyperOsTheme.typography.labelSmall,
+                                                        color = colorScheme.error,
                                                         fontWeight = FontWeight.Black
                                                     )
                                                 }
@@ -469,18 +516,18 @@ fun CalendarTab(viewModel: StorePointViewModel) {
                                         }
 
                                         Spacer(modifier = Modifier.height(4.dp))
-                                        
+
                                         Text(
                                             text = "Category: ${item.category} • Method: ${item.paymentMethod}",
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.outline
+                                            style = HyperOsTheme.typography.bodySmall,
+                                            color = colorScheme.outline
                                         )
 
                                         Text(
                                             text = "Due Date: ${item.dueDate}",
-                                            style = MaterialTheme.typography.bodySmall,
+                                            style = HyperOsTheme.typography.bodySmall,
                                             fontWeight = FontWeight.SemiBold,
-                                            color = if (isPastDue) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.outline
+                                            color = if (isPastDue) colorScheme.error else colorScheme.outline
                                         )
                                     }
 
@@ -491,33 +538,33 @@ fun CalendarTab(viewModel: StorePointViewModel) {
                                         Text(
                                             text = "$curr${String.format(currentLocale, "%.2f", item.amount)}",
                                             style = ExpressiveType.titleMedium.tabular,
-                                            color = if (item.isPaid) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary
+                                            color = if (item.isPaid) colorScheme.onSurfaceVariant else colorScheme.primary
                                         )
 
                                         Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                                             IconButton(
                                                 onClick = { viewModel.togglePaymentScheduleStatus(item) },
                                                 modifier = Modifier
-                                                    .minimumInteractiveComponentSize()
+                                                    .minTouchTarget()
                                                     .testTag("toggle_bill_paid_${item.id}")
                                             ) {
                                                 Icon(
                                                     imageVector = if (item.isPaid) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
                                                     contentDescription = "Toggle Paid",
-                                                    tint = if (item.isPaid) expressive.success else MaterialTheme.colorScheme.outline
+                                                    tint = if (item.isPaid) expressive.success else colorScheme.outline
                                                 )
                                             }
 
                                             IconButton(
                                                 onClick = { viewModel.deletePaymentSchedule(item) },
                                                 modifier = Modifier
-                                                    .minimumInteractiveComponentSize()
+                                                    .minTouchTarget()
                                                     .testTag("delete_bill_${item.id}")
                                             ) {
                                                 Icon(
                                                     imageVector = Icons.Default.Delete,
                                                     contentDescription = "Delete Schedule",
-                                                    tint = MaterialTheme.colorScheme.error
+                                                    tint = colorScheme.error
                                                 )
                                             }
                                         }
@@ -549,7 +596,6 @@ fun CalendarTab(viewModel: StorePointViewModel) {
         }
     }
 
-    // Add Payment Schedule Dialog Modal
     if (showAddDialog) {
         ExpressiveAlertDialog(
             onDismissRequest = { showAddDialog = false },
@@ -558,10 +604,10 @@ fun CalendarTab(viewModel: StorePointViewModel) {
                 Icon(
                     imageVector = Icons.Default.EventNote,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary
+                    tint = colorScheme.primary
                 )
             },
-            title = { Text("Schedule Store Bill / Overhead", style = ExpressiveType.headlineSmall) },
+            title = { Text("Schedule Store Bill / Overhead", style = ExpressiveType.headlineSmall, color = colorScheme.onSurface) },
             text = {
                 Column(
                     modifier = Modifier.fillMaxWidth(),
@@ -585,15 +631,14 @@ fun CalendarTab(viewModel: StorePointViewModel) {
                         singleLine = true
                     )
 
-                    Text("Urgency Level / Priority:", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
+                    Text("Urgency Level / Priority:", style = HyperOsTheme.typography.bodySmall, fontWeight = FontWeight.Bold, color = colorScheme.onSurface)
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         listOf("Low", "Medium", "Critical").forEach { item ->
-                            val isSelected = newPriority == item
                             HeroFilterChip(
-                                selected = isSelected,
+                                selected = newPriority == item,
                                 onClick = { newPriority = item },
                                 label = item,
                                 modifier = Modifier.testTag("priority_chip_$item")
@@ -601,42 +646,41 @@ fun CalendarTab(viewModel: StorePointViewModel) {
                         }
                     }
 
-                    Text("Overhead Category:", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            listOf(
-                                "Rent",
-                                "Electricity / Meralco",
-                                "Water",
-                                "Distributor Credit",
-                                "Salaries",
-                                "Taxes / Licenses",
-                                "Internet / Telco",
-                                "Other Overheads"
-                            ).forEach { item ->
-                                val isSelected = newCategory == item
-                                HeroFilterChip(
-                                    selected = isSelected,
-                                    onClick = { newCategory = item },
-                                    label = item,
-                                    modifier = Modifier.testTag("category_chip_$item")
-                                )
-                            }
+                    Text("Overhead Category:", style = HyperOsTheme.typography.bodySmall, fontWeight = FontWeight.Bold, color = colorScheme.onSurface)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .hyperOsOverscrollHorizontal()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        listOf(
+                            "Rent",
+                            "Electricity / Meralco",
+                            "Water",
+                            "Distributor Credit",
+                            "Salaries",
+                            "Taxes / Licenses",
+                            "Internet / Telco",
+                            "Other Overheads"
+                        ).forEach { item ->
+                            HeroFilterChip(
+                                selected = newCategory == item,
+                                onClick = { newCategory = item },
+                                label = item,
+                                modifier = Modifier.testTag("category_chip_$item")
+                            )
                         }
                     }
 
-                    Text("Fund Source (Outflow Deduct):", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
+                    Text("Fund Source (Outflow Deduct):", style = HyperOsTheme.typography.bodySmall, fontWeight = FontWeight.Bold, color = colorScheme.onSurface)
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         listOf("CASH" to "Cash Register Drawer", "GCASH" to "Store GCash Account").forEach { (code, label) ->
-                            val isSelected = newPayMethod == code
                             HeroFilterChip(
-                                selected = isSelected,
+                                selected = newPayMethod == code,
                                 onClick = { newPayMethod = code },
                                 label = label
                             )

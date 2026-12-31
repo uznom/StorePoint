@@ -2,12 +2,24 @@ package com.munzo.storepoint.ui.screens
 
 import android.content.Context
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.*
+import androidx.compose.material.icons.filled.AppShortcut
+import androidx.compose.material.icons.filled.Call
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.Launch
+import androidx.compose.material.icons.filled.Payments
+import androidx.compose.material.icons.filled.Phone
+import androidx.compose.material.icons.filled.SimCard
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -21,12 +33,18 @@ import com.munzo.storepoint.ui.components.HeroButton
 import com.munzo.storepoint.ui.components.HeroCard
 import com.munzo.storepoint.ui.components.HeroFilledTonalButton
 import com.munzo.storepoint.ui.components.HeroOutlinedButton
+import com.munzo.storepoint.ui.components.HyperOsCardDefaults
+import com.munzo.storepoint.ui.components.minTouchTarget
 import com.munzo.storepoint.ui.theme.GCashColor
+import com.munzo.storepoint.ui.theme.HyperOsSquircleShape
+import com.munzo.storepoint.ui.theme.HyperOsTheme
 import com.munzo.storepoint.ui.theme.LoadColor
 import com.munzo.storepoint.ui.theme.MayaColor
 import com.munzo.storepoint.util.DigitalServicesHelper
 import com.munzo.storepoint.util.PendingDigitalService
-import java.util.Locale
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.Text
 
 @Composable
 fun CashierPostCheckoutDigitalDialog(
@@ -57,16 +75,16 @@ fun CashierPostCheckoutDigitalDialog(
             ) {
                 Text(
                     text = "Customer payment has been recorded. Fulfill external transfer or load top-up below:",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    style = HyperOsTheme.typography.bodySmall,
+                    color = HyperOsTheme.colorScheme.onSurfaceVariant
                 )
 
                 for (item in pendingDigitalServices) {
                     HeroCard(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(16.dp),
-                        colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+                        shape = HyperOsSquircleShape(16.dp),
+                        colors = HyperOsCardDefaults.cardColors(
+                            containerColor = HyperOsTheme.colorScheme.surfaceContainerLow
                         )
                     ) {
                         Column(
@@ -81,7 +99,7 @@ fun CashierPostCheckoutDigitalDialog(
                                 Text(
                                     text = "${item.service} ${item.action}" + if (item.network.isNotBlank()) " (${item.network})" else "",
                                     fontWeight = FontWeight.Bold,
-                                    style = MaterialTheme.typography.titleSmall,
+                                    style = HyperOsTheme.typography.titleSmall,
                                     color = when (item.service) {
                                         "GCash" -> GCashColor
                                         "Maya" -> MayaColor
@@ -91,21 +109,21 @@ fun CashierPostCheckoutDigitalDialog(
                                 Text(
                                     text = "$curr${String.format(currentLocale, "%.2f", item.amount)}",
                                     fontWeight = FontWeight.ExtraBold,
-                                    style = MaterialTheme.typography.titleSmall
+                                    style = HyperOsTheme.typography.titleSmall
                                 )
                             }
 
                             if (item.action == "Cash Out") {
                                 Text(
                                     text = "Verify customer transferred $curr${String.format(currentLocale, "%.2f", item.amount)} to store wallet before releasing cash.",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.error
+                                    style = HyperOsTheme.typography.bodySmall,
+                                    color = HyperOsTheme.colorScheme.error
                                 )
                             } else {
                                 Text(
                                     text = "Customer paid fee. Send $curr${String.format(currentLocale, "%.2f", item.amount)} to recipient.",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.primary
+                                    style = HyperOsTheme.typography.bodySmall,
+                                    color = HyperOsTheme.colorScheme.primary
                                 )
                             }
 
@@ -113,7 +131,7 @@ fun CashierPostCheckoutDigitalDialog(
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .background(MaterialTheme.colorScheme.surfaceContainer, RoundedCornerShape(10.dp))
+                                        .background(HyperOsTheme.colorScheme.surfaceContainer, HyperOsSquircleShape(10.dp))
                                         .padding(start = 10.dp, end = 4.dp, top = 2.dp, bottom = 2.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.SpaceBetween
@@ -122,14 +140,14 @@ fun CashierPostCheckoutDigitalDialog(
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                                     ) {
-                                        Icon(Icons.Default.Phone, null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.outline)
-                                        Text(item.mobileNumber, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
+                                        Icon(Icons.Default.Phone, null, modifier = Modifier.size(16.dp), tint = HyperOsTheme.colorScheme.outline)
+                                        Text(item.mobileNumber, fontWeight = FontWeight.SemiBold, style = HyperOsTheme.typography.bodyMedium)
                                     }
                                     IconButton(
                                         onClick = {
                                             DigitalServicesHelper.copyToClipboard(context, "Mobile Number", item.mobileNumber)
                                         },
-                                        modifier = Modifier.minimumInteractiveComponentSize()
+                                        modifier = Modifier.minTouchTarget()
                                     ) {
                                         Icon(Icons.Default.ContentCopy, contentDescription = "Copy number", modifier = Modifier.size(18.dp))
                                     }
@@ -161,7 +179,7 @@ fun CashierPostCheckoutDigitalDialog(
                                         ) {
                                             Icon(Icons.AutoMirrored.Filled.Send, null, modifier = Modifier.size(14.dp))
                                             Spacer(modifier = Modifier.width(6.dp))
-                                            Text("Direct SMS Confirmation", style = MaterialTheme.typography.labelSmall)
+                                            Text("Direct SMS Confirmation", style = HyperOsTheme.typography.labelSmall)
                                         }
                                     }
                                 }
@@ -189,7 +207,7 @@ fun CashierPostCheckoutDigitalDialog(
                                         ) {
                                             Icon(Icons.AutoMirrored.Filled.Send, null, modifier = Modifier.size(14.dp))
                                             Spacer(modifier = Modifier.width(6.dp))
-                                            Text("Direct SMS Confirmation", style = MaterialTheme.typography.labelSmall)
+                                            Text("Direct SMS Confirmation", style = HyperOsTheme.typography.labelSmall)
                                         }
                                     }
                                 }
@@ -207,7 +225,7 @@ fun CashierPostCheckoutDigitalDialog(
                                         ) {
                                             Icon(Icons.Default.Call, null, modifier = Modifier.size(14.dp))
                                             Spacer(modifier = Modifier.width(4.dp))
-                                            Text("Dial ($ussdCode)", style = MaterialTheme.typography.labelSmall)
+                                            Text("Dial ($ussdCode)", style = HyperOsTheme.typography.labelSmall)
                                         }
                                         HeroOutlinedButton(
                                             onClick = {
@@ -217,7 +235,7 @@ fun CashierPostCheckoutDigitalDialog(
                                         ) {
                                             Icon(Icons.Default.SimCard, null, modifier = Modifier.size(14.dp))
                                             Spacer(modifier = Modifier.width(4.dp))
-                                            Text("SIM Toolkit", style = MaterialTheme.typography.labelSmall)
+                                            Text("SIM Toolkit", style = HyperOsTheme.typography.labelSmall)
                                         }
                                     }
 
@@ -231,7 +249,7 @@ fun CashierPostCheckoutDigitalDialog(
                                         ) {
                                             Icon(Icons.AutoMirrored.Filled.Send, null, modifier = Modifier.size(14.dp))
                                             Spacer(modifier = Modifier.width(6.dp))
-                                            Text("Direct SMS Trigger (${item.network})", style = MaterialTheme.typography.labelSmall)
+                                            Text("Direct SMS Trigger (${item.network})", style = HyperOsTheme.typography.labelSmall)
                                         }
                                     }
 

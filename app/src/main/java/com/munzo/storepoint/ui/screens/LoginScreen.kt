@@ -25,14 +25,13 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Shield
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import com.munzo.storepoint.ui.theme.HyperOsSquircleShape
+import com.munzo.storepoint.ui.theme.HyperOsTheme
+import com.munzo.storepoint.ui.theme.StorePointIcons
+import com.munzo.storepoint.ui.theme.hyperOsOverscrollVertical
+import top.yukonga.miuix.kmp.basic.Scaffold
+import top.yukonga.miuix.kmp.basic.Text
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -71,7 +70,6 @@ import com.munzo.storepoint.ui.theme.shakeOnTrigger
 import com.munzo.storepoint.util.BiometricAuthHelper
 import kotlinx.coroutines.delay
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LoginScreen(
     viewModel: StorePointViewModel,
@@ -338,16 +336,16 @@ fun LoginScreen(
     val storeName = storeConfig?.storeName ?: "StorePoint POS"
 
     Scaffold(
-        contentWindowInsets = WindowInsets.safeDrawing,
+        containerColor = HyperOsTheme.colorScheme.background,
         modifier = Modifier.imePadding()
     ) { innerPadding ->
-        val primaryGlow = MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)
-        val tertiaryGlow = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.07f)
+        val primaryGlow = HyperOsTheme.colorScheme.primary.copy(alpha = 0.08f)
+        val tertiaryGlow = HyperOsTheme.colorScheme.tertiary.copy(alpha = 0.06f)
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .background(MaterialTheme.colorScheme.background)
+                .background(HyperOsTheme.colorScheme.background)
                 .drawBehind {
                     drawCircle(
                         brush = Brush.radialGradient(
@@ -392,14 +390,14 @@ fun LoginScreen(
                             .weight(1.1f)
                             .fillMaxHeight()
                             .shakeOnTrigger(trigger = shakeTrigger),
-                        shape = RoundedCornerShape(28.dp),
-                        backgroundColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-                        borderColor = MaterialTheme.colorScheme.outlineVariant
+                        shape = HyperOsSquircleShape(28.dp),
+                        backgroundColor = HyperOsTheme.colorScheme.surface
                     ) {
                         Column(
                             modifier = Modifier
                                 .fillMaxSize()
                                 .padding(28.dp)
+                                .hyperOsOverscrollVertical()
                                 .verticalScroll(rememberScrollState()),
                             verticalArrangement = Arrangement.spacedBy(18.dp)
                         ) {
@@ -455,6 +453,7 @@ fun LoginScreen(
                         .widthIn(max = metrics.maxFormWidth.coerceAtMost(500.dp))
                         .fillMaxWidth()
                         .padding(horizontal = metrics.screenPadding, vertical = metrics.sectionSpacing)
+                        .hyperOsOverscrollVertical()
                         .verticalScroll(rememberScrollState()),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(if (metrics.isCompactHeight) 14.dp else 20.dp)
@@ -466,9 +465,9 @@ fun LoginScreen(
                     ) {
                         Text(
                             text = storeName,
-                            style = MaterialTheme.typography.headlineMedium,
+                            style = HyperOsTheme.typography.headlineMedium,
                             fontWeight = FontWeight.ExtraBold,
-                            color = MaterialTheme.colorScheme.onSurface,
+                            color = HyperOsTheme.colorScheme.onSurface,
                             textAlign = TextAlign.Center,
                             modifier = Modifier
                                 .clickable(
@@ -484,14 +483,13 @@ fun LoginScreen(
                         HeroChip(
                             text = "SECURE TERMINAL ACCESS",
                             color = HeroColor.Primary,
-                            variant = HeroChipVariant.Flat,
-                            icon = Icons.Default.Shield
+                            variant = HeroChipVariant.Flat
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
                             text = "Sign in to open the register",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = HyperOsTheme.typography.bodyMedium,
+                            color = HyperOsTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center
                         )
                     }
@@ -500,9 +498,8 @@ fun LoginScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .shakeOnTrigger(trigger = shakeTrigger),
-                        shape = RoundedCornerShape(28.dp),
-                        backgroundColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-                        borderColor = MaterialTheme.colorScheme.outlineVariant
+                        shape = HyperOsSquircleShape(28.dp),
+                        backgroundColor = HyperOsTheme.colorScheme.surface
                     ) {
                         Column(
                             modifier = Modifier
@@ -562,7 +559,7 @@ fun LoginScreen(
                         color = HeroColor.Default,
                         variant = HeroButtonVariant.Light,
                         size = HeroSize.Md,
-                        icon = Icons.Default.Info,
+                        icon = StorePointIcons.Info,
                         text = "About StorePoint"
                     )
                 }
@@ -600,15 +597,15 @@ private fun LoginStageProgressHeader(currentStage: LoginStage) {
             )
             Text(
                 text = label,
-                style = MaterialTheme.typography.labelLarge,
+                style = HyperOsTheme.typography.labelLarge,
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = HyperOsTheme.colorScheme.onSurfaceVariant
             )
         }
         ExpressiveSquiggleLinearProgress(
             progress = progress,
-            color = MaterialTheme.colorScheme.primary,
-            trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
+            color = HyperOsTheme.colorScheme.primary,
+            trackColor = HyperOsTheme.colorScheme.surfaceContainerHighest
         )
     }
 }

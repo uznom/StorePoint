@@ -1,49 +1,95 @@
 package com.munzo.storepoint.ui.screens
 
 import android.widget.Toast
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.AssignmentReturn
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Payment
+import androidx.compose.material.icons.filled.Print
+import androidx.compose.material.icons.filled.ReceiptLong
+import androidx.compose.material.icons.filled.Remove
+import androidx.compose.material.icons.filled.ReportProblem
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.SwapHoriz
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.munzo.storepoint.data.ReturnTransaction
+import com.munzo.storepoint.data.RegionCatalog
 import com.munzo.storepoint.data.ReturnItem
+import com.munzo.storepoint.data.ReturnTransaction
 import com.munzo.storepoint.data.StorePointRepository
 import com.munzo.storepoint.data.Transaction
 import com.munzo.storepoint.data.TransactionItem
 import com.munzo.storepoint.data.effectiveHasGCash
 import com.munzo.storepoint.data.effectiveHasMaya
 import com.munzo.storepoint.ui.StorePointViewModel
-import com.munzo.storepoint.ui.theme.HeroUITheme
-import com.munzo.storepoint.ui.components.*
+import com.munzo.storepoint.ui.components.HeroButton
+import com.munzo.storepoint.ui.components.HeroButtonVariant
+import com.munzo.storepoint.ui.components.HeroCard
+import com.munzo.storepoint.ui.components.HeroCheckbox
+import com.munzo.storepoint.ui.components.HeroColor
+import com.munzo.storepoint.ui.components.HeroInput
+import com.munzo.storepoint.ui.components.HeroOutlinedButton
+import com.munzo.storepoint.ui.components.HeroSegmentedTabs
+import com.munzo.storepoint.ui.components.HeroSize
+import com.munzo.storepoint.ui.components.HeroSpinner
+import com.munzo.storepoint.ui.components.HeroTextButton
+import com.munzo.storepoint.ui.components.HyperOsCardDefaults
+import com.munzo.storepoint.ui.components.MiuixDropdownMenu
+import com.munzo.storepoint.ui.components.MiuixDropdownMenuItem
+import com.munzo.storepoint.ui.components.minTouchTarget
+import com.munzo.storepoint.ui.components.rememberActionTapGuard
+import com.munzo.storepoint.ui.components.rememberDebouncedQuery
+import com.munzo.storepoint.ui.theme.HyperOsSquircleShape
+import com.munzo.storepoint.ui.theme.HyperOsTheme
+import com.munzo.storepoint.ui.theme.hyperOsOverscrollVertical
+import top.yukonga.miuix.kmp.basic.HorizontalDivider
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.Scaffold
+import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.Text
 import java.text.SimpleDateFormat
 import java.util.Date
-import java.util.Locale
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ReturnRefundDialog(
     viewModel: StorePointViewModel,
@@ -64,10 +110,9 @@ fun ReturnRefundDialog(
     var isSubmittingReturn by remember { mutableStateOf(false) }
     val submitTapGuard = rememberActionTapGuard(700L)
 
-    // Return selection state: item.id -> (returnQuantity, restock)
     val returnSelections = remember { mutableStateMapOf<Int, Pair<Int, Boolean>>() }
     var returnReason by remember { mutableStateOf("Defective / Spoiled") }
-    var refundMethod by remember { mutableStateOf("CASH") } // "CASH", "GCASH", "MAYA", "STORE_CREDIT", "EXCHANGE"
+    var refundMethod by remember { mutableStateOf("CASH") }
     var customerName by remember { mutableStateOf("") }
     var returnNotes by remember { mutableStateOf("") }
     var completedReturnTx by remember { mutableStateOf<ReturnTransaction?>(null) }
@@ -79,8 +124,8 @@ fun ReturnRefundDialog(
         } else {
             allTransactions.filter {
                 it.id.toString().contains(debouncedTxSearchQuery) ||
-                it.cashierUsername.contains(debouncedTxSearchQuery, ignoreCase = true) ||
-                it.paymentMethod.contains(debouncedTxSearchQuery, ignoreCase = true)
+                    it.cashierUsername.contains(debouncedTxSearchQuery, ignoreCase = true) ||
+                    it.paymentMethod.contains(debouncedTxSearchQuery, ignoreCase = true)
             }.take(15)
         }
     }
@@ -112,15 +157,12 @@ fun ReturnRefundDialog(
                 .widthIn(max = 880.dp)
                 .fillMaxWidth(0.95f)
                 .fillMaxHeight(0.92f)
-                .imePadding()
-                .clip(RoundedCornerShape(28.dp)),
-            shape = RoundedCornerShape(28.dp),
-            color = MaterialTheme.colorScheme.surface,
-            tonalElevation = 6.dp
+                .imePadding(),
+            shape = HyperOsSquircleShape(28.dp),
+            color = HyperOsTheme.colorScheme.surface
         ) {
             val ret = completedReturnTx
             if (ret != null) {
-                // Success Return Receipt Screen
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
@@ -131,52 +173,58 @@ fun ReturnRefundDialog(
                     Icon(
                         imageVector = Icons.Default.CheckCircle,
                         contentDescription = "Return Success",
-                        tint = MaterialTheme.colorScheme.primary,
+                        tint = HyperOsTheme.colorScheme.primary,
                         modifier = Modifier.size(64.dp)
                     )
                     Text(
                         text = "Return Processed Successfully",
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold
+                        style = HyperOsTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = HyperOsTheme.colorScheme.onSurface
                     )
                     Text(
                         text = "Return Slip #${ret.id} (Original Tx #${ret.originalTransactionId})",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.outline
+                        style = HyperOsTheme.typography.bodyMedium,
+                        color = HyperOsTheme.colorScheme.outline
                     )
 
                     HeroCard(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(16.dp),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-                        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                        shape = HyperOsSquircleShape(16.dp),
+                        colors = HyperOsCardDefaults.cardColors(
+                            containerColor = HyperOsTheme.colorScheme.surfaceContainerLow
+                        ),
+                        border = BorderStroke(1.dp, HyperOsTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                     ) {
-                        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Column(
+                            modifier = Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text("Total Refunded:")
+                                Text("Total Refunded:", color = HyperOsTheme.colorScheme.onSurface)
                                 Text(
                                     "$curr${String.format(currentLocale, "%.2f", ret.totalRefundAmount)}",
                                     fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.primary
+                                    color = HyperOsTheme.colorScheme.primary
                                 )
                             }
                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text("Refund Tender:")
-                                Text(ret.refundMethod, fontWeight = FontWeight.SemiBold)
+                                Text("Refund Tender:", color = HyperOsTheme.colorScheme.onSurface)
+                                Text(ret.refundMethod, fontWeight = FontWeight.SemiBold, color = HyperOsTheme.colorScheme.onSurface)
                             }
                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text("Reason:")
-                                Text(ret.returnReason)
+                                Text("Reason:", color = HyperOsTheme.colorScheme.onSurface)
+                                Text(ret.returnReason, color = HyperOsTheme.colorScheme.onSurface)
                             }
                             if (ret.customerName.isNotBlank()) {
                                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                    Text("Customer:")
-                                    Text(ret.customerName)
+                                    Text("Customer:", color = HyperOsTheme.colorScheme.onSurface)
+                                    Text(ret.customerName, color = HyperOsTheme.colorScheme.onSurface)
                                 }
                             }
                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text("Processed By:")
-                                Text(ret.cashierUsername)
+                                Text("Processed By:", color = HyperOsTheme.colorScheme.onSurface)
+                                Text(ret.cashierUsername, color = HyperOsTheme.colorScheme.onSurface)
                             }
                         }
                     }
@@ -185,7 +233,7 @@ fun ReturnRefundDialog(
 
                     HeroButton(
                         onClick = {
-                            viewModel.printRefundReceiptHardware(ret, completedReturnItems) { success, msg ->
+                            viewModel.printRefundReceiptHardware(ret, completedReturnItems) { _, msg ->
                                 Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
                             }
                         },
@@ -214,30 +262,50 @@ fun ReturnRefundDialog(
                         HeroButton(
                             onClick = onDismiss,
                             text = "Done",
-                            modifier = Modifier.weight(1f).testTag("return_done_button")
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("return_done_button")
                         )
                     }
                 }
             } else {
                 Scaffold(
+                    containerColor = HyperOsTheme.colorScheme.surface,
                     topBar = {
-                        TopAppBar(
-                            title = {
-                                Column {
-                                    Text("Returns, Refunds & Exchanges", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                                    Text("Lookup sale, restock items, and issue refund tender", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 60.dp)
+                                    .padding(horizontal = 8.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                IconButton(
+                                    onClick = onDismiss,
+                                    modifier = Modifier.minTouchTarget()
+                                ) {
+                                    Icon(
+                                        Icons.Default.Close,
+                                        contentDescription = "Close",
+                                        tint = HyperOsTheme.colorScheme.onSurface
+                                    )
                                 }
-                            },
-                            navigationIcon = {
-                                IconButton(onClick = onDismiss) {
-                                    Icon(Icons.Default.Close, contentDescription = "Close")
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        "Returns, Refunds & Exchanges",
+                                        style = HyperOsTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.Bold,
+                                        color = HyperOsTheme.colorScheme.onSurface
+                                    )
+                                    Text(
+                                        "Lookup sale, restock items, and issue refund tender",
+                                        style = HyperOsTheme.typography.bodySmall,
+                                        color = HyperOsTheme.colorScheme.outline
+                                    )
                                 }
-                            },
-                            colors = TopAppBarDefaults.topAppBarColors(
-                                containerColor = MaterialTheme.colorScheme.surface,
-                                titleContentColor = MaterialTheme.colorScheme.onSurface
-                            )
-                        )
+                            }
+                            HorizontalDivider(color = HyperOsTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                        }
                     }
                 ) { paddingValues ->
                     BoxWithConstraints(
@@ -248,21 +316,27 @@ fun ReturnRefundDialog(
                         val isCompact = maxWidth < 650.dp
                         var mobileTab by remember { mutableIntStateOf(if (selectedTransactionId == null) 0 else 1) }
 
-                        // Composable for Transaction Selector (Left side on tablet, Tab 0 on mobile)
                         @Composable
                         fun TransactionSelectorSection(modifier: Modifier = Modifier) {
                             Column(
                                 modifier = modifier,
                                 verticalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
-                                Text("1. Select Completed Transaction", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                                
+                                Text(
+                                    "1. Select Completed Transaction",
+                                    style = HyperOsTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = HyperOsTheme.colorScheme.onSurface
+                                )
+
                                 HeroInput(
                                     value = transactionSearchQuery,
                                     onValueChange = { transactionSearchQuery = it },
                                     label = { Text("Search Tx #, Cashier, Tender") },
                                     leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-                                    modifier = Modifier.fillMaxWidth().testTag("return_tx_search_input"),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .testTag("return_tx_search_input"),
                                     singleLine = true
                                 )
 
@@ -270,8 +344,9 @@ fun ReturnRefundDialog(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .weight(1f)
-                                        .clip(RoundedCornerShape(12.dp))
-                                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f))
+                                        .clip(HyperOsSquircleShape(14.dp))
+                                        .background(HyperOsTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f))
+                                        .hyperOsOverscrollVertical()
                                         .padding(8.dp),
                                     verticalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
@@ -281,18 +356,18 @@ fun ReturnRefundDialog(
                                         HeroCard(
                                             modifier = Modifier
                                                 .fillMaxWidth()
-                                                .clickable { 
+                                                .clickable {
                                                     loadTransaction(tx.id)
                                                     if (isCompact) mobileTab = 1
                                                 }
                                                 .testTag("tx_card_${tx.id}"),
-                                            shape = RoundedCornerShape(16.dp),
-                                            colors = CardDefaults.cardColors(
-                                                containerColor = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow
+                                            shape = HyperOsSquircleShape(16.dp),
+                                            colors = HyperOsCardDefaults.cardColors(
+                                                containerColor = if (isSelected) HyperOsTheme.colorScheme.primaryContainer else HyperOsTheme.colorScheme.surfaceContainerLow
                                             ),
-                                            border = androidx.compose.foundation.BorderStroke(
+                                            border = BorderStroke(
                                                 if (isSelected) 2.dp else 1.dp,
-                                                if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                                                if (isSelected) HyperOsTheme.colorScheme.primary else HyperOsTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
                                             )
                                         ) {
                                             Row(
@@ -303,22 +378,36 @@ fun ReturnRefundDialog(
                                                 verticalAlignment = Alignment.CenterVertically
                                             ) {
                                                 Column(modifier = Modifier.weight(1f)) {
-                                                    Text("Tx #${tx.id} • ${tx.paymentMethod}", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
-                                                    Text("$dateStr • Cashier: ${tx.cashierUsername}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+                                                    Text(
+                                                        "Tx #${tx.id} • ${tx.paymentMethod}",
+                                                        fontWeight = FontWeight.Bold,
+                                                        style = HyperOsTheme.typography.bodyMedium,
+                                                        color = HyperOsTheme.colorScheme.onSurface
+                                                    )
+                                                    Text(
+                                                        "$dateStr • Cashier: ${tx.cashierUsername}",
+                                                        style = HyperOsTheme.typography.labelSmall,
+                                                        color = HyperOsTheme.colorScheme.outline
+                                                    )
                                                     if (tx.status != "COMPLETED") {
                                                         Surface(
-                                                            color = MaterialTheme.colorScheme.errorContainer,
+                                                            color = HyperOsTheme.colorScheme.errorContainer,
                                                             shape = RoundedCornerShape(4.dp),
                                                             modifier = Modifier.padding(top = 2.dp)
                                                         ) {
-                                                            Text(tx.status, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onErrorContainer, modifier = Modifier.padding(horizontal = 4.dp))
+                                                            Text(
+                                                                tx.status,
+                                                                style = HyperOsTheme.typography.labelSmall,
+                                                                color = HyperOsTheme.colorScheme.onErrorContainer,
+                                                                modifier = Modifier.padding(horizontal = 4.dp)
+                                                            )
                                                         }
                                                     }
                                                 }
                                                 Text(
                                                     "$curr${String.format(currentLocale, "%.2f", tx.totalAmount)}",
                                                     fontWeight = FontWeight.Bold,
-                                                    color = MaterialTheme.colorScheme.primary
+                                                    color = HyperOsTheme.colorScheme.primary
                                                 )
                                             }
                                         }
@@ -327,7 +416,6 @@ fun ReturnRefundDialog(
                             }
                         }
 
-                        // Composable for Return Items and Refund Details
                         @Composable
                         fun ReturnItemsSection(modifier: Modifier = Modifier) {
                             Column(
@@ -339,7 +427,12 @@ fun ReturnRefundDialog(
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Text("2. Items to Return & Restock Options", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                                    Text(
+                                        "2. Items to Return & Restock Options",
+                                        style = HyperOsTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = HyperOsTheme.colorScheme.onSurface
+                                    )
                                     if (isCompact && loadedTx != null) {
                                         HeroTextButton(
                                             onClick = { mobileTab = 0 },
@@ -351,7 +444,12 @@ fun ReturnRefundDialog(
                                 }
 
                                 if (isLoadingTx) {
-                                    Box(modifier = Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .weight(1f),
+                                        contentAlignment = Alignment.Center
+                                    ) {
                                         HeroSpinner()
                                     }
                                 } else if (loadedTx == null) {
@@ -359,13 +457,24 @@ fun ReturnRefundDialog(
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .weight(1f)
-                                            .clip(RoundedCornerShape(12.dp))
-                                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f)),
+                                            .clip(HyperOsSquircleShape(14.dp))
+                                            .background(HyperOsTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f)),
                                         contentAlignment = Alignment.Center
                                     ) {
-                                        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                            Icon(Icons.Default.ReceiptLong, contentDescription = null, tint = MaterialTheme.colorScheme.outline, modifier = Modifier.size(48.dp))
-                                            Text("Select a transaction to review its items", color = MaterialTheme.colorScheme.outline)
+                                        Column(
+                                            horizontalAlignment = Alignment.CenterHorizontally,
+                                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                                        ) {
+                                            Icon(
+                                                Icons.Default.ReceiptLong,
+                                                contentDescription = null,
+                                                tint = HyperOsTheme.colorScheme.outline,
+                                                modifier = Modifier.size(48.dp)
+                                            )
+                                            Text(
+                                                "Select a transaction to review its items",
+                                                color = HyperOsTheme.colorScheme.outline
+                                            )
                                             if (isCompact) {
                                                 HeroButton(
                                                     onClick = { mobileTab = 0 },
@@ -377,19 +486,29 @@ fun ReturnRefundDialog(
                                 } else {
                                     val activeTx = loadedTx
                                     if (isCompact && activeTx != null) {
-                                        // Mobile helper card showing which transaction is active
                                         Surface(
                                             modifier = Modifier.fillMaxWidth(),
-                                            color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f),
-                                            shape = RoundedCornerShape(10.dp)
+                                            color = HyperOsTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f),
+                                            shape = HyperOsSquircleShape(10.dp)
                                         ) {
                                             Row(
-                                                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .padding(horizontal = 12.dp, vertical = 8.dp),
                                                 horizontalArrangement = Arrangement.SpaceBetween,
                                                 verticalAlignment = Alignment.CenterVertically
                                             ) {
-                                                Text("Tx #${activeTx.id} (${activeTx.paymentMethod})", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium)
-                                                Text("Original Total: $curr${String.format(currentLocale, "%.2f", activeTx.totalAmount)}", style = MaterialTheme.typography.labelSmall)
+                                                Text(
+                                                    "Tx #${activeTx.id} (${activeTx.paymentMethod})",
+                                                    fontWeight = FontWeight.Bold,
+                                                    style = HyperOsTheme.typography.labelMedium,
+                                                    color = HyperOsTheme.colorScheme.onSecondaryContainer
+                                                )
+                                                Text(
+                                                    "Original Total: $curr${String.format(currentLocale, "%.2f", activeTx.totalAmount)}",
+                                                    style = HyperOsTheme.typography.labelSmall,
+                                                    color = HyperOsTheme.colorScheme.onSecondaryContainer
+                                                )
                                             }
                                         }
                                     }
@@ -398,8 +517,9 @@ fun ReturnRefundDialog(
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .weight(1f)
-                                            .clip(RoundedCornerShape(12.dp))
-                                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f))
+                                            .clip(HyperOsSquircleShape(14.dp))
+                                            .background(HyperOsTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f))
+                                            .hyperOsOverscrollVertical()
                                             .padding(8.dp),
                                         verticalArrangement = Arrangement.spacedBy(8.dp)
                                     ) {
@@ -411,13 +531,16 @@ fun ReturnRefundDialog(
 
                                             HeroCard(
                                                 modifier = Modifier.fillMaxWidth(),
-                                                shape = RoundedCornerShape(16.dp),
-                                                colors = CardDefaults.cardColors(
-                                                    containerColor = if (isChecked) MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f) else MaterialTheme.colorScheme.surfaceContainerLow
+                                                shape = HyperOsSquircleShape(16.dp),
+                                                colors = HyperOsCardDefaults.cardColors(
+                                                    containerColor = if (isChecked) HyperOsTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f) else HyperOsTheme.colorScheme.surfaceContainerLow
                                                 ),
-                                                border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                                                border = BorderStroke(1.dp, HyperOsTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                                             ) {
-                                                Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                                Column(
+                                                    modifier = Modifier.padding(12.dp),
+                                                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                                                ) {
                                                     Row(
                                                         modifier = Modifier.fillMaxWidth(),
                                                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -440,65 +563,99 @@ fun ReturnRefundDialog(
                                                                 modifier = Modifier.testTag("return_check_${item.id}")
                                                             )
                                                             Column(modifier = Modifier.weight(1f)) {
-                                                                Text(item.productName, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
-                                                                Text("Sold: ${item.quantity} • Unit: $curr${String.format(currentLocale, "%.2f", item.price)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
+                                                                Text(
+                                                                    item.productName,
+                                                                    fontWeight = FontWeight.Bold,
+                                                                    style = HyperOsTheme.typography.bodyMedium,
+                                                                    color = HyperOsTheme.colorScheme.onSurface
+                                                                )
+                                                                Text(
+                                                                    "Sold: ${item.quantity} • Unit: $curr${String.format(currentLocale, "%.2f", item.price)}",
+                                                                    style = HyperOsTheme.typography.bodySmall,
+                                                                    color = HyperOsTheme.colorScheme.outline
+                                                                )
                                                             }
                                                         }
-                                                    val itemsNetSubtotal = loadedItems.sumOf { li ->
-                                                        (li.price * li.quantity - li.discountAmount).coerceAtLeast(0.0)
-                                                    }
-                                                    val currentTxForItem = loadedTx
-                                                    val paidRatio = if (currentTxForItem != null && itemsNetSubtotal > 0.0) {
-                                                        (currentTxForItem.totalAmount / itemsNetSubtotal).coerceIn(0.0, 1.0)
-                                                    } else 1.0
-                                                    val effectiveUnitPrice = StorePointRepository.roundMoney(
-                                                        ((item.price * item.quantity - item.discountAmount).coerceAtLeast(0.0) / item.quantity.coerceAtLeast(1)) * paidRatio
-                                                    )
-                                                    Text(
-                                                        "$curr${String.format(currentLocale, "%.2f", effectiveUnitPrice * (if (isChecked) returnQty else item.quantity))}",
-                                                        fontWeight = FontWeight.Bold
-                                                    )
+                                                        val itemsNetSubtotal = loadedItems.sumOf { li ->
+                                                            (li.price * li.quantity - li.discountAmount).coerceAtLeast(0.0)
+                                                        }
+                                                        val currentTxForItem = loadedTx
+                                                        val paidRatio = if (currentTxForItem != null && itemsNetSubtotal > 0.0) {
+                                                            (currentTxForItem.totalAmount / itemsNetSubtotal).coerceIn(0.0, 1.0)
+                                                        } else 1.0
+                                                        val effectiveUnitPrice = StorePointRepository.roundMoney(
+                                                            ((item.price * item.quantity - item.discountAmount).coerceAtLeast(0.0) / item.quantity.coerceAtLeast(1)) * paidRatio
+                                                        )
+                                                        Text(
+                                                            "$curr${String.format(currentLocale, "%.2f", effectiveUnitPrice * (if (isChecked) returnQty else item.quantity))}",
+                                                            fontWeight = FontWeight.Bold,
+                                                            color = HyperOsTheme.colorScheme.onSurface
+                                                        )
                                                     }
 
                                                     if (isChecked) {
                                                         Row(
-                                                            modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                                                            modifier = Modifier
+                                                                .fillMaxWidth()
+                                                                .padding(top = 4.dp),
                                                             horizontalArrangement = Arrangement.SpaceBetween,
                                                             verticalAlignment = Alignment.CenterVertically
                                                         ) {
-                                                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                                                                Text("Return Qty:", style = MaterialTheme.typography.bodySmall)
+                                                            Row(
+                                                                verticalAlignment = Alignment.CenterVertically,
+                                                                horizontalArrangement = Arrangement.spacedBy(2.dp)
+                                                            ) {
+                                                                Text(
+                                                                    "Return Qty:",
+                                                                    style = HyperOsTheme.typography.bodySmall,
+                                                                    color = HyperOsTheme.colorScheme.onSurface
+                                                                )
                                                                 IconButton(
                                                                     onClick = {
                                                                         if (returnQty > 1) {
                                                                             returnSelections[item.id] = Pair(returnQty - 1, restock)
                                                                         }
                                                                     },
-                                                                    modifier = Modifier.testTag("return_qty_dec_${item.id}")
+                                                                    modifier = Modifier
+                                                                        .minTouchTarget()
+                                                                        .testTag("return_qty_dec_${item.id}")
                                                                 ) {
                                                                     Icon(Icons.Default.Remove, contentDescription = "Decrease", modifier = Modifier.size(18.dp))
                                                                 }
-                                                                Text("$returnQty", fontWeight = FontWeight.Bold)
+                                                                Text(
+                                                                    "$returnQty",
+                                                                    fontWeight = FontWeight.Bold,
+                                                                    color = HyperOsTheme.colorScheme.onSurface
+                                                                )
                                                                 IconButton(
                                                                     onClick = {
                                                                         if (returnQty < item.quantity) {
                                                                             returnSelections[item.id] = Pair(returnQty + 1, restock)
                                                                         }
                                                                     },
-                                                                    modifier = Modifier.testTag("return_qty_inc_${item.id}")
+                                                                    modifier = Modifier
+                                                                        .minTouchTarget()
+                                                                        .testTag("return_qty_inc_${item.id}")
                                                                 ) {
                                                                     Icon(Icons.Default.Add, contentDescription = "Increase", modifier = Modifier.size(18.dp))
                                                                 }
                                                             }
 
-                                                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                                            Row(
+                                                                verticalAlignment = Alignment.CenterVertically,
+                                                                modifier = Modifier.minTouchTarget()
+                                                            ) {
                                                                 HeroCheckbox(
                                                                     checked = restock,
                                                                     onCheckedChange = { checked ->
                                                                         returnSelections[item.id] = Pair(returnQty, checked)
                                                                     }
                                                                 )
-                                                                Text("Restock", style = MaterialTheme.typography.labelSmall)
+                                                                Text(
+                                                                    "Restock",
+                                                                    style = HyperOsTheme.typography.labelSmall,
+                                                                    color = HyperOsTheme.colorScheme.onSurface
+                                                                )
                                                             }
                                                         }
                                                     }
@@ -507,7 +664,6 @@ fun ReturnRefundDialog(
                                         }
                                     }
 
-                                    // Return summary & details (proportionally scaled to actual paid amount on discounted/SC-PWD sales)
                                     val txItemsNetSubtotal = loadedItems.sumOf { li ->
                                         (li.price * li.quantity - li.discountAmount).coerceAtLeast(0.0)
                                     }
@@ -530,17 +686,26 @@ fun ReturnRefundDialog(
                                     Column(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f), RoundedCornerShape(12.dp))
+                                            .background(
+                                                HyperOsTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                                                HyperOsSquircleShape(14.dp)
+                                            )
                                             .padding(12.dp),
                                         verticalArrangement = Arrangement.spacedBy(8.dp)
                                     ) {
-                                        val reasons = listOf("Defective / Spoiled", "Expired Product", "Wrong Item Given", "Customer Changed Mind", "Size / Exchange")
+                                        val reasons = listOf(
+                                            "Defective / Spoiled",
+                                            "Expired Product",
+                                            "Wrong Item Given",
+                                            "Customer Changed Mind",
+                                            "Size / Exchange"
+                                        )
                                         var reasonExpanded by remember { mutableStateOf(false) }
 
                                         val methods = buildList {
                                             if (loadedTx?.paymentMethod.equals("SUKI_CREDIT", ignoreCase = true)) {
-                                                val isPh = storeConfig?.countryCode?.equals(com.munzo.storepoint.data.RegionCatalog.COUNTRY_PH, ignoreCase = true) ?: true
-                                                add("SUKI_CREDIT" to com.munzo.storepoint.data.RegionCatalog.creditReversalLabel(isPh))
+                                                val isPh = storeConfig?.countryCode?.equals(RegionCatalog.COUNTRY_PH, ignoreCase = true) ?: true
+                                                add("SUKI_CREDIT" to RegionCatalog.creditReversalLabel(isPh))
                                             }
                                             add("CASH" to "Cash Drawer")
                                             if (storeConfig?.effectiveHasGCash == true) {
@@ -555,9 +720,7 @@ fun ReturnRefundDialog(
                                         var methodExpanded by remember { mutableStateOf(false) }
 
                                         if (isCompact) {
-                                            // Stack vertically on mobile so buttons have full width and never crush text vertically
                                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                                // Reason dropdown button
                                                 Box(modifier = Modifier.fillMaxWidth()) {
                                                     HeroOutlinedButton(
                                                         onClick = { reasonExpanded = true },
@@ -566,10 +729,10 @@ fun ReturnRefundDialog(
                                                         trailingIcon = Icons.Default.ArrowDropDown,
                                                         text = "Reason: $returnReason"
                                                     )
-                                                    DropdownMenu(expanded = reasonExpanded, onDismissRequest = { reasonExpanded = false }) {
+                                                    MiuixDropdownMenu(expanded = reasonExpanded, onDismissRequest = { reasonExpanded = false }) {
                                                         reasons.forEach { r ->
-                                                            DropdownMenuItem(
-                                                                text = { Text(r) },
+                                                            MiuixDropdownMenuItem(
+                                                                text = r,
                                                                 onClick = {
                                                                     returnReason = r
                                                                     reasonExpanded = false
@@ -579,7 +742,6 @@ fun ReturnRefundDialog(
                                                     }
                                                 }
 
-                                                // Refund Method dropdown button
                                                 Box(modifier = Modifier.fillMaxWidth()) {
                                                     val label = methods.find { it.first == refundMethod }?.second ?: refundMethod
                                                     HeroOutlinedButton(
@@ -589,10 +751,10 @@ fun ReturnRefundDialog(
                                                         trailingIcon = Icons.Default.ArrowDropDown,
                                                         text = "Refund: $label"
                                                     )
-                                                    DropdownMenu(expanded = methodExpanded, onDismissRequest = { methodExpanded = false }) {
+                                                    MiuixDropdownMenu(expanded = methodExpanded, onDismissRequest = { methodExpanded = false }) {
                                                         methods.forEach { (m, name) ->
-                                                            DropdownMenuItem(
-                                                                text = { Text(name) },
+                                                            MiuixDropdownMenuItem(
+                                                                text = name,
                                                                 onClick = {
                                                                     refundMethod = m
                                                                     methodExpanded = false
@@ -603,7 +765,6 @@ fun ReturnRefundDialog(
                                                 }
                                             }
                                         } else {
-                                            // Side by side on wider screens
                                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                                 Box(modifier = Modifier.weight(1f)) {
                                                     HeroOutlinedButton(
@@ -611,10 +772,10 @@ fun ReturnRefundDialog(
                                                         modifier = Modifier.fillMaxWidth(),
                                                         text = returnReason
                                                     )
-                                                    DropdownMenu(expanded = reasonExpanded, onDismissRequest = { reasonExpanded = false }) {
+                                                    MiuixDropdownMenu(expanded = reasonExpanded, onDismissRequest = { reasonExpanded = false }) {
                                                         reasons.forEach { r ->
-                                                            DropdownMenuItem(
-                                                                text = { Text(r) },
+                                                            MiuixDropdownMenuItem(
+                                                                text = r,
                                                                 onClick = {
                                                                     returnReason = r
                                                                     reasonExpanded = false
@@ -631,10 +792,10 @@ fun ReturnRefundDialog(
                                                         modifier = Modifier.fillMaxWidth(),
                                                         text = label
                                                     )
-                                                    DropdownMenu(expanded = methodExpanded, onDismissRequest = { methodExpanded = false }) {
+                                                    MiuixDropdownMenu(expanded = methodExpanded, onDismissRequest = { methodExpanded = false }) {
                                                         methods.forEach { (m, name) ->
-                                                            DropdownMenuItem(
-                                                                text = { Text(name) },
+                                                            MiuixDropdownMenuItem(
+                                                                text = name,
                                                                 onClick = {
                                                                     refundMethod = m
                                                                     methodExpanded = false
@@ -651,12 +812,17 @@ fun ReturnRefundDialog(
                                             horizontalArrangement = Arrangement.SpaceBetween,
                                             verticalAlignment = Alignment.CenterVertically
                                         ) {
-                                            Text("Refund Total:", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                            Text(
+                                                "Refund Total:",
+                                                style = HyperOsTheme.typography.titleMedium,
+                                                fontWeight = FontWeight.Bold,
+                                                color = HyperOsTheme.colorScheme.onSurface
+                                            )
                                             Text(
                                                 "$curr${String.format(currentLocale, "%.2f", totalRefundAmount)}",
-                                                style = MaterialTheme.typography.titleLarge,
+                                                style = HyperOsTheme.typography.titleLarge,
                                                 fontWeight = FontWeight.Bold,
-                                                color = MaterialTheme.colorScheme.primary
+                                                color = HyperOsTheme.colorScheme.primary
                                             )
                                         }
 
@@ -727,7 +893,9 @@ fun ReturnRefundDialog(
                                             icon = Icons.Default.AssignmentReturn,
                                             enabled = returnSelections.isNotEmpty() && !isSubmittingReturn,
                                             color = HeroColor.Primary,
-                                            modifier = Modifier.fillMaxWidth().testTag("process_return_submit_btn")
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .testTag("process_return_submit_btn")
                                         )
                                     }
                                 }
@@ -735,7 +903,6 @@ fun ReturnRefundDialog(
                         }
 
                         if (isCompact) {
-                            // Mobile stepped layout with Tab navigation
                             Column(
                                 modifier = Modifier
                                     .fillMaxSize()
@@ -754,7 +921,11 @@ fun ReturnRefundDialog(
                                     modifier = Modifier.fillMaxWidth()
                                 )
 
-                                Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .fillMaxWidth()
+                                ) {
                                     if (mobileTab == 0) {
                                         TransactionSelectorSection(modifier = Modifier.fillMaxSize())
                                     } else {
@@ -763,15 +934,22 @@ fun ReturnRefundDialog(
                                 }
                             }
                         } else {
-                            // Tablet/Desktop wide 2-column layout
                             Row(
                                 modifier = Modifier
                                     .fillMaxSize()
                                     .padding(16.dp),
                                 horizontalArrangement = Arrangement.spacedBy(16.dp)
                             ) {
-                                TransactionSelectorSection(modifier = Modifier.weight(1.1f).fillMaxHeight())
-                                ReturnItemsSection(modifier = Modifier.weight(1.5f).fillMaxHeight())
+                                TransactionSelectorSection(
+                                    modifier = Modifier
+                                        .weight(1.1f)
+                                        .fillMaxHeight()
+                                )
+                                ReturnItemsSection(
+                                    modifier = Modifier
+                                        .weight(1.5f)
+                                        .fillMaxHeight()
+                                )
                             }
                         }
                     }

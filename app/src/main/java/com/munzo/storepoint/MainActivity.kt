@@ -15,13 +15,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
+import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
+import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
+import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -56,7 +54,11 @@ import com.munzo.storepoint.ui.screens.PinResetScreen
 import com.munzo.storepoint.ui.screens.SetupScreen
 import com.munzo.storepoint.ui.screens.StartupSafeModeScreen
 import com.munzo.storepoint.ui.theme.AppThemeMode
+import com.munzo.storepoint.ui.theme.HyperOsTheme
 import com.munzo.storepoint.ui.theme.MyApplicationTheme
+import com.munzo.storepoint.ui.theme.hyperOsDarkColorScheme
+import com.munzo.storepoint.ui.theme.hyperOsLightColorScheme
+import com.munzo.storepoint.ui.theme.hyperOsTextStyles
 import com.munzo.storepoint.util.CrashDiagnosticsManager
 import com.munzo.storepoint.util.StartupBootGuard
 
@@ -196,7 +198,10 @@ class MainActivity : FragmentActivity() {
 
             when (val stage = startupStage) {
                 is StartupStage.SafeMode -> {
-                    MaterialTheme {
+                    MiuixTheme(
+                        colors = if (isSystemInDarkTheme()) hyperOsDarkColorScheme() else hyperOsLightColorScheme(),
+                        textStyles = hyperOsTextStyles()
+                    ) {
                         StartupSafeModeScreen(
                             evaluation = stage.evaluation,
                             onRetryNormalLaunch = {
@@ -226,12 +231,13 @@ class MainActivity : FragmentActivity() {
                         AppThemeMode.LIGHT -> false
                         AppThemeMode.DARK -> true
                     }
-                    MaterialTheme(
-                        colorScheme = if (preflightDarkTheme) darkColorScheme() else lightColorScheme()
+                    MiuixTheme(
+                        colors = if (preflightDarkTheme) hyperOsDarkColorScheme() else hyperOsLightColorScheme(),
+                        textStyles = hyperOsTextStyles()
                     ) {
                         Surface(
                             modifier = Modifier.fillMaxSize(),
-                            color = MaterialTheme.colorScheme.background
+                            color = HyperOsTheme.colorScheme.background
                         ) {
                             StartupLoadingView(label = "Starting StorePoint POS...")
                         }
@@ -255,7 +261,7 @@ class MainActivity : FragmentActivity() {
                     ) {
                         Surface(
                             modifier = Modifier.fillMaxSize(),
-                            color = MaterialTheme.colorScheme.background
+                            color = HyperOsTheme.colorScheme.background
                         ) {
                             Box(modifier = Modifier.fillMaxSize()) {
                                 val recoveryPrompt = activeRecoveryPrompt
@@ -525,27 +531,27 @@ class MainActivity : FragmentActivity() {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(MaterialTheme.colorScheme.background),
+                .background(HyperOsTheme.colorScheme.background),
             contentAlignment = Alignment.Center
         ) {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(48.dp),
-                    color = MaterialTheme.colorScheme.primary
+                InfiniteProgressIndicator(
+                    modifier = Modifier.size(40.dp),
+                    color = HyperOsTheme.colorScheme.primary
                 )
                 Text(
                     text = label,
-                    style = MaterialTheme.typography.labelLarge,
+                    style = HyperOsTheme.typography.labelLarge,
                     fontFamily = FontFamily.Default,
                     fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = HyperOsTheme.colorScheme.onSurface
                 )
                 LinearProgressIndicator(
-                    modifier = Modifier.width(180.dp),
-                    color = MaterialTheme.colorScheme.primary
+                    progress = null,
+                    modifier = Modifier.width(180.dp)
                 )
             }
         }
